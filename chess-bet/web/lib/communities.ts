@@ -95,7 +95,8 @@ export const payStatus = (token: string, id: string) =>
 export const removePlan = (token: string, slug: string, id: number) =>
   call<{ community: Community }>("/api/communities/plan_remove", token, { slug, id }).then((j) => j.community);
 export const listRequests = (token: string, slug: string) =>
-  call<{ items: JoinRequest[] }>(`/api/communities/requests${qs({ slug })}`, token).then((j) => j.items);\n
+  call<{ items: JoinRequest[] }>(`/api/communities/requests${qs({ slug })}`, token).then((j) => j.items);
+
 export type CommunityMember = {
   addr: string;
   name: string | null;

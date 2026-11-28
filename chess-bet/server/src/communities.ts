@@ -287,15 +287,18 @@ export async function handleCommunities(req: http.IncomingMessage, res: http.Ser
       });
     }
 
-    // Удаление участника владельцем сообщества
-    if (req.method === "POST" && p === "/api/communities/member_remove") {
-      if (!isOwner) return bad("forbidden", 403);
-      if (slug === MAIN) return bad("cannot_remove_main_member");
-      const who = clean(m.addr, 42).toLowerCase();
-      if (!/^0x[0-9a-f]{40}$/.test(who)) return bad("bad_address");
-      if (who === c.owner.toLowerCase()) return bad("owner_cannot_leave");
-      db.prepare("DELETE FROM community_members WHERE community=? AND lower(addr)=?").run(slug, who);
-      return out(200, { ok: true });
+    // Все тарифы, включая отключённые: только владелец
+    if (req.method === "GET" && p === "/api/communities/manage_plans") {
+      const c = getC(clean(url.searchParams.get("slug"), 30));
+      if (!c) return bad("not_found", 404);
+      if (c.owner !== viewer && !isAdm(viewer)) return bad("forbidden", 403);
+      const items = db.prepare(
+        "SELECT id,name,period,price_micro,price_rub,trial_days,active FROM community_plans WHERE community=? ORDER BY id"
+      ).all(c.slug) as { id:number; name:string; period:string; price_micro:number; price_rub:number; trial_days:number; active:number }[];
+      return out(200, { ok:true, items:items.map(x => ({
+        id:x.id, name:x.name, period:x.period, price:x.price_micro/1e6,
+        priceRub:x.price_rub, trial:x.trial_days, active:!!x.active
+      })) });
     }
 
     // заявки на вступление: видит владелец сообщества (и администратор)
@@ -339,6 +342,17 @@ export async function handleCommunities(req: http.IncomingMessage, res: http.Ser
     const c = getC(slug);
     if (!c) return bad("not_found", 404);
     const isOwner = c.owner === viewer || isAdm(viewer);
+
+    // Удаление участника владельцем сообщества
+    if (p === "/api/communities/member_remove") {
+      if (!isOwner) return bad("forbidden", 403);
+      if (slug === MAIN) return bad("cannot_remove_main_member");
+      const who = clean(m.addr, 42).toLowerCase();
+      if (!/^0x[0-9a-f]{40}$/.test(who)) return bad("bad_address");
+      if (who === c.owner.toLowerCase()) return bad("owner_cannot_leave");
+      db.prepare("DELETE FROM community_members WHERE community=? AND lower(addr)=?").run(slug, who);
+      return out(200, { ok:true });
+    }
 
     if (p === "/api/communities/join") {
       if (c.status !== "active") return bad("not_found", 404);
@@ -439,6 +453,38 @@ export async function handleCommunities(req: http.IncomingMessage, res: http.Ser
       const trial = Math.max(0, Math.min(30, Math.floor(Number(m.trial) || 0))); // пробный период, 0–30 дней
       db.prepare("INSERT INTO community_plans(community,name,period,price_micro,trial_days,created,price_rub) VALUES(?,?,?,?,?,?,?)").run(slug, name, period, Math.round(price * 1e6), trial, Date.now(), rub);
       return out(200, { ok: true, community: card(c, viewer) });
+    }
+
+    if (p === "/api/communities/plan_update") {
+      if (!isOwner) return bad("forbidden", 403);
+      if (slug === MAIN) return bad("main_has_no_plans");
+      const id = Number(m.id) || 0;
+      const name = clean(m.name, 40);
+      const period = String(m.period || "");
+      const price = Number(m.price);
+      const rub = Math.floor(Number(m.price_rub) || 0);
+      const trial = Number(m.trial);
+      if (name.length < 2) return bad("bad_name");
+      if (!(PERIODS as readonly string[]).includes(period)) return bad("bad_period");
+      if (!Number.isFinite(price) || price < 0 || (price > 0 && price < MIN_MEMBER_PRICE) || price > MAX_PRICE_USDC) return bad("bad_price");
+      if (rub !== 0 && (rub < 50 || rub > 100000)) return bad("bad_price_rub");
+      if (!Number.isInteger(trial) || trial < 0 || trial > 30) return bad("bad_trial");
+      const exists = db.prepare("SELECT id FROM community_plans WHERE id=? AND community=?").get(id, slug);
+      if (!exists) return bad("not_found", 404);
+      db.prepare("UPDATE community_plans SET name=?,period=?,price_micro=?,price_rub=?,trial_days=? WHERE id=? AND community=?")
+        .run(name, period, Math.round(price*1e6), rub, trial, id, slug);
+      return out(200, { ok:true, community:card(getC(slug) as Row, viewer) });
+    }
+
+    if (p === "/api/communities/plan_toggle") {
+      if (!isOwner) return bad("forbidden", 403);
+      const id = Number(m.id) || 0;
+      const row = db.prepare("SELECT active FROM community_plans WHERE id=? AND community=?").get(id, slug) as {active:number} | undefined;
+      if (!row) return bad("not_found", 404);
+      const next = row.active ? 0 : 1;
+      if (next && plansOf(slug).length >= MAX_PLANS) return bad("too_many_plans");
+      db.prepare("UPDATE community_plans SET active=? WHERE id=? AND community=?").run(next, id, slug);
+      return out(200, { ok:true, active:!!next, community:card(getC(slug) as Row, viewer) });
     }
 
     if (p === "/api/communities/plan_remove") {

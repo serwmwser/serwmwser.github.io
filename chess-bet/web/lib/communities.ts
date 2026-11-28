@@ -94,6 +94,23 @@ export const payStatus = (token: string, id: string) =>
   call<{ status: string; community: string }>("/api/communities/pay-status" + qs({ id }), token);
 export const removePlan = (token: string, slug: string, id: number) =>
   call<{ community: Community }>("/api/communities/plan_remove", token, { slug, id }).then((j) => j.community);
+
+export type CommunityPlanAdmin = {
+  id: number; name: string; period: PlanPeriod; price: number;
+  priceRub: number; trial: number; active: boolean;
+};
+
+export const listManagePlans = (token: string, slug: string) =>
+  call<{ items: CommunityPlanAdmin[] }>(`/api/communities/manage_plans${qs({ slug })}`, token).then((j) => j.items);
+
+export const updatePlan = (token: string, slug: string, plan: CommunityPlanAdmin) =>
+  call<{ community: Community }>("/api/communities/plan_update", token, {
+    slug, id: plan.id, name: plan.name, period: plan.period,
+    price: plan.price, price_rub: plan.priceRub, trial: plan.trial
+  }).then((j) => j.community);
+
+export const togglePlan = (token: string, slug: string, id: number) =>
+  call<{ community: Community; active: boolean }>("/api/communities/plan_toggle", token, { slug, id }).then((j) => j.community);
 export const listRequests = (token: string, slug: string) =>
   call<{ items: JoinRequest[] }>(`/api/communities/requests${qs({ slug })}`, token).then((j) => j.items);
 

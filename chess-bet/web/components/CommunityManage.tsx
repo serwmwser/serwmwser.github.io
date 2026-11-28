@@ -5,8 +5,8 @@ import { useApp } from "@/lib/ctx";
 import { useSocial } from "@/lib/social";
 import { fileErr, uploadFile } from "@/lib/attach";
 import {
-  addPlan, communityError, decideRequest, getCreatorStats, listFilters, listMembers, listRequests, periodText, planPriceText, removeMember, removePlan, trialText, updateCommunity,
-  MAIN_SLUG, type Category, type Community, type CommunityMember, type CreatorStats, type JoinRequest, type Language, type MediaItem, type PlanPeriod,
+  addPlan, communityError, decideRequest, getCreatorStats, listFilters, listManagePlans, listMembers, listRequests, periodText, planPriceText, removeMember, togglePlan, trialText, updateCommunity, updatePlan,
+  MAIN_SLUG, type Category, type Community, type CommunityMember, type CommunityPlanAdmin, type CreatorStats, type JoinRequest, type Language, type MediaItem, type PlanPeriod,
 } from "@/lib/communities";
 
 const PERIODS: PlanPeriod[] = ["month", "quarter", "year", "lifetime"];
@@ -37,6 +37,7 @@ export default function CommunityManage({ c, onChange }: { c: Community; onChang
   const [pPrice, setPPrice] = useState("");
   const [pRub, setPRub] = useState("");
   const [pTrial, setPTrial] = useState("0");
+  const [managePlans, setManagePlans] = useState<CommunityPlanAdmin[]>([]);
   const [reqs, setReqs] = useState<JoinRequest[]>([]);
   const [members, setMembers] = useState<CommunityMember[]>([]);
   const [stats, setStats] = useState<CreatorStats | null>(null);
@@ -52,6 +53,11 @@ export default function CommunityManage({ c, onChange }: { c: Community; onChang
     if (!isMain) listMembers(token, c.slug).then(setMembers).catch(() => setMembers([]));
   }, [token, c.slug, isMain]);
   useEffect(() => { loadMembers(); }, [loadMembers]);
+
+  const loadPlans = useCallback(() => {
+    if (!isMain) listManagePlans(token, c.slug).then(setManagePlans).catch(() => setManagePlans([]));
+  }, [token, c.slug, isMain]);
+  useEffect(() => { loadPlans(); }, [loadPlans]);
 
   useEffect(() => {
     if (!isMain) getCreatorStats(token, c.slug).then(setStats).catch(() => setStats(null));
@@ -93,9 +99,23 @@ export default function CommunityManage({ c, onChange }: { c: Community; onChang
   const add = () => run(async () => {
     const price = Number(pPrice.replace(",", "."));
     onChange(await addPlan(token, c.slug, { name: pName, period: pPeriod, price: Number.isFinite(price) ? price : -1, priceRub: Number(pRub) || 0, trial: Number(pTrial) || 0 }));
+    loadPlans();
     setPName(""); setPPrice(""); setPRub(""); setPTrial("0");
   });
   const decide = (addr: string, ok: boolean) => run(async () => { await decideRequest(token, c.slug, addr, ok); loadReqs(); });
+
+  const savePlan = (plan: CommunityPlanAdmin) => run(async () => {
+    const nc = await updatePlan(token, c.slug, plan);
+    onChange(nc);
+    loadPlans();
+    toast(ru ? "Тариф сохранён" : "Plan saved", "ok");
+  });
+
+  const switchPlan = (id: number) => run(async () => {
+    onChange(await togglePlan(token, c.slug, id));
+    loadPlans();
+    toast(ru ? "Статус тарифа изменён" : "Plan status changed", "ok");
+  });
 
   const kickMember = (addr: string) => run(async () => {
     await removeMember(token, c.slug, addr);
@@ -318,11 +338,38 @@ export default function CommunityManage({ c, onChange }: { c: Community; onChang
             ? "Цена в USDC: 0 (бесплатно) или от 1 до 1000. Участники платят в USDC, платформа удерживает комиссию (10% на тарифе «Старт», 3% на «Про»), остальное выплачивается вам по понедельникам за прошлую неделю. Пробный период даёт доступ без оплаты на заданное число дней (один раз на человека)."
             : "Price in USDC: 0 (free) or from 1 to 1000. Members pay in USDC; the platform keeps a fee (10% on Start, 3% on Pro) and the rest is paid out to you on Mondays for the previous week. A free trial gives access for the given number of days (once per person)."}</p>
           {c.plans.length === 0 && <div className="text-sm opacity-70">{ru ? "Тарифов пока нет, вступление по заявке." : "No plans yet, people join by request."}</div>}
-          {c.plans.map((p) => (
-            <div key={p.id} className="flex items-center justify-between gap-2 rounded-2xl bg-black/5 dark:bg-white/5 px-3 py-2 text-sm">
-              <span><b>{p.name}</b> · {planPriceText(p, ru)} {p.price > 0 || (p.priceRub ?? 0) > 0 ? periodText(p.period, ru) : ""}{p.trial > 0 ? ` · ${trialText(p.trial, ru)}` : ""}</span>
-              <button type="button" className="btn btn-ghost !px-3 !py-1.5" disabled={busy} onClick={() => run(async () => onChange(await removePlan(token, c.slug, p.id)))}>{ru ? "Убрать" : "Remove"}</button>
+          {managePlans.length === 0 && <div className="text-sm opacity-70">{ru ? "Тарифов пока нет, вступление по заявке." : "No plans yet, people join by request."}</div>}
+          {managePlans.map((p) => (
+            <div key={p.id} className="space-y-2 rounded-2xl bg-black/5 dark:bg-white/5 p-3">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <b>{p.name}</b>
+                <span className={`text-xs ${p.active ? "text-green-600" : "opacity-60"}`}>
+                  {p.active ? (ru ? "Активен" : "Active") : (ru ? "Отключён" : "Disabled")}
+                </span>
+              </div>
+              <div className="grid gap-2 sm:grid-cols-2">
+                <input className={input} aria-label={ru ? "Название тарифа" : "Plan name"} value={p.name}
+                  onChange={(e) => setManagePlans(xs => xs.map(x => x.id === p.id ? {...x, name:e.target.value} : x))} />
+                <select className={input} value={p.period}
+                  onChange={(e) => setManagePlans(xs => xs.map(x => x.id === p.id ? {...x, period:e.target.value as PlanPeriod} : x))}>
+                  {PERIODS.map(v => <option key={v} value={v}>{periodText(v, ru)}</option>)}
+                </select>
+                <input className={input} inputMode="decimal" aria-label="USDC" value={String(p.price)}
+                  onChange={(e) => setManagePlans(xs => xs.map(x => x.id === p.id ? {...x, price:Number(e.target.value.replace(",", "."))} : x))} />
+                <input className={input} inputMode="numeric" aria-label="RUB" value={String(p.priceRub)}
+                  onChange={(e) => setManagePlans(xs => xs.map(x => x.id === p.id ? {...x, priceRub:Number(e.target.value.replace(/\\D/g, "").slice(0,6))} : x))} />
+                <input className={input} inputMode="numeric" aria-label={ru ? "Пробный период, дней" : "Trial days"} value={String(p.trial)}
+                  onChange={(e) => setManagePlans(xs => xs.map(x => x.id === p.id ? {...x, trial:Number(e.target.value.replace(/\\D/g, "").slice(0,2))} : x))} />
+              </div>
+              <div className="flex flex-wrap gap-2">
+                <button type="button" className="btn btn-primary !px-3 !py-1.5" disabled={busy || p.name.trim().length < 2}
+                  onClick={() => savePlan(p)}>{ru ? "Сохранить изменения" : "Save changes"}</button>
+                <button type="button" className="btn btn-ghost !px-3 !py-1.5" disabled={busy}
+                  onClick={() => switchPlan(p.id)}>{p.active ? (ru ? "Отключить" : "Disable") : (ru ? "Включить" : "Enable")}</button>
+              </div>
+              <p className="text-xs opacity-60">{planPriceText(p, ru)} {p.price > 0 || p.priceRub > 0 ? periodText(p.period, ru) : ""}{p.trial > 0 ? ` · ${trialText(p.trial, ru)}` : ""}</p>
             </div>
+          ))}
           ))}
           <p className="text-xs opacity-70">{ru
             ? "Цена в рублях (от 50 до 100 000 ₽): участники платят через СБП (ЮKassa), доступ открывается сразу. Комиссия платформы та же (10% на «Старт», 3% на «Про»), остальное выплачивается по понедельникам за прошлую неделю. Можно указать только рубли, только USDC или обе цены."

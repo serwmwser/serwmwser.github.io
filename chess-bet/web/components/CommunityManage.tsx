@@ -370,7 +370,6 @@ export default function CommunityManage({ c, onChange }: { c: Community; onChang
               <p className="text-xs opacity-60">{planPriceText(p, ru)} {p.price > 0 || p.priceRub > 0 ? periodText(p.period, ru) : ""}{p.trial > 0 ? ` · ${trialText(p.trial, ru)}` : ""}</p>
             </div>
           ))}
-          ))}
           <p className="text-xs opacity-70">{ru
             ? "Цена в рублях (от 50 до 100 000 ₽): участники платят через СБП (ЮKassa), доступ открывается сразу. Комиссия платформы та же (10% на «Старт», 3% на «Про»), остальное выплачивается по понедельникам за прошлую неделю. Можно указать только рубли, только USDC или обе цены."
             : "Ruble price (50 to 100,000 RUB): members pay via SBP (YooKassa), access opens right away. Same platform fee (10% on Start, 3% on Pro); the rest is paid out on Mondays for the previous week. You can set rubles only, USDC only, or both."}</p>

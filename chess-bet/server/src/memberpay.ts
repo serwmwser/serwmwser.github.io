@@ -27,6 +27,8 @@ for (const [c, t] of [["partner", "TEXT NOT NULL DEFAULT ''"], ["partner_pct", "
 }
 // Рублёвая цена тарифа (0 = тариф без оплаты в рублях)
 try { db.exec("ALTER TABLE community_plans ADD COLUMN price_rub INTEGER NOT NULL DEFAULT 0"); } catch { /* колонка уже есть или таблицы ещё нет */ }
+// Сохраняем период тарифа в заказе: изменение тарифа не меняет уже созданный платёж.
+try { db.exec("ALTER TABLE member_pay ADD COLUMN period TEXT NOT NULL DEFAULT 'month'"); } catch { /* колонка уже есть */ }
 
 /** Комиссия платформы с платежей участников — та же, что у оплаты в USDC: 10% на «Старт», 3% на «Про» (если в pricing.ts задана своя — берётся она) */
 const feePctOf = (owner: string): number => {
@@ -41,7 +43,7 @@ const PERIOD_DAYS: Record<string, number> = { month: 30, quarter: 90, year: 365,
 const ADMINS = new Set((process.env.MOD_ADMIN || "").split(",").map((s) => s.trim().toLowerCase()).filter((s) => /^0x[0-9a-f]{40}$/.test(s)));
 
 type Plan = { id: number; community: string; name: string; period: string; price_rub: number; active: number };
-type Pay = { id: string; community: string; addr: string; plan: number; rub: number; yk_id: string; status: string; created: number; paid_at: number; owner: string; fee: number; share: number; payout_at: number; partner: string; partner_pct: number; partner_amt: number; partner_payout_at: number };
+type Pay = { id: string; community: string; addr: string; plan: number; period: string; rub: number; yk_id: string; status: string; created: number; paid_at: number; owner: string; fee: number; share: number; payout_at: number; partner: string; partner_pct: number; partner_amt: number; partner_payout_at: number };
 
 const planOf = (id: number): Plan | undefined => db.prepare("SELECT id, community, name, period, price_rub, active FROM community_plans WHERE id=?").get(id) as Plan | undefined;
 const ownerOf = (slug: string): string => String((db.prepare("SELECT owner FROM communities WHERE slug=? AND status='active'").get(slug) as { owner?: string } | undefined)?.owner || "").toLowerCase();
@@ -84,10 +86,12 @@ function finalize(p: Pay) {
     const r = db.prepare("UPDATE member_pay SET status='paid', paid_at=?, owner=?, fee=?, share=?, payout_at=?, partner_amt=?, partner_payout_at=? WHERE id=? AND status<>'paid'").run(now, owner, fee, share, settled, partnerAmt, pSettled, p.id);
     if (r.changes === 0) return; // уже учтён
     first = true;
-    const days = PERIOD_DAYS[pl?.period ?? "month"] ?? 30;
+    const days = PERIOD_DAYS[p.period ?? "month"] ?? 30;
     const cur = db.prepare("SELECT expires, state FROM community_members WHERE community=? AND addr=?").get(p.community, p.addr) as { expires: number; state: string } | undefined;
-    const base = cur && cur.state === "active" && cur.expires > now ? cur.expires : now; // продление не теряет оставшиеся дни
-    const expires = days === 0 ? 0 : base + days * DAY;
+    // Бессрочный доступ нельзя случайно заменить временным тарифом.
+    const lifetime = !!cur && cur.state === "active" && cur.expires === 0;
+    const base = cur && cur.state === "active" && cur.expires > now ? cur.expires : now;
+    const expires = days === 0 || lifetime ? 0 : base + days * DAY;
     db.prepare(
       "INSERT INTO community_members(community,addr,role,state,plan,expires,joined) VALUES(?,?,'member','active',?,?,?) " +
       "ON CONFLICT(community,addr) DO UPDATE SET state='active', plan=excluded.plan, expires=excluded.expires",
@@ -172,7 +176,7 @@ export async function handleMemberPay(req: http.IncomingMessage, res: http.Serve
       if (owner === me) return bad("own_community");
       const id = crypto.randomBytes(12).toString("hex");
       const ref = partnerOf(String(m.ref || "").trim().toLowerCase().slice(0, 20), slug, me, owner);
-      db.prepare("INSERT INTO member_pay(id,community,addr,plan,rub,created,partner,partner_pct) VALUES(?,?,?,?,?,?,?,?)").run(id, slug, me, pl.id, pl.price_rub, Date.now(), ref?.partner ?? "", ref?.pct ?? 0);
+      db.prepare("INSERT INTO member_pay(id,community,addr,plan,period,rub,created,partner,partner_pct) VALUES(?,?,?,?,?,?,?,?,?)").run(id, slug, me, pl.id, pl.period, pl.price_rub, Date.now(), ref?.partner ?? "", ref?.pct ?? 0);
       try {
         const yk = await ykCreate(id, pl.price_rub, `Участие в сообществе ${slug}: ${pl.name}`, `${SITE}/community/?slug=${encodeURIComponent(slug)}&paid=${id}`, "sbp");
         db.prepare("UPDATE member_pay SET yk_id=? WHERE id=?").run(yk.id, id);

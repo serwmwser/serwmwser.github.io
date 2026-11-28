@@ -294,7 +294,7 @@ export async function handlePay(req: http.IncomingMessage, res: http.ServerRespo
         if (isAddr(cand) && cand !== viewer && userRow(cand) && !userRow(cand)?.banned) ref = cand;
       }
       const now = Date.now();
-      const base = cur ? cur.expires : now;
+      const base = cur && cur.expires > now ? cur.expires : now;
       const expires = base + (period === "year" ? 365 : 30) * DAY;
       const refAmt = ref ? Math.round((micro * PLATFORM_AFFILIATE_PCT) / 100) : 0;
       try {
@@ -341,7 +341,8 @@ export async function handlePay(req: http.IncomingMessage, res: http.ServerRespo
       const now = Date.now();
       const cur = db.prepare("SELECT role, expires, joined FROM community_members WHERE community=? AND addr=?").get(c.slug, viewer) as { role: string; expires: number; joined: number } | undefined;
       const days = periodDays(pl.period);
-      const expires = days === 0 ? 0 : (cur && cur.expires > now ? cur.expires : now) + days * DAY;
+      const lifetime = !!cur && cur.expires === 0;
+      const expires = days === 0 || lifetime ? 0 : (cur && cur.expires > now ? cur.expires : now) + days * DAY;
       try {
         db.transaction(() => {
           db.prepare("INSERT INTO pay_in(tx,kind,payer,community,plan,gross,fee,to_owner,to_partner,created) VALUES(?,?,?,?,?,?,?,?,?,?)")

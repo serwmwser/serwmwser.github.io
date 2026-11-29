@@ -49,6 +49,12 @@ let actx: AudioContext | null = null;
 let iAmCaller = false;
 let vTx: RTCRtpTransceiver | null = null;      // видеоканал, создаётся сразу с соединением; камера включается подменой дорожки
 let camTrack: MediaStreamTrack | null = null; // моя включённая камера
+let invitePending = false;
+let inviteTimer: ReturnType<typeof setTimeout> | null = null;
+function clearInvitePending() {
+  invitePending = false;
+  if (inviteTimer) { clearTimeout(inviteTimer); inviteTimer = null; }
+}
 let startCam: MediaStreamTrack | null = null; // камера, запрошенная при видеозвонке (включится после соединения)
 
 const send = (o: unknown) => { if (ws && ws.readyState === WebSocket.OPEN) ws.send(JSON.stringify(o)); };
@@ -130,6 +136,7 @@ function cleanup() {
   pending = [];
 }
 function finish(reason: string, secs: number) {
+  clearInvitePending();
   cleanup();
   set({ status: ws && ws.readyState === WebSocket.OPEN ? "idle" : wantOn ? "idle" : "off", peer: null, id: "", secs: 0, muted: false, cam: false, peerCam: false, localVideo: null, remoteVideo: null, ended: { reason, secs, at: Date.now() } });
 }
@@ -263,7 +270,7 @@ function connect() {
           pingTimer = setInterval(() => send({ t: "ping", id: String(m.id) }), 5000);
         }
         break;
-      case "ringing": set({ status: "calling", id: String(m.id), peer: m.peer as Peer, error: "" }); startRingback(); break;
+      case "ringing": clearInvitePending(); set({ status: "calling", id: String(m.id), peer: m.peer as Peer, error: "" }); startRingback(); break;
       case "incoming": set({ status: "incoming", id: String(m.id), peer: m.from as Peer, error: "" }); startRing(); break;
       case "accepted":
         stopRing();
@@ -278,8 +285,9 @@ function connect() {
         break;
       case "signal": void onSignal(String(m.id), m.data as { type?: string; sdp?: string; candidate?: RTCIceCandidateInit }); break;
       case "tick": set({ secs: Number(m.secs) || 0 }); break;
-      case "ended": finish(String(m.reason), Number(m.secs) || 0); break;
+      case "ended": clearInvitePending(); finish(String(m.reason), Number(m.secs) || 0); break;
       case "error": {
+        clearInvitePending();
         const e = String(m.e);
         if (SILENT_ERRORS.has(e)) break;
         set({ error: e });
@@ -326,6 +334,7 @@ export function startCalls(t: string) {
   connect();
 }
 export function stopCalls() {
+  clearInvitePending();
   wantOn = false; token = "";
   if (retryTimer) { clearTimeout(retryTimer); retryTimer = null; }
   cleanup();
@@ -344,13 +353,44 @@ async function waitReady(ms: number) {
   while (state.status === "off" && Date.now() < until) await new Promise((r) => setTimeout(r, 150));
 }
 export async function callUser(name: string, video = false) {
-  await waitReady(4000);
-  if (state.status === "off") { set({ error: "network" }); return; }
-  if (state.status !== "idle") return;
-  unlockAudio();
-  if (!(await mic(video))) return;
-  iAmCaller = true;
-  send({ t: "invite", to: name });
+  if (invitePending || state.status !== "idle") return;
+  invitePending = true;
+
+  try {
+    await waitReady(4000);
+
+    if (state.status === "off") {
+      clearInvitePending();
+      set({ error: "network" });
+      return;
+    }
+    if (state.status !== "idle") {
+      clearInvitePending();
+      return;
+    }
+
+    unlockAudio();
+    if (!(await mic(video))) {
+      clearInvitePending();
+      return;
+    }
+
+    iAmCaller = true;
+    send({ t: "invite", to: name });
+
+    inviteTimer = setTimeout(() => {
+      if (!invitePending) return;
+      clearInvitePending();
+      if (state.status === "idle") {
+        cleanup();
+        set({ error: "network" });
+      }
+    }, 8000);
+  } catch {
+    clearInvitePending();
+    cleanup();
+    set({ error: "network" });
+  }
 }
 export async function acceptCall() {
   if (state.status !== "incoming") return;

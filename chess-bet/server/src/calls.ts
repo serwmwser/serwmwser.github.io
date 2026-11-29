@@ -184,7 +184,8 @@ callsWss.on("connection", (ws: WebSocket) => {
       if (byUser.has(me)) return err("busy_me");
       if (byUser.has(peer.addr)) return err("busy");
       if (calls.size >= MAX_CALLS) return err("overloaded");
-      if (limited("cinv:" + me, 15, 600000) || limited("cinvday:" + me, 100, DAY) || limited(`cpair:${me}>${peer.addr}`, 5, 600000)) return err("slow_down");
+      const pairKey = [me, peer.addr].sort().join(">");
+      if (limited("cinv:" + me, 15, 600000) || limited("cinvday:" + me, 100, DAY) || limited("cpair:" + pairKey, 15, 600000)) return err("slow_down");
       const now = Date.now();
       const c: Call = { id: crypto.randomBytes(8).toString("hex"), a: me, b: peer.addr, state: "ringing", created: now, started: 0, secs: 0, last: now, ping: { a: now, b: now } };
       calls.set(c.id, c); byUser.set(me, c.id); byUser.set(peer.addr, c.id);

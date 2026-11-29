@@ -163,7 +163,8 @@ function makePc(id: string) {
     if (e.track.kind === "video") {
       // Сам факт получения видеодорожки надёжнее отдельного cam-сигнала.
       // Сигнал cam может прийти позже или потеряться при переподключении.
-      set({ remoteVideo: remoteStream, peerCam: true });
+      // пустой видеоканал есть в любом звонке: «камера собеседника включена» только когда пошёл реальный видеопоток
+      set({ remoteVideo: remoteStream, peerCam: !e.track.muted });
       e.track.onunmute = () => {
         if (remoteStream) set({ remoteVideo: remoteStream, peerCam: true });
       };
@@ -220,6 +221,14 @@ async function onSignal(id: string, data: { type?: string; sdp?: string; candida
   try {
     if (data.type === "offer" && data.sdp) {
       await pc.setRemoteDescription({ type: "offer", sdp: data.sdp });
+      // Принимающий создал свой видеоканал до прихода предложения, и браузер заводит ещё один под видеоканал звонящего.
+      // Камера принимающего шла в лишний неработающий канал, поэтому звонящий его не видел. Берём тот канал, что согласован с собеседником.
+      const vt = pc.getTransceivers().find((t) => t.mid !== null && t.receiver.track.kind === "video");
+      if (vt) {
+        if (vTx && vTx !== vt) { try { vTx.stop(); } catch { /* уже закрыт */ } }
+        vTx = vt;
+        try { vt.direction = "sendrecv"; } catch { /* оставляем как есть */ }
+      }
       for (const c of pending) await pc.addIceCandidate(c).catch(() => {});
       pending = [];
       const ans = await pc.createAnswer();

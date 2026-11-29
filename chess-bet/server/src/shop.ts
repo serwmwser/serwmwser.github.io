@@ -522,7 +522,7 @@ export async function handleShop(req: http.IncomingMessage, res: http.ServerResp
       const paidAt = Date.now(), id = crypto.randomBytes(12).toString("hex");
       const result = db.transaction(() => {
         const rows = db.prepare(`SELECT o.id,o.share FROM orders o JOIN products p ON p.id=o.product
-          WHERE p.community=? AND o.status='paid' AND o.payout_at=0 AND \${currency === "usdc" ? "o.method='usdc'" : "o.method<>'usdc'"} ORDER BY o.paid_at,o.id`).all(slug) as {id:string;share:number}[];
+          WHERE p.community=? AND o.status='paid' AND o.payout_at=0 AND ${currency === "usdc" ? "o.method='usdc'" : "o.method<>'usdc'"} ORDER BY o.paid_at,o.id`).all(slug) as {id:string;share:number}[];
         if (!rows.length) return { orders:0, amount:0 };
         const amount = rows.reduce((sum,x)=>sum+x.share,0);
         db.prepare("INSERT INTO shop_payout_batches(id,community,currency,amount,orders,reference,paid_at,admin) VALUES(?,?,?,?,?,?,?,?)")

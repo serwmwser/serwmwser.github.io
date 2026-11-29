@@ -12,12 +12,13 @@ import { modMe } from "@/lib/mod";
 import { uploadFile } from "@/lib/attach";
 import { mediaSrc, type Community } from "@/lib/communities";
 import {
-  confirmOrder, deleteProduct, getEarnings, listOrders, listProducts, markPayout, rub, saveProduct, shopError, uploadProductFile, usdc,
-  type Earn, type Earnings, type OrderAdmin, type ProductAdmin, type ProductKind, type ProductList,
+  confirmOrder, deleteProduct, getEarnings, getPayoutDetails, getPayoutHistory, listOrders, listProducts, rub, savePayoutDetails, saveProduct, shopError, uploadProductFile, usdc,
+  type Earn, type Earnings, type OrderAdmin, type ProductAdmin, type ProductKind, type ProductList, type SellerPayoutDetails, type ShopPayoutHistory,
 } from "@/lib/shop";
 
 type Form = { id: number; title: string; descr: string; image: string; kind: ProductKind; priceRub: string; priceUsdc: string; after: string; status: "active" | "hidden" };
 const EMPTY: Form = { id: 0, title: "", descr: "", image: "", kind: "digital", priceRub: "", priceUsdc: "", after: "", status: "active" };
+const EMPTY_PAYOUT: SellerPayoutDetails = { recipientName: "", rubMethod: "sbp", bankName: "", sbpPhone: "", account: "", inn: "", usdcWallet: "" };
 const field = "w-full rounded-xl border border-black/15 dark:border-white/20 bg-transparent px-3 py-2 text-sm";
 
 export default function ProductsSection({ c }: { c: Community }) {
@@ -31,6 +32,11 @@ export default function ProductsSection({ c }: { c: Community }) {
   const [f, setF] = useState<Form>(EMPTY);
   const [busy, setBusy] = useState(false);
   const [open, setOpen] = useState(false);
+  const [payoutDetails, setPayoutDetails] = useState<SellerPayoutDetails>(EMPTY_PAYOUT);
+  const [payoutEncryptionReady, setPayoutEncryptionReady] = useState(false);
+  const [payoutUpdated, setPayoutUpdated] = useState(0);
+  const [payoutHistory, setPayoutHistory] = useState<ShopPayoutHistory[]>([]);
+  const [payoutBusy, setPayoutBusy] = useState(false);
 
   useEffect(() => {
     let alive = true;
@@ -46,6 +52,8 @@ export default function ProductsSection({ c }: { c: Community }) {
         if (d.manage) {
           listOrders(token, c.slug).then(setOrders).catch(() => setOrders([]));
           getEarnings(token, c.slug).then(setEarn).catch(() => setEarn(null));
+          getPayoutDetails(token, c.slug).then((x) => { setPayoutDetails(x.details || EMPTY_PAYOUT); setPayoutEncryptionReady(x.encryptionReady); setPayoutUpdated(x.updated); }).catch(() => { setPayoutDetails(EMPTY_PAYOUT); setPayoutEncryptionReady(false); });
+          getPayoutHistory(token, c.slug).then(setPayoutHistory).catch(() => setPayoutHistory([]));
         } else { setOrders([]); setEarn(null); }
       })
       .catch(() => setData({ items: [], manage: false, limit: 0, used: 0, feePct: 20 }));
@@ -107,11 +115,15 @@ export default function ProductsSection({ c }: { c: Community }) {
     try { await confirmOrder(token, o.id, action); load(); } catch (err) { fail(err); }
   };
 
-  const payout = async () => {
-    if (!window.confirm(ru ? "Отметить, что выплата владельцу за проданные товары и услуги сделана?" : "Mark the payout to the owner as done?")) return;
-    try { await markPayout(token, c.slug); toast(ru ? "Выплата отмечена" : "Payout marked", "ok"); load(); } catch (err) { fail(err); }
+  const savePayout = async () => {
+    setPayoutBusy(true);
+    try {
+      await savePayoutDetails(token, c.slug, payoutDetails);
+      toast(ru ? "Реквизиты сохранены в зашифрованном виде" : "Payout details saved encrypted", "ok");
+      const [settings, history] = await Promise.all([getPayoutDetails(token, c.slug), getPayoutHistory(token, c.slug)]);
+      setPayoutDetails(settings.details || EMPTY_PAYOUT); setPayoutEncryptionReady(settings.encryptionReady); setPayoutUpdated(settings.updated); setPayoutHistory(history);
+    } catch (e) { fail(e); } finally { setPayoutBusy(false); }
   };
-
   const waiting = orders.filter((o) => o.status === "claimed" || o.status === "new");
   const statusText = (s: OrderAdmin["status"]) => ({ new: ru ? "создан" : "new", claimed: ru ? "ждёт проверки" : "to check", paid: ru ? "оплачен" : "paid", rejected: ru ? "отклонён" : "rejected" }[s]);
   const money = (o: OrderAdmin, v: number) => (o.method === "usdc" ? usdc(v) : rub(v));
@@ -224,15 +236,43 @@ export default function ProductsSection({ c }: { c: Community }) {
         </div>
       )}
 
+      {manage && (
+        <div className="card space-y-3">
+          <div><h3 className="font-bold">{ru ? "Реквизиты для выплат за товары и услуги" : "Payout details for products and services"}</h3>
+            <p className="text-xs opacity-70">{ru ? "Данные видны только вам и администраторам HiMeet. Они зашифрованы на сервере и не показываются покупателям." : "Visible only to you and HiMeet administrators. Encrypted on the server and never shown to buyers."}</p></div>
+          {!payoutEncryptionReady && <p className="rounded-xl bg-amber-500/10 p-3 text-sm">{ru ? "Сохранение отключено до настройки серверного ключа SHOP_PAYOUT_ENCRYPTION_KEY." : "Saving is disabled until SHOP_PAYOUT_ENCRYPTION_KEY is configured on the server."}</p>}
+          <label className="block text-sm">{ru ? "ФИО получателя" : "Recipient full name"}
+            <input className={field} maxLength={100} value={payoutDetails.recipientName} onChange={(e) => setPayoutDetails(x => ({...x,recipientName:e.target.value}))} /></label>
+          <div className="grid gap-3 sm:grid-cols-2">
+            <label className="block text-sm">{ru ? "Способ получения рублей" : "RUB payout method"}
+              <select className={field} value={payoutDetails.rubMethod} onChange={(e) => setPayoutDetails(x => ({...x,rubMethod:e.target.value as "sbp" | "account"}))}><option value="sbp">СБП</option><option value="account">{ru ? "Банковский счёт" : "Bank account"}</option></select></label>
+            <label className="block text-sm">{ru ? "Банк" : "Bank"}
+              <input className={field} maxLength={80} value={payoutDetails.bankName} onChange={(e) => setPayoutDetails(x => ({...x,bankName:e.target.value}))} /></label>
+            {payoutDetails.rubMethod==="sbp" ? <label className="block text-sm">{ru ? "Телефон СБП" : "SBP phone"}
+              <input className={field} inputMode="tel" maxLength={24} value={payoutDetails.sbpPhone} onChange={(e) => setPayoutDetails(x => ({...x,sbpPhone:e.target.value}))} placeholder="+7 900 000-00-00" /></label> :
+              <label className="block text-sm">{ru ? "Номер банковского счёта" : "Bank account"}
+                <input className={field} maxLength={40} value={payoutDetails.account} onChange={(e) => setPayoutDetails(x => ({...x,account:e.target.value}))} /></label>}
+            <label className="block text-sm">{ru ? "ИНН (необязательно)" : "Tax ID (optional)"}
+              <input className={field} inputMode="numeric" maxLength={12} value={payoutDetails.inn} onChange={(e) => setPayoutDetails(x => ({...x,inn:e.target.value.replace(/\D/g,"")}))} /></label>
+          </div>
+          <label className="block text-sm">{ru ? "USDC-кошелёк Polygon (для выплат в USDC)" : "Polygon USDC wallet (for USDC payouts)"}
+            <input className={field} maxLength={42} value={payoutDetails.usdcWallet} onChange={(e) => setPayoutDetails(x => ({...x,usdcWallet:e.target.value}))} placeholder="0x…" /></label>
+          <div className="flex flex-wrap items-center gap-2"><button type="button" className="btn btn-primary" disabled={payoutBusy||!payoutEncryptionReady||payoutDetails.recipientName.trim().length<3} onClick={()=>void savePayout()}>{payoutBusy?"…":ru?"Сохранить реквизиты":"Save payout details"}</button>
+            {payoutUpdated>0&&<span className="text-xs opacity-60">{ru?"Обновлено":"Updated"}: {new Date(payoutUpdated).toLocaleDateString(ru?"ru-RU":"en-GB")}</span>}</div>
+          <div className="border-t border-black/10 dark:border-white/10 pt-3 space-y-2"><b className="text-sm">{ru?"История выплат":"Payout history"}</b>
+            {payoutHistory.length===0?<p className="text-xs opacity-60">{ru?"Переводов пока нет.":"No payouts yet."}</p>:payoutHistory.map(h=><div key={h.id} className="flex flex-wrap justify-between gap-2 text-sm border-t border-black/10 dark:border-white/10 pt-2">
+              <span>{h.currency==="usdc"?usdc(h.amount):rub(h.amount)} · {h.orders} {ru?"заказов":"orders"}</span><span className="text-xs opacity-70">{new Date(h.paid_at).toLocaleDateString(ru?"ru-RU":"en-GB")} · {h.reference}</span></div>)}
+          </div>
+        </div>
+      )}
+
       {manage && earn && (earn.rub.count > 0 || earn.usdc.count > 0) && (
         <div className="card space-y-2">
           <h3 className="font-bold">{ru ? "Заработок от товаров и услуг" : "Earnings from products and services"}</h3>
           <p className="text-xs opacity-70">{ru ? `Это отдельно от выплат за участников. Комиссия платформы ${earn.feePct}%, выплаты по понедельникам.` : `Separate from membership payouts. Platform fee ${earn.feePct}%, paid out on Mondays.`}</p>
           {earnLine(ru ? "Рубли (СБП)" : "Rubles (SBP)", earn.rub, rub)}
           {earnLine("USDC", earn.usdc, usdc)}
-          {admin && (earn.rub.pending > 0 || earn.usdc.pending > 0) && (
-            <button type="button" className="btn btn-primary !py-1.5 text-sm" onClick={() => void payout()}>{ru ? "Отметить выплату владельцу" : "Mark payout as done"}</button>
-          )}
+          {admin && <p className="text-xs opacity-70">{ru ? "Администратор оформляет фактические переводы в отдельном разделе «Выплаты продавцам»." : "Administrators record actual transfers in the separate Seller payouts section."}</p>}
         </div>
       )}
 

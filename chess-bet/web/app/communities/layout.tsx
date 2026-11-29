@@ -2,11 +2,11 @@ import type { Metadata } from "next";
 
 const SITE = "https://himeet.online";
 const PATH = "/communities/";
-const TITLE = "Communities: find yours or create your own | HiMeet";
-const DESC = "Discover communities on HiMeet: chat with translation, games, dating, classifieds and calls with one shared profile. Join for free or create your own open or private community.";
+const TITLE = "Find or Create Online Communities | HiMeet";
+const DESC = "Discover international communities on HiMeet. Join groups by interest, chat with translation, or create an open or private community.";
 
 export const metadata: Metadata = {
-  title: TITLE,
+  title: { absolute: TITLE },
   description: DESC,
   keywords: ["HiMeet communities", "online communities", "international social network", "social network alternative", "VK alternative", "Facebook alternative", "communities by interests", "find online communities", "сообщества HiMeet", "социальная сеть", "альтернатива ВКонтакте", "альтернатива Facebook", "международная соцсеть", "сообщества по интересам"],
   alternates: { canonical: PATH },

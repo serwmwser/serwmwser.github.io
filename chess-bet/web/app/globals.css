@@ -997,3 +997,29 @@ main:has(.hm-messenger-layout) .hm-messenger-active { min-height: 0; }
   .hm-messenger-peer-nick { font-size:15px; }
 }
 
+
+
+/* Messenger mobile profile dock ordering and inline people search results */
+.hm-messenger-search-results { margin-top:10px; padding:13px; }
+.hm-messenger-search-person {
+  display:flex; align-items:center; gap:10px; min-width:0;
+  padding:9px 0; border-top:1px solid rgba(139,92,246,.14);
+}
+.hm-messenger-search-person:first-of-type { margin-top:7px; }
+.hm-messenger-search-profile,.hm-messenger-search-message {
+  display:inline-flex; align-items:center; justify-content:center;
+  min-height:34px; padding:6px 10px; border-radius:10px;
+  font-size:12px; font-weight:800; white-space:nowrap; text-decoration:none;
+}
+.hm-messenger-search-profile { border:1px solid rgba(124,58,237,.25); color:#7c3aed; }
+.hm-messenger-search-message { border:0; color:white; background:linear-gradient(110deg,#7c3aed,#9333ea); }
+@media (max-width:900px) {
+  .hm-global-section-grid { display:flex; flex-direction:column; }
+  .hm-global-profile-dock { order:-1; width:100%; }
+  .hm-global-section-content { order:0; width:100%; }
+}
+@media (max-width:480px) {
+  .hm-messenger-search-person { flex-wrap:wrap; }
+  .hm-messenger-search-person > div { flex:1 1 calc(100% - 60px); }
+  .hm-messenger-search-profile,.hm-messenger-search-message { flex:1 1 auto; }
+}

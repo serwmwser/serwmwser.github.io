@@ -159,10 +159,21 @@ function makePc(id: string) {
       return;
     }
 
-    // Усиление входящего звука через Web Audio, включая уровень выше 100%.
+    // Воспроизведение удалённого голоса с резервным HTML Audio.
+    const fallbackAudio = () => {
+      try {
+        audio = audio ?? new Audio();
+        audio.autoplay = true;
+        audio.playsInline = true;
+        audio.muted = false;
+        audio.volume = Math.min(1, state.volume);
+        if (audio.srcObject !== remoteStream) audio.srcObject = remoteStream;
+        void audio.play().catch(() => {});
+      } catch { /* браузер может запретить автозапуск */ }
+    };
+
     try {
       actx = actx ?? new AudioContext();
-      if (actx.state === "suspended") void actx.resume();
       if (!audioSource) {
         audioSource = actx.createMediaStreamSource(remoteStream);
         audioGain = actx.createGain();
@@ -170,13 +181,22 @@ function makePc(id: string) {
         audioSource.connect(audioGain);
         audioGain.connect(actx.destination);
       }
+      if (actx.state !== "running") {
+        void actx.resume().then(() => {
+          if (actx?.state !== "running") fallbackAudio();
+        }).catch(fallbackAudio);
+      }
+      if (actx.state === "suspended") fallbackAudio();
     } catch {
-      audio = audio ?? new Audio();
-      audio.autoplay = true;
-      audio.volume = 1;
-      audio.srcObject = remoteStream;
-      void audio.play().catch(() => {});
+      fallbackAudio();
     }
+
+    e.track.onunmute = () => {
+      if (actx?.state === "suspended") {
+        void actx.resume().catch(() => {});
+      }
+      if (audio && audio.paused) void audio.play().catch(() => {});
+    };
   };
   pc.onconnectionstatechange = () => {
     const s = pc?.connectionState;
@@ -341,6 +361,7 @@ export async function callUser(name: string, video = false) {
 }
 export async function acceptCall() {
   if (state.status !== "incoming") return;
+  unlockAudio();
   if (!(await mic())) { send({ t: "decline", id: state.id }); return; }
   iAmCaller = false;
   stopRing();

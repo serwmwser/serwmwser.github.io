@@ -120,11 +120,11 @@ export default function AdsPage() {
 
   return (
     <PageShell title={c.title} intro={c.intro}>
-      <nav aria-label="Breadcrumb" className="text-xs opacity-70">
+      <nav aria-label="Breadcrumb" className="hm-section-breadcrumb text-xs opacity-70">
         <Link href={ROUTES.home} className="underline">HiMeet</Link> › <span>{c.crumb}</span>
       </nav>
 
-      <div role="tablist" className="flex gap-2 flex-wrap">
+      <div role="tablist" className="hm-ads-tabs flex gap-2 flex-wrap">
         {tabs.map(([k, l]) => (
           <button key={k} type="button" role="tab" aria-selected={tab === k} className={chip(tab === k)} onClick={() => { setTab(k); setEdit(null); }}>{l}</button>
         ))}
@@ -132,11 +132,11 @@ export default function AdsPage() {
 
       {tab === "list" && (
         <>
-          <div className="flex flex-wrap gap-2" aria-label={c.kindsH}>
+          <div className="hm-ads-kinds flex flex-wrap gap-2" aria-label={c.kindsH}>
             <button type="button" className={chip(filters.kind === "")} onClick={() => apply({ ...filters, kind: "" })}>{ru ? "Все" : "All"}</button>
             {KINDS.map((k) => <button key={k} type="button" className={chip(filters.kind === k)} onClick={() => apply({ ...filters, kind: k })}>{KIND_LABEL[k][ru ? 0 : 1]}</button>)}
           </div>
-          <section className="card grid grid-cols-2 sm:grid-cols-4 gap-3" aria-label={ru ? "Фильтры" : "Filters"}>
+          <section className="hm-ads-filters card grid grid-cols-2 sm:grid-cols-4 gap-3" aria-label={ru ? "Фильтры" : "Filters"}>
             <label className="text-xs flex flex-col gap-1">{ru ? "Страна" : "Country"}
               <select className={inp} value={filters.country.toLowerCase()} onChange={(e) => apply({ ...filters, country: e.target.value, city: "" })}>
                 <option value="">{ru ? "Все страны" : "All countries"}</option>
@@ -165,7 +165,7 @@ export default function AdsPage() {
               <button type="button" className="underline" onClick={() => setTab("new")}>{ru ? "подайте своё" : "post yours"}</button>.
             </section>
           )}
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
+          <div className="hm-ads-grid grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
             {items.map((a) => <AdCard key={a.id} ad={a} />)}
           </div>
           {next !== null && <button type="button" className="btn btn-ghost w-full" disabled={loading} onClick={() => void load(filters, next)}>{loading ? "…" : ru ? "Показать ещё" : "Show more"}</button>}
@@ -205,7 +205,7 @@ export default function AdsPage() {
         </div>
       ))}
 
-      <section className="space-y-3" aria-label={c.kindsH}>
+      <section className="hm-ads-kind-guide space-y-3" aria-label={c.kindsH}>
         <h2 className="text-lg font-bold text-center">{c.kindsH}</h2>
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
           {KINDS.map((k) => (

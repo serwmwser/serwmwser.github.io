@@ -147,7 +147,7 @@ function AppHome() {
     <>
       <Header />
       <SiteNav />
-      <main className="mx-auto max-w-6xl px-3 pt-5 pb-32 sm:px-5">
+      <main className="hm-game-home mx-auto max-w-6xl px-3 pt-5 pb-32 sm:px-5">
         <FaucetBar />
         {openCount > 0 && gid === null && (
           <div className="card mb-4 space-y-2 text-sm">
@@ -169,12 +169,12 @@ function AppHome() {
             <AppDownload />
 
             <details id="games" open={gamesOpen} onToggle={(e) => setGamesOpen((e.currentTarget as HTMLDetailsElement).open)} className="card">
-              <summary className="cursor-pointer select-none text-lg font-extrabold" style={{ color: "#6d28d9" }}>♞ {ru ? "Играть в шахматы" : "Play chess"}</summary>
+              <summary className="hm-panel-summary cursor-pointer select-none text-lg font-extrabold" style={{ color: "#6d28d9" }}>♞ {ru ? "Играть в шахматы" : "Play chess"}</summary>
               <div className="space-y-4 pt-4">
                 <Hero onBot={() => setTab("bot")} onEarn={() => setTab("earn")} />
                 <FriendCard onStart={(c, mins) => { setFriend((f) => ({ room: null, color: c, minutes: mins, n: (f?.n ?? 0) + 1 })); setTab("friend"); }} />
                 <MyFriendRooms onOpen={openRoom} />
-                <details id="corr" open={corrOpen} onToggle={(e) => setCorrOpen((e.currentTarget as HTMLDetailsElement).open)} className="rounded-2xl border border-black/10 dark:border-white/10 p-3">
+                <details id="corr" open={corrOpen} onToggle={(e) => setCorrOpen((e.currentTarget as HTMLDetailsElement).open)} className="hm-game-subpanel rounded-2xl border border-black/10 dark:border-white/10 p-3">
                   <summary className="cursor-pointer select-none font-bold">♟ {ru ? "Партии по переписке (ход раз в час или сутки)" : "Correspondence chess (a move per hour or day)"}</summary>
                   <div className="pt-3">{corrOpen && <CorrLobby initialId={corrId} />}</div>
                 </details>
@@ -188,7 +188,7 @@ function AppHome() {
             </details>
 
             <details open={moreOpen} onToggle={(e) => setMoreOpen((e.currentTarget as HTMLDetailsElement).open)} className="card">
-              <summary className="cursor-pointer select-none text-lg font-extrabold" style={{ color: "#6d28d9" }}>✨ {ru ? "Ещё" : "More"}</summary>
+              <summary className="hm-panel-summary cursor-pointer select-none text-lg font-extrabold" style={{ color: "#6d28d9" }}>✨ {ru ? "Ещё" : "More"}</summary>
               <div className="space-y-4 pt-4">
                 <RefBanner onEarn={() => setTab("earn")} />
                 <button type="button" onClick={() => setTab("nft")} className="w-full rounded-2xl px-4 py-3 text-start shadow-glow" style={{ background: "linear-gradient(90deg,#ff5a1f,#ff4fa3,#8b4dff)", color: "#fff" }}><div className="text-base font-extrabold">🎨 {ru ? "Студия NFT" : "NFT Studio"}</div><div className="text-xs font-medium opacity-90">{ru ? "Выберите ход из своей партии и мультяшную фигуру: получится картинка-NFT" : "Pick a move from your game and a cartoon piece to make an NFT picture"}</div></button>

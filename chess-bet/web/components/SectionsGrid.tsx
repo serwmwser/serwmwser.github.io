@@ -31,12 +31,12 @@ export default function SectionsGrid({ force }: { force?: boolean }) {
   const account = useActiveAccount();
   if (!force && !account) return null;
   return (
-    <section className="card space-y-3" aria-labelledby="sections-h">
+    <section className="hm-sections-grid card space-y-3" aria-labelledby="sections-h">
       <h2 id="sections-h" className="text-lg font-bold">{ru ? "Все разделы" : "All sections"}</h2>
       <ul className="grid grid-cols-2 sm:grid-cols-3 gap-2">
         {ITEMS.map((it) => (
           <li key={it.href}>
-            <Link href={it.href} className="flex items-center gap-2 rounded-xl border px-3 py-2.5 text-sm font-semibold transition hover:opacity-90" style={{ borderColor: "rgba(212,160,23,.45)", color: "#d4a017" }}>
+            <Link href={it.href} className="hm-section-link flex items-center gap-2 rounded-xl border px-3 py-2.5 text-sm font-semibold transition hover:opacity-90" style={{ borderColor: "rgba(212,160,23,.45)", color: "#d4a017" }}>
               <span aria-hidden="true" className="text-lg leading-none">{it.icon}</span>
               <span>{ru ? it.ru : it.en}</span>
             </Link>

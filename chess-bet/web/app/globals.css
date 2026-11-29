@@ -1360,3 +1360,30 @@ input, textarea, select, button, a { -webkit-tap-highlight-color: transparent; }
 .hm-profile-media-grid .hm-post-card>div{min-width:0}.hm-profile-media-grid .hm-post-media-image{height:auto;max-height:360px}
 }
 @media(prefers-reduced-motion:reduce){.hm-post-card,.hm-post-media-image{transition:none}}
+
+/* HiMeet shared visual language — classifieds, communities and game lobby */
+.hm-section-breadcrumb{color:var(--hm-page-muted);padding:2px 0 4px}.hm-section-breadcrumb a{color:#7652d6;font-weight:700;text-decoration:none}.hm-section-breadcrumb a:hover{text-decoration:underline}
+.hm-ads-tabs{padding:5px;border:1px solid var(--hm-page-line);border-radius:17px;background:var(--hm-page-surface);box-shadow:var(--hm-page-shadow)}
+.hm-ads-tabs .chip{min-height:39px;padding:9px 14px;border-radius:12px;font-weight:750;border-color:transparent;background:transparent;color:var(--hm-page-muted)}
+.hm-ads-tabs .chip-on{background:linear-gradient(110deg,#7652d6,#9a62df);color:#fff;box-shadow:0 6px 15px rgba(118,82,214,.2)}
+.hm-ads-kinds{gap:8px}.hm-ads-kinds .chip{border-radius:999px;padding:8px 13px;font-weight:700}
+.hm-ads-filters{border:1px solid var(--hm-page-line);border-radius:20px;background:var(--hm-page-surface);box-shadow:var(--hm-page-shadow);padding:clamp(13px,2vw,19px)}
+.hm-ads-filters label{color:var(--hm-page-muted);font-weight:700;gap:7px}.hm-ads-filters input,.hm-ads-filters select{min-height:42px;border:1px solid var(--hm-page-line);background:rgba(125,94,190,.045);color:var(--hm-page-ink)}
+.hm-ads-grid{align-items:stretch;gap:16px}
+.hm-ads-kind-guide>div>button{border:1px solid var(--hm-page-line);background:var(--hm-page-surface);border-radius:18px;box-shadow:var(--hm-page-shadow);padding:17px;transition:transform .2s,border-color .2s}
+.hm-ads-kind-guide>div>button:hover{transform:translateY(-2px);border-color:rgba(118,82,214,.35)}
+.hm-community-catalog{color:var(--hm-page-ink)}.hm-community-search{border:1px solid var(--hm-page-line)!important;border-radius:17px!important;background:var(--hm-page-surface)!important;box-shadow:var(--hm-page-shadow)}
+.hm-community-categories{gap:8px}.hm-community-categories .chip{min-height:37px;padding:8px 12px;border-radius:12px;font-weight:700}.hm-community-results{gap:17px}.hm-community-card{min-width:0}
+.hm-game-home{display:flex;flex-direction:column;gap:17px}
+.hm-game-home>.card{border:1px solid var(--hm-page-line);border-radius:23px;background:var(--hm-page-surface);box-shadow:var(--hm-page-shadow);padding:clamp(14px,2.4vw,21px)}
+.hm-games-panel>summary,.hm-more-panel>summary{display:flex;align-items:center;gap:10px;min-height:43px;list-style:none;letter-spacing:-.025em}
+.hm-games-panel>summary::-webkit-details-marker,.hm-more-panel>summary::-webkit-details-marker{display:none}
+.hm-games-panel>summary:after,.hm-more-panel>summary:after{content:"＋";margin-left:auto;display:grid;place-items:center;width:29px;height:29px;border:1px solid var(--hm-page-line);border-radius:10px;color:var(--hm-page-muted);font-size:17px}
+.hm-games-panel[open]>summary:after,.hm-more-panel[open]>summary:after{content:"−";background:rgba(118,82,214,.09);color:#7652d6}
+.hm-game-subpanel{border-color:var(--hm-page-line)!important;border-radius:17px!important;background:rgba(125,94,190,.035)}
+.hm-sections-grid{border-radius:22px;border-color:var(--hm-page-line)!important;background:var(--hm-page-surface)!important;box-shadow:var(--hm-page-shadow)}
+.hm-sections-grid h2{color:var(--hm-page-ink);letter-spacing:-.03em}
+.hm-section-link{min-height:47px;border-color:var(--hm-page-line)!important;border-radius:14px!important;background:rgba(125,94,190,.045);color:var(--hm-page-ink)!important}
+.hm-section-link:hover{background:rgba(118,82,214,.11);border-color:rgba(118,82,214,.34)!important;transform:translateY(-1px)}
+@media(max-width:640px){.hm-ads-tabs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px}.hm-ads-tabs .chip{justify-content:center;text-align:center;padding:9px 7px;font-size:12px}.hm-ads-filters{grid-template-columns:1fr 1fr;border-radius:17px}.hm-ads-filters label{min-width:0}.hm-ads-filters label:last-child{grid-column:1/-1}.hm-ads-grid{gap:12px}.hm-community-results{gap:12px}.hm-community-catalog{padding-top:13px}.hm-game-home{gap:12px}.hm-game-home>.card{border-radius:18px;padding:13px}.hm-sections-grid ul{gap:7px}.hm-section-link{min-height:45px;padding:9px!important;font-size:12px}}
+@media(prefers-reduced-motion:reduce){.hm-ads-kind-guide>div>button,.hm-section-link{transition:none}}

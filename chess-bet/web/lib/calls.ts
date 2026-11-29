@@ -174,7 +174,6 @@ function makePc(id: string) {
         if (!audio) {
           audio = new Audio();
           audio.autoplay = true;
-          audio.playsInline = true;
           audio.volume = Math.max(0.1, Math.min(1, state.volume));
         }
 

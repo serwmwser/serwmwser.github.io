@@ -935,3 +935,23 @@ main:has(.hm-messenger-layout) .hm-messenger-active { min-height: 0; }
   .hm-messenger-searchbox { gap:6px; padding:0 9px; }
   .hm-messenger-find { padding:0 11px; }
 }
+
+
+/* Clear, always-visible profile action in the conversation header */
+.hm-messenger-peer { flex: 1 1 auto; min-width: 0; color: #fff !important; }
+.hm-messenger-peer b { color: #fff; font-size: 15px; font-weight: 850; }
+.hm-messenger-profile-link {
+  display:inline-flex; align-items:center; justify-content:center; flex:0 0 auto;
+  min-height:34px; padding:0 12px; border-radius:11px;
+  color:#fff !important; background:linear-gradient(110deg,#7c3aed,#9333ea);
+  font-size:12px; font-weight:800; text-decoration:none; white-space:nowrap;
+  box-shadow:0 4px 12px rgba(124,58,237,.22);
+}
+.hm-messenger-profile-link:active { transform:scale(.97); }
+@media (max-width:480px) {
+  .hm-messenger-thread-head { flex-wrap:nowrap; gap:7px; padding:9px !important; }
+  .hm-messenger-peer { gap:6px !important; }
+  .hm-messenger-peer b { font-size:13px; }
+  .hm-messenger-profile-link { min-height:32px; padding:0 9px; font-size:11px; }
+  .hm-messenger-thread-actions { gap:5px !important; }
+}

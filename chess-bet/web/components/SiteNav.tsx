@@ -56,7 +56,7 @@ export default function SiteNav() {
               >
                 <span className="hm-nav-icon" aria-hidden="true">{it.icon}</span>
                 <span className="min-w-0 truncate">{ru ? it.ru : it.en}</span>
-                {it.href === ROUTES.profile && unread > 0 && (
+                {it.href === ROUTES.messages && unread > 0 && (
                   <span className="hm-unread-badge">
                     {unread > 99 ? "99+" : unread}
                   </span>

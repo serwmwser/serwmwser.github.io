@@ -1535,3 +1535,6 @@ input, textarea, select, button, a { -webkit-tap-highlight-color: transparent; }
  .hm-bottom-item{min-height:50px;font-size:9px}
 }
 @media(prefers-reduced-motion:reduce){.hm-nav-item,.hm-bottom-item{transition:none}}
+
+.hm-unread-badge{display:inline-grid;place-items:center;min-width:20px;height:20px;padding:0 6px;border-radius:999px;background:#e34d78;color:#fff;font-size:10px;font-weight:900;line-height:1;box-shadow:0 2px 8px rgba(227,77,120,.25)}
+@media(max-width:640px){.hm-unread-badge{min-width:18px;height:18px;font-size:9px}}

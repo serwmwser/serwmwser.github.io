@@ -359,7 +359,7 @@ export async function callUser(name: string, video = false) {
   try {
     await waitReady(4000);
 
-    if (state.status === "off") {
+    if (getCallState().status === "off") {
       clearInvitePending();
       set({ error: "network" });
       return;

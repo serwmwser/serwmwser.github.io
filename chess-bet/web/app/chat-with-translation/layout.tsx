@@ -6,7 +6,8 @@ const PATH = "/chat-with-translation/";
 
 export const metadata: Metadata = {
   title: EN.seoTitle,
-  description: EN.seoDesc,\n  keywords: ["HiMeet messenger", "messenger with translation", "chat with automatic translation", "WhatsApp alternative", "Telegram alternative", "free chat app", "international messenger", "translated messages", "мессенджер HiMeet", "мессенджер с переводчиком", "чат с автоматическим переводом", "альтернатива WhatsApp", "альтернатива Telegram", "бесплатный чат"],
+  description: EN.seoDesc,
+  keywords: ["HiMeet messenger", "messenger with translation", "chat with automatic translation", "WhatsApp alternative", "Telegram alternative", "free chat app", "international messenger", "translated messages", "мессенджер HiMeet", "мессенджер с переводчиком", "чат с автоматическим переводом", "альтернатива WhatsApp", "альтернатива Telegram", "бесплатный чат"],
   alternates: { canonical: PATH },
   openGraph: { type: "website", url: SITE + PATH, title: EN.seoTitle, description: EN.seoDesc, images: ["/og.png"] },
   twitter: { card: "summary_large_image", title: EN.seoTitle, description: EN.seoDesc, images: ["/og.png"] },

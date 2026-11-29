@@ -91,8 +91,8 @@ export default function PostComposer({ me, token, signIn, onPosted, onClose }: {
   const left = MAX_CHARS - text.length;
   const empty = !text.trim() && items.length === 0;
   return (
-    <section className="card space-y-3" style={{ border: "1px solid #c8962e" }}>
-      <div className="flex gap-3">
+    <section className="hm-post-composer card space-y-3" style={{ border: "1px solid rgba(118,82,214,.3)" }}>
+      <div className="hm-post-composer-main flex gap-3">
         <Avatar name={me?.name || "?"} src={me?.avatar} />
         <textarea
           value={text} onChange={(e) => setText(e.target.value.slice(0, MAX_CHARS))} rows={3} maxLength={MAX_CHARS}
@@ -101,7 +101,7 @@ export default function PostComposer({ me, token, signIn, onPosted, onClose }: {
         />
       </div>
       {(items.length > 0 || up > 0) && (
-        <div className="grid grid-cols-2 gap-2">
+        <div className="hm-post-composer-preview grid grid-cols-2 gap-2">
           {items.map((i) => (
             <div key={i.id} className="relative">
               {/* eslint-disable-next-line @next/next/no-img-element */}

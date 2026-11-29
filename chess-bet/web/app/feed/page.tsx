@@ -38,7 +38,7 @@ export default function FeedPage() {
       title={ru ? "Лента" : "Feed"}
       intro={ru ? "Rook Club: свежие посты любителей шахмат, крипты и NFT и посты тех, на кого вы подписаны." : "Rook Club: the latest posts from chess, crypto and NFT fans, and from the people you follow."}
     >
-      <div className="flex items-center gap-2">
+      <div className="hm-feed-toolbar flex items-center gap-2">
         <button type="button" onClick={() => setTab("all")} aria-pressed={tab === "all"} className={tab === "all" ? "btn btn-primary !py-2" : "btn btn-ghost !py-2"}>{ru ? "Все" : "Latest"}</button>
         <button type="button" onClick={() => setTab("following")} aria-pressed={tab === "following"} className={tab === "following" ? "btn btn-primary !py-2" : "btn btn-ghost !py-2"}>{ru ? "Подписки" : "Following"}</button>
         <button type="button" className="btn btn-primary !py-2 ms-auto" onClick={() => setComposer((v) => !v)}>Post</button>
@@ -51,7 +51,7 @@ export default function FeedPage() {
       {needLogin ? (
         <LoginPrompt text={ru ? "Чтобы видеть посты тех, на кого вы подписаны, подключите кошелёк (подпись бесплатна)." : "To see posts from people you follow, connect your wallet (the signature is free)."} />
       ) : (
-        <div className="space-y-3">
+        <div className="hm-feed-list space-y-3">
           {posts.map((p) => (
             <PostCard key={p.id} post={p} token={s.token} myName={s.me?.name} onGone={(id) => setPosts((a) => a.filter((x) => x.id !== id))} />
           ))}

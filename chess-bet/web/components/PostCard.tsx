@@ -58,10 +58,10 @@ export default function PostCard({ post, token, myName, onGone }: { post: SPost;
   };
 
   return (
-    <article className="card flex gap-3">
+    <article className="hm-post-card card flex gap-3">
       <Link href={profileUrl(post.user.name)} aria-label={post.user.name}><Avatar name={post.user.name} src={post.user.avatar} /></Link>
       <div className="min-w-0 flex-1">
-        <div className="flex items-baseline gap-2 text-sm">
+        <div className="hm-post-author flex items-baseline gap-2 text-sm">
           <Link href={profileUrl(post.user.name)} className="font-bold truncate hover:underline">@{post.user.name}</Link>
           <Link href={postUrl(post.id)} className="opacity-60 shrink-0 hover:underline">· {ago(post.created, ru)}</Link>
           {edited && <span className="opacity-50 text-xs shrink-0">{ru ? "изменено" : "edited"}</span>}
@@ -82,15 +82,15 @@ export default function PostCard({ post, token, myName, onGone }: { post: SPost;
         )}
 
         {post.media.length > 0 && (
-          <div className={`mt-2 grid gap-1 ${post.media.length > 1 ? "grid-cols-2" : "grid-cols-1"}`}>
+          <div className={`hm-post-media mt-3 grid gap-2 ${post.media.length > 1 ? "grid-cols-2" : "grid-cols-1"}`}>
             {post.media.map((m) => (
               // eslint-disable-next-line @next/next/no-img-element
-              <img key={m} src={mediaUrl(m)} alt="" loading="lazy" className="w-full rounded-xl object-cover max-h-96" />
+              <img key={m} src={mediaUrl(m)} alt="" loading="lazy" className="hm-post-media-image w-full rounded-xl object-cover max-h-96" />
             ))}
           </div>
         )}
 
-        <div className="mt-2 flex items-center gap-4 text-sm relative">
+        <div className="hm-post-actions mt-3 flex items-center gap-4 text-sm relative">
           <button type="button" onClick={toggleLike} aria-pressed={liked} className="flex items-center gap-1" style={{ color: liked ? "#e0245e" : undefined, opacity: liked ? 1 : 0.7 }}>
             <span aria-hidden>{liked ? "♥" : "♡"}</span> {n > 0 ? n : ""}
             <span className="sr-only">{ru ? "Нравится" : "Like"}</span>

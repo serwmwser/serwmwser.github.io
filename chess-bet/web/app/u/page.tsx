@@ -253,7 +253,7 @@ function Profile() {
           onPosted={(p) => { setPosts((a) => (tab === "feed" || tab === "posts" || p.media.length ? [p, ...a] : a)); setU((x) => (x ? { ...x, posts: x.posts + 1 } : x)); }} />
       )}
 
-      <nav id="profile-tabs" className="flex flex-wrap gap-2 scroll-mt-4" aria-label={ru ? "Разделы профиля" : "Profile sections"}>
+      <nav id="profile-tabs" className="hm-profile-tabs flex flex-wrap gap-2 scroll-mt-4" aria-label={ru ? "Разделы профиля" : "Profile sections"}>
         {tabs.map(([k, label], i) => (
           <Fragment key={k}>{/* HiMeet tabs */}
           <button type="button" onClick={() => setTab(k)} aria-pressed={tab === k} className={tab === k ? "btn btn-primary !py-2" : "btn btn-ghost !py-2"}>{label}{k === "mail" && mailUnread > 0 ? ` (${mailUnread > 99 ? "99+" : mailUnread})` : ""}</button></Fragment>
@@ -272,7 +272,7 @@ function Profile() {
       ) : tab === "mail" && u.me ? (
         <MailPanel token={s.token} myName={s.me?.name} initialTo={sp.get("to") || ""} />
       ) : (
-      <div className="space-y-3">
+      <div className={tab === "media" ? "hm-profile-media-grid space-y-3" : "hm-profile-post-list space-y-3"}>
         {shown.map((p) => (
           <PostCard key={p.id} post={p} token={s.token} myName={s.me?.name} onGone={(id) => { setPosts((a) => a.filter((x) => x.id !== id)); setU((x) => (x ? { ...x, posts: Math.max(0, x.posts - 1) } : x)); }} />
         ))}

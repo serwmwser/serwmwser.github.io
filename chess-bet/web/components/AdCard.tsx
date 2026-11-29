@@ -29,7 +29,7 @@ export default function AdCard({ ad }: { ad: Ad }) {
   const date = new Date(ad.created).toLocaleDateString(ru ? "ru-RU" : "en-US", { day: "numeric", month: "short" });
 
   return (
-    <Link ref={ref} href={`/ads/item/?id=${ad.id}`} className="card !p-0 overflow-hidden flex flex-col hover:opacity-95" style={ad.pinned ? { borderColor: "#f5b301" } : undefined}>
+    <Link ref={ref} href={`/ads/item/?id=${ad.id}`} className="hm-ad-card hm-premium-card card !p-0 overflow-hidden flex flex-col hover:opacity-95" style={ad.pinned ? { borderColor: "#f5b301" } : undefined}>
       <div className="relative aspect-[4/3] bg-black/10 flex items-center justify-center">
         {photo ? (
           // eslint-disable-next-line @next/next/no-img-element

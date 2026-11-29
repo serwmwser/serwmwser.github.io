@@ -819,3 +819,62 @@ main:has(.hm-messenger-layout) { max-width: 1180px !important; padding-bottom: 1
   .hm-profile-online { display:none; }
   .hm-profile-links a { padding:7px 5px; text-align:center; font-size:10px; }
 }
+
+
+/* Shared profile rail across HiMeet sections: responsive for Android/PWA and desktop */
+.hm-global-section-grid {
+  display:grid;
+  grid-template-columns:minmax(0,1fr) 258px;
+  align-items:start;
+  gap:20px;
+}
+.hm-global-section-content { min-width:0; }
+.hm-global-profile-dock { min-width:0; position:sticky; top:86px; }
+.hm-communities-with-profile { display:grid; grid-template-columns:minmax(0,1fr) 258px; align-items:start; gap:20px; }
+.hm-communities-with-profile > div { min-width:0; }
+.hm-profile-card {
+  overflow:hidden; padding:16px; border:1px solid rgba(139,92,246,.20);
+  border-radius:20px; background:linear-gradient(155deg,rgba(255,255,255,.97),rgba(247,243,255,.94));
+  box-shadow:0 12px 32px rgba(49,25,86,.07);
+}
+.dark .hm-profile-card { border-color:rgba(196,181,253,.18); background:linear-gradient(155deg,rgba(34,25,53,.97),rgba(22,17,36,.95)); box-shadow:0 14px 35px rgba(0,0,0,.2); }
+.hm-profile-card-top { display:flex; align-items:center; justify-content:space-between; gap:8px; margin-bottom:14px; }
+.hm-profile-kicker { color:#8b5cf6; font-size:9px; font-weight:900; letter-spacing:.13em; }
+.hm-profile-online { display:flex; align-items:center; gap:5px; color:#7b718d; font-size:9px; white-space:nowrap; }
+.hm-profile-online i { width:7px; height:7px; border-radius:50%; background:#22c55e; box-shadow:0 0 0 3px rgba(34,197,94,.12); }
+.hm-profile-identity { display:flex; align-items:center; gap:10px; min-width:0; color:inherit; text-decoration:none; }
+.hm-profile-identity > span:nth-child(2) { display:grid; min-width:0; gap:3px; }
+.hm-profile-identity b { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; font-size:13px; }
+.hm-profile-identity small { color:#897e9a; font-size:10px; }
+.hm-profile-arrow { margin-left:auto; color:#8b5cf6; font-size:18px; }
+.hm-profile-bio { margin-top:11px; color:#756b86; font-size:11px; line-height:1.5; overflow-wrap:anywhere; }
+.dark .hm-profile-bio,.dark .hm-profile-identity small { color:#b8accb; }
+.hm-profile-stats { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:5px; margin-top:13px; padding:10px 4px; border-top:1px solid rgba(139,92,246,.12); border-bottom:1px solid rgba(139,92,246,.12); text-align:center; }
+.hm-profile-stats span { display:grid; gap:2px; }
+.hm-profile-stats b { font-size:14px; }
+.hm-profile-stats small { color:#897e9a; font-size:9px; }
+.hm-profile-edit { display:flex; justify-content:center; margin-top:12px; padding:10px 12px; border-radius:11px; background:linear-gradient(110deg,#6d28d9,#9333ea); color:#fff; font-size:11px; font-weight:800; text-decoration:none; }
+.hm-profile-links { display:grid; gap:2px; margin-top:10px; }
+.hm-profile-links a { padding:8px 9px; border-radius:9px; color:#655779; font-size:11px; font-weight:700; text-decoration:none; }
+.hm-profile-links a:hover { background:rgba(139,92,246,.10); color:#6d28d9; }
+.dark .hm-profile-links a { color:#d5c9e8; }
+.dark .hm-profile-links a:hover { background:rgba(139,92,246,.16); color:#e9d5ff; }
+.hm-profile-footnote { margin-top:10px; color:#9a90a8; font-size:9px; line-height:1.45; }
+.hm-profile-guest { display:grid; gap:9px; }
+.hm-profile-guest > b { font-size:14px; }
+.hm-profile-guest p { color:#897e9a; font-size:11px; line-height:1.5; }
+@media (max-width: 900px) {
+  .hm-global-section-grid,.hm-communities-with-profile { grid-template-columns:minmax(0,1fr); }
+  .hm-global-profile-dock { position:static; grid-row:1; }
+  .hm-profile-card { padding:11px 13px; border-radius:16px; }
+  .hm-profile-card-top { margin-bottom:8px; }
+  .hm-profile-stats { margin-top:8px; padding:7px 4px; }
+  .hm-profile-links { grid-template-columns:repeat(4,minmax(0,1fr)); }
+  .hm-profile-links a { padding:7px 4px; text-align:center; font-size:10px; }
+  .hm-profile-footnote { display:none; }
+}
+@media (max-width: 480px) {
+  .hm-profile-online { display:none; }
+  .hm-profile-links { grid-template-columns:repeat(2,minmax(0,1fr)); }
+  .hm-profile-links a { text-align:left; padding:7px 8px; }
+}

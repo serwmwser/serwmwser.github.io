@@ -455,13 +455,13 @@ export async function handleShop(req: http.IncomingMessage, res: http.ServerResp
     }
     if (req.method === "GET" && p === "/api/shop/admin-payouts") {
       if (!admin) return bad("forbidden", 403);
-      const rows = db.prepare(\`SELECT c.slug AS community, c.name AS name, c.owner AS owner,
+      const rows = db.prepare(`SELECT c.slug AS community, c.name AS name, c.owner AS owner,
         SUM(CASE WHEN o.method='usdc' THEN o.share ELSE 0 END) AS usdc,
         SUM(CASE WHEN o.method<>'usdc' THEN o.share ELSE 0 END) AS rub,
         SUM(CASE WHEN o.method='usdc' THEN 1 ELSE 0 END) AS usdc_orders,
         SUM(CASE WHEN o.method<>'usdc' THEN 1 ELSE 0 END) AS rub_orders
         FROM orders o JOIN products p ON p.id=o.product JOIN communities c ON c.slug=p.community
-        WHERE o.status='paid' AND o.payout_at=0 GROUP BY c.slug,c.name,c.owner ORDER BY c.name\`).all() as { community:string; name:string; owner:string; usdc:number; rub:number; usdc_orders:number; rub_orders:number }[];
+        WHERE o.status='paid' AND o.payout_at=0 GROUP BY c.slug,c.name,c.owner ORDER BY c.name`).all() as { community:string; name:string; owner:string; usdc:number; rub:number; usdc_orders:number; rub_orders:number }[];
       const items = rows.map((r) => {
         const saved = db.prepare("SELECT encrypted FROM shop_seller_payouts WHERE community=?").get(r.community) as { encrypted:string } | undefined;
         return { community:r.community, name:r.name, owner:r.owner, rub:r.rub || 0, usdc:(r.usdc || 0)/1e6,
@@ -521,8 +521,8 @@ export async function handleShop(req: http.IncomingMessage, res: http.ServerResp
       if (currency === "usdc" && !/^0x[a-f0-9]{40}$/.test(details.usdcWallet)) return bad("payout_details_missing");
       const paidAt = Date.now(), id = crypto.randomBytes(12).toString("hex");
       const result = db.transaction(() => {
-        const rows = db.prepare(\`SELECT o.id,o.share FROM orders o JOIN products p ON p.id=o.product
-          WHERE p.community=? AND o.status='paid' AND o.payout_at=0 AND \${currency === "usdc" ? "o.method='usdc'" : "o.method<>'usdc'"} ORDER BY o.paid_at,o.id\`).all(slug) as {id:string;share:number}[];
+        const rows = db.prepare(`SELECT o.id,o.share FROM orders o JOIN products p ON p.id=o.product
+          WHERE p.community=? AND o.status='paid' AND o.payout_at=0 AND \${currency === "usdc" ? "o.method='usdc'" : "o.method<>'usdc'"} ORDER BY o.paid_at,o.id`).all(slug) as {id:string;share:number}[];
         if (!rows.length) return { orders:0, amount:0 };
         const amount = rows.reduce((sum,x)=>sum+x.share,0);
         db.prepare("INSERT INTO shop_payout_batches(id,community,currency,amount,orders,reference,paid_at,admin) VALUES(?,?,?,?,?,?,?,?)")

@@ -42,8 +42,6 @@ let pingTimer: ReturnType<typeof setInterval> | null = null;
 let connTimer: ReturnType<typeof setTimeout> | null = null;
 let audio: HTMLAudioElement | null = null;
 let remoteStream: MediaStream | null = null;
-let audioSource: MediaStreamAudioSourceNode | null = null;
-let audioGain: GainNode | null = null;
 let ringTimer: ReturnType<typeof setInterval> | null = null;
 let actx: AudioContext | null = null;
 let iAmCaller = false;
@@ -127,8 +125,6 @@ function cleanup() {
   if (pc) { pc.ontrack = null; pc.onicecandidate = null; pc.onconnectionstatechange = null; try { pc.close(); } catch { /* уже закрыто */ } pc = null; }
   if (local) { local.getTracks().forEach((t) => t.stop()); local = null; }
   if (audio) { audio.srcObject = null; audio = null; }
-  if (audioSource) { try { audioSource.disconnect(); } catch {} audioSource = null; }
-  if (audioGain) { try { audioGain.disconnect(); } catch {} audioGain = null; }
   remoteStream = null;
   if (camTrack) { camTrack.stop(); camTrack = null; }
   if (startCam) { startCam.stop(); startCam = null; }
@@ -177,34 +173,26 @@ function makePc(id: string) {
       return;
     }
 
-    // GainNode даёт реальную регулировку громкости и в Safari/iOS.
-    // Обычный audio element остаётся резервом, если Web Audio недоступен.
+    // Воспроизводим голос через обычный аудиоэлемент браузера.
+    // Это надёжнее, если браузер блокирует или приостанавливает AudioContext.
     const playRemoteAudio = async () => {
-      if (!remoteStream || !remoteStream.getAudioTracks().length) return;
       try {
-        if (!actx) actx = new AudioContext();
-        if (!audioSource) {
-          audioSource = actx.createMediaStreamSource(remoteStream);
-          audioGain = actx.createGain();
-          audioGain.gain.setValueAtTime(state.volume, actx.currentTime);
-          audioSource.connect(audioGain);
-          audioGain.connect(actx.destination);
-        }
-        if (actx.state !== "running") await actx.resume();
-        if (actx.state !== "running") throw new Error("audio_context_suspended");
-        if (audio) { audio.pause(); audio.srcObject = null; audio = null; }
-      } catch {
-        try {
-          if (audioSource) { audioSource.disconnect(); audioSource = null; }
-          if (audioGain) { audioGain.disconnect(); audioGain = null; }
-          if (!audio) audio = new Audio();
+        if (!remoteStream || !remoteStream.getAudioTracks().length) return;
+
+        if (!audio) {
+          audio = new Audio();
           audio.autoplay = true;
-          audio.setAttribute("playsinline", "");
-          audio.volume = state.volume;
-          if (audio.srcObject !== remoteStream) audio.srcObject = remoteStream;
-          audio.muted = false;
-          await audio.play();
-        } catch { /* повторная попытка при разблокировке или включении дорожки */ }
+          audio.volume = Math.max(0.1, Math.min(1, state.volume));
+        }
+
+        if (audio.srcObject !== remoteStream) {
+          audio.srcObject = remoteStream;
+        }
+
+        audio.muted = false;
+        await audio.play();
+      } catch {
+        /* повторная попытка будет при разблокировке звука или включении дорожки */
       }
     };
 
@@ -486,7 +474,6 @@ export async function toggleCam() {
 }
 export function setCallVolume(value: number) {
   const volume = Math.max(0.1, Math.min(1, Number(value) || 0.1));
-  if (audioGain && actx) audioGain.gain.setTargetAtTime(volume, actx.currentTime, 0.025);
   if (audio) audio.volume = volume;
   set({ volume });
 }

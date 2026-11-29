@@ -5,7 +5,8 @@ const SITE = "https://himeet.online";
 
 export const metadata: Metadata = {
   title: EN.seoTitle,
-  description: EN.seoDesc,\n  keywords: ["HiMeet dating", "online dating", "dating site", "meet people online", "international dating", "dating by interests", "сайт знакомств", "знакомства онлайн", "международные знакомства", "знакомства по интересам"],
+  description: EN.seoDesc,
+  keywords: ["HiMeet dating", "online dating", "dating site", "meet people online", "international dating", "dating by interests", "сайт знакомств", "знакомства онлайн", "международные знакомства", "знакомства по интересам"],
   alternates: { canonical: "/dating/" },
   openGraph: { type: "website", url: SITE + "/dating/", title: EN.seoTitle, description: EN.seoDesc, images: ["/og.png"] },
   twitter: { card: "summary_large_image", title: EN.seoTitle, description: EN.seoDesc, images: ["/og.png"] },

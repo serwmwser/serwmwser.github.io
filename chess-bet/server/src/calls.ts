@@ -38,7 +38,7 @@ const MAX_SECS = 3 * 3600;   // один звонок не дольше 3 час
 const MAX_CALLS = 300;
 
 type Call = {
-  id: string; a: string; b: string; state: "ringing" | "active";
+  id: string; a: string; b: string; video: boolean; state: "ringing" | "active";
   created: number; started: number; secs: number; last: number; ping: { a: number; b: number };
 };
 const calls = new Map<string, Call>();
@@ -161,7 +161,7 @@ callsWss.on("connection", (ws: WebSocket) => {
       ws.send(JSON.stringify({ t: "ready", name: u.name, ice: iceServers(addr) }));
 
       if (pending) {
-        send(addr, { t: "incoming", id: pending.id, from: pub(userByAddr(pending.a)) });
+        send(addr, { t: "incoming", id: pending.id, from: pub(userByAddr(pending.a)), video: pending.video });
       }
 
       if (active) {
@@ -187,10 +187,10 @@ callsWss.on("connection", (ws: WebSocket) => {
       const pairKey = [me, peer.addr].sort().join(">");
       if (limited("cinv:" + me, 15, 600000) || limited("cinvday:" + me, 100, DAY) || limited("cpair:" + pairKey, 15, 600000)) return err("slow_down");
       const now = Date.now();
-      const c: Call = { id: crypto.randomBytes(8).toString("hex"), a: me, b: peer.addr, state: "ringing", created: now, started: 0, secs: 0, last: now, ping: { a: now, b: now } };
+      const c: Call = { id: crypto.randomBytes(8).toString("hex"), a: me, b: peer.addr, video: m.video === true, state: "ringing", created: now, started: 0, secs: 0, last: now, ping: { a: now, b: now } };
       calls.set(c.id, c); byUser.set(me, c.id); byUser.set(peer.addr, c.id);
-      ws.send(JSON.stringify({ t: "ringing", id: c.id, peer: pub(peer) }));
-      if (online.has(peer.addr)) send(peer.addr, { t: "incoming", id: c.id, from: pub(userByAddr(me)) });
+      ws.send(JSON.stringify({ t: "ringing", id: c.id, peer: pub(peer), video: c.video }));
+      if (online.has(peer.addr)) send(peer.addr, { t: "incoming", id: c.id, from: pub(userByAddr(me)), video: c.video });
       else pushTo(peer.addr, { title: "📞 @" + (userByAddr(me)?.name ?? ""), body: "Входящий звонок / Incoming call", url: "/u/?tab=chat", tag: "call-" + c.id, call: true });
       return;
     }

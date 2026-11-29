@@ -9,13 +9,13 @@ export const CALL_URL = WS_URL.replace(/\/ws$/, "/call");
 export type CallStatus = "off" | "idle" | "calling" | "incoming" | "connecting" | "active";
 export type Peer = { name: string; avatar: string };
 export type CallState = {
-  status: CallStatus; peer: Peer | null; id: string; secs: number; muted: boolean; cam: boolean; peerCam: boolean; localVideo: MediaStream | null; remoteVideo: MediaStream | null;
+  status: CallStatus; peer: Peer | null; id: string; secs: number; muted: boolean; cam: boolean; peerCam: boolean; videoCall: boolean; localVideo: MediaStream | null; remoteVideo: MediaStream | null;
   volume: number;
   error: string;                                   // код последней ошибки (для тоста)
   ended: { reason: string; secs: number; at: number } | null; // как закончился последний звонок
 };
 
-const INIT: CallState = { status: "off", peer: null, id: "", secs: 0, muted: false, cam: false, peerCam: false, localVideo: null, remoteVideo: null, volume: 1, error: "", ended: null };
+const INIT: CallState = { status: "off", peer: null, id: "", secs: 0, muted: false, cam: false, peerCam: false, videoCall: false, localVideo: null, remoteVideo: null, volume: 1, error: "", ended: null };
 let state: CallState = INIT;
 const listeners = new Set<() => void>();
 function set(p: Partial<CallState>) { state = { ...state, ...p }; listeners.forEach((l) => l()); }
@@ -138,7 +138,7 @@ function cleanup() {
 function finish(reason: string, secs: number) {
   clearInvitePending();
   cleanup();
-  set({ status: ws && ws.readyState === WebSocket.OPEN ? "idle" : wantOn ? "idle" : "off", peer: null, id: "", secs: 0, muted: false, cam: false, peerCam: false, localVideo: null, remoteVideo: null, ended: { reason, secs, at: Date.now() } });
+  set({ status: ws && ws.readyState === WebSocket.OPEN ? "idle" : wantOn ? "idle" : "off", peer: null, id: "", secs: 0, muted: false, cam: false, peerCam: false, videoCall: false, localVideo: null, remoteVideo: null, ended: { reason, secs, at: Date.now() } });
 }
 
 // ---------- WebRTC ----------
@@ -265,14 +265,15 @@ function connect() {
           id: String(m.id),
           peer: m.peer as Peer,
           status: pc.connectionState === "connected" ? "active" : "connecting",
+          videoCall: !!m.video,
           secs: Number(m.secs) || 0
         });
         if (pc.connectionState === "connected" && !pingTimer) {
           pingTimer = setInterval(() => send({ t: "ping", id: String(m.id) }), 5000);
         }
         break;
-      case "ringing": clearInvitePending(); set({ status: "calling", id: String(m.id), peer: m.peer as Peer, error: "" }); startRingback(); break;
-      case "incoming": set({ status: "incoming", id: String(m.id), peer: m.from as Peer, error: "" }); startRing(); break;
+      case "ringing": clearInvitePending(); set({ status: "calling", id: String(m.id), peer: m.peer as Peer, videoCall: !!m.video, error: "" }); startRingback(); break;
+      case "incoming": set({ status: "incoming", id: String(m.id), peer: m.from as Peer, videoCall: !!m.video, error: "" }); startRing(); break;
       case "accepted":
         stopRing();
         set({ status: "connecting" });
@@ -377,7 +378,7 @@ export async function callUser(name: string, video = false) {
     }
 
     iAmCaller = true;
-    send({ t: "invite", to: name });
+    send({ t: "invite", to: name, video });
 
     inviteTimer = setTimeout(() => {
       if (!invitePending) return;
@@ -396,7 +397,7 @@ export async function callUser(name: string, video = false) {
 export async function acceptCall() {
   if (state.status !== "incoming") return;
   unlockAudio();
-  if (!(await mic())) { send({ t: "decline", id: state.id }); return; }
+  if (!(await mic(state.videoCall))) { send({ t: "decline", id: state.id }); return; }
   iAmCaller = false;
   stopRing();
   makePc(state.id);

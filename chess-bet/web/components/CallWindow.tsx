@@ -31,7 +31,6 @@ function VideoEl({ stream, mirror = false, className = "" }: {
       autoPlay
       playsInline
       muted
-      referrerPolicy="no-referrer"
       className={className}
       style={mirror ? { transform: "scaleX(-1)" } : undefined}
     />

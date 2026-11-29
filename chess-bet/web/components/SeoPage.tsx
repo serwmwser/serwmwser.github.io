@@ -8,6 +8,16 @@ export type SeoText = {
   blocks: [string, string[]][]; featuresH: string; features: [string, string][]; faqH: string; faq: [string, string][];
 };
 
+const relatedLinks: [string, string, string][] = [
+  ["/chat-with-translation/", "Chat with message translation", "Чат с переводом сообщений"],
+  ["/find-friends/", "Find friends worldwide", "Поиск друзей по всему миру"],
+  ["/language-exchange/", "Language exchange", "Языковой обмен"],
+  ["/communities/", "Discover communities", "Найти сообщества"],
+  ["/ads/", "International classifieds", "Международные объявления"],
+  ["/android/", "HiMeet for Android", "HiMeet для Android"],
+];
+const isRussian = (value: string) => /[А-Яа-яЁё]/.test(value);
+
 /** HiMeet SEO page: общий вид посадочных страниц (заголовок, блоки, возможности, вопросы-ответы, кнопка) */
 export default function SeoPage({ c }: { c: SeoText }) {
   return (
@@ -39,6 +49,14 @@ export default function SeoPage({ c }: { c: SeoText }) {
           </details>
         ))}
       </section>
+      <nav aria-label={isRussian(c.crumb) ? "Другие возможности HiMeet" : "Explore more HiMeet features"} className="card space-y-3">
+        <h2 className="text-lg font-bold">{isRussian(c.crumb) ? "Другие возможности HiMeet" : "Explore more on HiMeet"}</h2>
+        <ul className="grid grid-cols-1 sm:grid-cols-2 gap-2 text-sm">
+          {relatedLinks.map(([href, en, ru]) => (
+            <li key={href}><Link href={href} className="underline underline-offset-2">{isRussian(c.crumb) ? ru : en}</Link></li>
+          ))}
+        </ul>
+      </nav>
       <a href={c.ctaHref} className="btn btn-primary w-full justify-center text-center">{c.cta}</a>
     </PageShell>
   );

@@ -9,6 +9,7 @@ import {
   toggleMute, useCallState
 } from "@/lib/calls";
 import Avatar from "./Avatar";
+import { enablePush, pushState, type PushState } from "@/lib/push";
 
 function VideoEl({ stream, mirror = false, className = "" }: {
   stream: MediaStream | null;
@@ -47,10 +48,34 @@ export default function CallWindow() {
   const [collapsed, setCollapsed] = useState(false);
   const base = useRef({ at: 0, secs: 0 });
   const lastEnded = useRef(0);
+  const [pushStatus, setPushStatus] = useState<PushState>("unsupported");
 
   useEffect(() => {
     startCalls(token || "");
     return () => { if (!token) stopCalls(); };
+  }, [token]);
+
+  useEffect(() => {
+    if (!token) {
+      setPushStatus("unsupported");
+      return;
+    }
+    let alive = true;
+    const setup = async () => {
+      const status = await pushState();
+      if (!alive) return;
+      setPushStatus(status);
+      if (status === "off" && Notification.permission === "granted") {
+        try {
+          const next = await enablePush(token);
+          if (alive) setPushStatus(next);
+        } catch {
+          if (alive) setPushStatus("off");
+        }
+      }
+    };
+    void setup();
+    return () => { alive = false; };
   }, [token]);
 
   useEffect(() => {
@@ -85,6 +110,29 @@ export default function CallWindow() {
   }, [c.ended, ru, toast]);
 
   if (!token || !c.peer || !["incoming", "calling", "connecting", "active"].includes(c.status)) {
+    if (token && pushStatus === "off") {
+      return (
+        <div className="fixed bottom-3 left-3 right-3 z-[90] mx-auto max-w-md rounded-2xl border border-violet-400/40 bg-white p-3 text-sm text-gray-900 shadow-xl dark:bg-gray-900 dark:text-white">
+          <div className="font-semibold">{ru ? "Не пропускайте входящие звонки" : "Never miss incoming calls"}</div>
+          <div className="mt-1 opacity-70">{ru ? "Включите уведомления, чтобы получать звонки, даже когда HiMeet закрыт." : "Enable notifications to receive calls when HiMeet is closed."}</div>
+          <button
+            type="button"
+            className="btn btn-primary mt-2 w-full"
+            onClick={async () => {
+              try {
+                const next = await enablePush(token);
+                setPushStatus(next);
+                if (next === "on") toast(ru ? "Уведомления о звонках включены" : "Call notifications enabled", "ok");
+              } catch {
+                toast(ru ? "Не удалось включить уведомления. Проверьте настройки браузера." : "Could not enable notifications. Check browser settings.", "err");
+              }
+            }}
+          >
+            {ru ? "🔔 Включить уведомления" : "🔔 Enable notifications"}
+          </button>
+        </div>
+      );
+    }
     return null;
   }
 

@@ -6,7 +6,7 @@ const PATH = "/android/";
 
 export const metadata: Metadata = {
   title: EN.seoTitle,
-  description: EN.seoDesc,
+  description: EN.seoDesc,\n  keywords: ["HiMeet Android app", "download HiMeet", "HiMeet APK", "social network app", "messenger app with translation", "free chat and calls app", "international classifieds app", "скачать HiMeet", "приложение HiMeet", "HiMeet для Android", "мессенджер с переводом", "социальная сеть приложение"],
   alternates: { canonical: PATH },
   openGraph: { type: "website", url: SITE + PATH, title: EN.seoTitle, description: EN.seoDesc, images: ["/og.png"] },
   twitter: { card: "summary_large_image", title: EN.seoTitle, description: EN.seoDesc, images: ["/og.png"] },

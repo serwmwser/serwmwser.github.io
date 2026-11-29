@@ -123,7 +123,7 @@ export default function DmThread({ name, token, onBack, onChanged, draft }: { na
 
   const time = (t: number) => new Date(t).toLocaleTimeString(ru ? "ru-RU" : "en-US", { hour: "2-digit", minute: "2-digit" });
   return (
-    <section className="card !p-0 overflow-hidden flex flex-col" style={{ minHeight: "60vh" }}>
+    <section className="card hm-messenger-thread !p-0 overflow-hidden flex flex-col" style={{ minHeight: "60vh" }}>
       <header className="flex flex-wrap items-center gap-3 px-3 py-2 border-b border-black/10 dark:border-white/10">
         {onBack && <button type="button" onClick={onBack} aria-label={ru ? "Назад" : "Back"} className="text-xl px-1">←</button>}
         <Link href={profileUrl(info.peer.name)} className="flex items-center gap-2 min-w-0 me-auto">

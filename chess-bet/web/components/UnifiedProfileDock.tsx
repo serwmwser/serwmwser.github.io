@@ -19,7 +19,6 @@ export default function UnifiedProfileDock() {
           <a className="hm-profile-identity" href={profileUrl(social.me.name)}>
             <Avatar name={social.me.name} src={social.me.avatar} size={54} />
             <span className="min-w-0"><b>@{social.me.name}</b><small>{ru ? "Мой единый профиль" : "My unified profile"}</small></span>
-            <span className="hm-profile-arrow">↗</span>
           </a>
           {social.me.bio && <p className="hm-profile-bio">{social.me.bio}</p>}
           <div className="hm-profile-stats">
@@ -27,12 +26,12 @@ export default function UnifiedProfileDock() {
             <span><b>{social.me.following}</b><small>{ru ? "Подписки" : "Following"}</small></span>
             <span><b>{social.me.posts}</b><small>{ru ? "Посты" : "Posts"}</small></span>
           </div>
-          <a className="hm-profile-edit" href={profileUrl(social.me.name) + "&edit=1"}>✎ {ru ? "Редактировать профиль" : "Edit profile"}</a>
+          <a className="hm-profile-edit" href={profileUrl(social.me.name) + "&edit=1"}>{ru ? "Редактировать профиль" : "Edit profile"}</a>
           <div className="hm-profile-links">
-            <a href={ROUTES.communities}>◉ {ru ? "Сообщества" : "Communities"}</a>
-            <a href={ROUTES.ads}>▤ {ru ? "Объявления" : "Classifieds"}</a>
-            <a href={ROUTES.chess}>♞ {ru ? "Игры" : "Games"}</a>
-            <a href={ROUTES.messages}>💬 {ru ? "Общение" : "Messages"}</a>
+            <a href={ROUTES.communities}>{ru ? "Сообщества" : "Communities"}</a>
+            <a href={ROUTES.ads}>{ru ? "Объявления" : "Classifieds"}</a>
+            <a href={ROUTES.chess}>{ru ? "Игры" : "Games"}</a>
+            <a href={ROUTES.messages}>{ru ? "Общение" : "Messages"}</a>
           </div>
           <p className="hm-profile-footnote">{ru ? "Один профиль для всех разделов HiMeet." : "One profile across all HiMeet sections."}</p>
         </section>

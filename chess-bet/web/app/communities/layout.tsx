@@ -7,7 +7,8 @@ const DESC = "Discover communities on HiMeet: chat with translation, games, dati
 
 export const metadata: Metadata = {
   title: TITLE,
-  description: DESC,\n  keywords: ["HiMeet communities", "online communities", "international social network", "social network alternative", "VK alternative", "Facebook alternative", "communities by interests", "find online communities", "сообщества HiMeet", "социальная сеть", "альтернатива ВКонтакте", "альтернатива Facebook", "международная соцсеть", "сообщества по интересам"],
+  description: DESC,
+  keywords: ["HiMeet communities", "online communities", "international social network", "social network alternative", "VK alternative", "Facebook alternative", "communities by interests", "find online communities", "сообщества HiMeet", "социальная сеть", "альтернатива ВКонтакте", "альтернатива Facebook", "международная соцсеть", "сообщества по интересам"],
   alternates: { canonical: PATH },
   openGraph: { type: "website", url: SITE + PATH, title: TITLE, description: DESC, images: ["/og.png"] },
   twitter: { card: "summary_large_image", title: TITLE, description: DESC, images: ["/og.png"] },

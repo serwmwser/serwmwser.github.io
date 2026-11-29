@@ -6,7 +6,8 @@ const PATH = "/language-exchange/";
 
 export const metadata: Metadata = {
   title: EN.seoTitle,
-  description: EN.seoDesc,\n  keywords: ["HiMeet language exchange", "language exchange app", "meet language partners", "practice languages online", "international chat", "language learning community", "языковой обмен онлайн", "практика иностранных языков", "найти собеседника для изучения языка", "общение с иностранцами"],
+  description: EN.seoDesc,
+  keywords: ["HiMeet language exchange", "language exchange app", "meet language partners", "practice languages online", "international chat", "language learning community", "языковой обмен онлайн", "практика иностранных языков", "найти собеседника для изучения языка", "общение с иностранцами"],
   alternates: { canonical: PATH },
   openGraph: { type: "website", url: SITE + PATH, title: EN.seoTitle, description: EN.seoDesc, images: ["/og.png"] },
   twitter: { card: "summary_large_image", title: EN.seoTitle, description: EN.seoDesc, images: ["/og.png"] },

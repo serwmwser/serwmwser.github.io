@@ -19,10 +19,10 @@ function VideoEl({ stream, mirror = false, className = "" }: {
   const ref = useRef<HTMLVideoElement>(null);
 
   useEffect(() => {
-    const v = ref.current;
-    if (!v) return;
-    v.srcObject = stream;
-    if (stream) void v.play().catch(() => {});
+    const video = ref.current;
+    if (!video) return;
+    video.srcObject = stream;
+    if (stream) void video.play().catch(() => {});
   }, [stream]);
 
   return (
@@ -31,9 +31,39 @@ function VideoEl({ stream, mirror = false, className = "" }: {
       autoPlay
       playsInline
       muted
+      referrerPolicy="no-referrer"
       className={className}
       style={mirror ? { transform: "scaleX(-1)" } : undefined}
     />
+  );
+}
+
+function ActionButton({
+  children, onClick, danger = false, primary = false, label
+}: {
+  children: React.ReactNode;
+  onClick: () => void;
+  danger?: boolean;
+  primary?: boolean;
+  label: string;
+}) {
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      aria-label={label}
+      title={label}
+      className={
+        "flex min-w-0 flex-col items-center justify-center gap-1.5 rounded-2xl px-4 py-3 text-sm font-semibold transition active:scale-95 " +
+        (danger
+          ? "bg-red-600 text-white hover:bg-red-700"
+          : primary
+            ? "bg-emerald-600 text-white hover:bg-emerald-700"
+            : "bg-gray-100 text-gray-800 hover:bg-gray-200 dark:bg-gray-800 dark:text-white dark:hover:bg-gray-700")
+      }
+    >
+      {children}
+    </button>
   );
 }
 
@@ -105,10 +135,10 @@ export default function CallWindow() {
 
   useEffect(() => {
     if (c.status !== "active") return;
-    const t = setInterval(() => {
+    const timer = setInterval(() => {
       setSecs(base.current.secs + Math.floor((Date.now() - base.current.at) / 1000));
     }, 1000);
-    return () => clearInterval(t);
+    return () => clearInterval(timer);
   }, [c.status]);
 
   useEffect(() => {
@@ -213,66 +243,91 @@ export default function CallWindow() {
     );
   }
 
+  const incoming = c.status === "incoming";
+  const calling = c.status === "calling";
+  const connecting = c.status === "connecting";
   const active = c.status === "active";
-  const label =
-    c.status === "incoming" ? (ru ? "Входящий звонок" : "Incoming call") :
-    c.status === "calling" ? (ru ? "Вызываем…" : "Calling…") :
-    c.status === "connecting" ? (ru ? "Соединяем…" : "Connecting…") :
-    fmtSecs(secs);
-
   const showRemote = active && !!c.remoteVideo?.getVideoTracks().length;
   const showLocal = active && c.cam && !!c.localVideo;
   const showVideo = showRemote || showLocal;
 
+  const statusText = incoming
+    ? (ru ? "Входящий звонок" : "Incoming call")
+    : calling
+      ? (ru ? "Вызов…" : "Calling…")
+      : connecting
+        ? (ru ? "Подключение…" : "Connecting…")
+        : fmtSecs(secs);
+
   if (collapsed) {
     return (
-      <div className="fixed bottom-3 right-3 z-[100] pointer-events-auto">
-        <div className="card flex items-center gap-2 !p-2 shadow-2xl">
-          <span className="h-2 w-2 rounded-full bg-emerald-500 animate-pulse" />
-          <span className="max-w-32 truncate text-sm font-semibold">@{c.peer.name}</span>
-          <span className="text-xs tabular-nums">{label}</span>
-          <button className="btn btn-ghost !px-2" onClick={() => setCollapsed(false)} aria-label={ru ? "Развернуть" : "Expand"}>↗</button>
-          <button className="btn btn-danger !px-2" onClick={hangup} aria-label={ru ? "Завершить" : "Hang up"}>✕</button>
+      <div className="fixed bottom-4 right-4 z-[100] pointer-events-auto">
+        <div className="flex items-center gap-3 rounded-2xl border border-gray-200 bg-white p-2.5 shadow-2xl dark:border-gray-700 dark:bg-gray-900">
+          <div className="relative">
+            <Avatar name={c.peer.name} src={c.peer.avatar} size={42} />
+            <span className={"absolute -bottom-0.5 -right-0.5 h-3 w-3 rounded-full border-2 border-white dark:border-gray-900 " + (active ? "bg-emerald-500" : "bg-amber-500")} />
+          </div>
+          <div className="min-w-0">
+            <div className="max-w-28 truncate text-sm font-semibold">@{c.peer.name}</div>
+            <div className="text-xs text-emerald-600">{statusText}</div>
+          </div>
+          <button type="button" className="rounded-xl bg-gray-100 px-3 py-2 text-lg dark:bg-gray-800" onClick={() => setCollapsed(false)} aria-label={ru ? "Развернуть звонок" : "Expand call"}>↗</button>
+          <button type="button" className="rounded-xl bg-red-600 px-3 py-2 text-white" onClick={hangup} aria-label={ru ? "Завершить звонок" : "End call"}>✕</button>
         </div>
       </div>
     );
   }
 
   return (
-    <div className={
-      expanded
+    <div
+      className={expanded
         ? "fixed inset-0 z-[100] pointer-events-none"
-        : "fixed inset-x-0 bottom-4 z-[100] flex justify-center px-4 pointer-events-none"
-    } role="dialog" aria-live="assertive" aria-label={label}>
-      <div className={
-        expanded
-          ? "absolute inset-0 bg-black pointer-events-auto flex flex-col"
-          : "card pointer-events-auto w-full !p-4 shadow-2xl " + (showVideo ? "max-w-lg" : "max-w-sm")
-      }>
-        <div className={
-          expanded
-            ? "flex items-center gap-3 p-3 text-white"
-            : "flex items-center gap-3"
-        }>
-          {!expanded && <Avatar name={c.peer.name} src={c.peer.avatar} size={showVideo ? 40 : 56} />}
-          <div className="min-w-0 flex-1">
-            <div className={"truncate font-semibold " + (expanded ? "text-white" : "")}>@{c.peer.name}</div>
-            <div className={"text-sm " + (active ? "text-emerald-500 font-semibold" : "opacity-70")}>{label}</div>
+        : "fixed inset-x-0 bottom-3 z-[100] flex justify-center px-3 pointer-events-none"}
+      role="dialog"
+      aria-live="assertive"
+      aria-label={statusText}
+    >
+      <div className={expanded
+        ? "pointer-events-auto absolute inset-0 flex flex-col bg-[#10131b] text-white"
+        : "pointer-events-auto w-full max-w-sm overflow-hidden rounded-[28px] border border-gray-200 bg-white text-gray-900 shadow-2xl dark:border-gray-700 dark:bg-gray-950 dark:text-white"}
+      >
+        <div className={expanded ? "flex items-center gap-3 p-4" : "flex items-center gap-3 px-5 pt-5 pb-3"}>
+          <div className="relative shrink-0">
+            <Avatar name={c.peer.name} src={c.peer.avatar} size={expanded ? 44 : 58} />
+            {(incoming || calling) && (
+              <span className="absolute -inset-1 animate-ping rounded-full border-2 border-emerald-500/40" />
+            )}
+            {active && <span className="absolute -bottom-0.5 -right-0.5 h-3.5 w-3.5 rounded-full border-2 border-white bg-emerald-500 dark:border-gray-950" />}
           </div>
-          <button className={expanded ? "text-white px-3 py-2" : "btn btn-ghost !px-2"} onClick={() => setCollapsed(true)} title={ru ? "Свернуть" : "Minimize"}>－</button>
+
+          <div className="min-w-0 flex-1">
+            <div className="truncate text-base font-bold">@{c.peer.name}</div>
+            <div className={"mt-0.5 text-sm " + (active ? "font-semibold text-emerald-600" : "text-gray-500 dark:text-gray-400")}>
+              {statusText}
+            </div>
+          </div>
+
           {showVideo && (
-            <button className={expanded ? "text-white px-3 py-2" : "btn btn-ghost !px-2"} onClick={() => setExpanded(!expanded)} title={expanded ? (ru ? "Свернуть видео" : "Exit fullscreen") : (ru ? "На весь экран" : "Fullscreen")}>
-              {expanded ? "⤢" : "⛶"}
-            </button>
+            <button
+              type="button"
+              className="rounded-xl bg-gray-100 px-3 py-2 text-lg dark:bg-gray-800"
+              onClick={() => setExpanded(!expanded)}
+              title={expanded ? (ru ? "Свернуть видео" : "Exit fullscreen") : (ru ? "На весь экран" : "Fullscreen")}
+            >{expanded ? "⤢" : "⛶"}</button>
           )}
+          <button
+            type="button"
+            className="rounded-xl bg-gray-100 px-3 py-2 text-lg text-gray-700 dark:bg-gray-800 dark:text-white"
+            onClick={() => setCollapsed(true)}
+            title={ru ? "Свернуть звонок" : "Minimize call"}
+          >－</button>
         </div>
 
-        {showVideo && (
-          <div className={
-            expanded
-              ? "relative flex-1 min-h-0 overflow-hidden bg-black"
-              : "relative mt-3 aspect-[4/3] w-full overflow-hidden rounded-xl bg-black"
-          }>
+        {showVideo ? (
+          <div className={expanded
+            ? "relative min-h-0 flex-1 overflow-hidden bg-black"
+            : "relative mx-3 aspect-[4/3] overflow-hidden rounded-2xl bg-black"}
+          >
             {showRemote
               ? <VideoEl stream={c.remoteVideo} className="absolute inset-0 h-full w-full object-contain" />
               : <div className="absolute inset-0 grid place-items-center text-center text-sm text-white/70">{ru ? "Ожидаем видео собеседника…" : "Waiting for remote video…"}</div>}
@@ -281,18 +336,39 @@ export default function CallWindow() {
                 stream={c.localVideo}
                 mirror
                 className={expanded
-                  ? "absolute bottom-4 right-4 h-32 w-auto max-w-[30%] rounded-xl border border-white/40 object-cover shadow-lg"
-                  : "absolute bottom-2 right-2 h-24 w-auto rounded-lg border border-white/40 object-cover shadow-lg"
-                }
+                  ? "absolute bottom-5 right-5 h-36 w-auto max-w-[30%] rounded-2xl border border-white/40 object-cover shadow-xl"
+                  : "absolute bottom-3 right-3 h-24 w-auto rounded-xl border border-white/40 object-cover shadow-xl"}
               />
             )}
           </div>
+        ) : (
+          <div className={expanded
+            ? "flex min-h-0 flex-1 flex-col items-center justify-center gap-5"
+            : "flex flex-col items-center px-5 pt-5 pb-3"}
+          >
+            <div className="relative mb-3">
+              <div className="absolute -inset-5 rounded-full bg-emerald-500/10" />
+              <div className="relative rounded-full ring-4 ring-emerald-500/15">
+                <Avatar name={c.peer.name} src={c.peer.avatar} size={expanded ? 150 : 104} />
+              </div>
+            </div>
+            <div className="text-sm text-gray-500 dark:text-gray-400">
+              {incoming
+                ? (ru ? "Хочет поговорить с вами" : "Wants to talk to you")
+                : calling
+                  ? (ru ? "Ожидаем ответа…" : "Waiting for an answer…")
+                  : connecting
+                    ? (ru ? "Устанавливаем соединение…" : "Establishing connection…")
+                    : (ru ? "Голосовой звонок" : "Voice call")}
+            </div>
+            {active && <div className="mt-1 text-3xl font-semibold tabular-nums">{fmtSecs(secs)}</div>}
+          </div>
         )}
 
-        <div className={expanded ? "p-3 text-white" : ""}>
+        <div className={expanded ? "shrink-0 p-4" : "px-5 pt-3 pb-5"}>
           {active && (
-            <div className="mt-3 flex items-center gap-3">
-              <span className="text-xs whitespace-nowrap">🔊</span>
+            <div className="mb-4 flex items-center gap-3 rounded-2xl bg-gray-100 px-3 py-2.5 dark:bg-gray-900">
+              <span aria-hidden="true">🔊</span>
               <input
                 aria-label={ru ? "Громкость собеседника" : "Call volume"}
                 type="range"
@@ -303,34 +379,46 @@ export default function CallWindow() {
                 onChange={(e) => setCallVolume(Number(e.target.value))}
                 className="w-full accent-emerald-500"
               />
-              <span className="text-xs tabular-nums whitespace-nowrap">{Math.round(c.volume * 100)}%</span>
+              <span className="min-w-10 text-right text-xs tabular-nums text-gray-500">{Math.round(c.volume * 100)}%</span>
             </div>
           )}
 
-          <div className={"mt-3 gap-2 " + (active ? "grid grid-cols-3" : "flex")}>
-            {c.status === "incoming" ? (
-              <>
-                <button type="button" className="btn btn-primary flex-1" onClick={() => void acceptCall()}>📞 {ru ? "Принять" : "Accept"}</button>
-                <button type="button" className="btn btn-danger flex-1" onClick={declineCall}>{ru ? "Отклонить" : "Decline"}</button>
-              </>
-            ) : (
-              <>
-                {active && (
-                  <>
-                    <button type="button" className={"btn " + (c.muted ? "btn-primary" : "btn-ghost")} onClick={toggleMute}>
-                      {c.muted ? "🔇 " + (ru ? "Звук выкл." : "Muted") : "🎙 " + (ru ? "Микрофон" : "Mic")}
-                    </button>
-                    <button type="button" className={"btn " + (c.cam ? "btn-primary" : "btn-ghost")} onClick={() => void toggleCam()}>
-                      {c.cam ? "📷 " + (ru ? "Камера вкл." : "Cam on") : "📷 " + (ru ? "Камера" : "Camera")}
-                    </button>
-                  </>
-                )}
-                <button type="button" className={"btn btn-danger " + (active ? "" : "flex-1")} onClick={hangup}>
-                  {c.status === "calling" ? (ru ? "Отмена" : "Cancel") : (ru ? "Завершить" : "Hang up")}
-                </button>
-              </>
-            )}
-          </div>
+          {incoming ? (
+            <div className="grid grid-cols-2 gap-3">
+              <ActionButton danger onClick={declineCall} label={ru ? "Отклонить звонок" : "Decline call"}>
+                <span className="text-2xl">✕</span>
+                {ru ? "Отклонить" : "Decline"}
+              </ActionButton>
+              <ActionButton primary onClick={() => void acceptCall()} label={ru ? "Принять звонок" : "Accept call"}>
+                <span className="text-2xl">📞</span>
+                {ru ? "Принять" : "Accept"}
+              </ActionButton>
+            </div>
+          ) : active ? (
+            <div className="grid grid-cols-3 gap-3">
+              <ActionButton onClick={toggleMute} primary={c.muted} label={c.muted ? (ru ? "Включить микрофон" : "Unmute") : (ru ? "Выключить микрофон" : "Mute")}>
+                <span className="text-2xl">{c.muted ? "🔇" : "🎙️"}</span>
+                {c.muted ? (ru ? "Выкл." : "Muted") : (ru ? "Микрофон" : "Mute")}
+              </ActionButton>
+              <ActionButton onClick={() => void toggleCam()} primary={c.cam} label={c.cam ? (ru ? "Выключить камеру" : "Turn camera off") : (ru ? "Включить камеру" : "Turn camera on")}>
+                <span className="text-2xl">{c.cam ? "📷" : "🚫"}</span>
+                {c.cam ? (ru ? "Камера" : "Camera") : (ru ? "Без видео" : "No video")}
+              </ActionButton>
+              <ActionButton danger onClick={hangup} label={ru ? "Завершить звонок" : "End call"}>
+                <span className="text-2xl">📵</span>
+                {ru ? "Завершить" : "End"}
+              </ActionButton>
+            </div>
+          ) : (
+            <button
+              type="button"
+              onClick={hangup}
+              className="flex w-full items-center justify-center gap-2 rounded-2xl bg-red-600 px-4 py-3.5 font-semibold text-white transition hover:bg-red-700 active:scale-[0.98]"
+            >
+              <span className="text-xl">✕</span>
+              {ru ? "Отменить вызов" : "Cancel call"}
+            </button>
+          )}
         </div>
       </div>
     </div>

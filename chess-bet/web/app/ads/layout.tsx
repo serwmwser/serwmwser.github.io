@@ -8,7 +8,7 @@ const SEO_DESC = "Buy, sell, rent, find jobs and services in the HiMeet internat
 export const metadata: Metadata = {
   title: { absolute: SEO_TITLE },
   description: SEO_DESC,
-  keywords: ["HiMeet classifieds", "international classifieds", "classified ads", "free classifieds", "Avito alternative", "alternative to Avito", "classifieds like Avito", "buy and sell online", "sell items online", "rentals", "jobs and services", "объявления HiMeet", "доска объявлений", "бесплатные объявления", "альтернатива Авито", "купить и продать", "аренда", "работа", "услуги"],
+  keywords: ["HiMeet classifieds", "international classifieds", "classified ads", "free classifieds", "international marketplace", "buy and sell marketplace", "buy and sell online", "sell items online", "property rentals", "local services", "jobs and services", "Avito alternative", "объявления HiMeet", "доска объявлений онлайн", "бесплатные объявления", "объявления по городам", "купить и продать", "аренда жилья", "работа и услуги", "альтернатива Авито"],
   alternates: { canonical: "/ads/" },
   openGraph: { type: "website", url: SITE + "/ads/", title: SEO_TITLE, description: SEO_DESC, images: ["/og.png"] },
   twitter: { card: "summary_large_image", title: EN.seoTitle, description: EN.seoDesc, images: ["/og.png"] },

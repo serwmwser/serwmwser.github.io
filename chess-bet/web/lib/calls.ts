@@ -431,6 +431,41 @@ export async function callOnline(tok: string, name: string): Promise<{ online: b
   } catch { return { online: false, busy: false, site: false }; }
 }
 
+export type MissedCall = {
+  id: string;
+  name: string;
+  created: number;
+  seen: boolean;
+};
+
+function callAuthHeaders(tok: string): Record<string, string> {
+  const [wallet, t] = tok.split("|");
+  return t ? { authorization: `Bearer ${t}`, "x-wallet": wallet } : {};
+}
+
+export async function getMissedCalls(tok: string): Promise<MissedCall[]> {
+  try {
+    const r = await fetch(`${API_URL}/api/calls/missed`, {
+      cache: "no-store",
+      headers: callAuthHeaders(tok)
+    });
+    if (!r.ok) return [];
+    const j = await r.json() as { ok?: boolean; items?: MissedCall[] };
+    return j.ok && Array.isArray(j.items) ? j.items : [];
+  } catch {
+    return [];
+  }
+}
+
+export async function markMissedCallSeen(tok: string, id: string): Promise<void> {
+  try {
+    await fetch(`${API_URL}/api/calls/missed_seen?id=${encodeURIComponent(id)}`, {
+      method: "POST",
+      headers: callAuthHeaders(tok)
+    });
+  } catch { /* список останется доступен при следующей загрузке */ }
+}
+
 /** Понятный текст ошибки или причины завершения (ru/en) */
 export function callError(code: string, ru: boolean): string {
   const m: Record<string, [string, string]> = {

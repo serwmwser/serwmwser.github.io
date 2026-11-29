@@ -4,9 +4,9 @@ import { useEffect, useRef, useState } from "react";
 import { useApp } from "@/lib/ctx";
 import { useSocial } from "@/lib/social";
 import {
-  acceptCall, callError, clearCallError, declineCall, fmtSecs,
-  hangup, setCallVolume, startCalls, stopCalls, toggleCam,
-  toggleMute, useCallState
+  acceptCall, callError, callUser, clearCallError, declineCall, fmtSecs,
+  getMissedCalls, markMissedCallSeen, hangup, setCallVolume, startCalls,
+  stopCalls, toggleCam, toggleMute, useCallState, type MissedCall
 } from "@/lib/calls";
 import Avatar from "./Avatar";
 import { enablePush, pushState, type PushState } from "@/lib/push";
@@ -49,6 +49,19 @@ export default function CallWindow() {
   const base = useRef({ at: 0, secs: 0 });
   const lastEnded = useRef(0);
   const [pushStatus, setPushStatus] = useState<PushState>("unsupported");
+  const [missedCalls, setMissedCalls] = useState<MissedCall[]>([]);
+
+  useEffect(() => {
+    if (!token) {
+      setMissedCalls([]);
+      return;
+    }
+    let alive = true;
+    void getMissedCalls(token).then((items) => {
+      if (alive) setMissedCalls(items);
+    });
+    return () => { alive = false; };
+  }, [token]);
 
   useEffect(() => {
     startCalls(token || "");
@@ -109,31 +122,88 @@ export default function CallWindow() {
     }
   }, [c.ended, ru, toast]);
 
-  if (!token || !c.peer || !["incoming", "calling", "connecting", "active"].includes(c.status)) {
-    if (token && pushStatus === "off") {
-      return (
-        <div className="fixed bottom-3 left-3 right-3 z-[90] mx-auto max-w-md rounded-2xl border border-violet-400/40 bg-white p-3 text-sm text-gray-900 shadow-xl dark:bg-gray-900 dark:text-white">
-          <div className="font-semibold">{ru ? "Не пропускайте входящие звонки" : "Never miss incoming calls"}</div>
-          <div className="mt-1 opacity-70">{ru ? "Включите уведомления, чтобы получать звонки, даже когда HiMeet закрыт." : "Enable notifications to receive calls when HiMeet is closed."}</div>
-          <button
-            type="button"
-            className="btn btn-primary mt-2 w-full"
-            onClick={async () => {
-              try {
-                const next = await enablePush(token);
-                setPushStatus(next);
-                if (next === "on") toast(ru ? "Уведомления о звонках включены" : "Call notifications enabled", "ok");
-              } catch {
-                toast(ru ? "Не удалось включить уведомления. Проверьте настройки браузера." : "Could not enable notifications. Check browser settings.", "err");
-              }
-            }}
-          >
-            {ru ? "🔔 Включить уведомления" : "🔔 Enable notifications"}
-          </button>
-        </div>
-      );
-    }
-    return null;
+  if (!token) return null;
+
+  if (!c.peer || !["incoming", "calling", "connecting", "active"].includes(c.status)) {
+    if (!missedCalls.length && pushStatus !== "off") return null;
+
+    const unread = missedCalls.filter((item) => !item.seen).length;
+
+    return (
+      <div className="fixed bottom-3 left-3 right-3 z-[90] mx-auto flex max-w-md flex-col gap-2 text-sm">
+        {!!missedCalls.length && (
+          <div className="rounded-2xl border border-amber-400/40 bg-white p-3 text-gray-900 shadow-xl dark:bg-gray-900 dark:text-white">
+            <div className="mb-2 flex items-center justify-between gap-2">
+              <div className="font-semibold">
+                {ru ? "Пропущенные звонки" : "Missed calls"}
+                {unread > 0 && <span className="ml-2 rounded-full bg-amber-500 px-2 py-0.5 text-xs text-white">{unread}</span>}
+              </div>
+              <span className="text-xs opacity-60">{missedCalls.length}</span>
+            </div>
+            <div className="max-h-48 space-y-2 overflow-y-auto">
+              {missedCalls.slice(0, 10).map((item) => (
+                <div key={item.id} className="flex items-center gap-2 rounded-xl bg-gray-100 p-2 dark:bg-gray-800">
+                  <div className="min-w-0 flex-1">
+                    <div className="truncate font-medium">
+                      {item.name ? `@${item.name}` : (ru ? "Пользователь" : "User")}
+                      {!item.seen && <span className="ml-2 text-xs text-amber-600">{ru ? "Новый" : "New"}</span>}
+                    </div>
+                    <div className="text-xs opacity-60">
+                      {new Date(item.created).toLocaleString(ru ? "ru-RU" : undefined)}
+                    </div>
+                  </div>
+                  <button
+                    type="button"
+                    className="btn btn-primary !px-3 !py-2"
+                    disabled={!item.name}
+                    onClick={async () => {
+                      await markMissedCallSeen(token, item.id);
+                      setMissedCalls((prev) => prev.map((x) => x.id === item.id ? { ...x, seen: true } : x));
+                      if (item.name) void callUser(item.name, false);
+                    }}
+                  >
+                    {ru ? "Перезвонить" : "Call back"}
+                  </button>
+                  {!item.seen && (
+                    <button
+                      type="button"
+                      className="btn btn-ghost !px-2 !py-2"
+                      title={ru ? "Отметить прочитанным" : "Mark as read"}
+                      onClick={async () => {
+                        await markMissedCallSeen(token, item.id);
+                        setMissedCalls((prev) => prev.map((x) => x.id === item.id ? { ...x, seen: true } : x));
+                      }}
+                    >✓</button>
+                  )}
+                </div>
+              ))}
+            </div>
+          </div>
+        )}
+
+        {pushStatus === "off" && (
+          <div className="rounded-2xl border border-violet-400/40 bg-white p-3 text-gray-900 shadow-xl dark:bg-gray-900 dark:text-white">
+            <div className="font-semibold">{ru ? "Не пропускайте входящие звонки" : "Never miss incoming calls"}</div>
+            <div className="mt-1 opacity-70">{ru ? "Включите уведомления, чтобы получать звонки, даже когда HiMeet закрыт." : "Enable notifications to receive calls when HiMeet is closed."}</div>
+            <button
+              type="button"
+              className="btn btn-primary mt-2 w-full"
+              onClick={async () => {
+                try {
+                  const next = await enablePush(token);
+                  setPushStatus(next);
+                  if (next === "on") toast(ru ? "Уведомления о звонках включены" : "Call notifications enabled", "ok");
+                } catch {
+                  toast(ru ? "Не удалось включить уведомления. Проверьте настройки браузера." : "Could not enable notifications. Check browser settings.", "err");
+                }
+              }}
+            >
+              {ru ? "🔔 Включить уведомления" : "🔔 Enable notifications"}
+            </button>
+          </div>
+        )}
+      </div>
+    );
   }
 
   const active = c.status === "active";

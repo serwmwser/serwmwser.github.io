@@ -19,6 +19,14 @@ CREATE TABLE IF NOT EXISTS call_log(
   secs INTEGER NOT NULL, reason TEXT NOT NULL);
 CREATE INDEX IF NOT EXISTS call_log_a ON call_log(a, ended);
 CREATE INDEX IF NOT EXISTS call_log_b ON call_log(b, ended);
+CREATE TABLE IF NOT EXISTS missed_calls(
+  id TEXT PRIMARY KEY,
+  caller TEXT NOT NULL,
+  callee TEXT NOT NULL,
+  created INTEGER NOT NULL,
+  seen INTEGER NOT NULL DEFAULT 0
+);
+CREATE INDEX IF NOT EXISTS missed_calls_callee ON missed_calls(callee, created);
 `);
 
 const DAY = 86400000;
@@ -86,6 +94,12 @@ function end(c: Call, reason: string) {
   if (byUser.get(c.a) === c.id) byUser.delete(c.a);
   if (byUser.get(c.b) === c.id) byUser.delete(c.b);
   const secs = Math.floor(c.secs);
+  if (c.state === "ringing" && reason === "no_answer") {
+    try {
+      db.prepare("INSERT OR IGNORE INTO missed_calls(id,caller,callee,created) VALUES(?,?,?,?)")
+        .run(c.id, c.a, c.b, c.created);
+    } catch (e) { console.error("missed_call", e); }
+  }
   send(c.a, { t: "ended", id: c.id, reason, secs });
   send(c.b, { t: "ended", id: c.id, reason, secs });
   if (c.state === "active") {
@@ -234,8 +248,29 @@ export async function handleCalls(req: http.IncomingMessage, res: http.ServerRes
   const out = (code: number, o: unknown) => { res.writeHead(code, { "Content-Type": "application/json; charset=utf-8", "Cache-Control": "no-store" }); res.end(JSON.stringify(o)); return true; };
   const bad = (e: string, code = 400) => out(code, { ok: false, error: e });
   if (!viewer) return bad("auth", 401);
+  if (p === "/api/calls/missed_seen") {
+    if (req.method !== "POST") return bad("method", 405);
+    const id = String(url.searchParams.get("id") ?? "").slice(0, 64);
+    if (!id) return bad("bad_id");
+    db.prepare("UPDATE missed_calls SET seen=1 WHERE id=? AND callee=?").run(id, viewer);
+    return out(200, { ok: true });
+  }
   if (req.method !== "GET") return bad("method", 405);
   try {
+    if (p === "/api/calls/missed") {
+      const rows = db.prepare(
+        "SELECT id,caller,created,seen FROM missed_calls WHERE callee=? ORDER BY created DESC LIMIT 50"
+      ).all(viewer) as { id: string; caller: string; created: number; seen: number }[];
+      return out(200, {
+        ok: true,
+        items: rows.map((r) => ({
+          id: r.id,
+          name: userByAddr(r.caller)?.name ?? "",
+          created: r.created,
+          seen: !!r.seen
+        }))
+      });
+    }
     if (p === "/api/calls/online") {
       const u = userByName(String(url.searchParams.get("name") ?? ""));
       if (!u || u.banned || u.addr === viewer || blocked(viewer, u.addr) || blocked(u.addr, viewer)) return out(200, { ok: true, online: false, busy: false });

@@ -32,7 +32,7 @@ export function pushTo(addr: string, msg: PushMsg) {
   const payload = JSON.stringify(msg);
   for (const r of rows) {
     webpush
-      .sendNotification({ endpoint: r.endpoint, keys: { p256dh: r.p256dh, auth: r.auth } }, payload, { TTL: msg.call ? 45 : 3600, urgency: msg.call ? "high" : "normal" })
+      .sendNotification({ endpoint: r.endpoint, keys: { p256dh: r.p256dh, auth: r.auth } }, payload, { TTL: msg.call ? 120 : 3600, urgency: msg.call ? "high" : "normal" })
       .catch((e: { statusCode?: number }) => { if (e && (e.statusCode === 404 || e.statusCode === 410)) db.prepare("DELETE FROM push_subs WHERE endpoint=?").run(r.endpoint); });
   }
 }

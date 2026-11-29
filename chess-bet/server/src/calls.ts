@@ -23,8 +23,8 @@ CREATE INDEX IF NOT EXISTS call_log_b ON call_log(b, ended);
 
 const DAY = 86400000;
 import { hasPush, pushTo } from "./push.js"; // HiMeet push
-const RING_MS = 40_000;      // сколько звонит вызов
-const IDLE_MS = 30_000;      // нет пингов дольше — связь потеряна
+const RING_MS = 120_000;      // сколько звонит вызов
+const IDLE_MS = 120_000;      // нет пингов дольше — связь потеряна
 const ALIVE_MS = 15_000;     // секунды идут, только пока оба слали пинг не позже этого срока (клиент шлёт пинг раз в 5 секунд)
 const MAX_SECS = 3 * 3600;   // один звонок не дольше 3 часов
 const MAX_CALLS = 300;
@@ -131,12 +131,33 @@ callsWss.on("connection", (ws: WebSocket) => {
       const old = online.get(addr);
       if (old && old !== ws) { try { old.close(4000, "replaced"); } catch { /* уже закрыто */ } }
       me = addr; online.set(addr, ws);
-      const stale = byUser.get(addr); // обновили страницу: прежний разговор потерян вместе с потоком
+      const stale = byUser.get(addr);
       const sc = stale ? calls.get(stale) : undefined;
-      const pending = sc && sc.state === "ringing" && sc.b === addr ? sc : undefined; // вам звонили, пока сайт был закрыт: покажем вызов
-      if (sc && !pending) end(sc, "reconnect");
+      const pending = sc && sc.state === "ringing" && sc.b === addr ? sc : undefined;
+      const active = sc && sc.state === "active" ? sc : undefined;
+
+      if (sc && !pending && !active) end(sc, "reconnect");
+
+      if (active) {
+        const side = active.a === addr ? "a" : "b";
+        active.ping[side] = Date.now();
+        active.last = Date.now();
+      }
+
       ws.send(JSON.stringify({ t: "ready", name: u.name, ice: iceServers(addr) }));
-      if (pending) send(addr, { t: "incoming", id: pending.id, from: pub(userByAddr(pending.a)) });
+
+      if (pending) {
+        send(addr, { t: "incoming", id: pending.id, from: pub(userByAddr(pending.a)) });
+      }
+
+      if (active) {
+        ws.send(JSON.stringify({
+          t: "resumed",
+          id: active.id,
+          peer: pub(userByAddr(peerOf(active, addr))),
+          secs: Math.floor(active.secs)
+        }));
+      }
       return;
     }
     if (!me) return err("auth");
@@ -195,7 +216,12 @@ callsWss.on("connection", (ws: WebSocket) => {
       online.delete(me);
       const id = byUser.get(me);
       const c = id ? calls.get(id) : undefined;
-      if (c) end(c, c.state === "ringing" ? "cancelled" : "disconnect");
+
+      // Временное отключение не завершает активный разговор.
+      // Сервер даст время переподключиться; окончание контролирует таймер IDLE_MS.
+      if (c && c.state === "ringing" && c.a === me) {
+        end(c, "cancelled");
+      }
     }
   });
   ws.on("error", () => { /* закроется само */ });

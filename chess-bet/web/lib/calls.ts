@@ -196,7 +196,26 @@ function connect() {
     let m: { t: string; [k: string]: unknown };
     try { m = JSON.parse(String(ev.data)); } catch { return; }
     switch (m.t) {
-      case "ready": retry = 0; ice = (m.ice as RTCIceServer[]) || ice; if (state.status === "off") set({ status: "idle" }); break;
+      case "ready":
+        retry = 0;
+        ice = (m.ice as RTCIceServer[]) || ice;
+        if (state.status === "off") set({ status: "idle" });
+        break;
+      case "resumed":
+        if (!pc) {
+          send({ t: "hangup", id: String(m.id) });
+          break;
+        }
+        set({
+          id: String(m.id),
+          peer: m.peer as Peer,
+          status: pc.connectionState === "connected" ? "active" : "connecting",
+          secs: Number(m.secs) || 0
+        });
+        if (pc.connectionState === "connected" && !pingTimer) {
+          pingTimer = setInterval(() => send({ t: "ping", id: String(m.id) }), 5000);
+        }
+        break;
       case "ringing": set({ status: "calling", id: String(m.id), peer: m.peer as Peer, error: "" }); startRingback(); break;
       case "incoming": set({ status: "incoming", id: String(m.id), peer: m.from as Peer, error: "" }); startRing(); break;
       case "accepted":
@@ -223,12 +242,30 @@ function connect() {
     }
   };
   s.onclose = (ev) => {
-    if (ws === s) ws = null;
-    if (state.status !== "idle" && state.status !== "off") finish("disconnect", state.secs);
-    if (ev.code === 4000) { wantOn = false; set({ status: "off", error: "other_tab" }); return; } // открыли в другой вкладке
-    if (ev.code === 4003) { set({ status: "off" }); return; }
-    set({ status: "off" });
-    if (wantOn) { retry = Math.min(retry + 1, 5); retryTimer = setTimeout(connect, 1500 * retry); }
+    if (ws !== s) return;
+    ws = null;
+
+    if (ev.code === 4000) {
+      wantOn = false;
+      finish("disconnect", state.secs);
+      set({ status: "off", error: "other_tab" });
+      return;
+    }
+    if (ev.code === 4003) {
+      wantOn = false;
+      finish("disconnect", state.secs);
+      set({ status: "off" });
+      return;
+    }
+
+    // Не уничтожаем WebRTC и медиапотоки при кратком обрыве сигнализации.
+    // После переподключения сервер восстановит состояние активного звонка.
+    if (wantOn) {
+      retry = Math.min(retry + 1, 5);
+      retryTimer = setTimeout(connect, 1500 * retry);
+    } else {
+      finish("disconnect", state.secs);
+    }
   };
 }
 

@@ -1,8 +1,8 @@
 import type { Metadata } from "next";
 
 const SITE = "https://himeet.online";
-const TITLE = "Join HiMeet: free messenger with calls, classifieds, dating and chess";
-const DESC = "HiMeet is a free messenger with calls and chat translation, worldwide classifieds (first ad free), dating through chess and chess games. Choose where to start and sign in with a wallet in a minute. 18+.";
+const TITLE = "Join HiMeet: Free Chat, Calls & Communities";
+const DESC = "Join HiMeet, an international social network with translated chats and calls, communities, classifieds, dating and games. Create your profile for free.";
 
 export const metadata: Metadata = {
   title: TITLE,

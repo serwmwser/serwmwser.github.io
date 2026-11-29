@@ -10,7 +10,7 @@ import { useUnread } from "@/lib/dm";
 type Item = { href: string; ru: string; en: string; icon: string; also?: string[] };
 
 const ITEMS: Item[] = [
-  { href: ROUTES.profile, ru: "Мессенджер", en: "Messenger", icon: "💬", also: [ROUTES.messages, ROUTES.feed, ROUTES.join, ROUTES.exchange, ROUTES.friends, ROUTES.translateChat] },
+  { href: ROUTES.messages, ru: "Мессенджер", en: "Messenger", icon: "💬" },
   { href: ROUTES.communities, ru: "Сообщества", en: "Communities", icon: "👥", also: [ROUTES.community] },
   { href: ROUTES.ads, ru: "Объявления", en: "Classifieds", icon: "🛍" },
   { href: ROUTES.dating, ru: "Знакомства", en: "Dating", icon: "💞" },

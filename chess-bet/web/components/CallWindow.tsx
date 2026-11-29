@@ -58,7 +58,7 @@ function BarBtn({ onClick, label, dark = false, showText = false, children }: {
       onClick={onClick}
       title={label}
       aria-label={label}
-      className={"flex h-11 shrink-0 items-center justify-center gap-2 rounded-xl px-3 text-sm font-semibold transition active:scale-95 " +
+      className={"flex h-11 shrink-0 items-center justify-center gap-2 rounded-2xl border border-white/10 px-3 text-sm font-semibold shadow-sm transition duration-200 active:scale-95 " +
         (dark ? "bg-white/20 text-white hover:bg-white/30" : "bg-gray-100 text-gray-800 hover:bg-gray-200 dark:bg-gray-800 dark:text-white dark:hover:bg-gray-700")}
     >
       {children}
@@ -83,11 +83,11 @@ function ActionButton({
       aria-label={label}
       title={label}
       className={
-        "flex min-w-0 flex-col items-center justify-center gap-1.5 rounded-2xl px-4 py-3 text-sm font-semibold transition active:scale-95 " +
+        "flex min-w-0 min-h-[88px] flex-col items-center justify-center gap-2 rounded-3xl border border-gray-200/70 px-3 py-4 text-sm font-semibold shadow-sm transition duration-200 hover:-translate-y-0.5 active:scale-95 dark:border-gray-700/70 " +
         (danger
-          ? "bg-red-600 text-white hover:bg-red-700"
+          ? "bg-gradient-to-br from-red-500 to-rose-700 text-white shadow-lg shadow-red-600/20 hover:brightness-110"
           : primary
-            ? "bg-emerald-600 text-white hover:bg-emerald-700"
+            ? "bg-gradient-to-br from-emerald-500 to-green-700 text-white shadow-lg shadow-emerald-600/20 hover:brightness-110"
             : "bg-gray-100 text-gray-800 hover:bg-gray-200 dark:bg-gray-800 dark:text-white dark:hover:bg-gray-700")
       }
     >
@@ -306,8 +306,8 @@ export default function CallWindow() {
 
   if (collapsed) {
     return (
-      <div className="fixed bottom-4 right-4 z-[100] pointer-events-auto">
-        <div className="flex items-center gap-3 rounded-2xl border border-gray-200 bg-white p-2.5 shadow-2xl dark:border-gray-700 dark:bg-gray-900">
+      <div className="fixed bottom-4 right-4 z-[100] pointer-events-auto max-w-[calc(100vw-24px)]">
+        <div className="flex items-center gap-3 rounded-3xl border border-gray-200/80 bg-white/95 p-3 shadow-2xl shadow-black/20 backdrop-blur-xl dark:border-gray-700 dark:bg-gray-900/95">
           <div className="relative">
             <Avatar name={c.peer.name} src={c.peer.avatar} size={42} />
             <span className={"absolute -bottom-0.5 -right-0.5 h-3 w-3 rounded-full border-2 border-white dark:border-gray-900 " + (active ? "bg-emerald-500" : "bg-amber-500")} />
@@ -336,9 +336,9 @@ export default function CallWindow() {
     >
       <div className={expanded
         ? "pointer-events-auto absolute inset-0 flex flex-col bg-[#10131b] text-white"
-        : "pointer-events-auto w-full max-w-sm overflow-hidden rounded-[28px] border border-gray-200 bg-white text-gray-900 shadow-2xl dark:border-gray-700 dark:bg-gray-950 dark:text-white"}
+        : "pointer-events-auto w-full max-w-md overflow-hidden rounded-[30px] border border-gray-200/70 bg-white text-gray-900 shadow-[0_24px_90px_rgba(0,0,0,0.28)] dark:border-white/10 dark:bg-[#111722] dark:text-white"}
       >
-        <div className={expanded ? "flex items-center gap-3 p-4" : "flex items-center gap-3 px-5 pt-5 pb-3"}>
+        <div className={expanded ? "flex items-center gap-3 p-4" : "flex items-center gap-3 border-b border-gray-100 bg-gradient-to-r from-gray-50 to-white px-5 py-4 dark:border-white/5 dark:from-[#182231] dark:to-[#111722]"}>
           <div className="relative shrink-0">
             <Avatar name={c.peer.name} src={c.peer.avatar} size={expanded ? 44 : 58} />
             {(incoming || calling) && (
@@ -377,7 +377,7 @@ export default function CallWindow() {
         {showVideo ? (
           <div className={expanded
             ? "relative min-h-0 flex-1 overflow-hidden bg-black"
-            : "relative mx-3 aspect-[4/3] overflow-hidden rounded-2xl bg-black"}
+            : "relative mx-3 aspect-[4/3] overflow-hidden rounded-3xl border border-white/10 bg-black shadow-xl"}
           >
             {showRemote
               ? <VideoEl stream={c.remoteVideo} className="absolute inset-0 h-full w-full object-contain" />
@@ -386,11 +386,11 @@ export default function CallWindow() {
         ) : (
           <div className={expanded
             ? "flex min-h-0 flex-1 flex-col items-center justify-center gap-5"
-            : "flex flex-col items-center px-5 pt-5 pb-3"}
+            : "flex flex-col items-center px-5 pt-8 pb-6"}
           >
-            <div className="relative mb-3">
-              <div className="absolute -inset-5 rounded-full bg-emerald-500/10" />
-              <div className="relative rounded-full ring-4 ring-emerald-500/15">
+            <div className="relative mb-5">
+              <div className="absolute -inset-7 animate-pulse rounded-full bg-gradient-to-br from-emerald-400/20 to-cyan-400/10 blur-xl" />
+              <div className="relative rounded-full p-1 ring-2 ring-emerald-400/30 shadow-[0_0_45px_rgba(16,185,129,0.18)]">
                 <Avatar name={c.peer.name} src={c.peer.avatar} size={expanded ? 150 : 104} />
               </div>
             </div>
@@ -407,9 +407,9 @@ export default function CallWindow() {
           </div>
         )}
 
-        <div className={expanded ? "shrink-0 p-4" : "px-5 pt-3 pb-5"}>
+        <div className={expanded ? "shrink-0 p-4" : "border-t border-gray-100 px-5 pt-4 pb-5 dark:border-white/5"}>
           {active && (
-            <div className="mb-4 flex items-center gap-3 rounded-2xl bg-gray-100 px-3 py-2.5 dark:bg-gray-900">
+            <div className="mb-4 flex items-center gap-3 rounded-2xl border border-gray-200/70 bg-gray-50 px-4 py-3 dark:border-white/5 dark:bg-[#1a2432]">
               <span aria-hidden="true">🔊</span>
               <input
                 aria-label={ru ? "Громкость собеседника" : "Call volume"}
@@ -437,7 +437,7 @@ export default function CallWindow() {
               </ActionButton>
             </div>
           ) : active ? (
-            <div className="grid grid-cols-3 gap-3">
+            <div className="grid grid-cols-3 gap-2 sm:gap-3">
               <ActionButton onClick={toggleMute} primary={c.muted} label={c.muted ? (ru ? "Включить микрофон" : "Unmute") : (ru ? "Выключить микрофон" : "Mute")}>
                 <span className="text-2xl">{c.muted ? "🔇" : "🎙️"}</span>
                 {c.muted ? (ru ? "Выкл." : "Muted") : (ru ? "Микрофон" : "Mute")}
@@ -455,7 +455,7 @@ export default function CallWindow() {
             <button
               type="button"
               onClick={hangup}
-              className="flex w-full items-center justify-center gap-2 rounded-2xl bg-red-600 px-4 py-3.5 font-semibold text-white transition hover:bg-red-700 active:scale-[0.98]"
+              className="flex w-full items-center justify-center gap-2 rounded-2xl bg-gradient-to-r from-red-500 to-rose-700 px-4 py-4 font-semibold text-white shadow-lg shadow-red-600/20 transition hover:brightness-110 active:scale-[0.98]"
             >
               <span className="text-xl">✕</span>
               {ru ? "Отменить вызов" : "Cancel call"}

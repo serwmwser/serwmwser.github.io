@@ -30,6 +30,10 @@ CREATE TABLE IF NOT EXISTS orders(
   downloads INTEGER NOT NULL DEFAULT 0, created INTEGER NOT NULL, paid_at INTEGER NOT NULL DEFAULT 0);
 CREATE INDEX IF NOT EXISTS or_prod ON orders(product, status);
 CREATE UNIQUE INDEX IF NOT EXISTS or_tx ON orders(tx) WHERE tx <> '';
+CREATE TABLE IF NOT EXISTS shop_seller_payouts(community TEXT PRIMARY KEY, encrypted TEXT NOT NULL, updated INTEGER NOT NULL);
+CREATE TABLE IF NOT EXISTS shop_payout_batches(id TEXT PRIMARY KEY, community TEXT NOT NULL, currency TEXT NOT NULL, amount INTEGER NOT NULL, orders INTEGER NOT NULL, reference TEXT NOT NULL, paid_at INTEGER NOT NULL, admin TEXT NOT NULL);
+CREATE TABLE IF NOT EXISTS shop_payout_items(batch_id TEXT NOT NULL, order_id TEXT NOT NULL UNIQUE, PRIMARY KEY(batch_id, order_id));
+CREATE INDEX IF NOT EXISTS shop_payout_community ON shop_payout_batches(community, paid_at DESC);
 `);
 // Колонки учёта выплат владельцам: добавляем, если таблица создана раньше
 for (const [c, t] of [["yk_id", "TEXT NOT NULL DEFAULT ''"], ["yk_url", "TEXT NOT NULL DEFAULT ''"], ["owner", "TEXT NOT NULL DEFAULT ''"], ["fee", "INTEGER NOT NULL DEFAULT 0"], ["share", "INTEGER NOT NULL DEFAULT 0"], ["payout_at", "INTEGER NOT NULL DEFAULT 0"]]) {
@@ -46,6 +50,24 @@ const SBP_HOLDER = process.env.SBP_HOLDER || ""; // имя получателя,
 const FILE_MAX = 40 * 1024 * 1024;
 const MAX_DOWNLOADS = 1; // одна оплата = одно скачивание; при сбое продавец может сбросить счётчик
 const FEE_PCT = 20; // комиссия платформы с продаж товаров и услуг (на любом тарифе)
+const PAYOUT_KEY_RAW = process.env.SHOP_PAYOUT_ENCRYPTION_KEY || "";
+type SellerPayoutDetails = { recipientName: string; rubMethod: "sbp" | "account"; bankName: string; sbpPhone: string; account: string; inn: string; usdcWallet: string };
+const payoutKey = (): Buffer | null => /^[a-f0-9]{64}$/i.test(PAYOUT_KEY_RAW) ? Buffer.from(PAYOUT_KEY_RAW, "hex") : null;
+const encryptPayout = (value: SellerPayoutDetails): string => {
+  const key = payoutKey(); if (!key) throw new Error("payout_config_missing");
+  const iv = crypto.randomBytes(12), cipher = crypto.createCipheriv("aes-256-gcm", key, iv);
+  const data = Buffer.concat([cipher.update(JSON.stringify(value), "utf8"), cipher.final()]);
+  return [iv.toString("hex"), cipher.getAuthTag().toString("hex"), data.toString("hex")].join(".");
+};
+const decryptPayout = (value: string): SellerPayoutDetails | null => {
+  const key = payoutKey(); if (!key) return null;
+  try {
+    const [ivHex, tagHex, dataHex] = value.split(".");
+    const decipher = crypto.createDecipheriv("aes-256-gcm", key, Buffer.from(ivHex, "hex"));
+    decipher.setAuthTag(Buffer.from(tagHex, "hex"));
+    return JSON.parse(Buffer.concat([decipher.update(Buffer.from(dataHex, "hex")), decipher.final()]).toString("utf8")) as SellerPayoutDetails;
+  } catch { return null; }
+};
 const LIMIT_START = 1, LIMIT_PRO = 10, LIMIT_ADMIN = 1000;
 
 type Verify = (tx: string, from: string, to: string, token: string, min: number) => Promise<boolean>;
@@ -397,6 +419,64 @@ export async function handleShop(req: http.IncomingMessage, res: http.ServerResp
       return out(200, { ok: true });
     }
 
+    // Seller bank details: encrypted at rest; visible only to the community owner and administrators.
+    if (req.method === "GET" && p === "/api/shop/payout-details") {
+      const slug = clean(url.searchParams.get("community"), 30).toLowerCase();
+      if (!communityOk(slug)) return bad("not_found", 404);
+      if (!canManage(viewer, slug)) return bad("forbidden", 403);
+      const row = db.prepare("SELECT encrypted, updated FROM shop_seller_payouts WHERE community=?").get(slug) as { encrypted: string; updated: number } | undefined;
+      if (!row) return out(200, { ok: true, details: null, updated: 0, encryptionReady: !!payoutKey() });
+      const details = decryptPayout(row.encrypted);
+      if (!details) return bad("payout_config_missing", 503);
+      return out(200, { ok: true, details, updated: row.updated, encryptionReady: true });
+    }
+    if (req.method === "POST" && p === "/api/shop/payout-details") {
+      const m = await readBody(req);
+      const slug = clean(m.community, 30).toLowerCase();
+      if (!communityOk(slug)) return bad("not_found", 404);
+      if (!canManage(viewer, slug)) return bad("forbidden", 403);
+      if (!payoutKey()) return bad("payout_config_missing", 503);
+      const recipientName = clean(m.recipientName, 100);
+      const rubMethod = m.rubMethod === "account" ? "account" : "sbp";
+      const bankName = clean(m.bankName, 80);
+      const sbpPhone = clean(m.sbpPhone, 24).replace(/[^+\d]/g, "");
+      const account = clean(m.account, 40).replace(/\s/g, "");
+      const inn = clean(m.inn, 12).replace(/\D/g, "");
+      const usdcWallet = clean(m.usdcWallet, 42).toLowerCase();
+      if (recipientName.length < 3) return bad("payout_name_required");
+      if (rubMethod === "sbp" && sbpPhone.replace(/\D/g, "").length < 10) return bad("payout_phone_invalid");
+      if (rubMethod === "account" && account.length < 10) return bad("payout_account_invalid");
+      if (inn && !/^\d{10}(\d{2})?$/.test(inn)) return bad("payout_inn_invalid");
+      if (usdcWallet && !/^0x[a-f0-9]{40}$/.test(usdcWallet)) return bad("payout_wallet_invalid");
+      const details: SellerPayoutDetails = { recipientName, rubMethod, bankName, sbpPhone, account, inn, usdcWallet };
+      db.prepare("INSERT INTO shop_seller_payouts(community,encrypted,updated) VALUES(?,?,?) ON CONFLICT(community) DO UPDATE SET encrypted=excluded.encrypted,updated=excluded.updated")
+        .run(slug, encryptPayout(details), Date.now());
+      return out(200, { ok: true, saved: true });
+    }
+    if (req.method === "GET" && p === "/api/shop/admin-payouts") {
+      if (!admin) return bad("forbidden", 403);
+      const rows = db.prepare(\`SELECT c.slug AS community, c.name AS name, c.owner AS owner,
+        SUM(CASE WHEN o.method='usdc' THEN o.share ELSE 0 END) AS usdc,
+        SUM(CASE WHEN o.method<>'usdc' THEN o.share ELSE 0 END) AS rub,
+        SUM(CASE WHEN o.method='usdc' THEN 1 ELSE 0 END) AS usdc_orders,
+        SUM(CASE WHEN o.method<>'usdc' THEN 1 ELSE 0 END) AS rub_orders
+        FROM orders o JOIN products p ON p.id=o.product JOIN communities c ON c.slug=p.community
+        WHERE o.status='paid' AND o.payout_at=0 GROUP BY c.slug,c.name,c.owner ORDER BY c.name\`).all() as { community:string; name:string; owner:string; usdc:number; rub:number; usdc_orders:number; rub_orders:number }[];
+      const items = rows.map((r) => {
+        const saved = db.prepare("SELECT encrypted FROM shop_seller_payouts WHERE community=?").get(r.community) as { encrypted:string } | undefined;
+        return { community:r.community, name:r.name, owner:r.owner, rub:r.rub || 0, usdc:(r.usdc || 0)/1e6,
+          rubOrders:r.rub_orders || 0, usdcOrders:r.usdc_orders || 0, details:saved ? decryptPayout(saved.encrypted) : null };
+      });
+      const fees = db.prepare("SELECT SUM(CASE WHEN method='usdc' THEN fee ELSE 0 END) AS usdc, SUM(CASE WHEN method<>'usdc' THEN fee ELSE 0 END) AS rub FROM orders WHERE status='paid' AND payout_at=0").get() as {usdc:number;rub:number};
+      return out(200, {ok:true, items, feeRub:fees.rub || 0, feeUsdc:(fees.usdc || 0)/1e6});
+    }
+    if (req.method === "GET" && p === "/api/shop/payout-history") {
+      const slug = clean(url.searchParams.get("community"), 30).toLowerCase();
+      if (!communityOk(slug)) return bad("not_found", 404);
+      if (!canManage(viewer, slug)) return bad("forbidden", 403);
+      const rows = db.prepare("SELECT id,currency,amount,orders,reference,paid_at FROM shop_payout_batches WHERE community=? ORDER BY paid_at DESC LIMIT 50").all(slug) as {id:string;currency:string;amount:number;orders:number;reference:string;paid_at:number}[];
+      return out(200, {ok:true, items:rows.map(x=>({...x, amount:x.currency==="usdc"?x.amount/1e6:x.amount}))});
+    }
     // Заработок от товаров и услуг (отдельно от выплат за участников): доля владельца = сумма минус 20%
     if (req.method === "GET" && p === "/api/shop/earnings") {
       const slug = clean(url.searchParams.get("community"), 30).toLowerCase();
@@ -424,14 +504,36 @@ export async function handleShop(req: http.IncomingMessage, res: http.ServerResp
       }));
       return out(200, { ok: true, feePct: FEE_PCT, items });
     }
-    // администратор отмечает, что выплата за проданные товары владельцу сообщества сделана
+    // Record a real transfer atomically. Currency and bank/chain reference are mandatory.
     if (req.method === "POST" && p === "/api/shop/payout") {
       if (!admin) return bad("forbidden", 403);
       const m = await readBody(req);
       const slug = clean(m.community, 30).toLowerCase();
+      const currency = m.currency === "usdc" ? "usdc" : m.currency === "rub" ? "rub" : "";
+      const reference = clean(m.reference, 120);
       if (!communityOk(slug)) return bad("not_found", 404);
-      const r = db.prepare("UPDATE orders SET payout_at=? WHERE status='paid' AND payout_at=0 AND product IN (SELECT id FROM products WHERE community=?)").run(Date.now(), slug);
-      return out(200, { ok: true, orders: r.changes });
+      if (!currency) return bad("bad_currency");
+      if (reference.length < 3) return bad("payout_reference_required");
+      const saved = db.prepare("SELECT encrypted FROM shop_seller_payouts WHERE community=?").get(slug) as {encrypted:string} | undefined;
+      const details = saved ? decryptPayout(saved.encrypted) : null;
+      if (!details) return bad("payout_details_missing");
+      if (currency === "rub" && (details.rubMethod === "sbp" ? details.sbpPhone.replace(/\D/g,"").length < 10 : details.account.length < 10)) return bad("payout_details_missing");
+      if (currency === "usdc" && !/^0x[a-f0-9]{40}$/.test(details.usdcWallet)) return bad("payout_details_missing");
+      const paidAt = Date.now(), id = crypto.randomBytes(12).toString("hex");
+      const result = db.transaction(() => {
+        const rows = db.prepare(\`SELECT o.id,o.share FROM orders o JOIN products p ON p.id=o.product
+          WHERE p.community=? AND o.status='paid' AND o.payout_at=0 AND \${currency === "usdc" ? "o.method='usdc'" : "o.method<>'usdc'"} ORDER BY o.paid_at,o.id\`).all(slug) as {id:string;share:number}[];
+        if (!rows.length) return { orders:0, amount:0 };
+        const amount = rows.reduce((sum,x)=>sum+x.share,0);
+        db.prepare("INSERT INTO shop_payout_batches(id,community,currency,amount,orders,reference,paid_at,admin) VALUES(?,?,?,?,?,?,?,?)")
+          .run(id,slug,currency,amount,rows.length,reference,paidAt,viewer.toLowerCase());
+        const item = db.prepare("INSERT INTO shop_payout_items(batch_id,order_id) VALUES(?,?)");
+        for (const row of rows) item.run(id,row.id);
+        const update = db.prepare("UPDATE orders SET payout_at=? WHERE id=? AND payout_at=0");
+        for (const row of rows) update.run(paidAt,row.id);
+        return {orders:rows.length,amount};
+      })();
+      return out(200, {ok:true, payoutId:id, orders:result.orders, amount:currency==="usdc"?result.amount/1e6:result.amount});
     }
     return bad("not_found", 404);
   } catch (e) {

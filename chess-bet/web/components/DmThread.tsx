@@ -148,12 +148,12 @@ export default function DmThread({ name, token, onBack, onChanged, draft }: { na
         {ru ? "Никому не сообщайте секретную фразу кошелька и не переходите по подозрительным ссылкам. Сообщения хранятся на сервере и не шифруются." : "Never share your wallet's secret phrase and do not open suspicious links. Messages are stored on the server and are not encrypted."}
       </p>
 
-      <div ref={box} className="flex-1 overflow-y-auto px-3 py-2 space-y-2" style={{ maxHeight: "55vh" }}
+      <div ref={box} className="hm-messenger-message-list flex-1 overflow-y-auto px-3 py-2 space-y-2" style={{ maxHeight: "55vh" }}
         onScroll={(e) => { const el = e.currentTarget; stick.current = el.scrollHeight - el.scrollTop - el.clientHeight < 60; }}>
         {more && <button type="button" className="btn btn-ghost w-full !py-1.5 text-xs" onClick={older}>{ru ? "Показать ранее" : "Show earlier"}</button>}
         {msgs.length === 0 && <p className="text-center text-sm opacity-60 py-6">{ru ? "Сообщений пока нет. Напишите первым!" : "No messages yet. Say hello!"}</p>}
         {msgs.map((m) => (
-          <div key={m.id} className={`flex flex-col gap-0.5 ${m.mine ? "items-end" : "items-start"}`}>
+          <div key={m.id} className={`hm-messenger-message flex flex-col gap-0.5 ${m.mine ? "items-end" : "items-start"}`}>
             <div className={`flex items-center gap-1.5 text-[11px] font-semibold opacity-80 ${m.mine ? "flex-row-reverse" : ""}`}>
               <Avatar name={m.mine ? me?.name || "me" : info.peer.name} src={m.mine ? me?.avatar || "" : info.peer.avatar} size={20} />
               <span>{m.mine ? (ru ? "Вы" : "You") + (me?.name ? ` · @${me.name}` : "") : `@${info.peer.name}`}</span>
@@ -178,7 +178,7 @@ export default function DmThread({ name, token, onBack, onChanged, draft }: { na
 
       {info.canSend ? (
         <>
-        <div className="flex items-end gap-2 p-2 border-t border-black/10 dark:border-white/10">
+        <div className="hm-messenger-composer flex items-end gap-2 p-2 border-t border-black/10 dark:border-white/10">
           <textarea value={text} rows={2} maxLength={MAX} onChange={(e) => setText(e.target.value.slice(0, MAX))}
             onKeyDown={(e) => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); send(); } }}
             placeholder={ru ? "Сообщение…" : "Message…"} aria-label={ru ? "Текст сообщения" : "Message text"}

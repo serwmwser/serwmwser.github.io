@@ -55,10 +55,13 @@ export default function ChatPanel({ token, addr, busy, signIn, peer, initial }: 
           <span className="hm-messenger-count">{chats?.length || 0}</span>
         </div>
         <div className="hm-messenger-new">
-          <input value={nick} onChange={(e) => setNick(e.target.value)} onKeyDown={(e) => { if (e.key === "Enter") start(); }}
-            placeholder={ru ? "Найти по нику…" : "Find by nickname…"} aria-label={ru ? "Ник игрока" : "Player nickname"}
-            maxLength={21} />
-          <button type="button" onClick={start} aria-label={ru ? "Начать чат" : "Start chat"}>＋</button>
+          <label className="hm-messenger-searchbox">
+            <span aria-hidden="true">⌕</span>
+            <input value={nick} onChange={(e) => setNick(e.target.value)} onKeyDown={(e) => { if (e.key === "Enter") start(); }}
+              placeholder={ru ? "Поиск собеседника" : "Find a person"} aria-label={ru ? "Поиск собеседника по нику" : "Find a person by nickname"}
+              maxLength={21} />
+          </label>
+          <button type="button" onClick={start} aria-label={ru ? "Найти собеседника" : "Find person"}>{ru ? "Найти" : "Find"}</button>
         </div>
         <div className="hm-messenger-chat-list">
           {chats?.map((c) => (
@@ -93,11 +96,14 @@ export default function ChatPanel({ token, addr, busy, signIn, peer, initial }: 
           <button type="button" className="underline opacity-70" onClick={() => setDraft("")}>{ru ? "Отмена" : "Cancel"}</button>
         </section>
       )}
-      <section className="card flex gap-2">
-        <input value={nick} onChange={(e) => setNick(e.target.value)} onKeyDown={(e) => { if (e.key === "Enter") start(); }}
-          placeholder={ru ? "Ник игрока, например @magnus" : "Player nickname, e.g. @magnus"} aria-label={ru ? "Ник игрока" : "Player nickname"}
-          maxLength={21} className="flex-1 rounded-xl border px-3 py-2 bg-transparent outline-none text-sm" />
-        <button type="button" className="btn btn-primary !py-2" onClick={start}>{ru ? "Написать" : "Message"}</button>
+      <section className="hm-messenger-startbar">
+        <label className="hm-messenger-searchbox">
+          <span aria-hidden="true">⌕</span>
+          <input value={nick} onChange={(e) => setNick(e.target.value)} onKeyDown={(e) => { if (e.key === "Enter") start(); }}
+            placeholder={ru ? "Найти собеседника" : "Find a person"} aria-label={ru ? "Поиск собеседника по нику" : "Find a person by nickname"}
+            maxLength={21} />
+        </label>
+        <button type="button" className="hm-messenger-find" onClick={start}>{ru ? "Найти" : "Find"}</button>
       </section>
       <div className="space-y-2">
         {chats === null && <p className="text-center opacity-60">…</p>}

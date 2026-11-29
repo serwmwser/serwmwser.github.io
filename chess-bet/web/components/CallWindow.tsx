@@ -57,10 +57,17 @@ export default function CallWindow() {
       return;
     }
     let alive = true;
-    void getMissedCalls(token).then((items) => {
-      if (alive) setMissedCalls(items);
-    });
-    return () => { alive = false; };
+    const load = () => {
+      void getMissedCalls(token).then((items) => {
+        if (alive) setMissedCalls(items);
+      });
+    };
+    load();
+    const timer = setInterval(load, 30000);
+    return () => {
+      alive = false;
+      clearInterval(timer);
+    };
   }, [token]);
 
   useEffect(() => {

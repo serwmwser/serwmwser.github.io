@@ -8,6 +8,7 @@ import Link from "next/link";
 import CallButton from "./CallButton";
 import { profileUrl } from "@/lib/urls";
 import { dmList, type DmChat } from "@/lib/dm";
+import { findPeople } from "@/lib/social";
 import { errText } from "@/lib/social";
 import { parseVoice } from "@/lib/voice";
 import { parseFile } from "@/lib/attach";
@@ -25,6 +26,8 @@ export default function ChatPanel({ token, addr, busy, signIn, peer, initial }: 
   const [open, setOpen] = useState((initial || "").replace(/^@/, "").toLowerCase());
   const [chats, setChats] = useState<DmChat[] | null>(null);
   const [nick, setNick] = useState("");
+  const [matches, setMatches] = useState<{ name: string; avatar: string; bio: string }[] | null>(null);
+  const [searching, setSearching] = useState(false);
   const [draft, setDraft] = useState(() => takeShareDraft()); // ссылка, которой делятся через «В Rook Club»
   const listMode = !peer;
 
@@ -39,10 +42,27 @@ export default function ChatPanel({ token, addr, busy, signIn, peer, initial }: 
     return () => clearInterval(i);
   }, [listMode, open, token, refresh]);
 
-  const start = () => {
+  const start = async () => {
     const v = nick.trim().replace(/^@/, "");
     if (!NICK.test(v)) { toast(ru ? "Введите ник: 3–20 символов, латиница, цифры или _" : "Enter a nickname: 3–20 letters, digits or _", "err"); return; }
-    setOpen(v.toLowerCase()); setNick("");
+    setSearching(true);
+    setMatches(null);
+    try {
+      const users = await findPeople(v);
+      const normalized = v.toLowerCase();
+      const found = users.filter((u) => u.name.toLowerCase().startsWith(normalized))
+        .sort((a, b) => Number(b.name.toLowerCase() === normalized) - Number(a.name.toLowerCase() === normalized));
+      setMatches(found.slice(0, 8));
+      if (!found.length) toast(ru ? "Собеседник не найден. Проверьте ник." : "No person found. Check the nickname.", "info");
+    } catch {
+      setMatches([]);
+      toast(ru ? "Не удалось выполнить поиск. Попробуйте ещё раз." : "Search failed. Please try again.", "err");
+    } finally { setSearching(false); }
+  };
+  const openConversation = (name: string) => {
+    setOpen(name.toLowerCase());
+    setNick("");
+    setMatches(null);
   };
 
   if (!token) {
@@ -60,12 +80,32 @@ export default function ChatPanel({ token, addr, busy, signIn, peer, initial }: 
         <div className="hm-messenger-new">
           <label className="hm-messenger-searchbox">
             <span aria-hidden="true">⌕</span>
-            <input value={nick} onChange={(e) => setNick(e.target.value)} onKeyDown={(e) => { if (e.key === "Enter") start(); }}
+            <input value={nick} onChange={(e) => { setNick(e.target.value); setMatches(null); }} onKeyDown={(e) => { if (e.key === "Enter") void start(); }}
               placeholder={ru ? "Поиск собеседника" : "Find a person"} aria-label={ru ? "Поиск собеседника по нику" : "Find a person by nickname"}
               maxLength={21} />
           </label>
-          <button type="button" onClick={start} aria-label={ru ? "Найти собеседника" : "Find person"}>{ru ? "Найти" : "Find"}</button>
+          <button type="button" onClick={() => void start()} disabled={searching} aria-label={ru ? "Найти собеседника" : "Find person"}>{searching ? "…" : ru ? "Найти" : "Find"}</button>
         </div>
+      {matches !== null && (
+        <section className="hm-messenger-search-results card" aria-live="polite">
+          <b>{ru ? `Найдено собеседников: ${matches.length}` : `People found: ${matches.length}`}</b>
+          {matches.length === 0 ? <p className="text-sm opacity-70">{ru ? "Ник не найден. Попробуйте проверить написание." : "Nickname not found. Check the spelling."}</p> : (
+            <div className="space-y-2">
+              {matches.map((person) => (
+                <div key={person.name} className="hm-messenger-search-person">
+                  <Avatar name={person.name} src={person.avatar} size={44} />
+                  <div className="min-w-0 flex-1">
+                    <Link href={profileUrl(person.name)} className="hm-messenger-peer-nick">@{person.name}</Link>
+                    {person.bio && <p className="truncate text-xs opacity-70">{person.bio}</p>}
+                  </div>
+                  <Link href={profileUrl(person.name)} className="hm-messenger-search-profile">{ru ? "Профиль" : "Profile"}</Link>
+                  <button type="button" className="hm-messenger-search-message" onClick={() => openConversation(person.name)}>{ru ? "Написать" : "Message"}</button>
+                </div>
+              ))}
+            </div>
+          )}
+        </section>
+      )}
         <div className="hm-messenger-chat-list">
           {chats?.map((c) => (
             <div key={c.name} className={`hm-messenger-chat-row hm-messenger-chat-row-card ${c.name === open ? "is-active" : ""}`}>
@@ -107,12 +147,32 @@ export default function ChatPanel({ token, addr, busy, signIn, peer, initial }: 
       <section className="hm-messenger-startbar">
         <label className="hm-messenger-searchbox">
           <span aria-hidden="true">⌕</span>
-          <input value={nick} onChange={(e) => setNick(e.target.value)} onKeyDown={(e) => { if (e.key === "Enter") start(); }}
+          <input value={nick} onChange={(e) => { setNick(e.target.value); setMatches(null); }} onKeyDown={(e) => { if (e.key === "Enter") void start(); }}
             placeholder={ru ? "Найти собеседника" : "Find a person"} aria-label={ru ? "Поиск собеседника по нику" : "Find a person by nickname"}
             maxLength={21} />
         </label>
-        <button type="button" className="hm-messenger-find" onClick={start}>{ru ? "Найти" : "Find"}</button>
+        <button type="button" className="hm-messenger-find" onClick={() => void start()} disabled={searching}>{searching ? "…" : ru ? "Найти" : "Find"}</button>
       </section>
+      {matches !== null && (
+        <section className="hm-messenger-search-results card" aria-live="polite">
+          <b>{ru ? `Найдено собеседников: ${matches.length}` : `People found: ${matches.length}`}</b>
+          {matches.length === 0 ? <p className="text-sm opacity-70">{ru ? "Ник не найден. Попробуйте проверить написание." : "Nickname not found. Check the spelling."}</p> : (
+            <div className="space-y-2">
+              {matches.map((person) => (
+                <div key={person.name} className="hm-messenger-search-person">
+                  <Avatar name={person.name} src={person.avatar} size={44} />
+                  <div className="min-w-0 flex-1">
+                    <Link href={profileUrl(person.name)} className="hm-messenger-peer-nick">@{person.name}</Link>
+                    {person.bio && <p className="truncate text-xs opacity-70">{person.bio}</p>}
+                  </div>
+                  <Link href={profileUrl(person.name)} className="hm-messenger-search-profile">{ru ? "Профиль" : "Profile"}</Link>
+                  <button type="button" className="hm-messenger-search-message" onClick={() => openConversation(person.name)}>{ru ? "Написать" : "Message"}</button>
+                </div>
+              ))}
+            </div>
+          )}
+        </section>
+      )}
       <div className="space-y-2">
         {chats === null && <p className="text-center opacity-60">…</p>}
         {chats && chats.length === 0 && (

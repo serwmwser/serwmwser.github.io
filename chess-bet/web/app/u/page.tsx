@@ -115,10 +115,10 @@ function Profile() {
 
   return (
     <>
-      <section className="card !p-0 overflow-hidden">
-        <div className="h-32 sm:h-44" style={{ background: banner ? `center/cover url(${banner})` : "linear-gradient(120deg,#3b2a05,#c8962e 60%,#f5d36b)" }} />
-        <div className="px-4 pb-4">
-          <div className="flex items-end justify-between -mt-10">
+      <section className="hm-profile-hero card !p-0 overflow-hidden">
+        <div className="hm-profile-banner h-32 sm:h-44" style={{ background: banner ? `center/cover url(${banner})` : "linear-gradient(120deg,#3b2a05,#c8962e 60%,#f5d36b)" }} />
+        <div className="hm-profile-hero-body px-4 pb-4">
+          <div className="hm-profile-actions-row flex items-end justify-between -mt-10">
             <div className="rounded-full p-1" style={{ background: "var(--bg, #fff)" }}><Avatar name={u.name} src={u.avatar} size={80} /></div>
             <div className="flex flex-wrap justify-end gap-2 pb-1">
               <ShareMenu url={absoluteUrl(profileUrl(u.name))} text={ru ? `@${u.name} на HiMeet: общаемся на любых языках, чат переводит сам` : `@${u.name} on HiMeet: chat in any language, translation built in`} label={ru ? "Поделиться профилем" : "Share profile"} className="btn btn-ghost !py-2" />
@@ -140,7 +140,7 @@ function Profile() {
               )}
             </div>
           </div>
-          <h2 className="mt-2 text-xl font-extrabold">@{u.name}</h2>
+          <h2 className="hm-profile-name mt-2 text-xl font-extrabold">@{u.name}</h2>
           {!u.me && <div className="mt-0.5"><OnlineDot presence={u.presence} ru={ru} /></div>}
           {u.bio && <p className="mt-1 whitespace-pre-wrap break-words">{u.bio}</p>}
           <div className="mt-2 flex flex-wrap items-center gap-2">
@@ -179,7 +179,7 @@ function Profile() {
       {!edit && u.me && <SectionsGrid force />}
 
       {edit && (
-        <section className="card space-y-3">
+        <section className="hm-profile-editor card space-y-3">
           <h3 className="font-bold">{ru ? "Редактировать профиль" : "Edit profile"}</h3>
           <label className="block text-sm">{ru ? "Ник (латиница, цифры, _)" : "Name (letters, digits, _)"}
             <input className="mt-1 w-full rounded-lg border px-3 py-2 bg-transparent" value={f.name} maxLength={20} onChange={(e) => setF({ ...f, name: e.target.value })} />

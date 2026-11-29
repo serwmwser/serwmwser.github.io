@@ -124,15 +124,22 @@ export default function DmThread({ name, token, onBack, onChanged, draft }: { na
   const time = (t: number) => new Date(t).toLocaleTimeString(ru ? "ru-RU" : "en-US", { hour: "2-digit", minute: "2-digit" });
   return (
     <section className="card hm-messenger-thread !p-0 overflow-hidden flex flex-col" style={{ minHeight: "60vh" }}>
-      <header className="flex flex-wrap items-center gap-3 px-3 py-2 border-b border-black/10 dark:border-white/10">
-        {onBack && <button type="button" onClick={onBack} aria-label={ru ? "Назад" : "Back"} className="text-xl px-1">←</button>}
-        <Link href={profileUrl(info.peer.name)} className="flex items-center gap-2 min-w-0 me-auto">
+      <header className="hm-messenger-thread-head flex items-center gap-2 px-3 py-2 border-b border-black/10 dark:border-white/10">
+        {onBack && (
+          <button type="button" onClick={onBack} aria-label={ru ? "Назад к списку чатов" : "Back to chats"} className="hm-messenger-back" title={ru ? "К списку чатов" : "Back to chats"}>
+            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="m15 18-6-6 6-6" /></svg>
+          </button>
+        )}
+        <Link href={profileUrl(info.peer.name)} className="hm-messenger-peer flex items-center gap-2 min-w-0 me-auto">
           <Avatar name={info.peer.name} src={info.peer.avatar} size={36} />
           <b className="truncate">@{info.peer.name}</b>
         </Link>
-        <div className="flex w-full items-center justify-end gap-2">
+        <div className="hm-messenger-thread-actions flex items-center justify-end gap-1.5">
           <CallButton name={info.peer.name} className="!px-2 !py-1 !text-xs" />
-          <button type="button" onClick={block} className="text-xs opacity-70 hover:opacity-100">{info.blockedByMe ? (ru ? "Разблокировать" : "Unblock") : ru ? "Заблокировать" : "Block"}</button>
+          <button type="button" onClick={block} className="hm-messenger-block" title={info.blockedByMe ? (ru ? "Разблокировать игрока" : "Unblock player") : (ru ? "Заблокировать игрока" : "Block player")}>
+            <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9" /><path d="m5.6 5.6 12.8 12.8" /></svg>
+            <span>{info.blockedByMe ? (ru ? "Разблокировать" : "Unblock") : (ru ? "Блок" : "Block")}</span>
+          </button>
         </div>
       </header>
 

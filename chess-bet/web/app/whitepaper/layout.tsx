@@ -1,11 +1,11 @@
 import type { Metadata } from "next";
 
 const SITE = "https://himeet.online";
-const TITLE = "HiMeet Whitepaper & TCH Token Whitepaper | HiMeet";
-const DESC = "Read the HiMeet whitepaper (social network, classifieds, dating and chess for USDC on Polygon) and the TCH token whitepaper: tokenomics, release schedule, roadmap and risks. In English, translatable in your browser.";
+const TITLE = "HiMeet & TCH Token Whitepapers";
+const DESC = "Read the HiMeet whitepaper (social network, messenger, classifieds, dating, crypto community and NFT Studio on Polygon) and the TCH token whitepaper: tokenomics, release schedule, roadmap and risks. In English, translatable in your browser.";
 
 export const metadata: Metadata = {
-  title: TITLE,
+  title: { absolute: TITLE + " | HiMeet" },
   description: DESC,
   keywords: ["HiMeet whitepaper", "TCH whitepaper", "ChessTalk Token", "tokenomics", "Polygon", "chess for USDC", "белая книга", "токеномика"],
   alternates: { canonical: "/whitepaper/" },

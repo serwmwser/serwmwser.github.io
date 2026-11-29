@@ -164,7 +164,6 @@ function makePc(id: string) {
       try {
         audio = audio ?? new Audio();
         audio.autoplay = true;
-        audio.playsInline = true;
         audio.muted = false;
         audio.volume = Math.min(1, state.volume);
         if (audio.srcObject !== remoteStream) audio.srcObject = remoteStream;

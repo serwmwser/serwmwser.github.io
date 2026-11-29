@@ -37,6 +37,36 @@ function VideoEl({ stream, mirror = false, className = "" }: {
   );
 }
 
+function Svg({ d }: { d: string }) {
+  return (
+    <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <path d={d} />
+    </svg>
+  );
+}
+const ICON_FULL = "M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5";       // четыре уголка наружу: на весь экран
+const ICON_SHRINK = "M9 4v5H4M15 4v5h5M9 20v-5H4M15 20v-5h5";     // уголки внутрь: уменьшить
+const ICON_MINIMIZE = "M5 12h14";                                  // чёрточка: свернуть в маленькую плашку
+const ICON_RESTORE = "M14 4h6v6M10 20H4v-6M20 4l-7 7M4 20l7-7";   // стрелки по диагонали: развернуть
+
+function BarBtn({ onClick, label, dark = false, showText = false, children }: {
+  onClick: () => void; label: string; dark?: boolean; showText?: boolean; children: React.ReactNode;
+}) {
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      title={label}
+      aria-label={label}
+      className={"flex h-11 shrink-0 items-center justify-center gap-2 rounded-xl px-3 text-sm font-semibold transition active:scale-95 " +
+        (dark ? "bg-white/20 text-white hover:bg-white/30" : "bg-gray-100 text-gray-800 hover:bg-gray-200 dark:bg-gray-800 dark:text-white dark:hover:bg-gray-700")}
+    >
+      {children}
+      {showText && <span>{label}</span>}
+    </button>
+  );
+}
+
 function ActionButton({
   children, onClick, danger = false, primary = false, label
 }: {
@@ -286,7 +316,9 @@ export default function CallWindow() {
             <div className="max-w-28 truncate text-sm font-semibold">@{c.peer.name}</div>
             <div className="text-xs text-emerald-600">{statusText}</div>
           </div>
-          <button type="button" className="rounded-xl bg-gray-100 px-3 py-2 text-lg dark:bg-gray-800" onClick={() => setCallCollapsed(false)} aria-label={ru ? "Развернуть звонок" : "Expand call"}>↗</button>
+          <BarBtn onClick={() => setCallCollapsed(false)} label={ru ? "Развернуть" : "Expand"}>
+            <Svg d={ICON_RESTORE} />
+          </BarBtn>
           <button type="button" className="rounded-xl bg-red-600 px-3 py-2 text-white" onClick={hangup} aria-label={ru ? "Завершить звонок" : "End call"}>✕</button>
         </div>
       </div>
@@ -323,19 +355,23 @@ export default function CallWindow() {
           </div>
 
           {showVideo && (
-            <button
-              type="button"
-              className="rounded-xl bg-gray-100 px-3 py-2 text-lg dark:bg-gray-800"
+            <BarBtn
+              dark={expanded}
+              showText={expanded}
               onClick={() => setExpanded(!expanded)}
-              title={expanded ? (ru ? "Свернуть видео" : "Exit fullscreen") : (ru ? "На весь экран" : "Fullscreen")}
-            >{expanded ? "⤢" : "⛶"}</button>
+              label={expanded ? (ru ? "Уменьшить" : "Shrink") : (ru ? "На весь экран" : "Fullscreen")}
+            >
+              <Svg d={expanded ? ICON_SHRINK : ICON_FULL} />
+            </BarBtn>
           )}
-          <button
-            type="button"
-            className="rounded-xl bg-gray-100 px-3 py-2 text-lg text-gray-700 dark:bg-gray-800 dark:text-white"
+          <BarBtn
+            dark={expanded}
+            showText={expanded}
             onClick={() => setCallCollapsed(true)}
-            title={ru ? "Свернуть звонок" : "Minimize call"}
-          >－</button>
+            label={ru ? "Свернуть" : "Minimize"}
+          >
+            <Svg d={ICON_MINIMIZE} />
+          </BarBtn>
         </div>
 
         {showVideo ? (

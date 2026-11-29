@@ -7,6 +7,7 @@ import ChatPanel from "@/components/ChatPanel";
 import GuestInbox from "@/components/GuestInbox";
 import { useApp } from "@/lib/ctx";
 import { useSocial } from "@/lib/social";
+import { ROUTES } from "@/lib/urls";
 
 function MessagesContent() {
   const params = useSearchParams();

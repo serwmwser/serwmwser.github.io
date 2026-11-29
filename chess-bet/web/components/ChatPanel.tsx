@@ -47,10 +47,44 @@ export default function ChatPanel({ token, addr, busy, signIn, peer, initial }: 
   }
 
   if (peer) return <DmThread name={peer} token={token} draft={draft} />;
-  if (open) return <DmThread name={open} token={token} draft={draft} onBack={() => { setOpen(""); setDraft(""); refresh(); }} onChanged={refresh} />;
+  if (open) return (
+    <div className="hm-messenger-layout">
+      <aside className="hm-messenger-sidebar">
+        <div className="hm-messenger-sidebar-head">
+          <div><span className="hm-messenger-eyebrow">{ru ? "HIMEET • ОБЩЕНИЕ" : "HIMEET • MESSENGER"}</span><h2>{ru ? "Сообщения" : "Messages"}</h2></div>
+          <span className="hm-messenger-count">{chats?.length || 0}</span>
+        </div>
+        <div className="hm-messenger-new">
+          <input value={nick} onChange={(e) => setNick(e.target.value)} onKeyDown={(e) => { if (e.key === "Enter") start(); }}
+            placeholder={ru ? "Найти по нику…" : "Find by nickname…"} aria-label={ru ? "Ник игрока" : "Player nickname"}
+            maxLength={21} />
+          <button type="button" onClick={start} aria-label={ru ? "Начать чат" : "Start chat"}>＋</button>
+        </div>
+        <div className="hm-messenger-chat-list">
+          {chats?.map((c) => (
+            <button type="button" key={c.name} onClick={() => setOpen(c.name)} className={`hm-messenger-chat-row ${c.name === open ? "is-active" : ""}`}>
+              <Avatar name={c.name} src={c.avatar} size={44} />
+              <span className="hm-messenger-chat-copy">
+                <span className="hm-messenger-chat-name">@{c.name}</span>
+                <span className="hm-messenger-chat-preview">{c.last.mine ? (ru ? "Вы: " : "You: ") : ""}{parseVoice(c.last.text) ? (ru ? "🎤 Голосовое сообщение" : "🎤 Voice message") : parseFile(c.last.text) ? (ru ? "📎 Вложение" : "📎 Attachment") : c.last.text}</span>
+              </span>
+              <span className="hm-messenger-chat-meta">
+                <small>{new Date(c.last.created).toLocaleDateString(ru ? "ru-RU" : "en-US", { day: "numeric", month: "short" })}</small>
+                {c.unread > 0 && <b>{c.unread > 99 ? "99+" : c.unread}</b>}
+              </span>
+            </button>
+          ))}
+          {chats?.length === 0 && <p className="hm-messenger-empty">{ru ? "Начните общение — найдите человека по нику." : "Start a conversation by nickname."}</p>}
+        </div>
+      </aside>
+      <div className="hm-messenger-active">
+        <DmThread name={open} token={token} draft={draft} onBack={() => { setOpen(""); setDraft(""); refresh(); }} onChanged={refresh} />
+      </div>
+    </div>
+  );
 
   return (
-    <div className="space-y-3">
+    <div className="hm-messenger-list space-y-3">
       {draft && (
         <section className="card text-sm space-y-1" style={{ borderColor: "#f5b301" }}>
           <b>{ru ? "Кому отправить ссылку?" : "Who should get the link?"}</b>

@@ -11,8 +11,8 @@ export const RU: DatingText = {
   crumb: "Знакомства",
   title: "Знакомства для всех",
   intro: "Знакомьтесь онлайн с людьми из своей страны и со всего мира. Создайте анкету, находите новых знакомых и потенциальных партнёров по возрасту и стране, ставьте лайки и общайтесь при взаимной симпатии. Раздел знакомств HiMeet предназначен только для взрослых 18+.",
-  seoTitle: "Международные знакомства 18+ | HiMeet",
-  seoDesc: "Бесплатные знакомства для всех в сообществе Rook Club: анкета с 3 фото, фильтры по возрасту и стране, лайки, совпадения и личные сообщения. Только 18+, без ссылок и контактов в анкете.",
+  seoTitle: "Знакомства онлайн 18+: международный сайт знакомств | HiMeet",
+  seoDesc: "Знакомьтесь онлайн с людьми из разных стран на HiMeet: анкеты, фильтры по возрасту и стране, лайки, совпадения и личные сообщения. Бесплатные знакомства, только для взрослых 18+.",
   why: {
     h: "Почему знакомства в Rook Club",
     p: [
@@ -52,8 +52,8 @@ export const EN: DatingText = {
   crumb: "Dating",
   title: "Dating for everyone",
   intro: "Meet people online in your country and around the world. Create a dating profile, discover potential partners by age and country, send likes and chat when interest is mutual. HiMeet dating is for adults aged 18 and over.",
-  seoTitle: "International Dating 18+ | HiMeet",
-  seoDesc: "Free dating for everyone in the Rook Club community: a profile with 3 photos, age and country filters, likes, matches and private messages. 18+ only, no links or contacts in profiles.",
+  seoTitle: "Online Dating & Meet People Worldwide 18+ | HiMeet",
+  seoDesc: "Meet people worldwide with HiMeet online dating. Create a profile, filter by age and country, send likes and chat after a match. Free dating for adults 18+.",
   why: {
     h: "Why dating in Rook Club",
     p: [

@@ -2,15 +2,16 @@ import type { Metadata } from "next";
 import { EN } from "./content";
 
 const SITE = "https://himeet.online";
-const TITLE = "Play Chess Online Free vs Bot or Friend";
-const DESC = "Play chess online for free against a bot or a friend by private link. No stakes needed. When you are ready, play for USDC on Polygon.";
+const TITLE = "Play Chess Online Free with Friends or a Bot | HiMeet";
+const DESC = "Play free online chess against a computer or invite a friend with a private game link. No download or bet required. Optional USDC chess on Polygon is separate.";
 
 export const metadata: Metadata = {
   title: TITLE,
   description: DESC,
+  keywords: ["play chess online free", "free online chess", "play chess with friends online", "online chess against computer", "chess game in browser", "бесплатные шахматы онлайн", "играть в шахматы с другом"],
   alternates: { canonical: "/chess/" },
-  openGraph: { type: "website", url: SITE + "/chess/", title: TITLE + " | HiMeet", description: DESC, images: ["/og.png"] },
-  twitter: { card: "summary_large_image", title: TITLE + " | HiMeet", description: DESC, images: ["/og.png"] },
+  openGraph: { type: "website", url: SITE + "/chess/", title: TITLE, description: DESC, images: ["/og.png"] },
+  twitter: { card: "summary_large_image", title: TITLE, description: DESC, images: ["/og.png"] },
 };
 
 const JSON_LD = JSON.stringify({
@@ -26,10 +27,5 @@ const JSON_LD = JSON.stringify({
 }).replace(/</g, "\\u003c");
 
 export default function ChessLayout({ children }: { children: React.ReactNode }) {
-  return (
-    <>
-      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON_LD }} />
-      {children}
-    </>
-  );
+  return <><script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON_LD }} />{children}</>;
 }

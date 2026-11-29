@@ -372,14 +372,14 @@ export default function CallWindow() {
               <input
                 aria-label={ru ? "Громкость собеседника" : "Call volume"}
                 type="range"
-                min="0.5"
-                max="3"
-                step="0.1"
+                min="0.1"
+                max="1"
+                step="0.05"
                 value={c.volume}
                 onChange={(e) => setCallVolume(Number(e.target.value))}
                 className="w-full accent-emerald-500"
               />
-              <span className="min-w-10 text-right text-xs tabular-nums text-gray-500">{Math.round(c.volume * 100)}%</span>
+              <span className="min-w-10 text-right text-xs tabular-nums text-gray-500">{Math.round(Math.min(1, c.volume) * 100)}%</span>
             </div>
           )}
 

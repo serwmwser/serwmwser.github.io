@@ -15,7 +15,7 @@ export type CallState = {
   ended: { reason: string; secs: number; at: number } | null; // как закончился последний звонок
 };
 
-const INIT: CallState = { status: "off", peer: null, id: "", secs: 0, muted: false, cam: false, peerCam: false, localVideo: null, remoteVideo: null, volume: 1.5, error: "", ended: null };
+const INIT: CallState = { status: "off", peer: null, id: "", secs: 0, muted: false, cam: false, peerCam: false, localVideo: null, remoteVideo: null, volume: 1, error: "", ended: null };
 let state: CallState = INIT;
 const listeners = new Set<() => void>();
 function set(p: Partial<CallState>) { state = { ...state, ...p }; listeners.forEach((l) => l()); }
@@ -165,22 +165,27 @@ function makePc(id: string) {
       return;
     }
 
-    // Единый канал воспроизведения удалённого голоса через AudioContext.
+    // Воспроизводим голос через обычный аудиоэлемент браузера.
+    // Это надёжнее, если браузер блокирует или приостанавливает AudioContext.
     const playRemoteAudio = async () => {
       try {
-        actx = actx && actx.state !== "closed" ? actx : new AudioContext();
+        if (!remoteStream || !remoteStream.getAudioTracks().length) return;
 
-        if (actx.state !== "running") await actx.resume();
-
-        if (!audioSource && remoteStream) {
-          audioSource = actx.createMediaStreamSource(remoteStream);
-          audioGain = actx.createGain();
-          audioGain.gain.value = state.volume;
-          audioSource.connect(audioGain);
-          audioGain.connect(actx.destination);
+        if (!audio) {
+          audio = new Audio();
+          audio.autoplay = true;
+          audio.playsInline = true;
+          audio.volume = Math.max(0.1, Math.min(1, state.volume));
         }
+
+        if (audio.srcObject !== remoteStream) {
+          audio.srcObject = remoteStream;
+        }
+
+        audio.muted = false;
+        await audio.play();
       } catch {
-        /* браузер может временно приостановить воспроизведение */
+        /* повторная попытка будет при разблокировке звука или включении дорожки */
       }
     };
 
@@ -403,9 +408,8 @@ export async function toggleCam() {
   } catch { set({ error: "cam" }); }
 }
 export function setCallVolume(value: number) {
-  const volume = Math.max(0.5, Math.min(3, Number(value) || 0.5));
-  if (audioGain) audioGain.gain.setTargetAtTime(volume, actx?.currentTime ?? 0, 0.05);
-  if (audio) audio.volume = Math.min(1, volume);
+  const volume = Math.max(0.1, Math.min(1, Number(value) || 0.1));
+  if (audio) audio.volume = volume;
   set({ volume });
 }
 

@@ -1259,3 +1259,41 @@ input, textarea, select, button, a { -webkit-tap-highlight-color: transparent; }
   .hm-landing-features [role="tab"] { flex:0 0 auto; }
   .hm-landing-section-card { gap:18px; }
 }
+
+
+/* HiMeet premium internal pages — profile, messenger, communities and classifieds */
+:root{--hm-page-ink:#241b36;--hm-page-muted:#756d83;--hm-page-line:rgba(105,75,157,.14);--hm-page-surface:rgba(255,255,255,.88);--hm-page-shadow:0 12px 34px rgba(39,25,67,.065)}
+.dark{--hm-page-ink:#f4efff;--hm-page-muted:#b8accb;--hm-page-line:rgba(196,173,255,.15);--hm-page-surface:rgba(25,20,39,.86);--hm-page-shadow:0 14px 36px rgba(0,0,0,.2)}
+.hm-global-section-grid,.hm-communities-with-profile{align-items:start;gap:20px}
+.hm-global-section-content,.hm-community-catalog main{min-width:0}
+.hm-global-profile-dock{min-width:0}
+.hm-profile-card{border:1px solid var(--hm-page-line);border-radius:24px;padding:18px;background:var(--hm-page-surface);box-shadow:var(--hm-page-shadow);backdrop-filter:blur(16px)}
+.hm-profile-kicker{color:#7951c9;letter-spacing:.12em;font-size:10px;font-weight:900}
+.hm-profile-identity{display:flex;align-items:center;gap:12px;margin-top:17px;text-decoration:none}
+.hm-profile-identity b{display:block;color:var(--hm-page-ink);font-size:16px}
+.hm-profile-identity small,.hm-profile-bio,.hm-profile-footnote{color:var(--hm-page-muted)}
+.hm-profile-stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:18px 0}
+.hm-profile-stats span{display:flex;flex-direction:column;gap:3px;border:1px solid var(--hm-page-line);border-radius:14px;padding:10px 7px;text-align:center}
+.hm-profile-stats b{color:var(--hm-page-ink);font-size:18px}
+.hm-profile-stats small{color:var(--hm-page-muted);font-size:10px}
+.hm-profile-edit{display:flex;justify-content:center;align-items:center;min-height:42px;border-radius:13px;color:white!important;text-decoration:none;font-size:13px;font-weight:800;background:linear-gradient(110deg,#7652d6,#9a62df);box-shadow:0 7px 17px rgba(118,82,214,.18)}
+.hm-profile-links{display:grid;grid-template-columns:1fr 1fr;gap:7px;margin-top:12px}
+.hm-profile-links a{padding:9px 10px;border:1px solid var(--hm-page-line);border-radius:12px;color:var(--hm-page-ink);text-decoration:none;font-size:12px;font-weight:700;background:rgba(125,94,190,.045)}
+.hm-profile-links a:hover{border-color:rgba(118,82,214,.38);background:rgba(125,94,190,.09)}
+.hm-profile-footnote{margin-top:13px;font-size:11px;line-height:1.5}
+.hm-messenger-layout{gap:16px;padding:14px;border:1px solid var(--hm-page-line);border-radius:25px;background:var(--hm-page-surface);box-shadow:var(--hm-page-shadow)}
+.hm-messenger-sidebar,.hm-messenger-thread{border-radius:19px}
+.hm-messenger-sidebar-head h2{color:var(--hm-page-ink);letter-spacing:-.035em}
+.hm-messenger-new input,.hm-messenger-searchbox{border-radius:13px!important;border-color:var(--hm-page-line)!important}
+.hm-messenger-chat-row-card,.hm-messenger-search-person{border:1px solid var(--hm-page-line);border-radius:15px;background:rgba(125,94,190,.035);transition:background .18s,border-color .18s}
+.hm-messenger-chat-row-card:hover,.hm-messenger-search-person:hover{border-color:rgba(118,82,214,.28);background:rgba(125,94,190,.075)}
+.hm-messenger-chat-row-card.is-active{border-color:rgba(118,82,214,.38);background:rgba(125,94,190,.11)}
+.hm-community-catalog-hero{padding:clamp(22px,4vw,40px);border:1px solid var(--hm-page-line);border-radius:24px;background:linear-gradient(130deg,rgba(255,255,255,.9),rgba(243,237,255,.78));box-shadow:var(--hm-page-shadow)}
+.dark .hm-community-catalog-hero{background:linear-gradient(130deg,rgba(35,27,52,.9),rgba(53,37,77,.75))}
+.hm-community-catalog-title{color:var(--hm-page-ink);letter-spacing:-.045em;line-height:1.08}
+.hm-community-catalog .chip,.hm-global-section-content .chip{border-radius:12px;border-color:var(--hm-page-line)}
+.hm-community-catalog .chip-on,.hm-global-section-content .chip-on{color:#fff;background:linear-gradient(110deg,#7652d6,#9a62df)}
+.hm-global-section-content .card,.hm-community-catalog .card{border-color:var(--hm-page-line);box-shadow:var(--hm-page-shadow)}
+.hm-global-section-content input:not([type=checkbox]):not([type=radio]),.hm-global-section-content textarea,.hm-global-section-content select,.hm-community-catalog input,.hm-community-catalog select{border-radius:12px}
+@media(max-width:900px){.hm-global-section-grid,.hm-communities-with-profile{gap:13px}.hm-profile-card{padding:15px}.hm-messenger-layout{padding:9px;border-radius:20px}}
+@media(max-width:640px){.hm-global-section-content>.card,.hm-community-catalog .card{border-radius:18px}.hm-profile-stats{margin:13px 0}.hm-messenger-layout{padding:7px;gap:9px}.hm-community-catalog-hero{padding:22px 15px}}

@@ -8,7 +8,7 @@ export const RU: SeoText = {
  "cta": "Найти собеседника",
  "title": "Языковой обмен и друзья по всему миру: бесплатный чат с переводом",
  "intro": "Общайтесь с людьми из других стран, каждый на своём языке: чат переводит сообщения, а в профиле можно указать языки и найти собеседника по языку. Сообщения и звонки бесплатны.",
- "seoTitle": "Языковой обмен онлайн: бесплатный чат с переводом и звонки | HiMeet",
+ "seoTitle": "Языковой обмен и чат с переводом | HiMeet",
  "seoDesc": "Бесплатный языковой обмен и знакомства с людьми из других стран: чат с переводом сообщений, звонки, поиск собеседника по языку. Вход по почте или Google.",
  "blocks": [
   [
@@ -72,7 +72,7 @@ export const EN: SeoText = {
  "cta": "Find someone to talk to",
  "title": "Language exchange and friends worldwide: free chat with translation",
  "intro": "Talk to people from other countries, each in their own language: the chat translates messages, and you can list your languages in your profile and find people by language. Messages and calls are free.",
- "seoTitle": "Language exchange online: free chat with translation and calls | HiMeet",
+ "seoTitle": "Language Exchange & Translated Chat | HiMeet",
  "seoDesc": "Free language exchange and friends from other countries: chat with message translation, calls and search for people by language. Sign in with email or Google.",
  "blocks": [
   [

@@ -1,21 +1,39 @@
 "use client";
-// Глобальное окно звонков: включает приём звонков для вошедшего пользователя и показывает входящий/текущий звонок, с видео собеседника и своим превью.
+
 import { useEffect, useRef, useState } from "react";
 import { useApp } from "@/lib/ctx";
 import { useSocial } from "@/lib/social";
-import { acceptCall, callError, clearCallError, declineCall, fmtSecs, hangup, startCalls, stopCalls, toggleCam, toggleMute, useCallState } from "@/lib/calls";
+import {
+  acceptCall, callError, clearCallError, declineCall, fmtSecs,
+  hangup, setCallVolume, startCalls, stopCalls, toggleCam,
+  toggleMute, useCallState
+} from "@/lib/calls";
 import Avatar from "./Avatar";
 
-/** Видео из потока: звук идёт отдельно, поэтому элемент всегда без звука */
-function VideoEl({ stream, mirror = false, className = "" }: { stream: MediaStream | null; mirror?: boolean; className?: string }) {
+function VideoEl({ stream, mirror = false, className = "" }: {
+  stream: MediaStream | null;
+  mirror?: boolean;
+  className?: string;
+}) {
   const ref = useRef<HTMLVideoElement>(null);
+
   useEffect(() => {
     const v = ref.current;
     if (!v) return;
     v.srcObject = stream;
-    if (stream) void v.play().catch(() => { /* браузер разрешит после нажатия */ });
+    if (stream) void v.play().catch(() => {});
   }, [stream]);
-  return <video ref={ref} autoPlay playsInline muted className={className} style={mirror ? { transform: "scaleX(-1)" } : undefined} />;
+
+  return (
+    <video
+      ref={ref}
+      autoPlay
+      playsInline
+      muted
+      className={className}
+      style={mirror ? { transform: "scaleX(-1)" } : undefined}
+    />
+  );
 }
 
 export default function CallWindow() {
@@ -23,99 +41,171 @@ export default function CallWindow() {
   const { token } = useSocial();
   const ru = lang === "ru";
   const c = useCallState();
+
   const [secs, setSecs] = useState(0);
+  const [expanded, setExpanded] = useState(false);
+  const [collapsed, setCollapsed] = useState(false);
   const base = useRef({ at: 0, secs: 0 });
   const lastEnded = useRef(0);
 
-  // приём звонков включён, пока пользователь вошёл на сайт
   useEffect(() => {
     startCalls(token || "");
     return () => { if (!token) stopCalls(); };
   }, [token]);
 
-  // таймер: считаем сами каждую секунду, сверяемся с сервером
   useEffect(() => {
     base.current = { at: Date.now(), secs: c.secs };
     setSecs(c.secs);
   }, [c.secs]);
+
   useEffect(() => {
     if (c.status !== "active") return;
-    const t = setInterval(() => setSecs(base.current.secs + Math.floor((Date.now() - base.current.at) / 1000)), 1000);
+    const t = setInterval(() => {
+      setSecs(base.current.secs + Math.floor((Date.now() - base.current.at) / 1000));
+    }, 1000);
     return () => clearInterval(t);
   }, [c.status]);
 
-  // ошибки
   useEffect(() => {
     if (!c.error) return;
     toast(callError(c.error, ru), c.error === "other_tab" ? "info" : "err");
     clearCallError();
   }, [c.error, ru, toast]);
 
-  // итог звонка
   useEffect(() => {
     if (!c.ended || c.ended.at === lastEnded.current) return;
     lastEnded.current = c.ended.at;
-    if (c.ended.reason === "hangup" && c.ended.secs > 0) toast((ru ? "Звонок завершён · " : "Call ended · ") + fmtSecs(c.ended.secs), "info");
-    else toast(callError(c.ended.reason, ru), "info");
+    setExpanded(false);
+    setCollapsed(false);
+    if (c.ended.reason === "hangup" && c.ended.secs > 0) {
+      toast((ru ? "Звонок завершён · " : "Call ended · ") + fmtSecs(c.ended.secs), "info");
+    } else {
+      toast(callError(c.ended.reason, ru), "info");
+    }
   }, [c.ended, ru, toast]);
 
-  if (!token || !c.peer || (c.status !== "incoming" && c.status !== "calling" && c.status !== "connecting" && c.status !== "active")) return null;
+  if (!token || !c.peer || !["incoming", "calling", "connecting", "active"].includes(c.status)) {
+    return null;
+  }
 
+  const active = c.status === "active";
   const label =
     c.status === "incoming" ? (ru ? "Входящий звонок" : "Incoming call") :
     c.status === "calling" ? (ru ? "Вызываем…" : "Calling…") :
     c.status === "connecting" ? (ru ? "Соединяем…" : "Connecting…") :
     fmtSecs(secs);
 
-  const showRemote = c.status === "active" && c.peerCam && !!c.remoteVideo;
-  const showLocal = c.status === "active" && c.cam && !!c.localVideo;
+  const showRemote = active && !!c.remoteVideo?.getVideoTracks().length;
+  const showLocal = active && c.cam && !!c.localVideo;
   const showVideo = showRemote || showLocal;
 
+  if (collapsed) {
+    return (
+      <div className="fixed bottom-3 right-3 z-[100] pointer-events-auto">
+        <div className="card flex items-center gap-2 !p-2 shadow-2xl">
+          <span className="h-2 w-2 rounded-full bg-emerald-500 animate-pulse" />
+          <span className="max-w-32 truncate text-sm font-semibold">@{c.peer.name}</span>
+          <span className="text-xs tabular-nums">{label}</span>
+          <button className="btn btn-ghost !px-2" onClick={() => setCollapsed(false)} aria-label={ru ? "Развернуть" : "Expand"}>↗</button>
+          <button className="btn btn-danger !px-2" onClick={hangup} aria-label={ru ? "Завершить" : "Hang up"}>✕</button>
+        </div>
+      </div>
+    );
+  }
+
   return (
-    <div className="fixed inset-x-0 bottom-4 z-[100] flex justify-center px-4 pointer-events-none" role="dialog" aria-live="assertive" aria-label={label}>
-      <div className={"card pointer-events-auto w-full !p-4 shadow-2xl " + (showVideo ? "max-w-lg" : "max-w-sm")}>
-        <div className="flex items-center gap-3">
-          <div className={c.status === "incoming" ? "animate-pulse" : ""}><Avatar name={c.peer.name} src={c.peer.avatar} size={showVideo ? 40 : 56} /></div>
+    <div className={
+      expanded
+        ? "fixed inset-0 z-[100] pointer-events-none"
+        : "fixed inset-x-0 bottom-4 z-[100] flex justify-center px-4 pointer-events-none"
+    } role="dialog" aria-live="assertive" aria-label={label}>
+      <div className={
+        expanded
+          ? "absolute inset-0 bg-black pointer-events-auto flex flex-col"
+          : "card pointer-events-auto w-full !p-4 shadow-2xl " + (showVideo ? "max-w-lg" : "max-w-sm")
+      }>
+        <div className={
+          expanded
+            ? "flex items-center gap-3 p-3 text-white"
+            : "flex items-center gap-3"
+        }>
+          {!expanded && <Avatar name={c.peer.name} src={c.peer.avatar} size={showVideo ? 40 : 56} />}
           <div className="min-w-0 flex-1">
-            <div className="truncate font-semibold">@{c.peer.name}</div>
-            <div className={"text-sm " + (c.status === "active" ? "tabular-nums text-emerald-600 font-semibold" : "opacity-70")}>{label}</div>
+            <div className={"truncate font-semibold " + (expanded ? "text-white" : "")}>@{c.peer.name}</div>
+            <div className={"text-sm " + (active ? "text-emerald-500 font-semibold" : "opacity-70")}>{label}</div>
           </div>
+          <button className={expanded ? "text-white px-3 py-2" : "btn btn-ghost !px-2"} onClick={() => setCollapsed(true)} title={ru ? "Свернуть" : "Minimize"}>－</button>
+          {showVideo && (
+            <button className={expanded ? "text-white px-3 py-2" : "btn btn-ghost !px-2"} onClick={() => setExpanded(!expanded)} title={expanded ? (ru ? "Свернуть видео" : "Exit fullscreen") : (ru ? "На весь экран" : "Fullscreen")}>
+              {expanded ? "⤢" : "⛶"}
+            </button>
+          )}
         </div>
 
         {showVideo && (
-          <div className="relative mt-3 aspect-[4/3] w-full overflow-hidden rounded-xl bg-black">
+          <div className={
+            expanded
+              ? "relative flex-1 min-h-0 overflow-hidden bg-black"
+              : "relative mt-3 aspect-[4/3] w-full overflow-hidden rounded-xl bg-black"
+          }>
             {showRemote
-              ? <VideoEl stream={c.remoteVideo} className="absolute inset-0 h-full w-full object-cover" />
-              : <div className="absolute inset-0 grid place-items-center px-4 text-center text-sm text-white/70">{ru ? "У собеседника выключена камера" : "The other person's camera is off"}</div>}
+              ? <VideoEl stream={c.remoteVideo} className="absolute inset-0 h-full w-full object-contain" />
+              : <div className="absolute inset-0 grid place-items-center text-center text-sm text-white/70">{ru ? "Ожидаем видео собеседника…" : "Waiting for remote video…"}</div>}
             {showLocal && (
-              <VideoEl stream={c.localVideo} mirror className="absolute bottom-2 right-2 h-24 w-auto rounded-lg border border-white/40 object-cover shadow-lg" />
+              <VideoEl
+                stream={c.localVideo}
+                mirror
+                className={expanded
+                  ? "absolute bottom-4 right-4 h-32 w-auto max-w-[30%] rounded-xl border border-white/40 object-cover shadow-lg"
+                  : "absolute bottom-2 right-2 h-24 w-auto rounded-lg border border-white/40 object-cover shadow-lg"
+                }
+              />
             )}
           </div>
         )}
 
-        <div className={"mt-4 gap-2 " + (c.status === "active" ? "grid grid-cols-3" : "flex")}>
-          {c.status === "incoming" ? (
-            <>
-              <button type="button" className="btn btn-primary flex-1" onClick={() => void acceptCall()}>📞 {ru ? "Принять" : "Accept"}</button>
-              <button type="button" className="btn btn-danger flex-1" onClick={declineCall}>{ru ? "Отклонить" : "Decline"}</button>
-            </>
-          ) : (
-            <>
-              {c.status === "active" && (
-                <>
-                  <button type="button" className={"btn " + (c.muted ? "btn-primary" : "btn-ghost")} onClick={toggleMute} aria-pressed={c.muted}>
-                    {c.muted ? "🔇 " + (ru ? "Звук выкл." : "Muted") : "🎙 " + (ru ? "Микрофон" : "Mic")}
-                  </button>
-                  <button type="button" className={"btn " + (c.cam ? "btn-primary" : "btn-ghost")} onClick={() => void toggleCam()} aria-pressed={c.cam}>
-                    {c.cam ? "📷 " + (ru ? "Камера вкл." : "Cam on") : "📷 " + (ru ? "Камера" : "Camera")}
-                  </button>
-                </>
-              )}
-              <button type="button" className={"btn btn-danger " + (c.status === "active" ? "" : "flex-1")} onClick={hangup}>
-                {c.status === "calling" ? (ru ? "Отмена" : "Cancel") : (ru ? "Завершить" : "Hang up")}
-              </button>
-            </>
+        <div className={expanded ? "p-3 text-white" : ""}>
+          {active && (
+            <div className="mt-3 flex items-center gap-3">
+              <span className="text-xs whitespace-nowrap">🔊</span>
+              <input
+                aria-label={ru ? "Громкость собеседника" : "Call volume"}
+                type="range"
+                min="0.5"
+                max="3"
+                step="0.1"
+                value={c.volume}
+                onChange={(e) => setCallVolume(Number(e.target.value))}
+                className="w-full accent-emerald-500"
+              />
+              <span className="text-xs tabular-nums whitespace-nowrap">{Math.round(c.volume * 100)}%</span>
+            </div>
           )}
+
+          <div className={"mt-3 gap-2 " + (active ? "grid grid-cols-3" : "flex")}>
+            {c.status === "incoming" ? (
+              <>
+                <button type="button" className="btn btn-primary flex-1" onClick={() => void acceptCall()}>📞 {ru ? "Принять" : "Accept"}</button>
+                <button type="button" className="btn btn-danger flex-1" onClick={declineCall}>{ru ? "Отклонить" : "Decline"}</button>
+              </>
+            ) : (
+              <>
+                {active && (
+                  <>
+                    <button type="button" className={"btn " + (c.muted ? "btn-primary" : "btn-ghost")} onClick={toggleMute}>
+                      {c.muted ? "🔇 " + (ru ? "Звук выкл." : "Muted") : "🎙 " + (ru ? "Микрофон" : "Mic")}
+                    </button>
+                    <button type="button" className={"btn " + (c.cam ? "btn-primary" : "btn-ghost")} onClick={() => void toggleCam()}>
+                      {c.cam ? "📷 " + (ru ? "Камера вкл." : "Cam on") : "📷 " + (ru ? "Камера" : "Camera")}
+                    </button>
+                  </>
+                )}
+                <button type="button" className={"btn btn-danger " + (active ? "" : "flex-1")} onClick={hangup}>
+                  {c.status === "calling" ? (ru ? "Отмена" : "Cancel") : (ru ? "Завершить" : "Hang up")}
+                </button>
+              </>
+            )}
+          </div>
         </div>
       </div>
     </div>

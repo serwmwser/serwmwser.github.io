@@ -10,11 +10,12 @@ export type CallStatus = "off" | "idle" | "calling" | "incoming" | "connecting" 
 export type Peer = { name: string; avatar: string };
 export type CallState = {
   status: CallStatus; peer: Peer | null; id: string; secs: number; muted: boolean; cam: boolean; peerCam: boolean; localVideo: MediaStream | null; remoteVideo: MediaStream | null;
+  volume: number;
   error: string;                                   // код последней ошибки (для тоста)
   ended: { reason: string; secs: number; at: number } | null; // как закончился последний звонок
 };
 
-const INIT: CallState = { status: "off", peer: null, id: "", secs: 0, muted: false, cam: false, peerCam: false, localVideo: null, remoteVideo: null, error: "", ended: null };
+const INIT: CallState = { status: "off", peer: null, id: "", secs: 0, muted: false, cam: false, peerCam: false, localVideo: null, remoteVideo: null, volume: 1.5, error: "", ended: null };
 let state: CallState = INIT;
 const listeners = new Set<() => void>();
 function set(p: Partial<CallState>) { state = { ...state, ...p }; listeners.forEach((l) => l()); }
@@ -40,6 +41,9 @@ let pending: RTCIceCandidateInit[] = [];
 let pingTimer: ReturnType<typeof setInterval> | null = null;
 let connTimer: ReturnType<typeof setTimeout> | null = null;
 let audio: HTMLAudioElement | null = null;
+let remoteStream: MediaStream | null = null;
+let audioSource: MediaStreamAudioSourceNode | null = null;
+let audioGain: GainNode | null = null;
 let ringTimer: ReturnType<typeof setInterval> | null = null;
 let actx: AudioContext | null = null;
 let iAmCaller = false;
@@ -110,7 +114,10 @@ function cleanup() {
   if (connTimer) { clearTimeout(connTimer); connTimer = null; }
   if (pc) { pc.ontrack = null; pc.onicecandidate = null; pc.onconnectionstatechange = null; try { pc.close(); } catch { /* уже закрыто */ } pc = null; }
   if (local) { local.getTracks().forEach((t) => t.stop()); local = null; }
-  if (audio) { audio.srcObject = null; }
+  if (audio) { audio.srcObject = null; audio = null; }
+  if (audioSource) { try { audioSource.disconnect(); } catch {} audioSource = null; }
+  if (audioGain) { try { audioGain.disconnect(); } catch {} audioGain = null; }
+  remoteStream = null;
   if (camTrack) { camTrack.stop(); camTrack = null; }
   if (startCam) { startCam.stop(); startCam = null; }
   vTx = null;
@@ -137,12 +144,39 @@ function makePc(id: string) {
   local?.getTracks().forEach((t) => pc!.addTrack(t, local!));
   vTx = pc.addTransceiver("video", { direction: "sendrecv" });
   pc.onicecandidate = (e) => { if (e.candidate) send({ t: "signal", id, data: { type: "candidate", candidate: e.candidate.toJSON() } }); };
+  remoteStream = new MediaStream();
   pc.ontrack = (e) => {
-    if (e.track.kind === "video") { set({ remoteVideo: e.streams[0] ?? new MediaStream([e.track]) }); return; }
-    audio = audio ?? new Audio();
-    audio.autoplay = true;
-    audio.srcObject = e.streams[0];
-    void audio.play().catch(() => { /* браузер разрешит после нажатия */ });
+    if (!remoteStream) remoteStream = new MediaStream();
+    if (!remoteStream.getTracks().some((t) => t.id === e.track.id)) {
+      remoteStream.addTrack(e.track);
+    }
+
+    if (e.track.kind === "video") {
+      set({ remoteVideo: remoteStream });
+      e.track.onended = () => {
+        if (remoteStream) set({ remoteVideo: remoteStream });
+      };
+      return;
+    }
+
+    // Усиление входящего звука через Web Audio, включая уровень выше 100%.
+    try {
+      actx = actx ?? new AudioContext();
+      if (actx.state === "suspended") void actx.resume();
+      if (!audioSource) {
+        audioSource = actx.createMediaStreamSource(remoteStream);
+        audioGain = actx.createGain();
+        audioGain.gain.value = state.volume;
+        audioSource.connect(audioGain);
+        audioGain.connect(actx.destination);
+      }
+    } catch {
+      audio = audio ?? new Audio();
+      audio.autoplay = true;
+      audio.volume = 1;
+      audio.srcObject = remoteStream;
+      void audio.play().catch(() => {});
+    }
   };
   pc.onconnectionstatechange = () => {
     const s = pc?.connectionState;
@@ -358,6 +392,13 @@ export async function toggleCam() {
     await startCamera(st.getVideoTracks()[0]);
   } catch { set({ error: "cam" }); }
 }
+export function setCallVolume(value: number) {
+  const volume = Math.max(0.5, Math.min(3, Number(value) || 0.5));
+  if (audioGain) audioGain.gain.setTargetAtTime(volume, actx?.currentTime ?? 0, 0.05);
+  if (audio) audio.volume = Math.min(1, volume);
+  set({ volume });
+}
+
 export function clearCallError() { set({ error: "" }); }
 
 /** Можно ли сейчас позвонить пользователю (в сети, не занят) */

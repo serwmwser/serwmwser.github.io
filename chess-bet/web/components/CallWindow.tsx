@@ -295,7 +295,8 @@ export default function CallWindow() {
   // показываем только собеседника, и только когда у него включена камера
   const remoteTracks = c.remoteVideo?.getVideoTracks().filter((track) => track.readyState === "live") ?? [];
   const localTracks = c.localVideo?.getVideoTracks().filter((track) => track.readyState === "live") ?? [];
-  const showRemote = active && c.peerCam && remoteTracks.length > 0;
+  // Показываем реально полученную видеодорожку, не блокируя её флагом сигнализации.
+  const showRemote = active && remoteTracks.length > 0;
   const showLocal = active && c.cam && localTracks.length > 0;
   const showVideo = active && (c.videoCall || c.peerCam || c.cam);
 

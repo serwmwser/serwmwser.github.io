@@ -165,9 +165,14 @@ function makePc(id: string) {
     }
 
     if (e.track.kind === "video") {
-      set({ remoteVideo: remoteStream });
+      // Сам факт получения видеодорожки надёжнее отдельного cam-сигнала.
+      // Сигнал cam может прийти позже или потеряться при переподключении.
+      set({ remoteVideo: remoteStream, peerCam: true });
+      e.track.onunmute = () => {
+        if (remoteStream) set({ remoteVideo: remoteStream, peerCam: true });
+      };
       e.track.onended = () => {
-        if (remoteStream) set({ remoteVideo: remoteStream });
+        if (remoteStream) set({ remoteVideo: remoteStream, peerCam: false });
       };
       return;
     }

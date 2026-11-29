@@ -18,7 +18,7 @@ function MessagesContent() {
   return (
     <PageShell
       wide
-      showProfileDock={false}
+      showProfileDock={true}
       title={ru ? "Общение и сообщения" : "Messages"}
       intro={ru
         ? "Общайтесь с участниками HiMeet, отправляйте сообщения и звоните прямо из переписки."

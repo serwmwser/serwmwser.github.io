@@ -1538,3 +1538,74 @@ input, textarea, select, button, a { -webkit-tap-highlight-color: transparent; }
 
 .hm-unread-badge{display:inline-grid;place-items:center;min-width:20px;height:20px;padding:0 6px;border-radius:999px;background:#e34d78;color:#fff;font-size:10px;font-weight:900;line-height:1;box-shadow:0 2px 8px rgba(227,77,120,.25)}
 @media(max-width:640px){.hm-unread-badge{min-width:18px;height:18px;font-size:9px}}
+
+
+/* Mobile-wide usability pass: shared layout, controls and overflow safety */
+html,body{max-width:100%;overflow-x:clip}
+img,video,canvas,svg{max-width:100%}
+.hm-global-section-grid,.hm-global-section-content,.hm-profile-dock,
+.hm-profile-card,.hm-settings-page,.hm-dating-page,.hm-feed-list,
+.hm-messenger-layout,.hm-messenger-thread,.hm-ads-grid,.hm-community-results{min-width:0;max-width:100%}
+.hm-global-section-content>*{min-width:0;max-width:100%}
+.hm-page-ink,.hm-post-card,.hm-premium-card,.hm-dating-card{overflow-wrap:anywhere}
+button,a,[role=button],input,select,textarea{touch-action:manipulation}
+button,.btn,[role=button]{-webkit-tap-highlight-color:transparent}
+input:not([type=checkbox]):not([type=radio]),select,textarea{max-width:100%;min-width:0}
+.hm-header-inner{min-width:0}
+.hm-header-inner>*{min-width:0}
+.hm-brand{flex:1 1 auto;min-width:0;gap:8px}
+.hm-header-inner .hm-icon-button{width:38px;height:38px}
+.hm-nav-item{min-width:0;overflow:hidden}
+.hm-nav-item>span:nth-child(2){min-width:0;overflow:hidden;text-overflow:ellipsis}
+.hm-settings-section,.hm-settings-intro,.hm-profile-panel,.hm-post-composer{min-width:0}
+.hm-settings-section .btn,.hm-settings-section button{max-width:100%;white-space:normal}
+.hm-ads-filters label,.hm-dating-filters label{min-width:0}
+.hm-ads-filters select,.hm-dating-filters select{width:100%;min-width:0}
+.hm-post-actions button,.hm-post-actions a,.hm-profile-tabs .btn{min-height:42px}
+.hm-dating-card-body .btn,.hm-premium-card .btn{min-height:42px}
+.hm-profile-tabs{max-width:100%;overflow-x:auto;overscroll-behavior-x:contain}
+.hm-bottom-nav{padding-bottom:env(safe-area-inset-bottom)}
+.hm-bottom-inner{width:100%;grid-template-columns:repeat(6,minmax(0,1fr));padding-left:max(8px,env(safe-area-inset-left));padding-right:max(8px,env(safe-area-inset-right))}
+.hm-bottom-item{min-width:0;padding:5px 2px;white-space:nowrap}
+.hm-bottom-item>span:last-child{max-width:100%;overflow:hidden;text-overflow:ellipsis}
+@media(max-width:640px){
+  .hm-header-inner{padding:8px 10px!important;gap:6px!important}
+  .hm-brand{gap:7px;max-width:calc(100% - 150px)}
+  .hm-brand-mark{width:34px;height:34px;font-size:18px}
+  .hm-header-inner .hm-icon-button{width:34px;height:34px;border-radius:10px;font-size:16px}
+  .hm-header-inner .hm-control{height:34px;padding-inline:7px;font-size:11px}
+  .hm-site-nav{padding-inline:10px}
+  .hm-site-nav ul{grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}
+  .hm-nav-item{min-height:42px;padding:7px 8px;font-size:11px}
+  main{padding-left:10px!important;padding-right:10px!important}
+  .hm-global-section-content{gap:12px}
+  .hm-global-section-content>.card,.hm-profile-panel{padding:12px}
+  .hm-premium-card,.hm-post-card,.hm-dating-card{border-radius:17px}
+  .hm-premium-card-body,.hm-dating-card-body{padding:12px}
+  .hm-post-actions{display:flex;flex-wrap:wrap}
+  .hm-post-actions>*{flex:0 0 auto}
+  .hm-ads-tabs{max-width:100%;overflow-wrap:anywhere}
+  .hm-ads-kinds{max-width:100%;overflow-x:auto;flex-wrap:nowrap!important;padding:2px 0 7px;overscroll-behavior-x:contain}
+  .hm-ads-kinds .chip{flex:0 0 auto;min-height:38px}
+  .hm-ads-filters,.hm-dating-filters{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
+  .hm-messenger-layout{width:100%;overflow:hidden}
+  .hm-messenger-thread{min-width:0;width:100%}
+  .hm-messenger-composer textarea{min-width:0}
+  .hm-settings-link{min-width:0;overflow-wrap:anywhere}
+  .hm-bottom-inner{gap:3px;padding-top:6px}
+  .hm-bottom-item{min-height:48px;font-size:9px}
+}
+@media(max-width:380px){
+  .hm-header-inner{gap:4px!important}
+  .hm-brand{max-width:calc(100% - 132px)}
+  .hm-brand .text-lg{font-size:16px}
+  .hm-header-inner .hm-icon-button{width:31px;height:31px}
+  .hm-nav-item{gap:5px;padding-inline:6px;font-size:10px}
+  .hm-nav-icon{width:20px;height:20px}
+  .hm-bottom-item{font-size:8px}
+  .hm-bottom-item>span:first-child{font-size:18px}
+  .hm-ads-filters,.hm-dating-filters{grid-template-columns:minmax(0,1fr)}
+}
+@media(hover:none){
+  .hm-premium-card:hover,.hm-dating-card:hover,.hm-section-link:hover{transform:none}
+}

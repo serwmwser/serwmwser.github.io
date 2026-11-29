@@ -15,12 +15,15 @@ const relatedLinks: [string, string, string][] = [
   ["/communities/", "Discover communities", "Найти сообщества"],
   ["/ads/", "International classifieds", "Международные объявления"],
   ["/android/", "HiMeet for Android", "HiMeet для Android"],
+  ["/dating/", "Online dating", "Знакомства онлайн"],
   ["/profiles/", "Social profiles", "Профили участников"],
   ["/social-feed/", "Social feed", "Социальная лента"],
   ["/crypto/", "Crypto community", "Криптосообщество"],
   ["/nft/", "NFT Studio", "Студия NFT"],
   ["/token/", "TCH token", "Токен TCH"],
   ["/chess/", "Online chess", "Шахматы онлайн"],
+  ["/puzzles/", "Chess puzzles", "Шахматные задачи"],
+  ["/tournaments/", "Online tournaments", "Онлайн-турниры"],
 ];
 const isRussian = (value: string) => /[А-Яа-яЁё]/.test(value);
 

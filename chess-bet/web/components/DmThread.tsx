@@ -158,7 +158,7 @@ export default function DmThread({ name, token, onBack, onChanged, draft }: { na
               <Avatar name={m.mine ? me?.name || "me" : info.peer.name} src={m.mine ? me?.avatar || "" : info.peer.avatar} size={20} />
               <span>{m.mine ? (ru ? "Вы" : "You") + (me?.name ? ` · @${me.name}` : "") : `@${info.peer.name}`}</span>
             </div>
-            <div className="max-w-[85%] rounded-2xl px-3 py-2 text-sm break-words whitespace-pre-wrap"
+            <div className={`hm-messenger-bubble max-w-[85%] rounded-2xl px-3 py-2 text-sm break-words whitespace-pre-wrap ${m.mine ? "is-mine" : "is-peer"}`}
               style={m.mine ? { background: "linear-gradient(90deg,#fde68a,#f5b301)", color: "#2b1a00" } : { background: "rgba(127,127,127,.16)" }}>
               {(() => { const v = parseVoice(m.text); if (v) return <VoiceBubble path={v.path} sec={v.sec} />; const fl = parseFile(m.text); if (fl) return <FileBubble f={fl} ru={ru} />; const t = tr[m.id]; return t && t !== "load" && t.show ? t.text : m.text; })()}
               <div className="mt-1 flex items-center gap-2 text-[10px] opacity-60">

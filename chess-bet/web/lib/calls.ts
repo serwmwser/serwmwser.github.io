@@ -191,6 +191,7 @@ function makePc(id: string) {
           audioGain.connect(actx.destination);
         }
         if (actx.state !== "running") await actx.resume();
+        if (actx.state !== "running") throw new Error("audio_context_suspended");
         if (audio) { audio.pause(); audio.srcObject = null; audio = null; }
       } catch {
         try {
@@ -198,6 +199,8 @@ function makePc(id: string) {
           if (audioGain) { audioGain.disconnect(); audioGain = null; }
           if (!audio) audio = new Audio();
           audio.autoplay = true;
+          audio.playsInline = true;
+          audio.setAttribute("playsinline", "");
           audio.volume = state.volume;
           if (audio.srcObject !== remoteStream) audio.srcObject = remoteStream;
           audio.muted = false;
@@ -366,24 +369,29 @@ async function waitReady(ms: number) {
   while (state.status === "off" && Date.now() < until) await new Promise((r) => setTimeout(r, 150));
 }
 export async function callUser(name: string, video = false) {
-  if (invitePending || state.status !== "idle") return;
+  // "off" допустим: на мобильном WebSocket может ещё подключаться.
+  // Не отбрасываем нажатие, иначе кнопка выглядит неработающей.
+  if (invitePending || (state.status !== "idle" && state.status !== "off")) return;
   invitePending = true;
 
   try {
-    await waitReady(4000);
+    // Запрашиваем микрофон сразу в обработчике нажатия, до любых сетевых ожиданий.
+    // iOS/Safari и Android WebView могут потерять user activation после await.
+    unlockAudio();
+    if (!(await mic(video))) {
+      clearInvitePending();
+      return;
+    }
 
+    await waitReady(8000);
     if (getCallState().status === "off") {
+      cleanup();
       clearInvitePending();
       set({ error: "network" });
       return;
     }
     if (state.status !== "idle") {
-      clearInvitePending();
-      return;
-    }
-
-    unlockAudio();
-    if (!(await mic(video))) {
+      cleanup();
       clearInvitePending();
       return;
     }

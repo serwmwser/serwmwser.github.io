@@ -214,7 +214,7 @@ function makePc(id: string) {
   connTimer = setTimeout(() => { if (state.status === "connecting") { set({ error: "network" }); hangup(); } }, 25000);
 }
 
-async function onSignal(id: string, data: { type?: string; sdp?: string; candidate?: RTCIceCandidateInit; on?: boolean }) {
+async function onSignal(id: string, data: { type?: string; sdp?: string; candidate?: RTCIceCandidateInit; on?: boolean; start?: boolean }) {
   if (!pc || id !== state.id) return;
   try {
     if (data.type === "offer" && data.sdp) {
@@ -230,6 +230,7 @@ async function onSignal(id: string, data: { type?: string; sdp?: string; candida
       pending = [];
     } else if (data.type === "cam") {
       set({ peerCam: !!data.on });
+      if (data.on && data.start) autoCam();
     } else if (data.type === "candidate" && data.candidate) {
       if (pc.remoteDescription) await pc.addIceCandidate(data.candidate).catch(() => {});
       else pending.push(data.candidate);
@@ -411,7 +412,7 @@ export function toggleMute() {
   local?.getAudioTracks().forEach((t) => { t.enabled = !next; });
   set({ muted: next });
 }
-async function startCamera(track: MediaStreamTrack) {
+async function startCamera(track: MediaStreamTrack, first = false) {
   if (!vTx) { track.stop(); return; }
   try {
     try { // потолок скорости видео: бережём канал сервера, если разговор идёт через резервный маршрут
@@ -423,13 +424,19 @@ async function startCamera(track: MediaStreamTrack) {
     await vTx.sender.replaceTrack(track);
     camTrack = track;
     set({ cam: true, localVideo: new MediaStream([track]) });
-    send({ t: "signal", id: state.id, data: { type: "cam", on: true } });
+    send({ t: "signal", id: state.id, data: { type: "cam", on: true, start: first } });
   } catch { track.stop(); set({ error: "cam" }); }
 }
 async function attachStartCam() {
   const t = startCam; startCam = null;
   if (!t) return;
-  if (state.status === "active") await startCamera(t); else t.stop();
+  if (state.status === "active") await startCamera(t, true); else t.stop();
+}
+/** Собеседник начал видеозвонок: включаем свою камеру, чтобы он нас тоже видел (браузер сам спросит разрешение) */
+function autoCam(tries = 0) {
+  if (camTrack || startCam) return;
+  if (state.status !== "active") { if (tries < 20 && state.status !== "idle" && state.status !== "off") setTimeout(() => autoCam(tries + 1), 300); return; }
+  void toggleCam();
 }
 /** Включить или выключить камеру во время разговора */
 export async function toggleCam() {

@@ -262,9 +262,9 @@ export default function CallWindow() {
   const calling = c.status === "calling";
   const connecting = c.status === "connecting";
   const active = c.status === "active";
-  const showRemote = active && !!c.remoteVideo?.getVideoTracks().length;
-  const showLocal = active && c.cam && !!c.localVideo;
-  const showVideo = showRemote || showLocal;
+  // показываем только собеседника, и только когда у него включена камера
+  const showRemote = active && c.peerCam && !!c.remoteVideo?.getVideoTracks().length;
+  const showVideo = showRemote;
 
   const statusText = incoming
     ? (ru ? "Входящий звонок" : "Incoming call")
@@ -346,15 +346,6 @@ export default function CallWindow() {
             {showRemote
               ? <VideoEl stream={c.remoteVideo} className="absolute inset-0 h-full w-full object-contain" />
               : <div className="absolute inset-0 grid place-items-center text-center text-sm text-white/70">{ru ? "Ожидаем видео собеседника…" : "Waiting for remote video…"}</div>}
-            {showLocal && (
-              <VideoEl
-                stream={c.localVideo}
-                mirror
-                className={expanded
-                  ? "absolute bottom-5 right-5 h-36 w-auto max-w-[30%] rounded-2xl border border-white/40 object-cover shadow-xl"
-                  : "absolute bottom-3 right-3 h-24 w-auto rounded-xl border border-white/40 object-cover shadow-xl"}
-              />
-            )}
           </div>
         ) : (
           <div className={expanded

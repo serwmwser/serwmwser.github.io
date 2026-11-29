@@ -17,7 +17,7 @@ export default function LanguagePicker() {
         className="hm-icon-button !flex min-w-[48px] cursor-pointer list-none items-center justify-center gap-1 [&::-webkit-details-marker]:hidden">
         <span>🌐</span><span>{FLAGS[lang]}</span>
       </summary>
-      <div className="absolute right-0 top-full mt-2 max-h-80 w-52 overflow-y-auto rounded-xl border border-black/10 bg-white p-2 text-slate-900 shadow-xl dark:border-white/10 dark:bg-slate-900 dark:text-white">
+      <div className="hm-language-picker-menu absolute right-0 top-full z-[100] mt-2 max-h-[min(70dvh,28rem)] w-[min(18rem,calc(100vw-1.5rem))] overflow-x-hidden overflow-y-auto rounded-xl border border-black/10 bg-white p-2 text-slate-900 shadow-xl dark:border-white/10 dark:bg-slate-900 dark:text-white">
         {Object.entries(LANGS).map(([code, label]) => {
           const key = code as Lang;
           const active = lang === key;
@@ -26,9 +26,9 @@ export default function LanguagePicker() {
               setLang(key);
               e.currentTarget.closest("details")?.removeAttribute("open");
             }}
-            className={`flex w-full items-center gap-3 rounded-lg px-3 py-2 text-left text-sm hover:bg-black/5 dark:hover:bg-white/10 ${active ? "bg-black/5 font-bold dark:bg-white/10" : ""}`}>
+            className={`flex min-h-11 w-full min-w-0 items-center gap-3 rounded-lg px-3 py-2 text-left text-sm leading-snug hover:bg-black/5 dark:hover:bg-white/10 ${active ? "bg-black/5 font-bold dark:bg-white/10" : ""}`}>
             <span className="text-lg">{FLAGS[key]}</span>
-            <span>{label}</span>
+            <span className="min-w-0 flex-1 whitespace-normal break-words">{label}</span>
             {active && <span className="ms-auto">✓</span>}
           </button>;
         })}

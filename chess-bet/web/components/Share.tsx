@@ -2,6 +2,7 @@
 import { useEffect, useRef, useState } from "react";
 import { useApp } from "@/lib/ctx";
 import { ROUTES } from "@/lib/urls";
+import { goTo } from "@/lib/nav";
 import { setShareDraft, shareNets } from "@/lib/shareNets";
 import NetBadge from "./NetBadge";
 
@@ -26,7 +27,7 @@ export default function Share({ url, text }: { url: string; text: string }) {
   };
   const inApp = () => {
     setShareDraft(`${text} ${url}`);
-    window.location.assign(`${ROUTES.profile}?tab=chat&share=1`);
+    goTo(`${ROUTES.profile}?tab=chat&share=1`);
   };
   const pill = "chip inline-flex items-center gap-1.5";
 

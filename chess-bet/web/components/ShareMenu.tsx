@@ -3,6 +3,7 @@ import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { useApp } from "@/lib/ctx";
 import { ROUTES } from "@/lib/urls";
+import { goTo } from "@/lib/nav";
 import { setShareDraft, shareNets } from "@/lib/shareNets";
 import NetBadge from "./NetBadge";
 
@@ -25,7 +26,7 @@ export default function ShareMenu({ url, text, label, className }: { url: string
   const canNative = typeof navigator !== "undefined" && typeof navigator.share === "function";
   const inApp = () => {
     setShareDraft(`${text} ${url}`);
-    window.location.assign(`${ROUTES.profile}?tab=chat&share=1`);
+    goTo(`${ROUTES.profile}?tab=chat&share=1`);
   };
   const copy = async () => {
     try { await navigator.clipboard.writeText(url); toast(ru ? "Ссылка скопирована" : "Link copied", "ok"); }

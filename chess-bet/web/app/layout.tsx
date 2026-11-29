@@ -6,6 +6,7 @@ import OpenSplash from "@/components/OpenSplash";
 import TelegramInit from "@/components/TelegramInit";
 import Analytics from "@/components/Analytics";
 import CallWindow from "@/components/CallWindow";
+import SoftNav from "@/components/SoftNav";
 import AutoLogin from "@/components/AutoLogin";
 import WelcomeInvite from "@/components/WelcomeInvite";
 import GlobalPageTranslate from "@/components/GlobalPageTranslate";
@@ -65,7 +66,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         <link rel="apple-touch-icon" href={`${BASE}/icon-192.png`} />
       </head>
       <body className="font-sans">
-        <Providers><GlobalPageTranslate>{children}</GlobalPageTranslate><AutoLogin /><WelcomeInvite /><CallWindow /><Analytics /></Providers>
+        <Providers><GlobalPageTranslate>{children}</GlobalPageTranslate><AutoLogin /><WelcomeInvite /><CallWindow /><SoftNav /><Analytics /></Providers>
         <OpenSplash />
         <TelegramInit />
         <script

@@ -11,6 +11,7 @@ import TrialBanner from "@/components/TrialBanner";
 import { useApp } from "@/lib/ctx";
 import { useSocial } from "@/lib/social";
 import { BASE } from "@/lib/urls";
+import { goTo } from "@/lib/nav";
 import { communityError, createCommunity, getPricing, listFilters, type Category, type Language, type Pricing } from "@/lib/communities";
 
 const TR: Record<string, string> = { а: "a", б: "b", в: "v", г: "g", д: "d", е: "e", ё: "e", ж: "zh", з: "z", и: "i", й: "y", к: "k", л: "l", м: "m", н: "n", о: "o", п: "p", р: "r", с: "s", т: "t", у: "u", ф: "f", х: "h", ц: "c", ч: "ch", ш: "sh", щ: "sch", ы: "y", э: "e", ю: "yu", я: "ya" };
@@ -58,7 +59,7 @@ export default function NewCommunityPage() {
     try {
       const c = await createCommunity(token, { slug, name: name.trim(), descr: descr.trim(), visibility: vis, categories: sel, language: lg || undefined });
       toast(ru ? "Сообщество создано" : "Community created", "ok");
-      window.location.assign(`${BASE}/community/?slug=${encodeURIComponent(c.slug)}`);
+      goTo(`${BASE}/community/?slug=${encodeURIComponent(c.slug)}`);
     } catch (e) {
       toast(communityError((e as Error).message, ru), "err");
       setBusy(false);

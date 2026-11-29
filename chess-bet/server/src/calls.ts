@@ -169,6 +169,7 @@ callsWss.on("connection", (ws: WebSocket) => {
           t: "resumed",
           id: active.id,
           peer: pub(userByAddr(peerOf(active, addr))),
+          video: active.video,
           secs: Math.floor(active.secs)
         }));
       }
@@ -191,7 +192,7 @@ callsWss.on("connection", (ws: WebSocket) => {
       calls.set(c.id, c); byUser.set(me, c.id); byUser.set(peer.addr, c.id);
       ws.send(JSON.stringify({ t: "ringing", id: c.id, peer: pub(peer), video: c.video }));
       if (online.has(peer.addr)) send(peer.addr, { t: "incoming", id: c.id, from: pub(userByAddr(me)), video: c.video });
-      else pushTo(peer.addr, { title: "📞 @" + (userByAddr(me)?.name ?? ""), body: "Входящий звонок / Incoming call", url: "/u/?tab=chat", tag: "call-" + c.id, call: true });
+      else pushTo(peer.addr, { title: "📞 @" + (userByAddr(me)?.name ?? ""), body: "Входящий звонок / Incoming call", url: "/messages/", tag: "call-" + c.id, call: true });
       return;
     }
 

@@ -13,9 +13,9 @@ const COMMUNITIES = `${BASE}/communities/`;
 const CREATE = `${BASE}/communities/new/`;
 
 const FOOT: { title: L; links: [L, string][] }[] = [
-  { title: ["Продукт", "Product"], links: [[["Сообщества", "Communities"], COMMUNITIES], [["Чат с переводом", "Chat with translation"], ROUTES.translateChat], [["Знакомства", "Dating"], ROUTES.dating], [["Объявления", "Classifieds"], ROUTES.ads], [["Поиск друзей", "Find friends"], ROUTES.friends]] },
+  { title: ["Продукт", "Product"], links: [[["Сообщества", "Communities"], COMMUNITIES], [["Чат с переводом", "Chat with translation"], ROUTES.translateChat], [["Знакомства", "Dating"], ROUTES.dating], [["Профили", "Profiles"], `${BASE}/profiles/`], [["Социальная лента", "Social feed"], `${BASE}/social-feed/`], [["Объявления", "Classifieds"], ROUTES.ads], [["Поиск друзей", "Find friends"], ROUTES.friends]] },
   { title: ["Игры", "Games"], links: [[["Шахматы онлайн", "Chess online"], ROUTES.chess], [["Шахматы на USDC", "Chess for USDC"], ROUTES.crypto], [["Мультяшные шахматы", "Cartoon chess"], ROUTES.cartoon], [["Шахматы по переписке", "Correspondence chess"], ROUTES.correspondence], [["Турниры", "Tournaments"], ROUTES.tournaments]] },
-  { title: ["Создателям", "Creators"], links: [[["Создать сообщество", "Create a community"], CREATE], [["Партнёрка 40%", "Affiliates 40%"], `${BASE}/affiliates/`], [["Карта развития", "Roadmap"], ROUTES.roadmap], [["Белая книга", "Whitepaper"], ROUTES.whitepaper], [["Токен TCH", "TCH token"], ROUTES.token]] },
+  { title: ["Создателям", "Creators"], links: [[["Создать сообщество", "Create a community"], CREATE], [["NFT Studio", "NFT Studio"], `${BASE}/nft/`], [["Криптосообщество", "Crypto community"], ROUTES.crypto], [["Партнёрка 40%", "Affiliates 40%"], `${BASE}/affiliates/`], [["Карта развития", "Roadmap"], ROUTES.roadmap], [["Белая книга", "Whitepaper"], ROUTES.whitepaper], [["Токен TCH", "TCH token"], ROUTES.token]] },
   { title: ["О проекте", "Company"], links: [[["О нас", "About"], ROUTES.about], [["Вопросы и ответы", "FAQ"], ROUTES.faq], [["Условия", "Terms"], ROUTES.terms], [["Оферта", "Public offer"], `${BASE}/offer/`], [["Конфиденциальность", "Privacy"], `${BASE}/privacy/`], [["Прозрачность контракта", "Contract transparency"], ROUTES.transparency], [["18+", "18+"], ROUTES.age]] },
 ];
 

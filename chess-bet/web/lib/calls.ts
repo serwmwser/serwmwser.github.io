@@ -165,43 +165,27 @@ function makePc(id: string) {
       return;
     }
 
-    // Воспроизведение удалённого голоса с резервным HTML Audio.
-    const fallbackAudio = () => {
+    // Единый канал воспроизведения удалённого голоса через AudioContext.
+    const playRemoteAudio = async () => {
       try {
-        audio = audio ?? new Audio();
-        audio.autoplay = true;
-        audio.muted = false;
-        audio.volume = Math.min(1, state.volume);
-        if (audio.srcObject !== remoteStream) audio.srcObject = remoteStream;
-        void audio.play().catch(() => {});
-      } catch { /* браузер может запретить автозапуск */ }
+        actx = actx && actx.state !== "closed" ? actx : new AudioContext();
+
+        if (actx.state !== "running") await actx.resume();
+
+        if (!audioSource && remoteStream) {
+          audioSource = actx.createMediaStreamSource(remoteStream);
+          audioGain = actx.createGain();
+          audioGain.gain.value = state.volume;
+          audioSource.connect(audioGain);
+          audioGain.connect(actx.destination);
+        }
+      } catch {
+        /* браузер может временно приостановить воспроизведение */
+      }
     };
 
-    try {
-      actx = actx ?? new AudioContext();
-      if (!audioSource) {
-        audioSource = actx.createMediaStreamSource(remoteStream);
-        audioGain = actx.createGain();
-        audioGain.gain.value = state.volume;
-        audioSource.connect(audioGain);
-        audioGain.connect(actx.destination);
-      }
-      if (actx.state !== "running") {
-        void actx.resume().then(() => {
-          if (actx?.state !== "running") fallbackAudio();
-        }).catch(fallbackAudio);
-      }
-      if (actx.state === "suspended") fallbackAudio();
-    } catch {
-      fallbackAudio();
-    }
-
-    e.track.onunmute = () => {
-      if (actx?.state === "suspended") {
-        void actx.resume().catch(() => {});
-      }
-      if (audio && audio.paused) void audio.play().catch(() => {});
-    };
+    void playRemoteAudio();
+    e.track.onunmute = () => { void playRemoteAudio(); };
   };
   pc.onconnectionstatechange = () => {
     const s = pc?.connectionState;

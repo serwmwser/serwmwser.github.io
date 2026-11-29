@@ -363,10 +363,22 @@ export function stopCalls() {
 /** Ждём готовности соединения для звонков (после обрыва подключаемся заново) */
 async function waitReady(ms: number) {
   if (state.status !== "off" || !token) return;
-  wantOn = true; retry = 0;
-  if (!ws) connect();
+  wantOn = true;
+  if (retryTimer) { clearTimeout(retryTimer); retryTimer = null; }
+  retry = 0;
+  // A stale CLOSING/CLOSED socket must not block a fresh mobile reconnect.
+  if (!ws || ws.readyState === WebSocket.CLOSING || ws.readyState === WebSocket.CLOSED) {
+    ws = null;
+    connect();
+  }
   const until = Date.now() + ms;
-  while (state.status === "off" && Date.now() < until) await new Promise((r) => setTimeout(r, 150));
+  while (state.status === "off" && Date.now() < until) {
+    if (!ws || ws.readyState === WebSocket.CLOSED) {
+      ws = null;
+      connect();
+    }
+    await new Promise((r) => setTimeout(r, 150));
+  }
 }
 export async function callUser(name: string, video = false) {
   // "off" допустим: на мобильном WebSocket может ещё подключаться.

@@ -7,18 +7,14 @@ import PageShell from "@/components/PageShell";
 import Avatar, { mediaUrl } from "@/components/Avatar";
 import OnlineDot from "@/components/OnlineDot";
 import PostCard from "@/components/PostCard";
-import ChatPanel from "@/components/ChatPanel";
 import MailPanel from "@/components/MailPanel";
 import TchPanel from "@/components/TchPanel";
 import PeopleSearch from "@/components/PeopleSearch";
 import ReportButton from "@/components/ReportButton";
-import CallButton from "@/components/CallButton";
 import DailyQuests, { PlayerBadges } from "@/components/DailyQuests";
-import { useUnread } from "@/lib/dm";
 import { useMailUnread } from "@/lib/mail";
 import ShareMenu from "@/components/ShareMenu";
 import InviteFriend from "@/components/InviteFriend";
-import GuestInbox from "@/components/GuestInbox";
 import PushToggle from "@/components/PushToggle";
 import PostComposer, { uploadImage } from "@/components/PostComposer";
 import { useApp } from "@/lib/ctx";
@@ -30,7 +26,7 @@ import QrButton from "@/components/QrCode";
 import { modMe } from "@/lib/mod";
 import { errText, follow, getFeed, getPosts, getUser, INTERESTS, LANGS, saveProfile, useSocial, type SPost, type SUser } from "@/lib/social";
 
-type Tab = "posts" | "media" | "feed" | "chat" | "mail" | "tch" | "people";
+type Tab = "posts" | "media" | "feed" | "mail" | "tch" | "people";
 
 function Profile() {
   const { lang, toast } = useApp();
@@ -38,7 +34,6 @@ function Profile() {
   const router = useRouter();
   const sp = useSearchParams();
   const s = useSocial();
-  const unread = useUnread(s.token);
   const mailUnread = useMailUnread(s.token);
   const asked = (sp.get("name") || "").toLowerCase();
   const target = asked || s.me?.name || "";
@@ -52,7 +47,7 @@ function Profile() {
     return () => { alive = false; };
   }, [s.token]);
   const [missing, setMissing] = useState(false);
-  const [tab, setTab] = useState<Tab>(sp.get("tab") === "chat" ? "chat" : sp.get("tab") === "mail" ? "mail" : sp.get("tab") === "tch" ? "tch" : sp.get("tab") === "people" ? "people" : "posts");
+  const [tab, setTab] = useState<Tab>(sp.get("tab") === "mail" ? "mail" : sp.get("tab") === "tch" ? "tch" : sp.get("tab") === "people" ? "people" : "posts");
   const [posts, setPosts] = useState<SPost[]>([]);
   const [more, setMore] = useState(false);
   const [loading, setLoading] = useState(false);
@@ -80,7 +75,7 @@ function Profile() {
     finally { setLoading(false); }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [target, tab, s.token, posts]);
-  useEffect(() => { setPosts([]); setMore(false); if (target && tab !== "chat" && tab !== "mail" && tab !== "tch" && tab !== "people" && (tab !== "feed" || s.token)) load(true); /* eslint-disable-next-line react-hooks/exhaustive-deps */ }, [target, tab, s.token]);
+  useEffect(() => { setPosts([]); setMore(false); if (target && tab !== "mail" && tab !== "tch" && tab !== "people" && (tab !== "feed" || s.token)) load(true); /* eslint-disable-next-line react-hooks/exhaustive-deps */ }, [target, tab, s.token]);
 
   const doFollow = async () => {
     if (!u) return;
@@ -114,7 +109,7 @@ function Profile() {
   if (!u) return <section className="card text-center opacity-70">…</section>;
 
   const shown = tab === "media" ? posts.filter((p) => p.media.length) : posts;
-  const tabs: [Tab, string][] = [["posts", ru ? "Посты" : "Posts"], ["media", ru ? "Медиа" : "Media"], ...(u.me ? ([["feed", ru ? "Лента" : "Feed"]] as [Tab, string][]) : []), ["chat", ru ? "💬 Чат" : "💬 Chat"], ...(u.me ? ([["mail", ru ? "📧 Почта" : "📧 Mail"], ["tch", "🪙 TCH"], ["people", ru ? "🌍 Люди" : "🌍 People"]] as [Tab, string][]) : [])];
+  const tabs: [Tab, string][] = [["posts", ru ? "Посты" : "Posts"], ["media", ru ? "Медиа" : "Media"], ...(u.me ? ([["feed", ru ? "Лента" : "Feed"]] as [Tab, string][]) : []), ...(u.me ? ([["mail", ru ? "📧 Почта" : "📧 Mail"], ["tch", "🪙 TCH"], ["people", ru ? "🌍 Люди" : "🌍 People"]] as [Tab, string][]) : [])];
   const banner = u.banner ? mediaUrl(u.banner) : "";
 
   return (
@@ -137,8 +132,7 @@ function Profile() {
                   <button type="button" className={u.follows ? "btn btn-ghost !py-2" : "btn btn-primary !py-2"} onClick={doFollow}>
                     {u.follows && u.followsMe ? (ru ? "👫 Друзья" : "👫 Friends") : u.follows ? (ru ? "Заявка отправлена" : "Request sent") : u.followsMe ? (ru ? "Принять в друзья" : "Accept friend") : ru ? "Добавить в друзья" : "Add friend"}
                   </button>
-                  <button type="button" className="btn btn-primary !py-1 !px-2.5 !text-xs" onClick={() => { setTab("chat"); setEdit(false); setTimeout(() => document.getElementById("profile-tabs")?.scrollIntoView({ behavior: "smooth", block: "start" }), 60); }}>✉ {ru ? "Написать" : "Message"}</button>
-                  <CallButton name={u.name} className="!py-2" />
+                  <button type="button" className="btn btn-primary !py-1 !px-2.5 !text-xs" onClick={() => router.push(`/messages?with=${encodeURIComponent(u.name)}`)}>✉ {ru ? "Написать" : "Message"}</button>
                   <ReportButton kind="user" name={u.name} token={s.token} className="btn btn-ghost !py-2 text-sm" />
                 </>
               )}
@@ -259,8 +253,8 @@ function Profile() {
 
       <nav id="profile-tabs" className="flex flex-wrap gap-2 scroll-mt-4" aria-label={ru ? "Разделы профиля" : "Profile sections"}>
         {tabs.map(([k, label], i) => (
-          <Fragment key={k}>{/* HiMeet tabs */}{i > 0 && tabs[i - 1][0] === "chat" && <span aria-hidden="true" className="basis-full h-0 sm:hidden" />}
-          <button type="button" onClick={() => setTab(k)} aria-pressed={tab === k} className={tab === k ? "btn btn-primary !py-2" : "btn btn-ghost !py-2"}>{label}{k === "chat" && u.me && unread > 0 ? ` (${unread > 99 ? "99+" : unread})` : ""}{k === "mail" && mailUnread > 0 ? ` (${mailUnread > 99 ? "99+" : mailUnread})` : ""}</button></Fragment>
+          <Fragment key={k}>{/* HiMeet tabs */}
+          <button type="button" onClick={() => setTab(k)} aria-pressed={tab === k} className={tab === k ? "btn btn-primary !py-2" : "btn btn-ghost !py-2"}>{label}{k === "mail" && mailUnread > 0 ? ` (${mailUnread > 99 ? "99+" : mailUnread})` : ""}</button></Fragment>
         ))}
         <a href={ROUTES.exchange} className="btn btn-ghost !py-2">🌍 {ru ? "Языковой обмен" : "Language exchange"}</a>
         <a href={ROUTES.home + "?tab=earn"} className="btn btn-ghost !py-2">💰 {ru ? "Заработок" : "Earn"}</a>
@@ -275,8 +269,6 @@ function Profile() {
         <TchPanel token={s.token} />
       ) : tab === "mail" && u.me ? (
         <MailPanel token={s.token} myName={s.me?.name} initialTo={sp.get("to") || ""} />
-      ) : tab === "chat" ? (
-        <>{u.me && <GuestInbox token={s.token} />}<ChatPanel token={s.token} addr={s.addr} busy={s.busy} signIn={s.signIn} peer={u.me ? undefined : u.name} initial={u.me ? sp.get("with") || "" : ""} /></>
       ) : (
       <div className="space-y-3">
         {shown.map((p) => (

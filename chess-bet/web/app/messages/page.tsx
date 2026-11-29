@@ -1,23 +1,44 @@
 "use client";
-import { Suspense, useEffect } from "react";
-import { useRouter, useSearchParams } from "next/navigation";
-import { ROUTES } from "@/lib/urls";
 
-/** Старый адрес /messages/ (ссылки из уведомлений): переносит в раздел «Чат» профиля */
-function Go() {
-  const router = useRouter();
-  const sp = useSearchParams();
-  useEffect(() => {
-    const w = (sp.get("with") || "").replace(/^@/, "");
-    router.replace(`${ROUTES.profile}?tab=chat${w ? `&with=${encodeURIComponent(w)}` : ""}`);
-  }, [sp, router]);
-  return <p className="text-center opacity-60 p-6">…</p>;
+import { Suspense } from "react";
+import { useSearchParams } from "next/navigation";
+import PageShell from "@/components/PageShell";
+import ChatPanel from "@/components/ChatPanel";
+import GuestInbox from "@/components/GuestInbox";
+import { useApp } from "@/lib/ctx";
+import { useSocial } from "@/lib/social";
+
+function MessagesContent() {
+  const params = useSearchParams();
+  const { lang } = useApp();
+  const social = useSocial();
+  const ru = lang === "ru";
+
+  return (
+    <PageShell
+      title={ru ? "Общение и сообщения" : "Messages"}
+      intro={ru
+        ? "Общайтесь с участниками HiMeet, отправляйте сообщения и звоните прямо из переписки."
+        : "Chat with HiMeet members, send messages and call directly from conversations."}
+    >
+      <div className="space-y-4">
+        {social.token && <GuestInbox token={social.token} />}
+        <ChatPanel
+          token={social.token}
+          addr={social.addr}
+          busy={social.busy}
+          signIn={social.signIn}
+          initial={params.get("with") || ""}
+        />
+      </div>
+    </PageShell>
+  );
 }
 
-export default function MessagesRedirect() {
+export default function MessagesPage() {
   return (
-    <Suspense fallback={null}>
-      <Go />
+    <Suspense fallback={<section className="card text-center opacity-70">…</section>}>
+      <MessagesContent />
     </Suspense>
   );
 }

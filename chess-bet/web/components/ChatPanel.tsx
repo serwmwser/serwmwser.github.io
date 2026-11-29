@@ -69,7 +69,7 @@ export default function ChatPanel({ token, addr, busy, signIn, peer, initial }: 
         {chats === null && <p className="text-center opacity-60">…</p>}
         {chats && chats.length === 0 && (
           <p className="card text-center opacity-70">
-            {ru ? "Переписок пока нет. Откройте профиль игрока и зайдите во вкладку «Чат» или введите ник выше." : "No conversations yet. Open a player's profile and use the Chat tab, or enter a nickname above."}
+            {ru ? "Переписок пока нет. Найдите собеседника по нику выше или откройте его профиль." : "No conversations yet. Find someone by nickname above or open their profile."}
           </p>
         )}
         {chats?.map((c) => (

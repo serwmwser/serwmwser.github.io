@@ -29,14 +29,12 @@ import CorrLobby from "@/components/CorrLobby";
 import OnlineGame from "@/components/OnlineGame";
 import { WaitingSplash } from "@/components/Splash";
 import Profile from "@/components/Profile";
-import ChatPanel from "@/components/ChatPanel";
 import Landing from "@/components/Landing";
 import PromoStrip from "@/components/PromoStrip";
 import FounderBanner from "@/components/FounderBanner";
 import { fetchMine } from "@/lib/api";
 import { TERMS_URL } from "@/lib/config";
 import { useApp } from "@/lib/ctx";
-import { useSocial } from "@/lib/social";
 import { captureRef, registerRef } from "@/lib/ref";
 import { cartoonBot, useBotActive } from "@/lib/botStore";
 
@@ -65,7 +63,6 @@ function alertJoin(title: string, body: string) {
 
 function AppHome() {
   const { t, toast, lang } = useApp();
-  const social = useSocial();
   const ru = lang === "ru";
   const notified = useRef<number | null>(null);
   const [notifPerm, setNotifPerm] = useState<string>("unsupported");
@@ -104,7 +101,7 @@ function AppHome() {
   useEffect(() => {
     const p = new URLSearchParams(location.search).get("game");
     if (p && /^\d+$/.test(p)) setInviteId(Number(p));
-    if (new URLSearchParams(location.search).get("tab") === "chat") setTab("chat"); // отдельный раздел общения
+    if (new URLSearchParams(location.search).get("tab") === "chat") { location.replace("/messages/"); return; }
     if (new URLSearchParams(location.search).get("tab") === "cartoon") { setCartMode("bot"); setTab("cartoon"); } // ссылка /?tab=cartoon
     if (new URLSearchParams(location.search).get("tab") === "earn") setTab("earn"); // ссылка /?tab=earn открывает «Заработок»
     if (new URLSearchParams(location.search).get("view") === "3d") { // ссылка /?tab=cartoon&view=3d включает 3D-доску
@@ -209,7 +206,6 @@ function AppHome() {
             <SiteFooter />
           </div>
         )}
-        {tab === "chat" && <ChatPanel token={social.token} addr={social.addr} busy={social.busy} signIn={social.signIn} />}
         {tab === "play" && (gid !== null
           ? <OnlineGame id={gid} onExit={() => { setGid(null); setTab("lobby"); }} />
           : openCount ? <WaitingSplash /> : <div className="card text-center space-y-1 py-10"><div className="text-4xl">♞</div><div className="font-medium">{t("noActive")}</div></div>)}

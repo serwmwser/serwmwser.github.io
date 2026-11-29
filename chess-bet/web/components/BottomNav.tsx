@@ -37,7 +37,7 @@ export default function BottomNav({
             <button
               key={x.id}
               type="button"
-              onClick={() => setTab(x.id)}
+              onClick={() => x.id === "chat" ? (window.location.href = "/messages/") : setTab(x.id)}
               aria-current={active ? "page" : undefined}
               className={`hm-bottom-item ${active ? "hm-bottom-item-active" : ""}`}
             >

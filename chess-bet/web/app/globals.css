@@ -955,3 +955,45 @@ main:has(.hm-messenger-layout) .hm-messenger-active { min-height: 0; }
   .hm-messenger-profile-link { min-height:32px; padding:0 9px; font-size:11px; }
   .hm-messenger-thread-actions { gap:5px !important; }
 }
+
+/* Messenger: make each recent conversation's profile and contact actions easy to reach */
+.hm-messenger-peer-nick {
+  display:inline-flex; align-items:center; width:fit-content; max-width:100%;
+  color:#7c3aed; font-size:14px; font-weight:850; line-height:1.35;
+  text-decoration:none; overflow-wrap:anywhere;
+}
+.hm-messenger-peer-nick:hover { text-decoration:underline; }
+.hm-messenger-chat-open {
+  min-width:0; color:inherit; line-height:1.4; text-align:left;
+  overflow-wrap:anywhere;
+}
+.hm-messenger-peer-actions {
+  display:flex; flex-wrap:wrap; align-items:center; gap:6px;
+  min-width:0;
+}
+.hm-messenger-peer-actions > a,
+.hm-messenger-peer-actions > button {
+  display:inline-flex; align-items:center; justify-content:center;
+  min-height:30px; max-width:100%; padding:5px 9px;
+  border:1px solid rgba(124,58,237,.25); border-radius:9px;
+  color:#6d28d9; background:rgba(124,58,237,.07);
+  font-size:11px; font-weight:750; line-height:1.2;
+  text-decoration:none; white-space:normal;
+}
+.hm-messenger-sidebar .hm-messenger-peer-nick { color:#fff; }
+.hm-messenger-sidebar .hm-messenger-peer-actions > a,
+.hm-messenger-sidebar .hm-messenger-peer-actions > button {
+  border-color:rgba(196,181,253,.28); color:#eee8ff;
+  background:rgba(167,139,250,.13);
+}
+.hm-messenger-peer-actions > a:active,
+.hm-messenger-peer-actions > button:active { transform:scale(.97); }
+.hm-messenger-chat-row-card { align-items:flex-start; }
+.hm-messenger-chat-row-card .hm-messenger-chat-meta { padding-top:3px; }
+@media (max-width:480px) {
+  .hm-messenger-peer-actions { gap:5px; }
+  .hm-messenger-peer-actions > a,
+  .hm-messenger-peer-actions > button { min-height:32px; padding:6px 9px; font-size:11px; }
+  .hm-messenger-peer-nick { font-size:15px; }
+}
+

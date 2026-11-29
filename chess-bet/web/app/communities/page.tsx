@@ -5,6 +5,7 @@ import Link from "next/link";
 import Header from "@/components/Header";
 import SiteNav from "@/components/SiteNav";
 import SiteFooter from "@/components/SiteFooter";
+import UnifiedProfileDock from "@/components/UnifiedProfileDock";
 import CommunityCard from "@/components/CommunityCard";
 import { useApp } from "@/lib/ctx";
 import { useSocial } from "@/lib/social";
@@ -93,7 +94,8 @@ export default function CommunitiesPage() {
     <>
       <Header />
       <SiteNav />
-      <main className="hm-community-catalog mx-auto max-w-6xl px-3 pt-6 pb-12 space-y-6">
+      <main className="hm-community-catalog mx-auto max-w-7xl px-3 pt-6 pb-12 space-y-6">
+        <div className="hm-communities-with-profile"><div className="min-w-0 space-y-6">
         <header className="hm-community-catalog-hero text-center space-y-2">
           <h1 className="hm-community-catalog-title text-3xl sm:text-5xl font-extrabold">{ru ? "Найдите своё сообщество" : "Discover communities"}</h1>
           <p className="text-sm sm:text-base opacity-85">
@@ -174,6 +176,7 @@ export default function CommunitiesPage() {
           {shown.map((c) => <CommunityCard key={c.slug} c={c} cats={catMap} />)}
         </section>
 
+        </div><UnifiedProfileDock /></div>
         <SiteFooter />
       </main>
     </>

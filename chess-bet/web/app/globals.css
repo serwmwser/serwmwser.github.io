@@ -1667,3 +1667,36 @@ input:not([type=checkbox]):not([type=radio]),select,textarea{max-width:100%;min-
   .hm-messenger-chat-row { min-width: 0; }
   .hm-messenger-chat-copy { min-width: 0; overflow-wrap: anywhere; }
 }
+
+
+/* Mobile language and country selectors: keep full labels visible */
+@media (max-width: 640px) {
+  .hm-language-picker-menu {
+    width: min(18rem, calc(100vw - 1.25rem));
+    max-width: calc(100vw - 1.25rem);
+    max-height: min(70dvh, 28rem);
+    overscroll-behavior: contain;
+  }
+  .hm-language-picker-menu button {
+    min-height: 44px;
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+  .hm-ads-filters > label:nth-child(1),
+  .hm-ads-filters > label:nth-child(2) {
+    grid-column: 1 / -1;
+    min-width: 0;
+  }
+  .hm-ads-filters select,
+  .hm-dating-filters select {
+    width: 100%;
+    min-width: 0;
+    max-width: 100%;
+    font-size: 16px;
+    text-overflow: clip;
+  }
+  .hm-ads-filters select option,
+  .hm-dating-filters select option {
+    white-space: normal;
+  }
+}

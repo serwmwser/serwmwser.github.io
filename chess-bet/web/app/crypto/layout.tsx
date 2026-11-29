@@ -2,11 +2,11 @@ import type { Metadata } from "next";
 import { EN } from "./content";
 
 const SITE = "https://himeet.online";
-const TITLE = "HiMeet Crypto Community & USDC Chess on Polygon";
+const TITLE = "Crypto Community & USDC Chess on Polygon";
 const DESC = "Explore crypto on HiMeet: join a community around blockchain and digital assets, play optional USDC chess on Polygon, and discover token and NFT features. Free chess practice is available. 18+ for stake-based games; risks apply.";
 
 export const metadata: Metadata = {
-  title: TITLE,
+  title: { absolute: TITLE + " | HiMeet" },
   description: DESC,
   keywords: ["crypto community", "blockchain community", "Polygon crypto community", "USDC chess", "crypto chess game", "play chess for USDC", "криптосообщество", "блокчейн сообщество", "крипто шахматы"],
   alternates: { canonical: "/crypto/" },

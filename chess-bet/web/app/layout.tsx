@@ -39,7 +39,7 @@ export const metadata: Metadata = {
   title: { default: TITLE, template: "%s | HiMeet" },
   description: DESC,
   applicationName: "HiMeet",
-  keywords: ["social network", "free chat with translation", "language exchange", "free messenger", "free calls", "chat translator", "worldwide classifieds", "free classifieds", "online dating 18+", "community feed", "cartoon chess", "chess online", "play chess vs bot", "online chess with friends", "free chess practice"],
+  keywords: ["HiMeet", "HiMeet app", "HiMeet social network", "international social network", "social network alternative", "VK alternative", "Facebook alternative", "free messenger", "WhatsApp alternative", "Telegram alternative", "chat with automatic translation", "free international chat", "free voice calls", "language exchange app", "international classifieds", "classified ads", "Avito alternative", "alternative to Avito", "buy and sell online", "free dating 18+", "online communities", "online chess", "free chess online"],
   alternates: { canonical: "/" },
   authors: [{ name: "HiMeet" }],
   creator: "HiMeet",

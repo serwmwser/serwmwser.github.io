@@ -176,6 +176,31 @@ export default function CommunitiesPage() {
           {shown.map((c) => <CommunityCard key={c.slug} c={c} cats={catMap} />)}
         </section>
 
+        <section className="card space-y-3" aria-label={ru ? "Онлайн-сообщества HiMeet" : "HiMeet online communities"}>
+          <h2 className="text-xl font-bold">{ru ? "Международные онлайн-сообщества по интересам" : "International online communities by interest"}</h2>
+          <p className="text-sm opacity-90">{ru
+            ? "Находите тематические сообщества, знакомьтесь с участниками и обсуждайте общие интересы. В каталоге HiMeet можно искать открытые и закрытые группы, выбирать категории, язык и бесплатный или платный формат. Если подходящей группы нет, создайте собственное сообщество."
+            : "Discover interest-based online communities, meet members and discuss shared topics. The HiMeet directory lets you explore public and private groups, choose categories and languages, and find free or paid communities. If you cannot find the right group, create your own."}</p>
+          <p className="text-sm opacity-90">{ru
+            ? "Сообщества — часть международной социальной платформы HiMeet: участники могут общаться, знакомиться, пользоваться личными сообщениями с переводом и находить другие разделы платформы."
+            : "Communities are part of the wider HiMeet social platform: members can connect, meet people, use private messaging with translation and explore other areas of the service."}</p>
+          <h3 className="font-semibold">{ru ? "Частые вопросы о сообществах" : "Community FAQ"}</h3>
+          <div className="space-y-2 text-sm">
+            {(ru ? [
+              ["Как найти сообщество по интересам?", "Выберите категорию или воспользуйтесь поиском по названию и описанию. Можно дополнительно отфильтровать группы по языку, типу доступа и цене."],
+              ["Можно ли создать своё онлайн-сообщество?", "Да. Перейдите в раздел создания сообщества, укажите название, описание и настройки доступа."],
+              ["Есть ли бесплатные и закрытые сообщества?", "В каталоге доступны фильтры бесплатных, платных, открытых и закрытых сообществ. Условия участия задаёт создатель группы."],
+              ["Можно ли общаться с участниками из других стран?", "Да. HiMeet объединяет участников из разных стран; для личной переписки доступен чат с переводом сообщений."]
+            ] : [
+              ["How do I find an online community by interest?", "Choose a category or search community names and descriptions. You can also filter groups by language, access type and price."],
+              ["Can I create my own online community?", "Yes. Open the community creation page and add a name, description and access settings."],
+              ["Are there free and private communities?", "The directory includes filters for free, paid, public and private communities. The creator sets the membership terms."],
+              ["Can I connect with members in other countries?", "Yes. HiMeet brings together members internationally, and private chat includes message translation."]
+            ]).map(([q,a]) => <details key={q} className="rounded-xl border border-black/10 dark:border-white/10 p-3"><summary className="font-semibold cursor-pointer">{q}</summary><p className="mt-2 opacity-85">{a}</p></details>)}
+          </div>
+          <p className="text-sm"><Link href="/chat-with-translation/" className="underline">{ru ? "Чат с автоматическим переводом" : "Chat with automatic translation"}</Link> · <Link href="/profiles/" className="underline">{ru ? "Профили участников" : "Member profiles"}</Link></p>
+        </section>
+
         </div><UnifiedProfileDock /></div>
         <SiteFooter />
       </main>

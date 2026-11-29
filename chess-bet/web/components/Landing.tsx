@@ -63,9 +63,9 @@ export default function Landing({ onStart }: { onStart: () => void }) {
   const from = start.length ? Math.min(...start) : null;
 
   return (
-    <div className="min-h-screen">
+    <div className="hm-landing min-h-screen">
       {/* Верхняя панель */}
-      <header className="mx-auto flex max-w-6xl items-center gap-3 px-4 py-3">
+      <header className="hm-landing-header mx-auto flex max-w-6xl items-center gap-3 px-4 py-3">
         <span className="text-xl font-extrabold" style={{ color: "#d4a017" }}>HiMeet</span>
         <nav className="ms-4 hidden gap-4 text-sm font-semibold sm:flex" aria-label={ru ? "Разделы" : "Sections"}>
           <Link href={COMMUNITIES} className="hover:underline">{ru ? "Сообщества" : "Communities"}</Link>
@@ -83,7 +83,7 @@ export default function Landing({ onStart }: { onStart: () => void }) {
 
       {/* Главный экран: главный оффер для авторов сообществ */}
       <section
-        className="relative isolate mx-4 max-w-6xl overflow-hidden rounded-[2rem] px-6 py-10 text-white shadow-2xl sm:px-10 sm:py-14 lg:mx-auto lg:px-14 lg:py-16"
+        className="hm-landing-hero relative isolate mx-4 max-w-6xl overflow-hidden rounded-[2rem] px-6 py-10 text-white shadow-2xl sm:px-10 sm:py-14 lg:mx-auto lg:px-14 lg:py-16"
         style={{ background: "linear-gradient(120deg,#17113f 0%,#4c1d95 52%,#9333ea 100%)" }}
       >
         <div aria-hidden="true" className="pointer-events-none absolute -right-20 -top-24 h-72 w-72 rounded-full bg-fuchsia-400/25 blur-3xl" />
@@ -218,13 +218,13 @@ export default function Landing({ onStart }: { onStart: () => void }) {
       <PromoStrip className="mx-4 my-6 max-w-6xl lg:mx-auto" />
 
       {/* Вкладки возможностей */}
-      <section id="features" className="mx-auto max-w-6xl px-4 py-12">
+      <section id="features" className="hm-landing-features mx-auto max-w-6xl px-4 py-12">
         <div role="tablist" className="flex flex-wrap justify-center gap-2">
           {TABS.map((t) => (
             <button key={t.id} type="button" role="tab" aria-selected={t.id === tab} className={`chip ${t.id === tab ? "chip-on" : ""}`} onClick={() => setTab(t.id)}>{t.icon} {tx(t.name)}</button>
           ))}
         </div>
-        <div role="tabpanel" className="card mx-auto mt-6 max-w-3xl space-y-3 text-center">
+        <div role="tabpanel" className="hm-landing-feature-panel card mx-auto mt-6 max-w-3xl space-y-3 text-center">
           <h2 className="text-2xl font-extrabold">{tx(cur.title)}</h2>
           <p className="text-sm sm:text-base opacity-85">{tx(cur.text)}</p>
           <Link href={cur.href} className="btn btn-primary">{tx(cur.cta)}</Link>
@@ -240,7 +240,7 @@ export default function Landing({ onStart }: { onStart: () => void }) {
       {/* Разделы */}
       <div className="mx-auto max-w-6xl space-y-6 px-4 py-6">
         {SECTIONS.map((s, i) => (
-          <section key={s.title[0]} className={`card grid items-center gap-6 sm:grid-cols-2 ${i % 2 ? "sm:[&>div:first-child]:order-2" : ""}`}>
+          <section key={s.title[0]} className={`hm-landing-section-card card grid items-center gap-6 sm:grid-cols-2 ${i % 2 ? "sm:[&>div:first-child]:order-2" : ""}`}>
             <div className="space-y-3">
               <h3 className="text-xl font-extrabold sm:text-2xl">{s.icon} {tx(s.title)}</h3>
               <p className="text-sm opacity-85">{tx(s.text)}</p>
@@ -254,7 +254,7 @@ export default function Landing({ onStart }: { onStart: () => void }) {
       </div>
 
       {/* Создателям */}
-      <section id="creators" className="mx-4 my-10 max-w-6xl rounded-3xl px-5 py-10 text-center text-white lg:mx-auto" style={{ background: "linear-gradient(135deg,#0e7490 0%,#6d28d9 100%)" }}>
+      <section id="creators" className="hm-landing-creators mx-4 my-10 max-w-6xl rounded-3xl px-5 py-10 text-center text-white lg:mx-auto" style={{ background: "linear-gradient(135deg,#0e7490 0%,#6d28d9 100%)" }}>
         <h2 className="text-2xl font-extrabold sm:text-3xl">{ru ? "Откройте своё сообщество" : "Open your own community"}</h2>
         <p className="mx-auto mt-3 max-w-2xl text-sm opacity-95 sm:text-base">
           {ru ? "Первые 50 создателей получают 3 месяца бесплатно, остальные 14 дней. " : "The first 50 creators get 3 months free, everyone else 14 days. "}
@@ -264,7 +264,7 @@ export default function Landing({ onStart }: { onStart: () => void }) {
       </section>
 
       {/* Подвал */}
-      <footer className="mx-auto max-w-6xl px-4 pb-12">
+      <footer className="hm-landing-footer mx-auto max-w-6xl px-4 pb-12">
         <div className="grid grid-cols-2 gap-6 border-t border-black/10 dark:border-white/10 pt-8 sm:grid-cols-4">
           {FOOT.map((c) => (
             <nav key={c.title[0]} aria-label={tx(c.title)} className="space-y-2 text-sm">

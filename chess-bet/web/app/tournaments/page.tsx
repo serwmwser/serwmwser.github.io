@@ -209,7 +209,36 @@ function Content() {
       <nav aria-label="Breadcrumb" className="text-xs opacity-70">
         <Link href={ROUTES.home} className="underline">HiMeet</Link> › <span>{ru ? "Турниры" : "Tournaments"}</span>
       </nav>
+      <section className="card space-y-2" aria-labelledby="tournament-intro">
+        <h2 id="tournament-intro" className="text-lg font-bold">
+          {ru ? "Бесплатные шахматные турниры онлайн" : "Free online chess tournaments"}
+        </h2>
+        <p className="text-sm opacity-90">
+          {ru
+            ? "Участвуйте в бесплатных шахматных турнирах HiMeet: блиц-арены проходят каждый час, а ежедневная арена начинается в 18:00 UTC. Вход без оплаты и денежных ставок."
+            : "Join free online chess tournaments on HiMeet. Blitz arenas run every hour, and the daily arena starts at 18:00 UTC. Entry is free and no money is at stake."}
+        </p>
+        <p className="text-sm opacity-90">
+          {ru
+            ? "Играйте партии, набирайте турнирные очки и получайте XP, значки и кубки за призовые места. Для участия войдите в HiMeet и запишитесь на открытую арену."
+            : "Play rated tournament games, earn points, XP and badges, and compete for cups. Sign in to HiMeet and join an open arena to take part."}
+        </p>
+      </section>
       {id ? <DetailView id={id} token={s.token} signIn={s.signIn} /> : <ListView token={s.token} signIn={s.signIn} />}
+      <nav className="card space-y-2" aria-label={ru ? "Другие разделы HiMeet" : "Explore more on HiMeet"}>
+        <h2 className="text-lg font-bold">{ru ? "Другие возможности HiMeet" : "Explore more on HiMeet"}</h2>
+        <p className="text-sm opacity-80">
+          {ru
+            ? "Продолжите играть, тренировать тактику и общаться с шахматным сообществом."
+            : "Keep playing, practise tactics and connect with the chess community."}
+        </p>
+        <div className="flex flex-wrap gap-x-4 gap-y-2 text-sm">
+          <Link href={ROUTES.chess} className="underline">{ru ? "Играть в шахматы онлайн" : "Play online chess"}</Link>
+          <Link href={ROUTES.puzzles} className="underline">{ru ? "Шахматные задачи" : "Chess puzzles"}</Link>
+          <Link href={ROUTES.communities} className="underline">{ru ? "Шахматные сообщества" : "Chess communities"}</Link>
+          <Link href={ROUTES.join} className="underline">{ru ? "Создать профиль HiMeet" : "Create a HiMeet profile"}</Link>
+        </div>
+      </nav>
     </PageShell>
   );
 }

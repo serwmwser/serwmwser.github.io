@@ -199,7 +199,6 @@ function makePc(id: string) {
           if (audioGain) { audioGain.disconnect(); audioGain = null; }
           if (!audio) audio = new Audio();
           audio.autoplay = true;
-          audio.playsInline = true;
           audio.setAttribute("playsinline", "");
           audio.volume = state.volume;
           if (audio.srcObject !== remoteStream) audio.srcObject = remoteStream;

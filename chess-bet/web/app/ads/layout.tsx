@@ -5,7 +5,8 @@ const SITE = "https://himeet.online";
 
 export const metadata: Metadata = {
   title: EN.seoTitle,
-  description: EN.seoDesc,\n  keywords: ["HiMeet classifieds", "international classifieds", "classified ads", "free classifieds", "Avito alternative", "alternative to Avito", "classifieds like Avito", "buy and sell online", "sell items online", "rentals", "jobs and services", "объявления HiMeet", "доска объявлений", "бесплатные объявления", "альтернатива Авито", "купить и продать", "аренда", "работа", "услуги"],
+  description: EN.seoDesc,
+  keywords: ["HiMeet classifieds", "international classifieds", "classified ads", "free classifieds", "Avito alternative", "alternative to Avito", "classifieds like Avito", "buy and sell online", "sell items online", "rentals", "jobs and services", "объявления HiMeet", "доска объявлений", "бесплатные объявления", "альтернатива Авито", "купить и продать", "аренда", "работа", "услуги"],
   alternates: { canonical: "/ads/" },
   openGraph: { type: "website", url: SITE + "/ads/", title: EN.seoTitle, description: EN.seoDesc, images: ["/og.png"] },
   twitter: { card: "summary_large_image", title: EN.seoTitle, description: EN.seoDesc, images: ["/og.png"] },

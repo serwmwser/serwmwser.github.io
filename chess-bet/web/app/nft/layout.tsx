@@ -1,11 +1,11 @@
 import type { Metadata } from "next";
 
 const SITE = "https://himeet.online";
-const TITLE = "NFT Studio: Create Chess NFTs or Mint Your Own Art on Polygon | HiMeet";
-const DESC = "Create NFTs on Polygon with HiMeet: turn a move from your own chess game into a collectible, or mint your own image or GIF. ERC-721, IPFS storage and OpenSea collection links. You keep responsibility for the rights to uploaded art.";
+const TITLE = "NFT Studio: Create Chess NFTs on Polygon";
+const DESC = "Create NFTs on Polygon from your chess games or your own images and GIFs. Mint ERC-721 collectibles with IPFS storage and OpenSea links.";
 
 export const metadata: Metadata = {
-  title: TITLE,
+  title: { absolute: TITLE + " | HiMeet" },
   description: DESC,
   keywords: ["NFT studio", "create NFT on Polygon", "chess NFT", "mint NFT from chess game", "NFT creator", "image to NFT", "GIF NFT", "ERC-721 NFT", "IPFS NFT", "NFT Studio HiMeet", "создать NFT", "шахматные NFT", "NFT на Polygon"],
   alternates: { canonical: "/nft/" },

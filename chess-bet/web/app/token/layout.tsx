@@ -1,13 +1,13 @@
 import type { Metadata } from "next";
 
 const SITE = "https://himeet.online";
-const TITLE = "TCH Token (ChessTalk Token): Tokenomics, Roadmap & Whitepaper | HiMeet";
-const DESC = "TCH is the in-app token of HiMeet on Polygon (issued 8 November 2026): 888,888,888 fixed supply, earned for calls and activity from a rewards reserve, spent on paid options with burning. Tokenomics, roadmap, risks.";
+const TITLE = "TCH Token (ChessTalk Token): Polygon Tokenomics, Utility & Whitepaper | HiMeet";
+const DESC = "Learn about TCH (ChessTalk Token), the HiMeet utility token on Polygon: its fixed 888,888,888 supply, planned in-app rewards and uses, token distribution, contract addresses, roadmap and risks. TCH is not presented as an investment and rewards are not live yet.";
 
 export const metadata: Metadata = {
   title: TITLE,
   description: DESC,
-  keywords: ["TCH token", "ChessTalk Token", "HiMeet token", "tokenomics", "Polygon ERC-20", "whitepaper", "токен TCH", "токеномика", "дорожная карта токена"],
+  keywords: ["TCH token", "ChessTalk Token", "HiMeet token", "tokenomics", "Polygon ERC-20", "utility token", "Polygon token", "TCH contract address", "whitepaper", "токен Polygon", "утилитарный токен", "токен TCH", "токеномика", "дорожная карта токена"],
   alternates: { canonical: "/token/" },
   openGraph: { type: "website", url: SITE + "/token/", title: TITLE, description: DESC, images: ["/og.png"] },
   twitter: { card: "summary_large_image", title: TITLE, description: DESC, images: ["/og.png"] },

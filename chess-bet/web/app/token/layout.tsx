@@ -1,11 +1,11 @@
 import type { Metadata } from "next";
 
 const SITE = "https://himeet.online";
-const TITLE = "TCH Token (ChessTalk Token): Polygon Tokenomics, Utility & Whitepaper | HiMeet";
+const TITLE = "TCH Token on Polygon: Tokenomics & Utility";
 const DESC = "Learn about TCH (ChessTalk Token), the HiMeet utility token on Polygon: its fixed 888,888,888 supply, planned in-app rewards and uses, token distribution, contract addresses, roadmap and risks. TCH is not presented as an investment and rewards are not live yet.";
 
 export const metadata: Metadata = {
-  title: TITLE,
+  title: { absolute: TITLE + " | HiMeet" },
   description: DESC,
   keywords: ["TCH token", "ChessTalk Token", "HiMeet token", "tokenomics", "Polygon ERC-20", "utility token", "Polygon token", "TCH contract address", "whitepaper", "токен Polygon", "утилитарный токен", "токен TCH", "токеномика", "дорожная карта токена"],
   alternates: { canonical: "/token/" },

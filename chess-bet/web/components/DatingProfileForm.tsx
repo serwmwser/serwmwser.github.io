@@ -60,10 +60,10 @@ export default function DatingProfileForm({ token, initial, onSaved, onDeleted }
   const inp = "w-full rounded-2xl bg-black/5 dark:bg-white/10 px-3 py-2.5 text-sm outline-none focus:ring-2 ring-emerald-500";
 
   return (
-    <div className="card p-4 flex flex-col gap-4">
+    <div className="hm-dating-form card p-4 flex flex-col gap-4">
       <div>
         <div className="font-bold mb-2">{ru ? "Фото (до 3)" : "Photos (up to 3)"}</div>
-        <div className="grid grid-cols-3 gap-2">
+        <div className="hm-dating-photo-grid grid grid-cols-3 gap-2">
           {[0, 1, 2].map((k) => {
             const p = photos[k];
             return (

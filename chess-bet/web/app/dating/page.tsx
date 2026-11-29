@@ -60,6 +60,7 @@ export default function DatingPage() {
 
   return (
     <PageShell title={c.title} intro={c.intro}>
+      <div className="hm-dating-page">
       <nav aria-label="Breadcrumb" className="text-xs opacity-70">
         <Link href={ROUTES.home} className="underline">HiMeet</Link> › <span>{c.crumb}</span>
       </nav>
@@ -75,7 +76,7 @@ export default function DatingPage() {
 
       {token && me && loaded && (
         <>
-          <div role="tablist" className="flex gap-2 flex-wrap">
+          <div role="tablist" className="hm-dating-tabs flex gap-2 flex-wrap">
             {tabs.map(([k, l]) => (
               <button key={k} type="button" role="tab" aria-selected={tab === k} className={chip(tab === k)} onClick={() => setTab(k)}>{l}</button>
             ))}
@@ -86,7 +87,7 @@ export default function DatingPage() {
               <section className="card text-sm">{profile ? (ru ? "Ваша анкета скрыта. Включите показ во вкладке «Моя анкета», чтобы смотреть ленту." : "Your profile is hidden. Turn on feed visibility in My profile to browse.") : (ru ? "Сначала заполните анкету." : "Fill in your profile first.")}</section>
             ) : (
               <>
-                <section className="card grid grid-cols-2 sm:grid-cols-4 gap-3" aria-label={ru ? "Фильтры" : "Filters"}>
+                <section className="hm-dating-filters card grid grid-cols-2 sm:grid-cols-4 gap-3" aria-label={ru ? "Фильтры" : "Filters"}>
                   <label className="text-xs flex flex-col gap-1">{ru ? "Кого показывать" : "Show"}
                     <select className={inp} value={filters.gender} onChange={(e) => setFilters({ ...filters, gender: e.target.value as Filters["gender"] })}>
                       <option value="">{ru ? "Подходящих мне" : "My preference"}</option>
@@ -114,7 +115,7 @@ export default function DatingPage() {
 
                 {!loading && items.length === 0 && <section className="card text-sm text-center opacity-80">{ru ? "Пока никого не нашли. Измените фильтры или загляните позже." : "Nobody found yet. Change the filters or check back later."}</section>}
                 {total > 0 && <p className="text-xs opacity-60">{ru ? `Найдено анкет: ${total}` : `Profiles found: ${total}`}</p>}
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div className="hm-dating-grid grid grid-cols-1 sm:grid-cols-2 gap-3">
                   {items.map((x) => <DatingCard key={x.name} card={x} token={token} />)}
                 </div>
                 {next !== null && <button type="button" className="btn btn-ghost w-full" disabled={loading} onClick={() => void load(filters, next)}>{loading ? "…" : ru ? "Показать ещё" : "Show more"}</button>}
@@ -173,6 +174,7 @@ export default function DatingPage() {
           </details>
         ))}
       </section>
+      </div>
     </PageShell>
   );
 }

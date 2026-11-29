@@ -268,9 +268,9 @@ function Profile() {
       {tab === "people" && u.me ? (
         <PeopleSearch me={s.me?.name} />
       ) : tab === "tch" && u.me ? (
-        <TchPanel token={s.token} />
+        <div className="hm-profile-panel hm-tch-panel"><TchPanel token={s.token} /></div>
       ) : tab === "mail" && u.me ? (
-        <MailPanel token={s.token} myName={s.me?.name} initialTo={sp.get("to") || ""} />
+        <div className="hm-profile-panel hm-mail-panel"><MailPanel token={s.token} myName={s.me?.name} initialTo={sp.get("to") || ""} /></div>
       ) : (
       <div className={tab === "media" ? "hm-profile-media-grid space-y-3" : "hm-profile-post-list space-y-3"}>
         {shown.map((p) => (

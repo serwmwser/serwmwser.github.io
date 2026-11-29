@@ -30,8 +30,8 @@ export default function DatingCard({ card, token, onChange }: { card: DCard; tok
   };
 
   return (
-    <article className="card !p-0 overflow-hidden flex flex-col">
-      <div className="relative aspect-[4/5] bg-black/20">
+    <article className="hm-dating-card card !p-0 overflow-hidden flex flex-col">
+      <div className="hm-dating-photo relative aspect-[4/5] bg-black/20">
         {cur ? (
           // eslint-disable-next-line @next/next/no-img-element
           <img src={mediaUrl(cur)} alt={ru ? `Фото ${c.name}` : `${c.name}'s photo`} loading="lazy" className="absolute inset-0 w-full h-full object-cover" />
@@ -49,7 +49,7 @@ export default function DatingCard({ card, token, onChange }: { card: DCard; tok
         {c.likesMe && !c.match && <span className="chip absolute top-2 left-2">{ru ? "💛 Вы ей/ему нравитесь" : "💛 Likes you"}</span>}
         {c.match && <span className="chip absolute top-2 left-2">💞 {ru ? "Совпадение" : "Match"}</span>}
       </div>
-      <div className="p-3 flex flex-col gap-2 grow">
+      <div className="hm-dating-card-body p-3 flex flex-col gap-2 grow">
         <div className="flex items-center gap-2">
           <Avatar name={c.name} src={c.avatar} size={28} />
           <Link href={profileUrl(c.name)} className="font-bold hover:underline">@{c.name}</Link>

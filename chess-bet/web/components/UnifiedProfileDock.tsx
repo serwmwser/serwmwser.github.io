@@ -1,0 +1,49 @@
+"use client";
+import Avatar from "@/components/Avatar";
+import { useApp } from "@/lib/ctx";
+import { profileUrl, ROUTES } from "@/lib/urls";
+import { useSocial } from "@/lib/social";
+
+export default function UnifiedProfileDock() {
+  const { lang } = useApp();
+  const social = useSocial();
+  const ru = lang === "ru";
+  return (
+    <aside className="hm-global-profile-dock">
+      {social.me ? (
+        <section className="hm-profile-card">
+          <div className="hm-profile-card-top">
+            <span className="hm-profile-kicker">{ru ? "ВАШ HIMEET" : "YOUR HIMEET"}</span>
+            <span className="hm-profile-online"><i />{ru ? "Аккаунт активен" : "Account active"}</span>
+          </div>
+          <a className="hm-profile-identity" href={profileUrl(social.me.name)}>
+            <Avatar name={social.me.name} src={social.me.avatar} size={54} />
+            <span className="min-w-0"><b>@{social.me.name}</b><small>{ru ? "Мой единый профиль" : "My unified profile"}</small></span>
+            <span className="hm-profile-arrow">↗</span>
+          </a>
+          {social.me.bio && <p className="hm-profile-bio">{social.me.bio}</p>}
+          <div className="hm-profile-stats">
+            <span><b>{social.me.followers}</b><small>{ru ? "Подписчики" : "Followers"}</small></span>
+            <span><b>{social.me.following}</b><small>{ru ? "Подписки" : "Following"}</small></span>
+            <span><b>{social.me.posts}</b><small>{ru ? "Посты" : "Posts"}</small></span>
+          </div>
+          <a className="hm-profile-edit" href={profileUrl(social.me.name) + "&edit=1"}>✎ {ru ? "Редактировать профиль" : "Edit profile"}</a>
+          <div className="hm-profile-links">
+            <a href={ROUTES.communities}>◉ {ru ? "Сообщества" : "Communities"}</a>
+            <a href={ROUTES.ads}>▤ {ru ? "Объявления" : "Classifieds"}</a>
+            <a href={ROUTES.chess}>♞ {ru ? "Игры" : "Games"}</a>
+            <a href={ROUTES.messages}>💬 {ru ? "Общение" : "Messages"}</a>
+          </div>
+          <p className="hm-profile-footnote">{ru ? "Один профиль для всех разделов HiMeet." : "One profile across all HiMeet sections."}</p>
+        </section>
+      ) : (
+        <section className="hm-profile-card hm-profile-guest">
+          <span className="hm-profile-kicker">HIMEET</span>
+          <b>{ru ? "Ваш единый профиль" : "Your unified profile"}</b>
+          <p>{ru ? "Войдите, чтобы управлять профилем во всех разделах." : "Sign in to manage your profile across all sections."}</p>
+          <a className="hm-profile-edit" href={ROUTES.profile}>{ru ? "Открыть профиль" : "Open profile"}</a>
+        </section>
+      )}
+    </aside>
+  );
+}

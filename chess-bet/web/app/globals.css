@@ -1644,3 +1644,26 @@ input:not([type=checkbox]):not([type=radio]),select,textarea{max-width:100%;min-
     grid-template-columns: minmax(0, 1fr) !important;
   }
 }
+
+
+/* Messenger: improve compact-screen conversation and contact list */
+@media (max-width: 760px) {
+  .hm-messenger-layout {
+    grid-template-columns: minmax(0, 1fr) !important;
+    align-items: start;
+  }
+  .hm-messenger-active { order: 0; min-width: 0; }
+  .hm-messenger-sidebar { order: 1; max-height: none; min-width: 0; }
+  .hm-messenger-chat-list {
+    grid-template-columns: minmax(0, 1fr) !important;
+    max-height: min(34vh, 260px);
+    overflow-y: auto;
+  }
+  .hm-messenger-thread.card { min-width: 0; width: 100%; }
+}
+@media (max-width: 420px) {
+  .hm-messenger-layout { padding: 6px; gap: 8px; }
+  .hm-messenger-sidebar-head { gap: 8px; }
+  .hm-messenger-chat-row { min-width: 0; }
+  .hm-messenger-chat-copy { min-width: 0; overflow-wrap: anywhere; }
+}

@@ -9,7 +9,7 @@ const DESC = "Download HiMeet for Android (APK). Use a free international social
 export const metadata: Metadata = {
   title: TITLE,
   description: DESC,
-  keywords: ["HiMeet Android app", "download HiMeet APK", "Android social network", "free messenger Android", "chat with translation", "international social app", "скачать HiMeet на Android", "приложение HiMeet", "мессенджер с переводом"],
+  keywords: ["HiMeet Android app", "download HiMeet APK", "Android social network", "free messenger Android", "chat with translation", "international social app", "social media app Android", "free chat and voice calls", "скачать HiMeet на Android", "приложение HiMeet", "мессенджер с переводом"],
   alternates: { canonical: PATH },
   openGraph: { type: "website", url: SITE + PATH, title: TITLE, description: DESC, images: ["/og.png"] },
   twitter: { card: "summary_large_image", title: TITLE, description: DESC, images: ["/og.png"] },

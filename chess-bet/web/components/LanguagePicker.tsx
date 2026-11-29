@@ -14,7 +14,7 @@ export default function LanguagePicker() {
     <details className="relative z-[60]">
       <summary aria-label={ru ? "Выбрать язык" : "Choose language"}
         title={ru ? "Язык сайта" : "Website language"}
-        className="hm-icon-button flex cursor-pointer list-none items-center justify-center gap-1 [&::-webkit-details-marker]:hidden">
+        className="hm-icon-button !flex min-w-[48px] cursor-pointer list-none items-center justify-center gap-1 [&::-webkit-details-marker]:hidden">
         <span>🌐</span><span>{FLAGS[lang]}</span>
       </summary>
       <div className="absolute right-0 top-full mt-2 max-h-80 w-52 overflow-y-auto rounded-xl border border-black/10 bg-white p-2 text-slate-900 shadow-xl dark:border-white/10 dark:bg-slate-900 dark:text-white">

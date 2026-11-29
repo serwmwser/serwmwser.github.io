@@ -36,6 +36,11 @@ export type OrderAdmin = {
 export type Earn = { pending: number; paid: number; fee: number; gross: number; count: number };
 export type Earnings = { feePct: number; rub: Earn; usdc: Earn };
 export type PayoutRow = { community: string; owner: string; rub: Earn; usdc: Earn };
+export type SellerPayoutDetails = { recipientName: string; rubMethod: "sbp" | "account"; bankName: string; sbpPhone: string; account: string; inn: string; usdcWallet: string };
+export type SellerPayoutSettings = { details: SellerPayoutDetails | null; updated: number; encryptionReady: boolean };
+export type ShopPayoutHistory = { id: string; currency: "rub" | "usdc"; amount: number; orders: number; reference: string; paid_at: number };
+export type AdminShopPayout = { community: string; name: string; owner: string; rub: number; usdc: number; rubOrders: number; usdcOrders: number; details: SellerPayoutDetails | null };
+export type AdminShopPayouts = { items: AdminShopPayout[]; feeRub: number; feeUsdc: number };
 
 async function call<T>(path: string, token: string, post?: unknown): Promise<T> {
   const [wallet, tok] = (token || "").split("|");
@@ -77,7 +82,15 @@ export const listOrders = (token: string, community = "") =>
 export const getEarnings = (token: string, community: string) => call<Earnings>(`/api/shop/earnings?community=${encodeURIComponent(community)}`, token);
 /** Для администратора: что ещё не выплачено владельцам сообществ за проданные товары и услуги */
 export const listPayouts = (token: string) => call<{ feePct: number; items: PayoutRow[] }>("/api/shop/earnings", token).then((j) => j.items);
-export const markPayout = (token: string, community: string) => call<{ orders: number }>("/api/shop/payout", token, { community });
+export const getPayoutDetails = (token: string, community: string) =>
+  call<SellerPayoutSettings>(`/api/shop/payout-details?community=${encodeURIComponent(community)}`, token);
+export const savePayoutDetails = (token: string, community: string, details: SellerPayoutDetails) =>
+  call<{ saved: boolean }>("/api/shop/payout-details", token, { community, ...details });
+export const getPayoutHistory = (token: string, community: string) =>
+  call<{ items: ShopPayoutHistory[] }>(`/api/shop/payout-history?community=${encodeURIComponent(community)}`, token).then((j) => j.items);
+export const listAdminShopPayouts = (token: string) => call<AdminShopPayouts>("/api/shop/admin-payouts", token);
+export const recordShopPayout = (token: string, community: string, currency: "rub" | "usdc", reference: string) =>
+  call<{ payoutId: string; orders: number; amount: number }>("/api/shop/payout", token, { community, currency, reference });
 export const confirmOrder = (token: string, id: string, action: "paid" | "reject" | "reset") =>
   call<object>("/api/shop/order/confirm", token, { id, action });
 
@@ -128,6 +141,15 @@ const ERRORS: Record<string, [string, string]> = {
   title_required: ["Укажите название", "Title is required"],
   price_required: ["Укажите цену в рублях или в USDC", "Set a price in rubles or USDC"],
   has_orders: ["Есть оплаченные заказы: скройте товар вместо удаления", "There are paid orders: hide the product instead of deleting"],
+  payout_config_missing: ["На сервере не настроено шифрование реквизитов. Добавьте SHOP_PAYOUT_ENCRYPTION_KEY.", "Payout encryption is not configured. Set SHOP_PAYOUT_ENCRYPTION_KEY on the server."],
+  payout_name_required: ["Укажите имя получателя", "Enter the recipient name"],
+  payout_phone_invalid: ["Проверьте номер телефона СБП", "Check the SBP phone number"],
+  payout_account_invalid: ["Проверьте номер банковского счёта", "Check the bank account number"],
+  payout_inn_invalid: ["ИНН должен содержать 10 или 12 цифр", "Tax ID must contain 10 or 12 digits"],
+  payout_wallet_invalid: ["Проверьте адрес USDC-кошелька Polygon", "Check the Polygon USDC wallet address"],
+  payout_details_missing: ["Сначала заполните реквизиты для выбранной валюты", "Set payout details for this currency first"],
+  payout_reference_required: ["Укажите номер операции или хеш перевода", "Enter a bank transaction reference or transfer hash"],
+  bad_currency: ["Неизвестная валюта выплаты", "Unknown payout currency"],
   bad_type: ["Нужен файл PDF", "A PDF file is required"],
   too_big: ["Файл слишком большой (до 40 МБ)", "File too large (up to 40 MB)"],
 };

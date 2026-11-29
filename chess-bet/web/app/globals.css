@@ -1609,3 +1609,38 @@ input:not([type=checkbox]):not([type=radio]),select,textarea{max-width:100%;min-
 @media(hover:none){
   .hm-premium-card:hover,.hm-dating-card:hover,.hm-section-link:hover{transform:none}
 }
+
+/* Messenger mobile: keep the conversation full-width; hide the separate account rail */
+@media (max-width: 900px) {
+  .hm-global-section-grid:has(.hm-messenger-page-grid) {
+    display: block !important;
+    width: 100%;
+    min-width: 0;
+  }
+  .hm-global-section-grid:has(.hm-messenger-page-grid) > .hm-global-section-content {
+    width: 100%;
+    min-width: 0;
+    max-width: 100%;
+  }
+  .hm-global-section-grid:has(.hm-messenger-page-grid) > .hm-global-profile-dock {
+    display: none !important;
+  }
+  .hm-messenger-page-grid {
+    display: block !important;
+    width: 100%;
+    min-width: 0;
+    max-width: 100%;
+    overflow-x: clip;
+  }
+  .hm-messenger-page-grid > div {
+    width: 100%;
+    min-width: 0;
+    max-width: 100%;
+  }
+  .hm-messenger-layout {
+    width: 100%;
+    min-width: 0;
+    max-width: 100%;
+    grid-template-columns: minmax(0, 1fr) !important;
+  }
+}

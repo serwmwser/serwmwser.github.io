@@ -54,19 +54,19 @@ export default function CallButton({ name, className = "" }: { name: string; cla
   const start = (video: boolean) => { void callUser(name, video); };
 
   return (
-    <>
+    <span className={"hm-call-actions " + className}>
       {presence && (
-        <span className="inline-flex items-center gap-1.5 text-xs opacity-80" title={ru ? "Статус собеседника" : "Contact status"}>
-          <span style={{ width: 8, height: 8, borderRadius: 999, background: presence.c, display: "inline-block" }} />
+        <span className="hm-call-presence" title={ru ? "Статус собеседника" : "Contact status"}>
+          <span style={{ width: 8, height: 8, borderRadius: 999, background: presence.c, display: "inline-block", flex: "0 0 auto" }} />
           {presence.t}
         </span>
       )}
-      <button type="button" className={"btn btn-ghost " + className} disabled={inCall} title={ru ? "Голосовой звонок" : "Voice call"} onClick={() => start(false)}>
+      <button type="button" className="btn btn-ghost hm-call-button hm-call-audio" disabled={inCall} title={ru ? "Голосовой звонок" : "Voice call"} onClick={() => start(false)}>
         📞 {ru ? "Позвонить" : "Call"}
       </button>
-      <button type="button" className={"btn btn-primary " + className} disabled={inCall} title={ru ? "Видеозвонок" : "Video call"} onClick={() => start(true)}>
-        📹 {ru ? "Видео" : "Video"}
+      <button type="button" className="btn btn-primary hm-call-button hm-call-video" disabled={inCall} title={ru ? "Видеозвонок" : "Video call"} onClick={() => start(true)}>
+        📹 {ru ? "Видеозвонок" : "Video call"}
       </button>
-    </>
+    </span>
   );
 }

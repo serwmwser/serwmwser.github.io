@@ -4,6 +4,9 @@ import { useCallback, useEffect, useState } from "react";
 import Avatar from "./Avatar";
 import DmThread from "./DmThread";
 import { useApp } from "@/lib/ctx";
+import Link from "next/link";
+import CallButton from "./CallButton";
+import { profileUrl } from "@/lib/urls";
 import { dmList, type DmChat } from "@/lib/dm";
 import { errText } from "@/lib/social";
 import { parseVoice } from "@/lib/voice";
@@ -65,17 +68,22 @@ export default function ChatPanel({ token, addr, busy, signIn, peer, initial }: 
         </div>
         <div className="hm-messenger-chat-list">
           {chats?.map((c) => (
-            <button type="button" key={c.name} onClick={() => setOpen(c.name)} className={`hm-messenger-chat-row ${c.name === open ? "is-active" : ""}`}>
+            <div key={c.name} className={`hm-messenger-chat-row hm-messenger-chat-row-card ${c.name === open ? "is-active" : ""}`}>
               <Avatar name={c.name} src={c.avatar} size={44} />
               <span className="hm-messenger-chat-copy">
-                <span className="hm-messenger-chat-name">@{c.name}</span>
-                <span className="hm-messenger-chat-preview">{c.last.mine ? (ru ? "Вы: " : "You: ") : ""}{parseVoice(c.last.text) ? (ru ? "🎤 Голосовое сообщение" : "🎤 Voice message") : parseFile(c.last.text) ? (ru ? "📎 Вложение" : "📎 Attachment") : c.last.text}</span>
+                <Link href={profileUrl(c.name)} className="hm-messenger-chat-name hm-messenger-peer-nick">@{c.name}</Link>
+                <button type="button" className="hm-messenger-chat-open" onClick={() => setOpen(c.name)}>{c.last.mine ? (ru ? "Вы: " : "You: ") : ""}{parseVoice(c.last.text) ? (ru ? "🎤 Голосовое сообщение" : "🎤 Voice message") : parseFile(c.last.text) ? (ru ? "📎 Вложение" : "📎 Attachment") : c.last.text}</button>
+                <span className="hm-messenger-peer-actions">
+                  <Link href={profileUrl(c.name)}>{ru ? "Профиль" : "Profile"}</Link>
+                  <button type="button" onClick={() => setOpen(c.name)}>{ru ? "Сообщение" : "Message"}</button>
+                  <CallButton name={c.name} className="!px-2 !py-1 !text-[11px]" />
+                </span>
               </span>
               <span className="hm-messenger-chat-meta">
                 <small>{new Date(c.last.created).toLocaleDateString(ru ? "ru-RU" : "en-US", { day: "numeric", month: "short" })}</small>
                 {c.unread > 0 && <b>{c.unread > 99 ? "99+" : c.unread}</b>}
               </span>
-            </button>
+            </div>
           ))}
           {chats?.length === 0 && <p className="hm-messenger-empty">{ru ? "Начните общение — найдите человека по нику." : "Start a conversation by nickname."}</p>}
         </div>
@@ -113,19 +121,24 @@ export default function ChatPanel({ token, addr, busy, signIn, peer, initial }: 
           </p>
         )}
         {chats?.map((c) => (
-          <button type="button" key={c.name} onClick={() => setOpen(c.name)} className="card w-full text-start flex items-center gap-3 !py-3 hover:opacity-90">
-            <Avatar name={c.name} src={c.avatar} size={44} />
+          <div key={c.name} className="card w-full flex items-start gap-3 !py-3">
+            <Avatar name={c.name} src={c.avatar} size={48} />
             <div className="min-w-0 flex-1">
               <div className="flex items-center gap-2">
-                <b className="truncate">@{c.name}</b>
+                <Link href={profileUrl(c.name)} className="hm-messenger-peer-nick truncate">@{c.name}</Link>
                 <span className="ms-auto text-[11px] opacity-60 shrink-0">{new Date(c.last.created).toLocaleDateString(ru ? "ru-RU" : "en-US", { day: "numeric", month: "short" })}</span>
               </div>
-              <p className={`truncate text-sm ${c.unread ? "font-semibold" : "opacity-70"}`}>{c.last.mine ? (ru ? "Вы: " : "You: ") : ""}{parseVoice(c.last.text) ? (ru ? "🎤 Голосовое сообщение" : "🎤 Voice message") : parseFile(c.last.text) ? (ru ? "📎 Вложение" : "📎 Attachment") : c.last.text}</p>
+              <button type="button" onClick={() => setOpen(c.name)} className={`hm-messenger-chat-open block w-full text-start truncate text-sm ${c.unread ? "font-semibold" : "opacity-70"}`}>{c.last.mine ? (ru ? "Вы: " : "You: ") : ""}{parseVoice(c.last.text) ? (ru ? "🎤 Голосовое сообщение" : "🎤 Voice message") : parseFile(c.last.text) ? (ru ? "📎 Вложение" : "📎 Attachment") : c.last.text}</button>
+              <div className="hm-messenger-peer-actions mt-2">
+                <Link href={profileUrl(c.name)}>{ru ? "Профиль" : "Profile"}</Link>
+                <button type="button" onClick={() => setOpen(c.name)}>{ru ? "Сообщение" : "Message"}</button>
+                <CallButton name={c.name} className="!px-2 !py-1 !text-[11px]" />
+              </div>
             </div>
             {c.unread > 0 && (
               <span className="shrink-0 min-w-[1.4rem] h-[1.4rem] px-1 rounded-full text-[11px] font-bold flex items-center justify-center" style={{ background: "#f5b301", color: "#2b1a00" }}>{c.unread > 99 ? "99+" : c.unread}</span>
             )}
-          </button>
+          </div>
         ))}
       </div>
     </div>

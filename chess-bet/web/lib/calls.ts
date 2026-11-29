@@ -63,25 +63,26 @@ function armAudioUnlock() {
   unlockArmed = true;
   for (const ev of ["pointerdown", "keydown", "touchstart"]) window.addEventListener(ev, unlockAudio, { passive: true });
 }
-function tone(freqs: number[], sec: number, vol: number) {
+function tone(freqs: number[], sec: number, vol: number, type: OscillatorType = "sine") {
   try {
     unlockAudio();
     const ctx = actx!, t0 = ctx.currentTime;
+    const v = Math.min(1, vol) / Math.max(1, freqs.length); // ноты складываются: делим, чтобы не было искажений
     const g = ctx.createGain();
     g.gain.setValueAtTime(0.0001, t0);
-    g.gain.exponentialRampToValueAtTime(vol, t0 + 0.03);
-    g.gain.setValueAtTime(vol, t0 + sec - 0.06);
+    g.gain.exponentialRampToValueAtTime(v, t0 + 0.03);
+    g.gain.setValueAtTime(v, t0 + sec - 0.06);
     g.gain.exponentialRampToValueAtTime(0.0001, t0 + sec);
     g.connect(ctx.destination);
-    for (const f of freqs) { const o = ctx.createOscillator(); o.type = "sine"; o.frequency.value = f; o.connect(g); o.start(t0); o.stop(t0 + sec + 0.02); }
+    for (const f of freqs) { const o = ctx.createOscillator(); o.type = type; o.frequency.value = f; o.connect(g); o.start(t0); o.stop(t0 + sec + 0.02); }
   } catch { /* звук необязателен */ }
 }
-/** Сигнал принимающему: две ноты */
-function beep() { tone([660], 0.25, 0.25); setTimeout(() => tone([880], 0.25, 0.25), 300); }
+/** Сигнал принимающему: громкий двойной звонок (аккорд из двух нот, треугольная волна слышнее синуса) */
+function beep() { tone([880, 1109], 0.3, 1, "triangle"); setTimeout(() => tone([1109, 1319], 0.3, 1, "triangle"), 350); }
 /** Гудок звонящему: 425 Гц, секунда звучит и три секунды пауза */
 function startRingback() {
-  stopRing(); tone([425], 1.0, 0.15);
-  ringTimer = setInterval(() => tone([425], 1.0, 0.15), 4000);
+  stopRing(); tone([425], 1.0, 0.5);
+  ringTimer = setInterval(() => tone([425], 1.0, 0.5), 4000);
 }
 let titleTimer: ReturnType<typeof setInterval> | null = null;
 let baseTitle = "";
@@ -250,7 +251,17 @@ export function stopCalls() {
 
 // ---------- действия ----------
 /** Позвонить пользователю по нику. Только после нажатия пользователя (нужен микрофон) */
+/** Ждём готовности соединения для звонков (после обрыва подключаемся заново) */
+async function waitReady(ms: number) {
+  if (state.status !== "off" || !token) return;
+  wantOn = true; retry = 0;
+  if (!ws) connect();
+  const until = Date.now() + ms;
+  while (state.status === "off" && Date.now() < until) await new Promise((r) => setTimeout(r, 150));
+}
 export async function callUser(name: string, video = false) {
+  await waitReady(4000);
+  if (state.status === "off") { set({ error: "network" }); return; }
   if (state.status !== "idle") return;
   unlockAudio();
   if (!(await mic(video))) return;
@@ -313,13 +324,13 @@ export async function toggleCam() {
 export function clearCallError() { set({ error: "" }); }
 
 /** Можно ли сейчас позвонить пользователю (в сети, не занят) */
-export async function callOnline(tok: string, name: string): Promise<{ online: boolean; busy: boolean }> {
+export async function callOnline(tok: string, name: string): Promise<{ online: boolean; busy: boolean; site: boolean }> {
   const [wallet, t] = tok.split("|");
   try {
     const r = await fetch(`${API_URL}/api/calls/online?name=${encodeURIComponent(name)}`, { cache: "no-store", headers: t ? { authorization: `Bearer ${t}`, "x-wallet": wallet } : {} });
-    const j = (await r.json()) as { ok: boolean; online?: boolean; busy?: boolean };
-    return { online: !!j.online, busy: !!j.busy };
-  } catch { return { online: false, busy: false }; }
+    const j = (await r.json()) as { ok: boolean; online?: boolean; busy?: boolean; site?: boolean };
+    return { online: !!j.online, busy: !!j.busy, site: !!j.site };
+  } catch { return { online: false, busy: false, site: false }; }
 }
 
 /** Понятный текст ошибки или причины завершения (ru/en) */

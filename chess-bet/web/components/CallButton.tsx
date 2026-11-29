@@ -14,7 +14,7 @@ export default function CallButton({ name, className = "" }: { name: string; cla
   const { connect } = useConnectModal();
   const ru = lang === "ru";
   const call = useCallState();
-  const [st, setSt] = useState<{ online: boolean; busy: boolean } | null>(null);
+  const [st, setSt] = useState<{ online: boolean; busy: boolean; site: boolean } | null>(null);
 
   const mine = !!me?.name && me.name.toLowerCase() === name.toLowerCase();
 
@@ -43,24 +43,28 @@ export default function CallButton({ name, className = "" }: { name: string; cla
     );
   }
 
-  const inCall = call.status !== "idle";
-  const disabled = inCall || !st || !st.online || st.busy;
-  const label = !st ? (ru ? "Позвонить" : "Call")
-    : !st.online ? (ru ? "Не в сети" : "Offline")
-    : st.busy ? (ru ? "Разговаривает" : "On a call")
-    : (ru ? "Позвонить" : "Call");
+  // звонить можно всегда: кнопки блокируются, только пока идёт ваш собственный звонок
+  const inCall = call.status !== "idle" && call.status !== "off";
+  const presence = !st ? null
+    : st.busy ? { c: "#ef4444", t: ru ? "разговаривает" : "on a call" }
+    : st.site ? { c: "#22c55e", t: ru ? "на сайте" : "on the site" }
+    : st.online ? { c: "#f59e0b", t: ru ? "в сети" : "online" }
+    : { c: "#9ca3af", t: ru ? "вне сети" : "offline" };
 
-  const start = (video: boolean) => {
-    if (call.status === "off") { toast(ru ? "Звонки подключаются, попробуйте через пару секунд" : "Calls are connecting, try again in a moment", "info"); return; }
-    void callUser(name, video);
-  };
+  const start = (video: boolean) => { void callUser(name, video); };
 
   return (
     <>
-      <button type="button" className={"btn btn-ghost " + className} disabled={disabled} title={ru ? "Голосовой звонок" : "Voice call"} onClick={() => start(false)}>
-        📞 {label}
+      {presence && (
+        <span className="inline-flex items-center gap-1.5 text-xs opacity-80" title={ru ? "Статус собеседника" : "Contact status"}>
+          <span style={{ width: 8, height: 8, borderRadius: 999, background: presence.c, display: "inline-block" }} />
+          {presence.t}
+        </span>
+      )}
+      <button type="button" className={"btn btn-ghost " + className} disabled={inCall} title={ru ? "Голосовой звонок" : "Voice call"} onClick={() => start(false)}>
+        📞 {ru ? "Позвонить" : "Call"}
       </button>
-      <button type="button" className={"btn btn-primary " + className} disabled={disabled} title={ru ? "Видеозвонок" : "Video call"} onClick={() => start(true)}>
+      <button type="button" className={"btn btn-primary " + className} disabled={inCall} title={ru ? "Видеозвонок" : "Video call"} onClick={() => start(true)}>
         📹 {ru ? "Видео" : "Video"}
       </button>
     </>

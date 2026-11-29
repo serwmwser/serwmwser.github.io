@@ -148,7 +148,6 @@ callsWss.on("connection", (ws: WebSocket) => {
       if (blocked(me, peer.addr) || blocked(peer.addr, me)) return err("not_found");
       if (byUser.has(me)) return err("busy_me");
       if (byUser.has(peer.addr)) return err("busy");
-      if (!online.has(peer.addr) && !hasPush(peer.addr)) return err("offline");
       if (calls.size >= MAX_CALLS) return err("overloaded");
       if (limited("cinv:" + me, 15, 600000) || limited("cinvday:" + me, 100, DAY) || limited(`cpair:${me}>${peer.addr}`, 5, 600000)) return err("slow_down");
       const now = Date.now();
@@ -214,7 +213,7 @@ export async function handleCalls(req: http.IncomingMessage, res: http.ServerRes
     if (p === "/api/calls/online") {
       const u = userByName(String(url.searchParams.get("name") ?? ""));
       if (!u || u.banned || u.addr === viewer || blocked(viewer, u.addr) || blocked(u.addr, viewer)) return out(200, { ok: true, online: false, busy: false });
-      return out(200, { ok: true, online: online.has(u.addr) || hasPush(u.addr), busy: byUser.has(u.addr) }); // с включёнными уведомлениями дозвониться можно и при закрытом сайте
+      return out(200, { ok: true, online: online.has(u.addr) || hasPush(u.addr), site: online.has(u.addr), busy: byUser.has(u.addr) }); // с включёнными уведомлениями дозвониться можно и при закрытом сайте
     }
     if (p === "/api/calls/history") {
       const rows = db.prepare("SELECT id,a,b,started,secs,reason FROM call_log WHERE a=@me OR b=@me ORDER BY ended DESC LIMIT 20").all({ me: viewer }) as { id: string; a: string; b: string; started: number; secs: number; reason: string }[];

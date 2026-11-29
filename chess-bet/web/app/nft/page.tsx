@@ -72,6 +72,33 @@ export default function NftPage() {
           <a className="ms-4 underline" href={`https://opensea.io/assets/matic/${ART_ADDRESS}`} target="_blank" rel="noopener noreferrer">{ru ? "Коллекция файлов на OpenSea" : "View the files collection on OpenSea"}</a>
         )}
       </section>
+
+      <section className="card space-y-3 text-sm" aria-label={ru ? "Создание NFT на Polygon" : "Create NFTs on Polygon"}>
+        <h2 className="text-xl font-bold">{ru ? "Создавайте NFT из шахматных партий, изображений и GIF" : "Create NFTs from chess games, images and GIFs"}</h2>
+        <p>{ru
+          ? "HiMeet NFT Studio — веб-инструмент для создания цифровых коллекционных предметов в сети Polygon. Вы можете превратить ход собственной завершённой шахматной партии в NFT или выпустить NFT из своей картинки и GIF. Для токенов используется стандарт ERC-721, а файлы изображений сохраняются в IPFS."
+          : "HiMeet NFT Studio is a web tool for creating digital collectibles on Polygon. Turn a move from your own completed chess game into an NFT, or mint an NFT from your own image or GIF. Tokens use the ERC-721 standard, while image files are stored on IPFS."}</p>
+        <p>{ru
+          ? "Студия подойдёт тем, кто ищет, как создать NFT на Polygon, выпустить NFT из изображения или GIF, либо сохранить шахматную партию в виде цифрового коллекционного объекта. Перед загрузкой убедитесь, что у вас есть права на используемый материал."
+          : "The studio is designed for people looking to create an NFT on Polygon, mint an NFT from an image or GIF, or preserve a chess game as a digital collectible. Make sure you own or have permission to use the material you upload."}</p>
+        <h3 className="font-semibold">{ru ? "Частые вопросы о NFT Studio" : "NFT Studio FAQ"}</h3>
+        <div className="space-y-2">
+          {(ru ? [
+            ["Как создать NFT на Polygon?", "Выберите создание NFT из своей шахматной партии или загрузите собственное изображение либо GIF, укажите название и подтвердите права на материал. Для выпуска потребуется совместимый кошелёк и оплата сетевой комиссии."],
+            ["Можно ли превратить шахматную партию в NFT?", "Да. Студия позволяет выбрать завершённую партию, в которой вы участвовали, и создать NFT на основе выбранного хода. Один ход можно использовать только один раз."],
+            ["Можно ли создать NFT из картинки или GIF?", "Да. Вы можете загрузить собственное изображение или GIF размером до 10 МБ, если у вас есть необходимые права."],
+            ["Какой стандарт и где хранятся файлы?", "NFT выпускаются по стандарту ERC-721 в сети Polygon. Файлы хранятся в IPFS."],
+            ["Обязательно ли продавать NFT?", "Нет. Создание NFT не обязывает выставлять его на продажу. Публикация на OpenSea — дополнительная возможность."]
+          ] : [
+            ["How do I create an NFT on Polygon?", "Choose to create an NFT from your chess game or upload your own image or GIF, add a title and confirm you have the rights to the material. A compatible wallet and network fee are required to mint."],
+            ["Can I turn a chess game into an NFT?", "Yes. Choose a completed game you participated in and create an NFT based on a selected move. Each move can be used only once."],
+            ["Can I create an NFT from an image or GIF?", "Yes. You can upload your own image or GIF up to 10 MB, provided you have the necessary rights."],
+            ["Which standard is used and where are files stored?", "NFTs are minted using ERC-721 on Polygon. Media files are stored on IPFS."],
+            ["Do I have to sell my NFT?", "No. Minting does not require you to list an NFT for sale. Listing on OpenSea is optional."]
+          ]).map(([q,a]) => <details key={q} className="rounded-xl border border-black/10 dark:border-white/10 p-3"><summary className="font-semibold cursor-pointer">{q}</summary><p className="mt-2 opacity-85">{a}</p></details>)}
+        </div>
+        <p><a className="underline" href="/crypto/">{ru ? "Криптосообщество HiMeet" : "HiMeet crypto community"}</a> · <a className="underline" href="/token/">{ru ? "Токен TCH" : "TCH token"}</a></p>
+      </section>
     </PageShell>
   );
 }

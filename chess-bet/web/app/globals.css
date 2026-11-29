@@ -1110,3 +1110,40 @@ main:has(.hm-messenger-layout) .hm-messenger-active { min-height: 0; }
 :root:not(.dark) .hm-messenger-thread .hm-messenger-bubble button { color:#5b2ca5; }
 :root:not(.dark) .hm-messenger-search-results { color:#29233b; background:#fff; }
 :root:not(.dark) .hm-messenger-search-profile { color:#5b2ca5; }
+
+
+/* Call controls: visible voice/video actions on desktop and narrow mobile headers */
+.hm-call-actions {
+  display:inline-flex; flex:0 0 auto; align-items:center; justify-content:flex-end;
+  flex-wrap:wrap; gap:6px; min-width:0;
+}
+.hm-call-presence {
+  display:inline-flex; align-items:center; gap:6px; margin-inline:3px;
+  font-size:11px; line-height:1.2; color:#746681; white-space:nowrap;
+}
+.dark .hm-call-presence { color:#c4b5d8; }
+.hm-call-button {
+  display:inline-flex !important; flex:0 0 auto; align-items:center; justify-content:center;
+  min-height:36px !important; min-width:0; padding:7px 11px !important;
+  border-radius:11px !important; font-size:12px !important; line-height:1.2;
+  font-weight:850 !important; white-space:nowrap; visibility:visible;
+}
+.hm-call-audio {
+  color:#5b2ca5 !important; border:1px solid rgba(124,58,237,.32) !important;
+  background:rgba(124,58,237,.09) !important;
+}
+.dark .hm-call-audio { color:#eee5ff !important; border-color:rgba(196,181,253,.28) !important; background:rgba(167,139,250,.16) !important; }
+.hm-call-video { color:#fff !important; background:linear-gradient(110deg,#6d28d9,#9333ea) !important; }
+.hm-messenger-thread-head { flex-wrap:wrap !important; }
+.hm-messenger-thread-actions {
+  display:flex; flex:1 0 100%; flex-wrap:wrap; justify-content:flex-end;
+  align-items:center; gap:7px !important; min-width:0;
+}
+.hm-messenger-thread-actions .hm-call-actions { flex:1 1 auto; justify-content:flex-end; }
+.hm-messenger-thread-actions .hm-messenger-profile-link { flex:0 0 auto; }
+.hm-messenger-peer-actions .hm-call-actions { display:flex; flex:1 1 100%; justify-content:flex-start; }
+@media (max-width:480px) {
+  .hm-messenger-thread-actions { justify-content:flex-start; }
+  .hm-messenger-thread-actions .hm-call-actions { flex:1 1 100%; justify-content:flex-start; }
+  .hm-call-button { min-height:38px !important; padding:8px 12px !important; font-size:12px !important; }
+}

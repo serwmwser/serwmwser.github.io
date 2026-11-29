@@ -37,6 +37,8 @@ export default function Header() {
 
         <LanguagePicker />
 
+        <a href="/settings/" className="hm-icon-button hm-settings-shortcut" aria-label={ru ? "Настройки" : "Settings"} title={ru ? "Настройки" : "Settings"}>⚙</a>
+
         <button
           type="button"
           onClick={toggleDark}

@@ -1502,3 +1502,36 @@ input, textarea, select, button, a { -webkit-tap-highlight-color: transparent; }
  .hm-profile-panel{padding:10px;border-radius:18px}
 }
 @media(prefers-reduced-motion:reduce){.hm-dating-card,.hm-dating-photo>img{transition:none}}
+
+
+/* HiMeet navigation and account settings — consistent touch-first controls */
+.hm-site-nav{padding-top:12px}
+.hm-site-nav ul{gap:9px}
+.hm-nav-item{position:relative;display:flex;align-items:center;justify-content:center;gap:9px;min-height:48px;padding:10px 13px;border:1px solid var(--hm-page-line,rgba(105,75,157,.14));border-radius:15px;background:var(--hm-page-surface,rgba(255,255,255,.82));color:var(--hm-page-ink,#241b36);font-size:13px;font-weight:800;text-decoration:none;box-shadow:0 5px 16px rgba(39,25,67,.035);transition:transform .18s,border-color .18s,background .18s}
+.hm-nav-item:hover{transform:translateY(-1px);border-color:rgba(118,82,214,.34)}
+.hm-nav-item-active{border-color:rgba(118,82,214,.36);background:linear-gradient(110deg,rgba(118,82,214,.12),rgba(154,98,223,.09));color:#7652d6}
+.hm-nav-icon{display:grid;place-items:center;width:25px;height:25px;flex:0 0 auto;border-radius:8px;background:rgba(118,82,214,.09);font-size:15px}
+.hm-bottom-nav{border-top:1px solid rgba(118,82,214,.13);background:rgba(255,255,255,.91);backdrop-filter:blur(20px);-webkit-backdrop-filter:blur(20px);box-shadow:0 -8px 30px rgba(39,25,67,.07)}
+.dark .hm-bottom-nav{background:rgba(18,14,31,.94);border-color:rgba(196,181,253,.13)}
+.hm-bottom-inner{gap:5px;padding-top:8px;padding-bottom:max(8px,env(safe-area-inset-bottom))}
+.hm-bottom-item{position:relative;display:flex;min-width:0;min-height:54px;flex-direction:column;align-items:center;justify-content:center;gap:4px;border:1px solid transparent;border-radius:14px;color:var(--hm-page-muted,#746b86);font-size:10px;font-weight:800;transition:background .18s,color .18s}
+.hm-bottom-item-active{background:rgba(118,82,214,.10);color:#7652d6;border-color:rgba(118,82,214,.12)}
+.hm-bottom-item:focus-visible,.hm-nav-item:focus-visible{outline:3px solid rgba(118,82,214,.3);outline-offset:2px}
+.hm-settings-shortcut{font-size:18px;text-decoration:none}
+.hm-settings-page{display:grid;gap:16px;min-width:0}
+.hm-settings-intro{padding:clamp(16px,3vw,24px);border-radius:23px;background:linear-gradient(125deg,rgba(118,82,214,.12),rgba(154,98,223,.06)),var(--hm-page-surface);border:1px solid var(--hm-page-line)}
+.hm-settings-section{display:grid;gap:12px;padding:clamp(14px,2.4vw,20px);border:1px solid var(--hm-page-line);border-radius:21px;background:var(--hm-page-surface);box-shadow:var(--hm-page-shadow)}
+.hm-settings-section>h2{display:flex;align-items:center;gap:9px;color:var(--hm-page-ink);font-size:16px;font-weight:850;letter-spacing:-.02em}
+.hm-settings-section .card{border-radius:16px;box-shadow:none}
+.hm-settings-link{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:48px;padding:11px 13px;border:1px solid var(--hm-page-line);border-radius:13px;color:var(--hm-page-ink);font-size:13px;font-weight:750;text-decoration:none;background:rgba(125,94,190,.035)}
+.hm-settings-link:hover{border-color:rgba(118,82,214,.35);background:rgba(118,82,214,.07)}
+@media(max-width:640px){
+ .hm-site-nav{padding-top:8px}.hm-site-nav ul{gap:6px}
+ .hm-nav-item{justify-content:flex-start;min-height:43px;padding:8px 9px;border-radius:12px;font-size:11px;gap:7px}
+ .hm-nav-icon{width:22px;height:22px;font-size:13px}
+ .hm-header-inner{min-height:58px;gap:7px}
+ .hm-brand-mark{width:36px;height:36px;border-radius:12px}
+ .hm-settings-page{gap:11px}.hm-settings-section{border-radius:17px;padding:12px}
+ .hm-bottom-item{min-height:50px;font-size:9px}
+}
+@media(prefers-reduced-motion:reduce){.hm-nav-item,.hm-bottom-item{transition:none}}

@@ -11,6 +11,7 @@ import MailPanel from "@/components/MailPanel";
 import TchPanel from "@/components/TchPanel";
 import PeopleSearch from "@/components/PeopleSearch";
 import ReportButton from "@/components/ReportButton";
+import CallButton from "@/components/CallButton";
 import DailyQuests, { PlayerBadges } from "@/components/DailyQuests";
 import { useMailUnread } from "@/lib/mail";
 import ShareMenu from "@/components/ShareMenu";
@@ -133,6 +134,7 @@ function Profile() {
                     {u.follows && u.followsMe ? (ru ? "👫 Друзья" : "👫 Friends") : u.follows ? (ru ? "Заявка отправлена" : "Request sent") : u.followsMe ? (ru ? "Принять в друзья" : "Accept friend") : ru ? "Добавить в друзья" : "Add friend"}
                   </button>
                   <button type="button" className="btn btn-primary !py-1 !px-2.5 !text-xs" onClick={() => router.push(`/messages?with=${encodeURIComponent(u.name)}`)}>✉ {ru ? "Написать" : "Message"}</button>
+                  <CallButton name={u.name} className="!py-2" />
                   <ReportButton kind="user" name={u.name} token={s.token} className="btn btn-ghost !py-2 text-sm" />
                 </>
               )}

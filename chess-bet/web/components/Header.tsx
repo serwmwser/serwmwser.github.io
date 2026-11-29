@@ -3,8 +3,8 @@ import { ConnectButton } from "thirdweb/react";
 import { createWallet, inAppWallet } from "thirdweb/wallets";
 import { chain, client } from "@/lib/config";
 import { useApp } from "@/lib/ctx";
-import { LANGS, Lang } from "@/lib/i18n";
 import MusicToggle from "./MusicToggle";
+import LanguagePicker from "./LanguagePicker";
 import { inTelegram } from "@/lib/telegram";
 
 const allWallets = [
@@ -35,16 +35,7 @@ export default function Header() {
           </span>
         </a>
 
-        <select
-          aria-label={ru ? "Язык сайта" : "Website language"}
-          value={lang}
-          onChange={(e) => setLang(e.target.value as Lang)}
-          className="hm-control max-w-[105px] sm:max-w-[135px]"
-        >
-          {Object.entries(LANGS).map(([k, v]) => (
-            <option key={k} value={k} className="text-slate-900">{v}</option>
-          ))}
-        </select>
+        <LanguagePicker />
 
         <button
           type="button"

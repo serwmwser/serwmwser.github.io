@@ -6,6 +6,7 @@ import { BASE, ROUTES } from "@/lib/urls";
 import { TG_BOT_URL } from "@/lib/telegram";
 import ProductHuntCard from "./ProductHuntCard";
 import SellerInfo from "./SellerInfo";
+import LanguagePicker from "./LanguagePicker";
 
 type L = [string, string]; // [ru, en]
 const COMMUNITIES = `${BASE}/communities/`;
@@ -44,6 +45,7 @@ export default function SiteFooter() {
       <p className="mt-6 text-center text-xs opacity-60">
         {ru ? "18+. Ставки в USDC: результат зависит от мастерства, выигрыш не гарантирован; играйте только теми суммами, потерю которых можете себе позволить." : "18+. USDC stakes: the result depends on skill and winning is not guaranteed; only play with amounts you can afford to lose."}
       </p>
+      <div className="mt-6 flex justify-center"><LanguagePicker /></div>
       <p className="mt-2 text-center text-xs opacity-50">© {new Date().getFullYear()} HiMeet</p>
     </footer>
   );

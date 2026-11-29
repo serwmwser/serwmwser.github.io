@@ -58,7 +58,13 @@ const send = (o: unknown) => { if (ws && ws.readyState === WebSocket.OPEN) ws.se
 function unlockAudio() {
   try {
     actx = actx ?? new AudioContext();
-    if (actx.state === "suspended") void actx.resume();
+    if (actx.state !== "running") void actx.resume().catch(() => {});
+  } catch { /* звук необязателен */ }
+  try {
+    if (audio && audio.srcObject) {
+      audio.muted = false;
+      void audio.play().catch(() => {});
+    }
   } catch { /* звук необязателен */ }
 }
 let unlockArmed = false;

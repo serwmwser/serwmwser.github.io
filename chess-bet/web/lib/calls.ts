@@ -30,6 +30,7 @@ export function useCallState(): CallState {
 }
 
 let ws: WebSocket | null = null;
+let lastRx = 0; // когда сервер в последний раз что-то прислал
 let token = "";
 let wantOn = false;
 let retry = 0;
@@ -258,6 +259,7 @@ function connect() {
   ws = s;
   s.onopen = () => { s.send(JSON.stringify({ t: "auth", token })); };
   s.onmessage = (ev) => {
+    lastRx = Date.now();
     let m: { t: string; [k: string]: unknown };
     try { m = JSON.parse(String(ev.data)); } catch { return; }
     switch (m.t) {
@@ -340,6 +342,7 @@ function connect() {
 export function startCalls(t: string) {
   if (!t) { stopCalls(); return; }
   armAudioUnlock();
+  armWake();
   if (t === token && wantOn) return;
   token = t; wantOn = true; retry = 0;
   if (ws) { try { ws.close(); } catch { /* закрыто */ } ws = null; }
@@ -376,6 +379,37 @@ async function waitReady(ms: number) {
     await new Promise((r) => setTimeout(r, 150));
   }
 }
+/** На телефоне соединение с сервером часто «замирает» (погас экран, сменилась сеть), хотя выглядит живым: вызовы уходят и приходят в пустоту.
+ *  Проверяем ответом сервера; если он молчит, подключаемся заново. */
+async function ensureAlive() {
+  if (!wantOn || !token || state.status !== "idle") return;
+  if (ws && ws.readyState === WebSocket.OPEN) {
+    const t0 = Date.now();
+    send({ t: "ping", id: "probe" });
+    while (Date.now() - t0 < 1500 && lastRx < t0) await new Promise((r) => setTimeout(r, 100));
+    if (lastRx >= t0) return; // сервер ответил: связь жива
+  }
+  if (state.status !== "idle") return;
+  if (ws) { const old = ws; ws = null; try { old.close(); } catch { /* уже закрыт */ } }
+  if (retryTimer) { clearTimeout(retryTimer); retryTimer = null; }
+  retry = 0;
+  set({ status: "off" });
+  await waitReady(6000);
+}
+let wakeArmed = false;
+/** Когда человек вернулся на вкладку или появилась сеть, сразу проверяем связь, чтобы вызовы снова доходили */
+function armWake() {
+  if (wakeArmed || typeof window === "undefined") return;
+  wakeArmed = true;
+  const wake = () => {
+    if (!wantOn || !token || document.visibilityState !== "visible") return;
+    if (state.status === "idle") void ensureAlive();
+    else if (state.status === "off") { retry = 0; if (!ws) connect(); }
+  };
+  document.addEventListener("visibilitychange", wake);
+  window.addEventListener("online", wake);
+  window.addEventListener("pageshow", wake);
+}
 export async function callUser(name: string, video = false) {
   // "off" допустим: на мобильном WebSocket может ещё подключаться.
   // Не отбрасываем нажатие, иначе кнопка выглядит неработающей.
@@ -392,6 +426,7 @@ export async function callUser(name: string, video = false) {
     }
 
     await waitReady(8000);
+    await ensureAlive();
     if (getCallState().status === "off") {
       cleanup();
       clearInvitePending();

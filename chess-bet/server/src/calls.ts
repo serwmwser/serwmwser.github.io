@@ -125,6 +125,19 @@ setInterval(() => {
 
 export const callsWss = new WebSocketServer({ noServer: true, maxPayload: 16384 });
 
+// Проверка связи: «замёрзшее» соединение (телефон потерял сеть, не закрыв его) убираем из онлайна,
+// иначе звонящему идёт гудок в пустоту, а человеку не отправляется уведомление о звонке.
+const BEAT_MS = Number(process.env.CALL_BEAT_MS) || 25_000; // CALL_BEAT_MS — только для проверок
+const beatOk = new WeakSet<WebSocket>();
+callsWss.on("connection", (ws: WebSocket) => { beatOk.add(ws); ws.on("pong", () => { beatOk.add(ws); }); });
+setInterval(() => {
+  for (const ws of callsWss.clients) {
+    if (!beatOk.has(ws)) { ws.terminate(); continue; }
+    beatOk.delete(ws);
+    try { ws.ping(); } catch { /* закрыт */ }
+  }
+}, BEAT_MS).unref();
+
 callsWss.on("connection", (ws: WebSocket) => {
   let me = "";
   const authTimer = setTimeout(() => { if (!me) ws.close(4001, "auth_timeout"); }, 8000);

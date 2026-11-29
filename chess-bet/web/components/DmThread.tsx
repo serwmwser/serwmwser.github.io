@@ -5,6 +5,7 @@ import { useApp } from "@/lib/ctx";
 import { profileUrl } from "@/lib/urls";
 import { dmBlock, dmDelete, dmErr, dmReport, dmSend, dmThread, type DmMsg, type DmThread as Thread } from "@/lib/dm";
 import Avatar from "./Avatar";
+import CallButton from "./CallButton";
 import { useSocial } from "@/lib/social";
 import VoiceBubble from "./VoiceBubble";
 import VoiceRecorder from "./VoiceRecorder";
@@ -123,13 +124,16 @@ export default function DmThread({ name, token, onBack, onChanged, draft }: { na
   const time = (t: number) => new Date(t).toLocaleTimeString(ru ? "ru-RU" : "en-US", { hour: "2-digit", minute: "2-digit" });
   return (
     <section className="card !p-0 overflow-hidden flex flex-col" style={{ minHeight: "60vh" }}>
-      <header className="flex items-center gap-3 px-3 py-2 border-b border-black/10 dark:border-white/10">
+      <header className="flex flex-wrap items-center gap-3 px-3 py-2 border-b border-black/10 dark:border-white/10">
         {onBack && <button type="button" onClick={onBack} aria-label={ru ? "Назад" : "Back"} className="text-xl px-1">←</button>}
         <Link href={profileUrl(info.peer.name)} className="flex items-center gap-2 min-w-0 me-auto">
           <Avatar name={info.peer.name} src={info.peer.avatar} size={36} />
           <b className="truncate">@{info.peer.name}</b>
         </Link>
-        <button type="button" onClick={block} className="text-xs opacity-70 hover:opacity-100">{info.blockedByMe ? (ru ? "Разблокировать" : "Unblock") : ru ? "Заблокировать" : "Block"}</button>
+        <div className="flex w-full items-center justify-end gap-2">
+          <CallButton name={info.peer.name} className="!px-2 !py-1 !text-xs" />
+          <button type="button" onClick={block} className="text-xs opacity-70 hover:opacity-100">{info.blockedByMe ? (ru ? "Разблокировать" : "Unblock") : ru ? "Заблокировать" : "Block"}</button>
+        </div>
       </header>
 
       <p className="text-[11px] px-3 py-1.5 bg-amber-500/10 text-amber-700 dark:text-amber-300">

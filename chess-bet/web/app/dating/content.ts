@@ -10,13 +10,13 @@ export type DatingText = {
 export const RU: DatingText = {
   crumb: "Знакомства",
   title: "Знакомства для всех",
-  intro: "Находите новых людей рядом и по всему миру: анкета с тремя фото, лента с фильтрами, лайки и совпадения. Бесплатно, только для 18+.",
+  intro: "Знакомьтесь онлайн с людьми из своей страны и со всего мира. Создайте анкету, находите новых знакомых и потенциальных партнёров по возрасту и стране, ставьте лайки и общайтесь при взаимной симпатии. Раздел знакомств HiMeet предназначен только для взрослых 18+.",
   seoTitle: "Международные знакомства 18+ | HiMeet",
   seoDesc: "Бесплатные знакомства для всех в сообществе Rook Club: анкета с 3 фото, фильтры по возрасту и стране, лайки, совпадения и личные сообщения. Только 18+, без ссылок и контактов в анкете.",
   why: {
     h: "Почему знакомства в Rook Club",
     p: [
-      "Играть в шахматы не обязательно. Знакомьтесь, общайтесь и находите людей по интересам, а если захочется, сыграйте бесплатную партию и познакомьтесь по ходу игры.",
+      "Играть в шахматы не обязательно. HiMeet помогает начать знакомство онлайн: просматривайте анкеты, используйте фильтры по возрасту и стране, отмечайте понравившихся людей и находите совпадения. Шахматы — дополнительный способ провести время вместе, играть в них для знакомств необязательно.",
       "Знакомства встроены в сообщество Rook Club: у каждого участника есть профиль, уровень, значки и ежедневные задания, поэтому видно, что это живой человек, а не пустая анкета.",
     ],
   },
@@ -37,7 +37,9 @@ export const RU: DatingText = {
   ],
   faqH: "Частые вопросы",
   faq: [
-    ["Знакомства платные?", "Нет. Анкета, лента, лайки и сообщения бесплатны. Денег за знакомство сайт не берёт."],
+    ["Знакомства платные?", "Нет. Создание анкеты, просмотр ленты, лайки и личные сообщения доступны бесплатно."],
+    ["Можно ли знакомиться с людьми из других стран?", "Да. Используйте фильтр страны, чтобы находить участников из нужного региона или знакомиться с людьми по всему миру."],
+    ["Нужно ли играть в шахматы?", "Нет. Шахматы не обязательны: раздел знакомств работает самостоятельно, а игра — лишь дополнительная возможность."],
     ["Кто видит мою анкету?", "Другие вошедшие пользователи сайта, подходящие под их фильтры. Возраст показывается числом, год рождения и адрес кошелька не раскрываются."],
     ["Сколько фото можно загрузить?", "До трёх. Их можно менять и удалять в любой момент во вкладке «Моя анкета»."],
     ["Можно ли указать Telegram или телефон?", "Нет. Ссылки и контакты в анкете запрещены, чтобы защитить участников от мошенников. Общайтесь в личных сообщениях сайта."],
@@ -49,13 +51,13 @@ export const RU: DatingText = {
 export const EN: DatingText = {
   crumb: "Dating",
   title: "Dating for everyone",
-  intro: "Meet new people near you and around the world: a profile with three photos, a filtered feed, likes and matches. Free, 18+ only.",
+  intro: "Meet people online in your country and around the world. Create a dating profile, discover potential partners by age and country, send likes and chat when interest is mutual. HiMeet dating is for adults aged 18 and over.",
   seoTitle: "International Dating 18+ | HiMeet",
   seoDesc: "Free dating for everyone in the Rook Club community: a profile with 3 photos, age and country filters, likes, matches and private messages. 18+ only, no links or contacts in profiles.",
   why: {
     h: "Why dating in Rook Club",
     p: [
-      "You don't have to play chess. Meet people, chat and find others with shared interests, and if you feel like it, play a free game and get to know each other over the board.",
+      "You don't have to play chess. HiMeet helps you start online dating: browse profiles, filter by age and country, like people and discover mutual matches. Chess is an optional way to spend time together; you do not need to play to use dating.",
       "Dating is part of the Rook Club community: every member has a profile, a level, badges and daily quests, so you can tell a real person from an empty profile.",
     ],
   },
@@ -76,7 +78,9 @@ export const EN: DatingText = {
   ],
   faqH: "FAQ",
   faq: [
-    ["Is dating paid?", "No. The profile, feed, likes and messages are free. The site does not charge for introductions."],
+    ["Is dating free?", "Yes. Creating a profile, browsing the feed, sending likes and private messaging are free."],
+    ["Can I meet people from other countries?", "Yes. Use the country filter to discover members in a specific region or meet people worldwide."],
+    ["Do I have to play chess?", "No. Chess is optional. The dating section works on its own, and games are simply an additional way to spend time together."],
     ["Who can see my profile?", "Other signed-in users who match their filters. Your age is shown as a number; your birth year and wallet address are not revealed."],
     ["How many photos can I upload?", "Up to three. You can change or remove them at any time in the My profile tab."],
     ["Can I add Telegram or a phone number?", "No. Links and contacts in profiles are blocked to protect members from scammers. Use the site's private messages."],

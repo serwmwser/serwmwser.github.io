@@ -1,6 +1,5 @@
 "use client";
 // Пока идёт звонок, обычные ссылки внутри сайта открываются без перезагрузки страницы, чтобы окно и соединение звонка не пропадали.
-// Также просит подтверждение, если звонящий пытается закрыть или обновить страницу посреди звонка.
 import { useEffect } from "react";
 import { useRouter } from "next/navigation";
 import { getCallState } from "@/lib/calls";
@@ -40,15 +39,10 @@ export default function SoftNav() {
       e.preventDefault();
       router.push(routerPath(u));
     };
-    const onUnload = (e: BeforeUnloadEvent) => {
-      if (inCall()) { e.preventDefault(); e.returnValue = ""; }
-    };
     document.addEventListener("click", onClick);
-    window.addEventListener("beforeunload", onUnload);
     return () => {
       setNavigator(null);
       document.removeEventListener("click", onClick);
-      window.removeEventListener("beforeunload", onUnload);
     };
   }, [router]);
 

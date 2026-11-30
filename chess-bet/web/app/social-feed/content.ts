@@ -2,8 +2,8 @@ import type { SeoText } from "@/components/SeoPage";
 export const EN:SeoText={
  slug:"social-feed",crumb:"Social feed",title:"Social Feed on HiMeet: share posts, photos and updates",
  intro:"Follow people and communities, publish updates, share photos and join conversations in the HiMeet social network.",
- seoTitle:"Social Network Feed: Posts, Photos and Communities | HiMeet",
- seoDesc:"Discover the HiMeet social feed. Share posts and photos, follow members, join conversations and explore updates from communities around the world.",
+ seoTitle:"Social Feed: Posts, Photos & Communities",
+ seoDesc:"Discover the HiMeet social feed. Share posts and photos, follow members and join conversations across communities worldwide.",
  cta:"Explore the feed",ctaHref:"/feed/",
  blocks:[["A feed for your communities",["Share updates, ideas and photos with the HiMeet community. Follow people to keep up with their public posts.","Discover conversations around interests including games, technology, crypto and NFTs."]],["From a post to a conversation",["Open a member profile, follow people and continue the conversation in private messages.","The private and personalized feed is part of the signed-in experience; this page describes the public feed feature."]]],
  featuresH:"What you can do",features:[["Publish posts","Share thoughts, updates and photos."],["Follow members","Keep up with people and creators you choose."],["Join communities","Discover discussions around shared interests."],["Continue in messenger","Move from public posts to private translated chat."]],

@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 
 const SITE = "https://himeet.online";
 const TITLE = "NFT Creator on Polygon: Images, GIFs & Chess | HiMeet";
-const DESC = "Create NFTs on Polygon from images, GIFs or chess games. Mint ERC-721 collectibles, store media on IPFS and optionally list on OpenSea with HiMeet NFT Studio.";
+const DESC = "Create NFTs on Polygon from images, GIFs or chess games with HiMeet NFT Studio. Mint ERC-721 collectibles and store media on IPFS.";
 
 export const metadata: Metadata = {
   title: { absolute: TITLE },

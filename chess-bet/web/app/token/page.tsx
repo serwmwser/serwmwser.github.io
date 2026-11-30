@@ -9,9 +9,9 @@ import { CONTRACTS, EN, POLYGONSCAN, RU, SLICES, TOTAL } from "./content";
 const COLORS = ["#d4a017", "#10b981", "#0ea5e9", "#8b5cf6", "#f97316", "#ec4899", "#64748b", "#14b8a6"];
 const fmt = (n: number) => n.toLocaleString("ru-RU").replace(/ /g, " ");
 
-export default function TokenPage() {
+export default function TokenPage({ forcedLang }: { forcedLang?: string } = {}) {
   const { lang } = useApp();
-  const ru = lang === "ru";
+  const ru = (forcedLang ?? lang) === "ru";
   const c = ru ? RU : EN;
 
   const list = (title: string, items: string[]) => (

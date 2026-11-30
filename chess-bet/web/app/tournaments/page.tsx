@@ -245,26 +245,7 @@ function Content() {
 
 export default function TournamentsPage() {
   return (
-    <Suspense fallback={<main className="mx-auto max-w-3xl px-3 pt-8 pb-12 space-y-4">
-        <nav aria-label="Breadcrumb" className="text-xs opacity-70"><a className="underline" href="/">HiMeet</a> › Tournaments</nav>
-        <h1 className="text-2xl font-extrabold">Free Online Chess Tournaments on HiMeet</h1>
-        <section className="space-y-2">
-          <h2 className="text-lg font-bold">Play free chess tournaments online</h2>
-          <p>Join hourly blitz arenas and the daily chess tournament starting at 18:00 UTC. Tournament entry is free: there is no entry fee and no money stake. Sign in to HiMeet, choose an open arena and register while registration is available.</p>
-          <p>Play your games, earn tournament points and compete with other players on the standings table. Players can earn XP, badges and cups for tournament participation and results. The tournament page shows the current arena status, start and end times, player count and standings.</p>
-        </section>
-        <section lang="ru" className="space-y-2">
-          <h2 className="text-lg font-bold">Бесплатные шахматные турниры онлайн</h2>
-          <p>Участвуйте в блиц-аренах HiMeet каждый час и в ежедневном турнире, который начинается в 18:00 UTC. Вход бесплатный: нет вступительного взноса и денежных ставок. Войдите в HiMeet, выберите открытую арену и зарегистрируйтесь, пока регистрация доступна.</p>
-          <p>Играйте партии, набирайте турнирные очки и соревнуйтесь в таблице результатов. За участие и результаты можно получать XP, значки и кубки. На странице турниров отображаются статус арены, время начала и окончания, число игроков и турнирная таблица.</p>
-        </section>
-        <nav aria-label="Explore HiMeet chess" className="flex flex-wrap gap-4 text-sm">
-          <a className="underline" href="/chess/">Play online chess / Играть в шахматы</a>
-          <a className="underline" href="/puzzles/">Chess puzzles / Шахматные задачи</a>
-          <a className="underline" href="/communities/">Chess communities / Сообщества</a>
-          <a className="underline" href="/join/">Create a HiMeet profile / Создать профиль</a>
-        </nav>
-      </main>}>
+    <Suspense fallback={<main className="mx-auto max-w-3xl px-3 pt-8 pb-12 space-y-4"><nav aria-label="Breadcrumb" className="text-xs opacity-70"><a className="underline" href="/">HiMeet</a> › Tournaments</nav><h1 className="text-2xl font-extrabold">Free Online Chess Tournaments on HiMeet</h1><p>Join free online chess tournaments on HiMeet. Blitz arenas run every hour, and the daily arena starts at 18:00 UTC. Entry is free: there are no entry fees and no money stakes.</p><p>Play opponents, earn tournament points, XP, badges and cups for top places. Sign in to join an open arena. Stay on the tournament page while the server pairs you with an opponent; after each game, return to the page for the next round.</p><h2 className="text-lg font-bold">Tournament rules</h2><p>Hourly blitz games use a three-minute clock and each arena lasts 30 minutes. The daily arena starts at 18:00 UTC, uses five-minute games and lasts 60 minutes. A win gives two points and a draw gives one point. No cash prizes or monetary stakes are involved.</p><p lang="ru">Бесплатные шахматные турниры HiMeet: блиц-арены каждый час и ежедневная арена в 18:00 UTC. Без взносов и денежных ставок. Играйте, набирайте очки, получайте XP, значки и кубки. Победа даёт два очка, ничья одно.</p><nav aria-label="Related chess pages" className="flex flex-wrap gap-3 text-sm"><a className="underline" href="/chess/">Play online chess</a><a className="underline" href="/puzzles/">Chess puzzles</a><a className="underline" href="/communities/">Chess communities</a><a className="underline" href="/join/">Create a HiMeet profile</a><a className="underline" href="/chat-with-translation/">Chat with translation</a></nav></main>}>
       <Content />
     </Suspense>
   );

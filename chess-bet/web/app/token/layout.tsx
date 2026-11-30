@@ -1,13 +1,13 @@
 import type { Metadata } from "next";
 
 const SITE = "https://himeet.online";
-const TITLE = "TCH Token on Polygon: Tokenomics & Utility";
-const DESC = "Learn about TCH (ChessTalk Token), the HiMeet utility token on Polygon: its fixed 888,888,888 supply, planned in-app rewards and uses, token distribution, contract addresses, roadmap and risks. TCH is not presented as an investment and rewards are not live yet.";
+const TITLE = "TCH Token on Polygon: Utility, Tokenomics & HiMeet";
+const DESC = "Read the TCH (ChessTalk Token) guide: Polygon ERC-20 contract, fixed supply, token distribution, planned in-app utility, reward status, roadmap and risks. TCH is a HiMeet utility token, not an investment promise; activity rewards are not live yet.";
 
 export const metadata: Metadata = {
   title: { absolute: TITLE + " | HiMeet" },
   description: DESC,
-  keywords: ["TCH token", "ChessTalk Token", "HiMeet token", "tokenomics", "Polygon ERC-20", "utility token", "Polygon token", "TCH contract address", "whitepaper", "токен Polygon", "утилитарный токен", "токен TCH", "токеномика", "дорожная карта токена"],
+  keywords: ["TCH token", "TCH token Polygon", "ChessTalk Token", "HiMeet token", "TCH utility token", "TCH tokenomics", "Polygon ERC-20 token", "Polygon token contract", "TCH contract address", "TCH token supply", "TCH rewards", "HiMeet crypto", "whitepaper", "токен TCH", "TCH Polygon", "ChessTalk Token", "токен HiMeet", "токеномика TCH", "контракт токена Polygon", "эмиссия TCH", "награды TCH", "дорожная карта токена"],
   alternates: { canonical: "/token/" },
   openGraph: { type: "website", url: SITE + "/token/", title: TITLE, description: DESC, images: ["/og.png"] },
   twitter: { card: "summary_large_image", title: TITLE, description: DESC, images: ["/og.png"] },

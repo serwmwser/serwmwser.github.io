@@ -16,7 +16,7 @@ const BASE = process.env.NEXT_PUBLIC_BASE_PATH || "";
 
 const SITE = "https://himeet.online";
 const TITLE = "HiMeet: Global Social Network, Messenger, Crypto & NFTs";
-const DESC = "HiMeet — международная социальная сеть: мессенджер с переводом, знакомства 18+, сообщества, объявления, игры, криптосообщество и NFT Studio на Polygon."; // HiMeet social
+const DESC = "HiMeet is an international social network with translated chat, communities, classifieds, dating, games, crypto and NFT Studio on Polygon.";
 
 const JSON_LD = JSON.stringify({
   "@context": "https://schema.org",

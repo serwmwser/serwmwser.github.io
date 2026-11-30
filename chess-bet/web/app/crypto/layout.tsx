@@ -3,7 +3,7 @@ import { EN } from "./content";
 
 const SITE = "https://himeet.online";
 const TITLE = "Crypto Community & Web3 on Polygon";
-const DESC = "Join the HiMeet crypto community to discuss blockchain, Web3 and digital assets. Explore Polygon, TCH token info and NFT creation.";
+const DESC = "Join the HiMeet crypto community to discuss blockchain and Web3, explore the TCH token, create NFTs on Polygon and learn about optional USDC chess.";
 
 export const metadata: Metadata = {
   title: { absolute: TITLE + " | HiMeet" },

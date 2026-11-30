@@ -1,4 +1,4 @@
-// Тексты и цифры страницы /token/ (RU/EN). Токен TCH пока в проекте, не выпущен: страница честно это говорит.
+// Тексты и цифры страницы /token/ (EN/RU). TCH выпущен в Polygon, но награды и платежи внутри приложения пока не запущены.
 // Распределение: сумма всех долей = TOTAL. Остаток от округления отдан резерву наград.
 export const TOTAL = 888_888_888;
 export const POLYGONSCAN = "https://polygonscan.com/address/";
@@ -45,7 +45,7 @@ export type Content = {
 
 export const EN: Content = {
   title: "TCH token (ChessTalk Token)",
-  intro: "TCH is the in-app token of HiMeet: you earn it for calls and activity, and spend it inside the app.",
+  intro: "TCH is HiMeet’s in-app token on Polygon. It has been issued, but activity rewards and in-app payments are not live yet.",
   crumb: "Token",
   status: "Status: the token was issued on Polygon on 8 November 2026. Rewards for activity are not live yet, and TCH is not listed on any exchange or DEX. Nothing here is investment advice or a promise of price growth.",
   factsH: "Key facts",
@@ -58,19 +58,19 @@ export const EN: Content = {
   ],
   distH: "Distribution",
   distNote: "Only unlocked tokens can be traded. Reserve, exchange reserve, owner, team and liquidity tokens are locked by contracts and released by schedule.",
-  earnH: "How to earn TCH",
+  earnH: "Planned ways to earn TCH (not live yet)",
   earn: [
-    "Calls between profiles: reward for call time, split 50/50 between the two people.",
-    "Games, posts, puzzles and invitations: smaller rewards.",
+    "Planned: rewards for calls between profiles, split 50/50 between the two people once the rewards system launches.",
+    "Planned: smaller rewards for games, posts, puzzles and invitations after launch.",
     "Anti-abuse: a minimum call length, daily limits, wallet confirmation and checks for suspicious pairs.",
     "Release speed: the reserve opens linearly over 10 years, up to about 51.5 million TCH per year, with a daily limit enforced by the contract.",
     "Invite friends (Eternal Gambit): you get a bonus of 10% of the TCH your friends earn, 20% once you have 21 friends and 30% from 101 friends. The bonus comes from the rewards reserve and is not taken from your friend.",
   ],
-  spendH: "How to spend TCH",
+  spendH: "Planned uses for TCH (not live yet)",
   spend: [
-    "Paid options: boosting an ad, VIP profile, dating extras, more photos, at a discount compared with USDC.",
-    "Tournament entry fees; part of the fee is burned.",
-    "Staking: lock TCH for a profile badge, lower fees and higher limits.",
+    "Planned paid options: ad boosts, VIP profiles, dating extras and more photos. TCH payments are not available yet.",
+    "Planned: tournament entry fees, with a portion of the fee burned after TCH payments launch.",
+    "Planned: staking TCH for a profile badge, lower fees and higher limits.",
   ],
   valueH: "Where the value comes from",
   value: [
@@ -100,7 +100,7 @@ export const EN: Content = {
 
 export const RU: Content = {
   title: "Токен TCH (ChessTalk Token)",
-  intro: "TCH — внутренний токен HiMeet: его зарабатывают за звонки и активность и тратят внутри приложения.",
+  intro: "TCH — внутренний токен HiMeet в сети Polygon. Токен выпущен, но начисление наград за активность и оплата внутри приложения пока не запущены.",
   crumb: "Токен",
   status: "Статус: токен выпущен в сети Polygon 8 ноября 2026 года. Награды за активность пока не включены, TCH не торгуется ни на одной бирже и DEX. Ничего здесь не является инвестиционным советом или обещанием роста цены.",
   factsH: "Главное",
@@ -113,19 +113,19 @@ export const RU: Content = {
   ],
   distH: "Распределение",
   distNote: "Торговаться могут только разблокированные токены. Резерв, резерв биржи, доли владельца, команды и ликвидности заблокированы контрактами и открываются по графику.",
-  earnH: "Как заработать TCH",
+  earnH: "Планируемые способы получения TCH (пока не запущены)",
   earn: [
-    "Звонки между профилями: награда за время разговора, делится 50/50 между двумя участниками.",
-    "Игры, посты, головоломки и приглашения: награды поменьше.",
+    "Планируется: награда за время звонков между профилями с разделением 50/50 после запуска системы начислений.",
+    "Планируются небольшие награды за игры, посты, головоломки и приглашения после запуска системы.",
     "Защита от накрутки: минимальная длительность звонка, дневные лимиты, подтверждение кошелька, проверка подозрительных пар.",
     "Скорость выдачи: резерв открывается линейно 10 лет, примерно до 51,5 млн TCH в год, плюс дневной лимит в контракте.",
     "Приглашайте друзей («Вечный гамбит»): бонус 10% от TCH, которые зарабатывают друзья, 20% с 21 друга и 30% со 101 друга. Бонус берётся из резерва наград и не вычитается у вашего друга.",
   ],
-  spendH: "Как потратить TCH",
+  spendH: "Планируемое применение TCH (пока не запущено)",
   spend: [
-    "Платные опции: поднятие объявления, VIP-профиль, опции знакомств, больше фото; дешевле, чем за USDC.",
-    "Вступительные взносы в турниры; часть взноса сгорает.",
-    "Стейкинг: заморозка TCH даёт знак в профиле, скидку на комиссию и повышенные лимиты.",
+    "Планируемые платные опции: поднятие объявлений, VIP-профиль, дополнительные функции знакомств и больше фото. Оплата TCH пока недоступна.",
+    "Планируется: взносы за участие в турнирах с последующим сжиганием части оплаты.",
+    "Планируется: стейкинг TCH для значка профиля, снижения комиссий и повышения лимитов.",
   ],
   valueH: "Откуда берётся ценность",
   value: [

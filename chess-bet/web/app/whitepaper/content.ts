@@ -106,7 +106,7 @@ export const TOKEN: Doc = {
       "The rewards reserve is held by the RewardPool smart contract. Tokens leave it only as rewards, claimed by members with a signature from the game server. The contract checks the signature, a one-time number (nonce) and an expiry time, so a signature cannot be used twice.",
       "Release schedule: the reserve opens linearly over 10 years, up to about 51.5 million TCH per year. The contract refuses any payment above the schedule. The owner of the contract can only pause payouts and replace the signing key; there is no function to withdraw the reserve.",
     ], ul: [
-      "Calls between profiles: a reward for call time, split 50/50 between the two people. Starting rate: 10 TCH per call hour per pair (may change).",
+      "Calls between profiles: a reward for call time, split 50/50 between the two people. Starting rate: 1 TCH per call hour per pair (0.5 TCH each); it may be raised later.",
       "Games, posts, puzzles and invitations: smaller rewards.",
       "Anti-abuse: a minimum call length (60 seconds), daily limits per member and for the whole app, a limit on calls of the same pair, wallet confirmation, account age and blocking of suspicious pairs.",
     ] },

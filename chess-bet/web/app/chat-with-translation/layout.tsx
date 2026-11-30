@@ -3,15 +3,15 @@ import { EN } from "./content";
 
 const SITE = "https://himeet.online";
 const PATH = "/chat-with-translation/";
-const TITLE = "Chat with Automatic Message Translation | HiMeet";
-const DESC = "Use a free online chat with automatic message translation. HiMeet combines an international messenger, private messages, voice notes, photos, PDFs and calls.";
+const TITLE = "Chat with Message Translation | HiMeet";
+const DESC = "Free chat with automatic message translation, private messages, voice notes, photos, PDFs and calls. Talk with people worldwide in your language.";
 
 export const metadata: Metadata = {
-  title: TITLE,
+  title: { absolute: TITLE },
   description: DESC,
   keywords: ["free chat with translation", "chat with automatic translation", "chat app with translation", "automatic message translation", "international chat app", "free online messenger", "translator chat", "чат с автоматическим переводом", "чат с переводчиком", "переводчик сообщений", "общение на разных языках", "бесплатный мессенджер с переводчиком"],
   alternates: { canonical: PATH },
-  openGraph: { type: "website", url: SITE + PATH, title: TITLE + " | HiMeet", description: DESC, images: ["/og.png"] },
+  openGraph: { type: "website", url: SITE + PATH, title: TITLE, description: DESC, images: ["/og.png"] },
   twitter: { card: "summary_large_image", title: TITLE, description: DESC, images: ["/og.png"] },
 };
 

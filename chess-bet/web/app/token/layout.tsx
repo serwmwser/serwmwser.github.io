@@ -8,7 +8,7 @@ export const metadata: Metadata = {
   title: { absolute: TITLE + " | HiMeet" },
   description: DESC,
   keywords: ["TCH token", "TCH token Polygon", "ChessTalk Token", "HiMeet token", "TCH utility token", "TCH tokenomics", "Polygon ERC-20 token", "Polygon token contract", "TCH contract address", "TCH token supply", "TCH rewards", "HiMeet crypto", "whitepaper", "токен TCH", "TCH Polygon", "ChessTalk Token", "токен HiMeet", "токеномика TCH", "контракт токена Polygon", "эмиссия TCH", "награды TCH", "дорожная карта токена"],
-  alternates: { canonical: "/token/" },
+  alternates: { canonical: "/token/", languages: { en: "/token/", ru: "/ru/token/", de: "/de/token/", fr: "/fr/token/", es: "/es/token/", pt: "/pt/token/" } },
   openGraph: { type: "website", url: SITE + "/token/", title: TITLE, description: DESC, images: ["/og.png"] },
   twitter: { card: "summary_large_image", title: TITLE, description: DESC, images: ["/og.png"] },
 };

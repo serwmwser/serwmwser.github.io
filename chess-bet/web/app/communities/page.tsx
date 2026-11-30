@@ -199,6 +199,19 @@ export default function CommunitiesPage() {
             ]).map(([q,a]) => <details key={q} className="rounded-xl border border-black/10 dark:border-white/10 p-3"><summary className="font-semibold cursor-pointer">{q}</summary><p className="mt-2 opacity-85">{a}</p></details>)}
           </div>
           <p className="text-sm"><Link href="/chat-with-translation/" className="underline">{ru ? "Чат с автоматическим переводом" : "Chat with automatic translation"}</Link> · <Link href="/profiles/" className="underline">{ru ? "Профили участников" : "Member profiles"}</Link></p>
+          <div className="mt-3 border-t border-current/10 pt-3 space-y-2">
+            <h3 className="font-semibold">{ru ? "Другие возможности HiMeet" : "Explore more on HiMeet"}</h3>
+            <p className="text-sm opacity-85">{ru
+              ? "Общайтесь с новыми людьми, размещайте объявления, знакомьтесь и открывайте крипто- и NFT-направления платформы."
+              : "Meet new people, publish classifieds, connect through dating and explore the platform's crypto and NFT features."}</p>
+            <div className="flex flex-wrap gap-x-4 gap-y-2 text-sm">
+              <Link href="/find-friends/" className="underline">{ru ? "Найти друзей" : "Find friends"}</Link>
+              <Link href="/dating/" className="underline">{ru ? "Знакомства 18+" : "Dating 18+"}</Link>
+              <Link href="/ads/" className="underline">{ru ? "Объявления" : "Classifieds"}</Link>
+              <Link href="/crypto/" className="underline">{ru ? "Криптосообщество" : "Crypto community"}</Link>
+              <Link href="/nft/" className="underline">{ru ? "NFT Studio" : "NFT Studio"}</Link>
+            </div>
+          </div>
         </section>
 
         </div><UnifiedProfileDock /></div>

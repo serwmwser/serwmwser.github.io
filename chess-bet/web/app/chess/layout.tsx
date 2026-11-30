@@ -2,11 +2,11 @@ import type { Metadata } from "next";
 import { EN } from "./content";
 
 const SITE = "https://himeet.online";
-const TITLE = "Free Online Chess: Play with Friends or a Computer | HiMeet";
-const DESC = "Play chess online for free in your browser against a computer or with a friend. Create a private game link, practise without downloading an app, or explore optional USDC chess on Polygon separately.";
+const TITLE = "Free Online Chess: Play Friends or Computer | HiMeet";
+const DESC = "Play chess online for free against a computer or a friend. Create a private game link and practise in your browser, with no download required.";
 
 export const metadata: Metadata = {
-  title: TITLE,
+  title: { absolute: TITLE },
   description: DESC,
   keywords: ["play chess online", "free online chess", "play chess online free", "online chess game", "play chess with friends online", "online chess against computer", "chess game in browser", "browser chess no download", "private chess game link", "бесплатные шахматы онлайн", "шахматы онлайн бесплатно", "играть в шахматы онлайн", "играть в шахматы с другом", "шахматы против компьютера", "шахматы в браузере"],
   alternates: { canonical: "/chess/" },

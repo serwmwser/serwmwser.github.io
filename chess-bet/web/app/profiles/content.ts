@@ -2,8 +2,8 @@ import type { SeoText } from "@/components/SeoPage";
 export const EN: SeoText = {
  slug:"profiles",crumb:"Profiles",title:"Public profiles on HiMeet: meet people and share your interests",
  intro:"Create a profile that introduces you to the HiMeet community. Add a photo, bio, languages and interests, then connect with people around the world.",
- seoTitle:"Social Network Profiles: Meet People and Share Interests | HiMeet",
- seoDesc:"Create a HiMeet social profile with your photo, bio, languages and interests. Discover people, follow members, start translated chats and make international connections.",
+ seoTitle:"Social Profiles: Meet People & Share Interests",
+ seoDesc:"Create a HiMeet profile with a photo, bio, languages and interests. Find people, follow members and start translated chats worldwide.",
  cta:"Explore people",ctaHref:"/u/?tab=people",
  blocks:[["Your profile, your introduction",["Add a display name, profile photo, short bio, languages and interests so other members can learn what you enjoy.","Use your profile to connect with people, start a conversation and build your community."]],["Connect across languages",["Find people by shared interests and languages. The messenger can translate messages, helping members communicate across language barriers.","You can use social features without a crypto wallet."]]],
  featuresH:"Profile features",features:[["Personal introduction","Share a profile photo, name and bio."],["Languages and interests","Help others discover common interests and languages."],["Follow and connect","Follow members and open a private conversation."],["Posts and community","Share updates and take part in the HiMeet social feed."]],

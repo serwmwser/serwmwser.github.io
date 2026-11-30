@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 
 const SITE = "https://himeet.online";
 const TITLE = "TCH Token on Polygon: Utility, Tokenomics & HiMeet";
-const DESC = "TCH — токен HiMeet в сети Polygon: токеномика, эмиссия 888 888 888 TCH, распределение, контракты, дорожная карта, применение и риски.";
+const DESC = "TCH is the HiMeet token on Polygon. Explore its 888,888,888 supply, tokenomics, allocation, smart contracts, planned utility, roadmap and risks.";
 
 export const metadata: Metadata = {
   title: { absolute: TITLE + " | HiMeet" },

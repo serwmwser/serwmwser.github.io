@@ -245,7 +245,26 @@ function Content() {
 
 export default function TournamentsPage() {
   return (
-    <Suspense fallback={<main className="mx-auto max-w-3xl px-3 pt-8 pb-12 space-y-3"><h1 className="text-2xl font-extrabold">Free Online Chess Tournaments on HiMeet</h1><p>Join free hourly blitz arenas and the daily chess tournament at 18:00 UTC. No entry fee and no money stakes. Earn XP, badges and cups.</p><p lang="ru">Бесплатные шахматные турниры HiMeet: блиц-арены каждый час и ежедневный турнир в 18:00 UTC. Без взносов и денежных ставок. Получайте XP, значки и кубки.</p><a className="underline" href="/chess/">Play online chess / Играть в шахматы</a></main>}>
+    <Suspense fallback={<main className="mx-auto max-w-3xl px-3 pt-8 pb-12 space-y-4">
+        <nav aria-label="Breadcrumb" className="text-xs opacity-70"><a className="underline" href="/">HiMeet</a> › Tournaments</nav>
+        <h1 className="text-2xl font-extrabold">Free Online Chess Tournaments on HiMeet</h1>
+        <section className="space-y-2">
+          <h2 className="text-lg font-bold">Play free chess tournaments online</h2>
+          <p>Join hourly blitz arenas and the daily chess tournament starting at 18:00 UTC. Tournament entry is free: there is no entry fee and no money stake. Sign in to HiMeet, choose an open arena and register while registration is available.</p>
+          <p>Play your games, earn tournament points and compete with other players on the standings table. Players can earn XP, badges and cups for tournament participation and results. The tournament page shows the current arena status, start and end times, player count and standings.</p>
+        </section>
+        <section lang="ru" className="space-y-2">
+          <h2 className="text-lg font-bold">Бесплатные шахматные турниры онлайн</h2>
+          <p>Участвуйте в блиц-аренах HiMeet каждый час и в ежедневном турнире, который начинается в 18:00 UTC. Вход бесплатный: нет вступительного взноса и денежных ставок. Войдите в HiMeet, выберите открытую арену и зарегистрируйтесь, пока регистрация доступна.</p>
+          <p>Играйте партии, набирайте турнирные очки и соревнуйтесь в таблице результатов. За участие и результаты можно получать XP, значки и кубки. На странице турниров отображаются статус арены, время начала и окончания, число игроков и турнирная таблица.</p>
+        </section>
+        <nav aria-label="Explore HiMeet chess" className="flex flex-wrap gap-4 text-sm">
+          <a className="underline" href="/chess/">Play online chess / Играть в шахматы</a>
+          <a className="underline" href="/puzzles/">Chess puzzles / Шахматные задачи</a>
+          <a className="underline" href="/communities/">Chess communities / Сообщества</a>
+          <a className="underline" href="/join/">Create a HiMeet profile / Создать профиль</a>
+        </nav>
+      </main>}>
       <Content />
     </Suspense>
   );

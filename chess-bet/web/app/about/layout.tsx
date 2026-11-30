@@ -3,7 +3,7 @@ import { CONTACT_EMAIL } from "./content";
 
 const SITE = "https://himeet.online";
 const TITLE = "About HiMeet: Social Network & Features";
-const DESC = "HiMeet is an international social platform with profiles, translated chat and calls, communities, classifieds, dating 18+, games, crypto and NFT Studio on Polygon.";
+const DESC = "HiMeet connects people worldwide through social profiles, translated chat, communities, classifieds, dating, games, crypto and NFT creation.";
 
 export const metadata: Metadata = {
   title: TITLE,

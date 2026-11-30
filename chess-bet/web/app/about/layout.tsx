@@ -2,8 +2,8 @@ import type { Metadata } from "next";
 import { CONTACT_EMAIL } from "./content";
 
 const SITE = "https://himeet.online";
-const TITLE = "About HiMeet: Messenger, Classifieds, Dating & Chess";
-const DESC = "HiMeet is a chess platform where skill decides the game. Play free, or play for USDC with stakes held by an open smart contract on Polygon. Meet chess and crypto fans in Rook Club.";
+const TITLE = "About HiMeet: Social Network & Features";
+const DESC = "HiMeet is an international social platform with profiles, translated chat and calls, communities, classifieds, dating 18+, games, crypto and NFT Studio on Polygon.";
 
 export const metadata: Metadata = {
   title: TITLE,

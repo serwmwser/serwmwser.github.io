@@ -407,7 +407,11 @@ export default function CallWindow() {
               {incoming
                 ? (ru ? "Хочет поговорить с вами" : "Wants to talk to you")
                 : calling
-                  ? (ru ? "Ожидаем ответа…" : "Waiting for an answer…")
+                  ? (c.reach === "push" || c.reach === "tg"
+                      ? (ru ? "Не в сети — отправили уведомление, ждём…" : "Offline — notification sent, waiting…")
+                      : c.reach === "none"
+                        ? (ru ? "Не в сети, уведомления выключены — может не ответить" : "Offline, notifications off — may not answer")
+                        : (ru ? "Ожидаем ответа…" : "Waiting for an answer…"))
                   : connecting
                     ? (ru ? "Устанавливаем соединение…" : "Establishing connection…")
                     : (ru ? "Голосовой звонок" : "Voice call")}

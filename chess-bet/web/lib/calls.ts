@@ -9,13 +9,13 @@ export const CALL_URL = WS_URL.replace(/\/ws$/, "/call");
 export type CallStatus = "off" | "idle" | "calling" | "incoming" | "connecting" | "active";
 export type Peer = { name: string; avatar: string };
 export type CallState = {
-  status: CallStatus; peer: Peer | null; id: string; secs: number; muted: boolean; cam: boolean; peerCam: boolean; videoCall: boolean; localVideo: MediaStream | null; remoteVideo: MediaStream | null;
+  status: CallStatus; peer: Peer | null; id: string; secs: number; muted: boolean; cam: boolean; peerCam: boolean; videoCall: boolean; reach: string; localVideo: MediaStream | null; remoteVideo: MediaStream | null;
   volume: number;
   error: string;                                   // код последней ошибки (для тоста)
   ended: { reason: string; secs: number; at: number } | null; // как закончился последний звонок
 };
 
-const INIT: CallState = { status: "off", peer: null, id: "", secs: 0, muted: false, cam: false, peerCam: false, videoCall: false, localVideo: null, remoteVideo: null, volume: 1, error: "", ended: null };
+const INIT: CallState = { status: "off", peer: null, id: "", secs: 0, muted: false, cam: false, peerCam: false, videoCall: false, reach: "", localVideo: null, remoteVideo: null, volume: 1, error: "", ended: null };
 let state: CallState = INIT;
 const listeners = new Set<() => void>();
 function set(p: Partial<CallState>) { state = { ...state, ...p }; listeners.forEach((l) => l()); }
@@ -135,7 +135,7 @@ function cleanup() {
 function finish(reason: string, secs: number) {
   clearInvitePending();
   cleanup();
-  set({ status: ws && ws.readyState === WebSocket.OPEN ? "idle" : wantOn ? "idle" : "off", peer: null, id: "", secs: 0, muted: false, cam: false, peerCam: false, videoCall: false, localVideo: null, remoteVideo: null, ended: { reason, secs, at: Date.now() } });
+  set({ status: ws && ws.readyState === WebSocket.OPEN ? "idle" : wantOn ? "idle" : "off", peer: null, id: "", secs: 0, muted: false, cam: false, peerCam: false, videoCall: false, reach: "", localVideo: null, remoteVideo: null, ended: { reason, secs, at: Date.now() } });
 }
 
 // ---------- WebRTC ----------
@@ -284,7 +284,7 @@ function connect() {
           pingTimer = setInterval(() => send({ t: "ping", id: String(m.id) }), 5000);
         }
         break;
-      case "ringing": clearInvitePending(); set({ status: "calling", id: String(m.id), peer: m.peer as Peer, videoCall: !!m.video, error: "" }); startRingback(); break;
+      case "ringing": clearInvitePending(); set({ status: "calling", id: String(m.id), peer: m.peer as Peer, videoCall: !!m.video, reach: String(m.reach || ""), error: "" }); startRingback(); break;
       case "incoming": set({ status: "incoming", id: String(m.id), peer: m.from as Peer, videoCall: !!m.video, error: "" }); startRing(); break;
       case "accepted":
         stopRing();

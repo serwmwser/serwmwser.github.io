@@ -13,8 +13,8 @@ const copy: Record<Locale, {
   cta: string; join: string;
 }> = {
   en: {
-    title: "HiMeet — International Social Network, Messenger, Communities, Games & NFTs",
-    description: "Discover HiMeet, an international social platform with profiles, posts, translated chat and calls, communities, worldwide classifieds, games, crypto community and NFT Studio on Polygon.",
+    title: "HiMeet: Social Network, Chat & Communities",
+    description: "HiMeet brings together social profiles, translated chat and calls, communities, classifieds, dating, games and NFT creation on Polygon.",
     intro: "Meet people around the world, share posts, chat across languages, build communities, discover classifieds and play games. HiMeet brings social networking, communication and Web3 experiences together.",
     featuresTitle: "Explore the HiMeet platform",
     features: [
@@ -38,8 +38,8 @@ const copy: Record<Locale, {
     cta: "Join HiMeet", join: "Create an account or open the platform"
   },
   ru: {
-    title: "HiMeet — международная социальная сеть, мессенджер, сообщества, игры и NFT",
-    description: "HiMeet — международная социальная платформа: профили, посты, лента, чат и звонки с переводом, сообщества, объявления, игры, криптосообщество и NFT Studio в Polygon.",
+    title: "HiMeet: соцсеть, чат и сообщества",
+    description: "HiMeet объединяет профили, чат и звонки с переводом, сообщества, объявления, знакомства, игры и NFT Studio на Polygon.",
     intro: "Находите друзей по всему миру, публикуйте посты, общайтесь на разных языках, создавайте сообщества, размещайте объявления и играйте. HiMeet объединяет социальную сеть, общение и Web3-возможности.",
     featuresTitle: "Разделы платформы HiMeet",
     features: [
@@ -63,8 +63,8 @@ const copy: Record<Locale, {
     cta: "Присоединиться к HiMeet", join: "Создайте аккаунт или откройте платформу"
   },
   de: {
-    title: "HiMeet — internationales soziales Netzwerk, Messenger, Communities, Spiele und NFTs",
-    description: "Entdecke HiMeet: eine internationale soziale Plattform mit Profilen, Beiträgen, Chat-Übersetzung, Anrufen, Communities, Kleinanzeigen, Spielen, Krypto-Community und NFT Studio auf Polygon.",
+    title: "HiMeet: Netzwerk, Chat & Communities",
+    description: "HiMeet vereint Profile, übersetzten Chat und Anrufe, Communities, Kleinanzeigen, Dating, Spiele und NFT Studio auf Polygon.",
     intro: "Finde Menschen weltweit, teile Beiträge, chatte über Sprachgrenzen hinweg, baue Communities auf, entdecke Kleinanzeigen und spiele. HiMeet verbindet soziales Netzwerken, Kommunikation und Web3.",
     featuresTitle: "Entdecke die HiMeet-Plattform",
     features: [
@@ -88,8 +88,8 @@ const copy: Record<Locale, {
     cta: "HiMeet beitreten", join: "Erstelle ein Konto oder öffne die Plattform"
   },
   fr: {
-    title: "HiMeet — réseau social international, messagerie, communautés, jeux et NFT",
-    description: "Découvrez HiMeet, une plateforme sociale internationale avec profils, publications, traduction des messages, appels, communautés, petites annonces, jeux, communauté crypto et studio NFT sur Polygon.",
+    title: "HiMeet : réseau social, chat et communautés",
+    description: "HiMeet réunit profils, chat traduit, appels, communautés, petites annonces, rencontres, jeux et création de NFT sur Polygon.",
     intro: "Rencontrez des personnes dans le monde entier, partagez des publications, discutez entre langues, créez des communautés, découvrez des annonces et jouez. HiMeet réunit réseau social, communication et Web3.",
     featuresTitle: "Découvrez la plateforme HiMeet",
     features: [
@@ -113,8 +113,8 @@ const copy: Record<Locale, {
     cta: "Rejoindre HiMeet", join: "Créez un compte ou ouvrez la plateforme"
   },
   es: {
-    title: "HiMeet — red social internacional, mensajería, comunidades, juegos y NFT",
-    description: "Descubre HiMeet, una plataforma social internacional con perfiles, publicaciones, traducción de chat, llamadas, comunidades, anuncios, juegos, comunidad cripto y estudio NFT en Polygon.",
+    title: "HiMeet: red social, chat y comunidades",
+    description: "HiMeet reúne perfiles, chat traducido, llamadas, comunidades, anuncios, citas, juegos y creación de NFT en Polygon.",
     intro: "Conoce personas de todo el mundo, comparte publicaciones, chatea entre idiomas, crea comunidades, descubre anuncios y juega. HiMeet reúne redes sociales, comunicación y experiencias Web3.",
     featuresTitle: "Explora la plataforma HiMeet",
     features: [
@@ -138,8 +138,8 @@ const copy: Record<Locale, {
     cta: "Unirme a HiMeet", join: "Crea una cuenta o abre la plataforma"
   },
   pt: {
-    title: "HiMeet — rede social internacional, mensagens, comunidades, jogos e NFTs",
-    description: "Conheça o HiMeet, uma plataforma social internacional com perfis, publicações, tradução de mensagens, chamadas, comunidades, classificados, jogos, comunidade cripto e estúdio NFT na Polygon.",
+    title: "HiMeet: rede social, chat e comunidades",
+    description: "HiMeet reúne perfis, chat traduzido, chamadas, comunidades, classificados, encontros, jogos e criação de NFTs na Polygon.",
     intro: "Conheça pessoas no mundo todo, compartilhe publicações, converse entre idiomas, crie comunidades, descubra anúncios e jogue. O HiMeet reúne rede social, comunicação e experiências Web3.",
     featuresTitle: "Explore a plataforma HiMeet",
     features: [

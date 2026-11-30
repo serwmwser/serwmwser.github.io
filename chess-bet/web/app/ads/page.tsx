@@ -249,6 +249,19 @@ export default function AdsPage() {
           </details>
         ))}
       </section>
+
+      <nav className="card space-y-2" aria-label={ru ? "Другие разделы HiMeet" : "Explore more on HiMeet"}>
+        <h2 className="text-lg font-bold">{ru ? "Больше возможностей HiMeet" : "Explore more on HiMeet"}</h2>
+        <p className="text-sm opacity-85">{ru
+          ? "Находите людей и сообщества, обсуждайте объявления и общайтесь с помощью автоматического перевода."
+          : "Meet people and communities, discuss listings and chat with automatic message translation."}</p>
+        <div className="flex flex-wrap gap-x-4 gap-y-2 text-sm">
+          <Link href="/communities/" className="underline">{ru ? "Сообщества по интересам" : "Interest-based communities"}</Link>
+          <Link href="/dating/" className="underline">{ru ? "Международные знакомства 18+" : "International dating 18+"}</Link>
+          <Link href="/chat-with-translation/" className="underline">{ru ? "Чат с переводом" : "Chat with translation"}</Link>
+          <Link href="/find-friends/" className="underline">{ru ? "Найти друзей" : "Find friends"}</Link>
+        </div>
+      </nav>
     </PageShell>
   );
 }

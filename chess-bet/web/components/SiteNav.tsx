@@ -15,7 +15,8 @@ const ITEMS: Item[] = [
   { href: ROUTES.ads, ru: "Объявления", en: "Classifieds", icon: "🛍" },
   { href: ROUTES.dating, ru: "Знакомства", en: "Dating", icon: "💞" },
   { href: ROUTES.home + "#games", ru: "Играть", en: "Play", icon: "♞", also: [ROUTES.chess, ROUTES.crypto, ROUTES.puzzles, ROUTES.tournaments, ROUTES.cartoon, ROUTES.cartoon3d] },
-  { href: ROUTES.token, ru: "Заработать", en: "Earn", icon: "💰", also: [ROUTES.affiliates, ROUTES.nft, ROUTES.roadmap, ROUTES.whitepaper] },
+  { href: ROUTES.nft, ru: "NFT студия", en: "NFT Studio", icon: "🎨" },
+  { href: ROUTES.token, ru: "Заработать", en: "Earn", icon: "💰", also: [ROUTES.affiliates, ROUTES.roadmap, ROUTES.whitepaper] },
 ];
 
 const norm = (p: string) => (p.endsWith("/") ? p : p + "/");
@@ -41,7 +42,7 @@ export default function SiteNav() {
       aria-label={ru ? "Разделы сайта" : "Site sections"}
       className="hm-site-nav mx-auto w-full max-w-6xl px-3 pt-3 sm:px-5"
     >
-      <ul className="grid grid-cols-2 gap-2 sm:grid-cols-3 xl:grid-cols-6">
+      <ul className="grid grid-cols-2 gap-2 sm:grid-cols-3 xl:grid-cols-7">
         {ITEMS.map((it) => {
           const on = [it.href, ...(it.also ?? [])]
             .map((h) => norm(h.split("#")[0]))

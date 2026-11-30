@@ -17,6 +17,7 @@ export default function CryptoPage() {
       <div className="flex flex-wrap gap-2">
         <Link href={ROUTES.home} className="btn btn-primary">{c.cta}</Link>
         <Link href={ROUTES.nft} className="btn btn-ghost">🎨 {c.nft}</Link>
+        <Link href="/communities/" className="btn btn-ghost">{lang === "ru" ? "Сообщества" : "Communities"}</Link>
       </div>
 
       <section className="card space-y-2">

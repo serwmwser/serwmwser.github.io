@@ -21,7 +21,7 @@ export const RU: SeoText = {
   [
    "Почему удобно",
    [
-    "Не нужен крипто-кошелёк: вход по почте или через Google. Сообщения и звонки бесплатны, а за время звонков копятся баллы токена TCH."
+    "Не нужен крипто-кошелёк: вход по почте или через Google. Сообщения и звонки бесплатны. Информация о токене TCH доступна отдельно; награды за активность пока не запущены."
    ]
   ]
  ],
@@ -60,7 +60,7 @@ export const RU: SeoText = {
   ],
   [
    "Что такое TCH?",
-   "Токен проекта HiMeet: баллы начисляются за звонки и активность с дневными лимитами. Подробности: страница токена и дорожная карта. Это не инвестиционный совет, цена не гарантируется."
+   "Токен HiMeet в сети Polygon. Награды за звонки и активность пока не запущены. Изучите эмиссию, распределение, дорожную карту и риски на странице токена."
   ]
  ]
 };
@@ -85,7 +85,7 @@ export const EN: SeoText = {
   [
    "Why it is easy",
    [
-    "No crypto wallet is needed: sign in with email or Google. Messages and calls are free, and call time earns TCH token points."
+    "No crypto wallet is needed: sign in with email or Google. Messages and calls are free. TCH token information is available separately; activity rewards are not live yet."
    ]
   ]
  ],
@@ -124,7 +124,7 @@ export const EN: SeoText = {
   ],
   [
    "What is TCH?",
-   "The HiMeet project token: points are earned for calls and activity with daily limits. See the token page and the roadmap. This is not investment advice and the price is not guaranteed."
+   "The HiMeet token on Polygon. Rewards for calls and activity are not live yet. See the token page for supply, allocation, roadmap and risks."
   ]
  ]
 };

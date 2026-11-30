@@ -99,6 +99,18 @@ export default function NftPage() {
         </div>
         <p><a className="underline" href="/crypto/">{ru ? "Криптосообщество HiMeet" : "HiMeet crypto community"}</a> · <a className="underline" href="/token/">{ru ? "Токен TCH" : "TCH token"}</a></p>
       </section>
+      <nav className="card space-y-2" aria-label={ru ? "Другие разделы HiMeet" : "Explore more on HiMeet"}>
+        <h2 className="text-lg font-bold">{ru ? "NFT Studio и сообщество HiMeet" : "NFT Studio and the HiMeet community"}</h2>
+        <p className="text-sm opacity-85">{ru
+          ? "Создавайте NFT на Polygon, обсуждайте Web3 с участниками сообщества и возвращайтесь к шахматным партиям, из которых можно сделать цифровые коллекционные предметы."
+          : "Create NFTs on Polygon, discuss Web3 with the community and return to chess games that can become digital collectibles."}</p>
+        <div className="flex flex-wrap gap-x-4 gap-y-2 text-sm">
+          <a className="underline" href="/crypto/">{ru ? "Криптосообщество" : "Crypto community"}</a>
+          <a className="underline" href="/communities/">{ru ? "Все сообщества" : "All communities"}</a>
+          <a className="underline" href="/chess/">{ru ? "Онлайн-шахматы" : "Online chess"}</a>
+          <a className="underline" href="/token/">{ru ? "Токен TCH" : "TCH token"}</a>
+        </div>
+      </nav>
     </PageShell>
   );
 }

@@ -2,13 +2,13 @@ import type { Metadata } from "next";
 import { EN } from "./content";
 
 const SITE = "https://himeet.online";
-const TITLE = "Play Chess Online Free with Friends or a Bot | HiMeet";
-const DESC = "Play free online chess against a computer or invite a friend with a private game link. No download or bet required. Optional USDC chess on Polygon is separate.";
+const TITLE = "Free Online Chess: Play with Friends or a Computer | HiMeet";
+const DESC = "Play chess online for free in your browser against a computer or with a friend. Create a private game link, practise without downloading an app, or explore optional USDC chess on Polygon separately.";
 
 export const metadata: Metadata = {
   title: TITLE,
   description: DESC,
-  keywords: ["play chess online free", "free online chess", "play chess with friends online", "online chess against computer", "chess game in browser", "бесплатные шахматы онлайн", "играть в шахматы с другом"],
+  keywords: ["play chess online", "free online chess", "play chess online free", "online chess game", "play chess with friends online", "online chess against computer", "chess game in browser", "browser chess no download", "private chess game link", "бесплатные шахматы онлайн", "шахматы онлайн бесплатно", "играть в шахматы онлайн", "играть в шахматы с другом", "шахматы против компьютера", "шахматы в браузере"],
   alternates: { canonical: "/chess/" },
   openGraph: { type: "website", url: SITE + "/chess/", title: TITLE, description: DESC, images: ["/og.png"] },
   twitter: { card: "summary_large_image", title: TITLE, description: DESC, images: ["/og.png"] },

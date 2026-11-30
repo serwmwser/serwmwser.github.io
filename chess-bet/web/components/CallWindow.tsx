@@ -1,12 +1,13 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { usePathname } from "next/navigation";
 import { useApp } from "@/lib/ctx";
 import { AUTO_OFF, SESSION_EVENT, useSocial } from "@/lib/social";
 import {
   acceptCall, callError, callUser, clearCallError, declineCall, fmtSecs,
   getMissedCalls, markMissedCallSeen, hangup, setCallVolume, startCalls,
-  stopCalls, toggleCam, toggleMute, useCallState, type MissedCall
+  stopCalls, toggleCam, toggleMute, useCallState, getCallState, type MissedCall
 } from "@/lib/calls";
 import Avatar from "./Avatar";
 import { enablePush, pushState, type PushState } from "@/lib/push";
@@ -109,6 +110,14 @@ export default function CallWindow() {
     setCollapsed(value);
     try { sessionStorage.setItem("himeet_call_collapsed", value ? "1" : "0"); } catch {}
   };
+  // при переходе на другую страницу окно звонка уменьшается в плашку и не закрывает страницу
+  const pathname = usePathname();
+  const lastPath = useRef(pathname);
+  useEffect(() => {
+    if (lastPath.current === pathname) return;
+    lastPath.current = pathname;
+    if (getCallState().status !== "idle" && getCallState().status !== "off") { setExpanded(false); setCallCollapsed(true); }
+  }, [pathname]);
   const base = useRef({ at: 0, secs: 0 });
   const lastEnded = useRef(0);
   const [pushStatus, setPushStatus] = useState<PushState>("unsupported");

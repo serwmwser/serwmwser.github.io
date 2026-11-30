@@ -1,6 +1,7 @@
 "use client";
 import { useApp } from "@/lib/ctx";
 import { Key } from "@/lib/i18n";
+import { goTo } from "@/lib/nav";
 
 export type Tab = "nft" | "lobby" | "chat" | "play" | "bot" | "cartoon" | "profile" | "earn" | "friend" | "roadmap";
 
@@ -37,7 +38,7 @@ export default function BottomNav({
             <button
               key={x.id}
               type="button"
-              onClick={() => x.id === "chat" ? (window.location.href = "/messages/") : setTab(x.id)}
+              onClick={() => x.id === "chat" ? goTo("/messages/") : setTab(x.id)}
               aria-current={active ? "page" : undefined}
               className={`hm-bottom-item ${active ? "hm-bottom-item-active" : ""}`}
             >

@@ -79,7 +79,7 @@ export default function TokenPage({ forcedLang }: { forcedLang?: string } = {}) 
             </li>
           ))}
         </ul>
-        <p className="text-xs opacity-70">{ru ? "Всего" : "Total"}: {fmt(TOTAL)} TCH. {c.distNote}</p>
+        <p className="text-xs opacity-70">{localized ? (activeLang === "de" ? "Gesamt" : activeLang === "fr" ? "Total" : activeLang === "es" ? "Total" : "Total") : (ru ? "Всего" : "Total")}: {fmt(TOTAL)} TCH. {c.distNote}</p>
       </section>
 
       {list(c.earnH, c.earn)}

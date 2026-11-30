@@ -2,8 +2,8 @@ import type { Metadata } from "next";
 
 const SITE = "https://himeet.online";
 const PATH = "/communities/";
-const TITLE = "Online Communities: Find or Create Groups | HiMeet";
-const DESC = "Find online communities by interest, language and category. Join public or private groups, meet members and create your own community on HiMeet.";
+const TITLE = "Online Communities: Find & Create Groups | HiMeet";
+const DESC = "Find online communities by interest, language or category. Join public and private groups or create your own community on HiMeet.";
 
 export const metadata: Metadata = {
   title: { absolute: TITLE },

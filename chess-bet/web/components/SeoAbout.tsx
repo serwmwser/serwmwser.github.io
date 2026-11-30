@@ -1,37 +1,35 @@
-/** Видимый текст «О сервисе» на английском: его читают поисковики и люди. Разметка JSON-LD для поисковиков лежит в app/layout.tsx. */
+/** Visible overview of HiMeet's full product ecosystem. */
 export default function SeoAbout() {
   return (
     <section className="card space-y-3 text-sm" aria-labelledby="about-h">
-      <h2 id="about-h" className="text-lg font-bold">About HiMeet: play chess online for USDC</h2>
+      <h2 id="about-h" className="text-lg font-bold">About HiMeet: an international social network and messenger</h2>
       <p className="opacity-80">
-        HiMeet is a web app and Telegram Mini App where you play chess against real opponents for USDC stakes on the Polygon network, or practise against a chess bot for free.
-        Both players put in the same stake, a smart contract holds the money, and the winner collects 90% of the pot with one button. A draw or a cancelled game returns every stake in full.
+        HiMeet is an international social platform that brings people, conversations and online activities together. Members can create profiles, publish posts, share media, follow a social feed, join interest-based communities and chat with people in different countries. The messenger supports private conversations, voice messages, calls and message translation to make cross-language communication easier.
       </p>
-      <h3 className="font-bold">A skill-based chess platform</h3>
+      <h3 className="font-bold">One platform for meeting people and sharing interests</h3>
       <p className="opacity-80">
-        HiMeet is a competitive, skill-based chess platform. Players compete with intellect, strategy and tactics. There are no dice, no cards and no hidden information: every result comes from the moves the players choose. Rules for games with money differ from country to country, and you are responsible for following the rules where you live.
+        HiMeet includes adult dating (18+), member discovery, online communities and an international classifieds marketplace for goods, rentals, jobs and services. Users can explore public listings, connect with other members and use translated chat when communicating across languages. Availability and features may depend on account status and location.
       </p>
-      <h3 className="font-bold">How it works</h3>
-      <ol className="list-decimal ps-5 space-y-1 opacity-80">
-        <li>Sign in with email, Google, Apple, Telegram, a passkey or your own crypto wallet.</li>
-        <li>Create a game with a stake and a time control, or join an open game in the lobby.</li>
-        <li>Play. Your result depends on your chess skill. The winner claims the prize from the smart contract.</li>
-      </ol>
-      <h3 className="font-bold">Features</h3>
+      <h3 className="font-bold">Games, crypto community and NFT Studio</h3>
+      <p className="opacity-80">
+        The platform also offers browser-based chess against a bot or a friend, plus optional USDC chess games on Polygon. The crypto area covers blockchain and digital-asset topics, while the TCH page explains the in-app token, its current status and risks. NFT Studio lets users create digital collectibles from their own chess games or their own image and GIF files on Polygon.
+      </p>
+      <h3 className="font-bold">Explore HiMeet</h3>
       <ul className="list-disc ps-5 space-y-1 opacity-80">
-        <li>Online chess with stakes in USDC, multiple time controls, private games and invite links</li>
-        <li>Free chess against a bot and free games with a friend</li>
-        <li>Cartoon animated pieces and an NFT Studio: turn a move from your own game into a collectible NFT</li>
-        <li>Telegram Mini App and Telegram notifications when it is your move</li>
-        <li>Free international classifieds in the Rook Club community with translation of ads and chat into your language</li>
-        <li>Referral program</li>
+        <li><a className="underline" href="/chat-with-translation/">Messenger with automatic message translation</a></li>
+        <li><a className="underline" href="/dating/">Online dating for adults 18+</a> and <a className="underline" href="/profiles/">member profiles</a></li>
+        <li><a className="underline" href="/communities/">Online communities by interest</a> and <a className="underline" href="/social-feed/">social feed and posts</a></li>
+        <li><a className="underline" href="/ads/">International classifieds for goods, jobs, rentals and services</a></li>
+        <li><a className="underline" href="/chess/">Free online chess</a> and <a className="underline" href="/crypto/">optional crypto chess on Polygon</a></li>
+        <li><a className="underline" href="/nft/">NFT Studio</a> and <a className="underline" href="/token/">TCH token information</a></li>
       </ul>
-      <h3 className="font-bold">FAQ</h3>
+      <h3 className="font-bold">Frequently asked questions</h3>
       <dl className="space-y-2 opacity-80">
-        <div><dt className="font-semibold">Which currency and network?</dt><dd>USDC on the Polygon network. You also need a small amount of POL for network fees.</dd></div>
-        <div><dt className="font-semibold">What is the fee?</dt><dd>The app fee is 10% of the pot, so the winner receives 90%. There is no fee on draws or cancelled games.</dd></div>
-        <div><dt className="font-semibold">Who holds the stakes?</dt><dd>A smart contract holds the stakes, not the app. Winnings are claimed by the winner.</dd></div>
-        <div><dt className="font-semibold">Is it for adults only?</dt><dd>Yes, 18+. Results depend on your skill but winning is not guaranteed. Play responsibly and check the rules in your country.</dd></div>
+        <div><dt className="font-semibold">What is HiMeet?</dt><dd>HiMeet is an international social network and messenger with profiles, posts, communities, translated private chat, classifieds, adult dating, online games, a crypto community and NFT creation.</dd></div>
+        <div><dt className="font-semibold">Can I chat with people who speak another language?</dt><dd>Yes. HiMeet provides message translation inside conversations, so members can communicate across languages without switching to a separate translator.</dd></div>
+        <div><dt className="font-semibold">Is HiMeet free?</dt><dd>Many social and free chess features can be used without payment. Some optional features, blockchain network fees and stake-based games may involve costs. Check the terms before using paid features.</dd></div>
+        <div><dt className="font-semibold">Does HiMeet have crypto and NFT features?</dt><dd>Yes. HiMeet has a crypto community, information about its TCH utility token and an NFT Studio for creating collectibles on Polygon. Token rewards are not live yet; see the TCH page for current status and risks.</dd></div>
+        <div><dt className="font-semibold">Is dating available to everyone?</dt><dd>The dating section is for adults aged 18 and over. Features and availability may vary by country.</dd></div>
       </dl>
     </section>
   );

@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 
 const SITE = "https://himeet.online";
 const TITLE = "HiMeet & TCH Token Whitepapers";
-const DESC = "Read the HiMeet whitepaper (social network, messenger, classifieds, dating, crypto community and NFT Studio on Polygon) and the TCH token whitepaper: tokenomics, release schedule, roadmap and risks. In English, translatable in your browser.";
+const DESC = "Read the HiMeet and TCH whitepapers: platform features, Polygon tokenomics, roadmap, release plans and project risks.";
 
 export const metadata: Metadata = {
   title: { absolute: TITLE + " | HiMeet" },
@@ -16,9 +16,9 @@ export const metadata: Metadata = {
 const JSON_LD = JSON.stringify({
   "@context": "https://schema.org",
   "@graph": [
-    { "@type": "WebPage", "@id": SITE + "/whitepaper/#page", url: SITE + "/whitepaper/", name: TITLE, description: DESC, isPartOf: { "@id": SITE + "/#site" }, inLanguage: "en", dateModified: "2026-11-08" },
-    { "@type": "TechArticle", "@id": SITE + "/whitepaper/#app", headline: "HiMeet (Rook Club): Whitepaper", url: SITE + "/whitepaper/#app", inLanguage: "en", dateModified: "2026-11-08", author: { "@id": SITE + "/#org" }, publisher: { "@id": SITE + "/#org" } },
-    { "@type": "TechArticle", "@id": SITE + "/whitepaper/#token", headline: "TCH (ChessTalk Token): Whitepaper", url: SITE + "/whitepaper/#token", inLanguage: "en", dateModified: "2026-11-08", author: { "@id": SITE + "/#org" }, publisher: { "@id": SITE + "/#org" } },
+    { "@type": "WebPage", "@id": SITE + "/whitepaper/#page", url: SITE + "/whitepaper/", name: TITLE, description: DESC, isPartOf: { "@id": SITE + "/#site" }, inLanguage: "en", dateModified: "2026-11-30" },
+    { "@type": "TechArticle", "@id": SITE + "/whitepaper/#app", headline: "HiMeet (Rook Club): Whitepaper", url: SITE + "/whitepaper/#app", inLanguage: "en", dateModified: "2026-11-30", author: { "@id": SITE + "/#org" }, publisher: { "@id": SITE + "/#org" } },
+    { "@type": "TechArticle", "@id": SITE + "/whitepaper/#token", headline: "TCH (ChessTalk Token): Whitepaper", url: SITE + "/whitepaper/#token", inLanguage: "en", dateModified: "2026-11-30", author: { "@id": SITE + "/#org" }, publisher: { "@id": SITE + "/#org" } },
     { "@type": "BreadcrumbList", itemListElement: [
       { "@type": "ListItem", position: 1, name: "HiMeet", item: SITE + "/" },
       { "@type": "ListItem", position: 2, name: "Whitepapers", item: SITE + "/whitepaper/" },

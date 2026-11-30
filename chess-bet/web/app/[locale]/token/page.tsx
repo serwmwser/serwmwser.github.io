@@ -60,5 +60,5 @@ export async function generateMetadata({ params }: { params: { locale: string } 
 
 export default function LocalizedTokenPage({ params }: { params: { locale: string } }) {
   const locale = locales.includes(params.locale as Locale) ? params.locale as Locale : "en";
-  return <div lang={locale}><TokenPage forcedLang={locale === "ru" ? "ru" : "en"} /></div>;
+  return <div lang={locale}><TokenPage forcedLang={locale} /></div>;
 }

@@ -7,28 +7,28 @@ type Locale = (typeof locales)[number];
 
 const localized: Record<Locale, { title: string; description: string }> = {
   en: {
-    title: "TCH Token on Polygon: Tokenomics, Utility & Risks",
-    description: "Explore the HiMeet TCH token on Polygon: fixed supply, tokenomics, allocation, smart contracts, planned rewards, roadmap and risks."
+    title: "TCH Token on Polygon: Tokenomics & Risks",
+    description: "Explore HiMeet TCH on Polygon: supply, allocation, planned utility, roadmap and risks."
   },
   ru: {
-    title: "Токен TCH HiMeet в Polygon: токеномика, применение и риски",
-    description: "Токен TCH платформы HiMeet в Polygon: эмиссия 888 888 888, распределение, контракты, планируемые награды, дорожная карта и риски."
+    title: "Токен TCH HiMeet: токеномика и риски",
+    description: "Токен TCH в Polygon: эмиссия, распределение, контракты, планы и риски."
   },
   de: {
-    title: "HiMeet TCH Token auf Polygon: Tokenomics, Nutzen und Risiken",
-    description: "Erfahre mehr über den HiMeet TCH Token auf Polygon: Gesamtmenge, Tokenomics, Verteilung, geplante Prämien, Roadmap und Risiken."
+    title: "HiMeet TCH: Tokenomics und Risiken",
+    description: "Der TCH-Token von HiMeet auf Polygon: Angebot, Verteilung, geplante Nutzung und Risiken."
   },
   fr: {
-    title: "Jeton TCH de HiMeet sur Polygon : tokenomie, utilité et risques",
-    description: "Découvrez le jeton TCH de HiMeet sur Polygon : offre fixe, tokenomie, répartition, récompenses prévues, feuille de route et risques."
+    title: "TCH HiMeet : tokenomie et risques",
+    description: "Le jeton TCH de HiMeet sur Polygon : offre, répartition, usages prévus et risques."
   },
   es: {
-    title: "Token TCH de HiMeet en Polygon: tokenómica, utilidad y riesgos",
-    description: "Conoce el token TCH de HiMeet en Polygon: suministro fijo, tokenómica, distribución, recompensas previstas, hoja de ruta y riesgos."
+    title: "TCH de HiMeet: tokenómica y riesgos",
+    description: "El token TCH de HiMeet en Polygon: suministro, distribución, usos previstos y riesgos."
   },
   pt: {
-    title: "Token TCH do HiMeet na Polygon: tokenomics, utilidade e riscos",
-    description: "Conheça o token TCH do HiMeet na Polygon: oferta fixa, tokenomics, distribuição, recompensas planejadas, roteiro e riscos."
+    title: "TCH do HiMeet: tokenomics e riscos",
+    description: "O token TCH do HiMeet na Polygon: oferta, distribuição, usos planejados e riscos."
   }
 };
 

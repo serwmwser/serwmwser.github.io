@@ -3,11 +3,15 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import LoginPrompt from "./LoginPrompt";
 import { useApp } from "@/lib/ctx";
-import { API_URL } from "@/lib/config";
+import { API_URL, chain, client } from "@/lib/config";
+import { useActiveAccount, useSendTransaction } from "thirdweb/react";
+import { getContract, prepareContractCall, waitForReceipt } from "thirdweb";
 import { ROUTES } from "@/lib/urls";
 
 type Row = { id: string; kind?: string; micro: number; secs: number; created: number; peer: string };
+type ClaimInfo = { micro: number; amount: string; deadline: number; signature: string; pool: string };
 type Data = {
+  claim?: { enabled: boolean; min: number; pending: ClaimInfo | null };
   balance: number; today: { secs: number; micro: number }; log: Row[];
   rules: { perHourEach: number; minSecs: number; userDaySecs: number; pairDaySecs: number; game?: number; gameDayMax?: number; post?: number; postDayMax?: number };
 };
@@ -22,6 +26,11 @@ export default function TchPanel({ token }: { token: string }) {
   const ru = lang === "ru";
   const [d, setD] = useState<Data | null>(null);
   const [err, setErr] = useState(false);
+  const [tick, setTick] = useState(0);
+  const [busy, setBusy] = useState(false);
+  const [msg, setMsg] = useState("");
+  const account = useActiveAccount();
+  const { mutateAsync: send } = useSendTransaction();
 
   useEffect(() => {
     if (!token) return;
@@ -32,7 +41,49 @@ export default function TchPanel({ token }: { token: string }) {
       .then((j) => { if (!alive) return; if (j.ok) setD(j as Data); else setErr(true); })
       .catch(() => { if (alive) setErr(true); });
     return () => { alive = false; };
-  }, [token]);
+  }, [token, tick]);
+
+  /** Вывод на кошелёк: сервер подписывает заявку, пользователь отправляет её в контракт (газ платит он, в POL) */
+  async function withdraw() {
+    if (busy || !token) return;
+    const [wallet, tok] = token.split("|");
+    setMsg("");
+    if (!account) { setMsg(ru ? "Подключите кошелёк." : "Connect your wallet."); return; }
+    if (account.address.toLowerCase() !== wallet.toLowerCase()) {
+      setMsg(ru ? `Подключите кошелёк ${wallet.slice(0, 6)}…${wallet.slice(-4)}: вывод идёт только на него.` : `Connect wallet ${wallet.slice(0, 6)}…${wallet.slice(-4)}: withdrawals go to it only.`);
+      return;
+    }
+    setBusy(true);
+    try {
+      const r = await fetch(`${API_URL}/api/tch/claim`, { method: "POST", headers: { authorization: `Bearer ${tok}`, "x-wallet": wallet } });
+      const j = await r.json();
+      if (!j.ok) {
+        const e = String(j.error || "");
+        setMsg(e === "min" ? (ru ? "Минимум для вывода: 1 TCH." : "Minimum withdrawal: 1 TCH.")
+          : e === "too_new" ? (ru ? "Вывод доступен, когда профилю больше суток." : "Withdrawal opens once your profile is a day old.")
+          : e === "disabled" ? (ru ? "Вывод пока выключен." : "Withdrawals are not enabled yet.")
+          : e === "slow_down" ? (ru ? "Подождите несколько секунд и повторите." : "Wait a few seconds and try again.")
+          : (ru ? "Не удалось подготовить вывод. Попробуйте позже." : "Could not prepare the withdrawal. Try again later."));
+        return;
+      }
+      const tx = prepareContractCall({
+        contract: getContract({ client, chain, address: j.pool }),
+        method: "function claim(uint256 amount, uint256 deadline, bytes signature)",
+        params: [BigInt(j.amount), BigInt(j.deadline), j.signature],
+      });
+      const sent = await send(tx);
+      await waitForReceipt(sent);
+      setMsg(ru ? "Готово: TCH отправлены на ваш кошелёк." : "Done: TCH were sent to your wallet.");
+    } catch (e) {
+      const t = String((e as Error)?.message || e).toLowerCase();
+      setMsg(/reject|denied|cancel/.test(t)
+        ? (ru ? "Вы отменили транзакцию. Нажмите кнопку ещё раз в течение часа, баллы не потеряны." : "Transaction cancelled. Press the button again within an hour; your points are safe.")
+        : (ru ? "Не удалось отправить транзакцию. Проверьте, что на кошельке есть немного POL для комиссии, и повторите." : "The transaction failed. Make sure your wallet has a little POL for gas and try again."));
+    } finally {
+      setBusy(false);
+      setTick((n) => n + 1);
+    }
+  }
 
   if (!token) return <LoginPrompt text={ru ? "Чтобы видеть баллы TCH, войдите на сайт." : "Sign in to see your TCH points."} />;
   if (err) return <p className="card text-center opacity-70">{ru ? "Не удалось загрузить баллы. Попробуйте позже." : "Could not load points. Please try again later."}</p>;
@@ -49,6 +100,25 @@ export default function TchPanel({ token }: { token: string }) {
         </div>
       </section>
 
+      {d.claim?.enabled && (
+        <section className="card space-y-2 text-center text-sm">
+          {d.claim.pending ? (
+            <>
+              <div>{ru ? `Заявка на вывод ${fmt(d.claim.pending.micro)} TCH ждёт, пока вы заберёте её в кошельке (действует час).` : `A withdrawal of ${fmt(d.claim.pending.micro)} TCH is waiting for you to claim it in your wallet (valid for an hour).`}</div>
+              <button type="button" className="btn btn-primary" disabled={busy} onClick={withdraw}>{busy ? "…" : (ru ? "Забрать TCH" : "Claim TCH")}</button>
+            </>
+          ) : d.balance >= d.claim.min ? (
+            <>
+              <div>{ru ? `Можно вывести ${fmt(d.balance)} TCH на ваш кошелёк. Комиссию сети платите вы (немного POL).` : `You can withdraw ${fmt(d.balance)} TCH to your wallet. You pay the network fee (a little POL).`}</div>
+              <button type="button" className="btn btn-primary" disabled={busy} onClick={withdraw}>{busy ? "…" : (ru ? "Вывести TCH" : "Withdraw TCH")}</button>
+            </>
+          ) : (
+            <div className="opacity-70">{ru ? `Вывод на кошелёк от ${fmt(d.claim.min)} TCH.` : `Withdrawals start from ${fmt(d.claim.min)} TCH.`}</div>
+          )}
+          {msg && <div className="text-xs opacity-80" role="status">{msg}</div>}
+        </section>
+      )}
+
       <section className="card space-y-2 text-sm">
         <h2 className="font-bold">{ru ? "Как это работает" : "How it works"}</h2>
         <ul className="list-disc ps-5 space-y-1 opacity-90">
@@ -57,7 +127,7 @@ export default function TchPanel({ token }: { token: string }) {
           {r.game ? <li>{ru ? `Бесплатная партия с живым соперником (от 10 ходов): +${fmt(r.game)} TCH каждому, до ${r.gameDayMax} партий в сутки.` : `A free game against a real opponent (10+ moves): +${fmt(r.game)} TCH each, up to ${r.gameDayMax} games a day.`}</li> : null}
           {r.post ? <li>{ru ? `Пост в ленте от 30 символов: +${fmt(r.post)} TCH, до ${r.postDayMax} постов в сутки.` : `A feed post of 30+ characters: +${fmt(r.post)} TCH, up to ${r.postDayMax} posts a day.`}</li> : null}
           <li>{ru ? "Профиль должен существовать минимум сутки. Звонки между собственными аккаунтами не начисляются." : "Your profile must be at least a day old. Calls between your own accounts earn nothing."}</li>
-          <li>{ru ? "Пока баллы хранятся на сайте. Вывод на кошелёк появится позже." : "For now points are stored on the site. Withdrawal to a wallet will come later."}</li>
+          <li>{ru ? "Баллы хранятся на сайте; вывод на кошелёк открывается от 1 TCH, когда он включён." : "Points are kept on the site; withdrawal to a wallet opens from 1 TCH when enabled."}</li>
         </ul>
         <p className="text-xs opacity-60">{ru ? "TCH не гарантирует дохода и не является инвестицией. Подробности: " : "TCH does not guarantee income and is not an investment. Details: "}<Link href={ROUTES.token} className="underline">{ru ? "страница токена" : "token page"}</Link></p>
       </section>

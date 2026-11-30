@@ -245,7 +245,7 @@ function Content() {
 
 export default function TournamentsPage() {
   return (
-    <Suspense fallback={<main className="mx-auto max-w-3xl px-3 pt-8 text-center opacity-70">…</main>}>
+    <Suspense fallback={<main className="mx-auto max-w-3xl px-3 pt-8 pb-12 space-y-3"><h1 className="text-2xl font-extrabold">Free Online Chess Tournaments on HiMeet</h1><p>Join free hourly blitz arenas and the daily chess tournament at 18:00 UTC. No entry fee and no money stakes. Earn XP, badges and cups.</p><p lang="ru">Бесплатные шахматные турниры HiMeet: блиц-арены каждый час и ежедневный турнир в 18:00 UTC. Без взносов и денежных ставок. Получайте XP, значки и кубки.</p><a className="underline" href="/chess/">Play online chess / Играть в шахматы</a></main>}>
       <Content />
     </Suspense>
   );

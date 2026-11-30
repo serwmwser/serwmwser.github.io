@@ -4,7 +4,7 @@ import { EN } from "./content";
 const SITE = "https://himeet.online";
 
 export const metadata: Metadata = {
-  title: EN.seoTitle,
+  title: { absolute: EN.seoTitle },
   description: EN.seoDesc,
   keywords: ["HiMeet dating", "online dating", "dating site", "meet people online", "international dating", "dating by interests", "сайт знакомств", "знакомства онлайн", "международные знакомства", "знакомства по интересам"],
   alternates: { canonical: "/dating/" },

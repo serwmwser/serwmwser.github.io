@@ -1,7 +1,6 @@
 "use client";
 import Link from "next/link";
 import PageShell from "@/components/PageShell";
-import EarnWays from "@/components/EarnWays";
 import { useApp } from "@/lib/ctx";
 import { BASE, ROUTES } from "@/lib/urls";
 import { CONTRACTS, EN, POLYGONSCAN, RU, SLICES, TOTAL } from "./content";
@@ -39,8 +38,6 @@ export default function TokenPage({ forcedLang }: { forcedLang?: string } = {}) 
 
       <div className="rounded-xl bg-amber-400/15 px-3 py-2 text-sm font-semibold text-amber-600 dark:text-amber-400">{c.status}</div>
 
-      <EarnWays />
-
       <section className="card space-y-3">
         <h2 className="text-lg font-bold">{c.factsH}</h2>
         <dl className="space-y-2 text-sm">
@@ -54,7 +51,7 @@ export default function TokenPage({ forcedLang }: { forcedLang?: string } = {}) 
       </section>
 
       <section className="card space-y-3">
-        <h2 className="text-lg font-bold">{ru ? "Контракты в сети Polygon" : "Contracts on Polygon"}</h2>
+        <h2 className="text-lg font-bold">{localized ? (activeLang === "de" ? "Smart Contracts auf Polygon" : activeLang === "fr" ? "Contrats intelligents sur Polygon" : activeLang === "es" ? "Contratos inteligentes en Polygon" : "Contratos inteligentes na Polygon") : (ru ? "Контракты в сети Polygon" : "Contracts on Polygon")}</h2>
         <ul className="space-y-2 text-sm">
           {CONTRACTS.map((k) => (
             <li key={k.id} className="flex flex-wrap justify-between gap-x-3 gap-y-0.5">
@@ -63,20 +60,20 @@ export default function TokenPage({ forcedLang }: { forcedLang?: string } = {}) 
             </li>
           ))}
         </ul>
-        <p className="text-xs opacity-70">{ru ? "Исходный код всех контрактов опубликован и подтверждён на Polygonscan (вкладка Contract)." : "The source code of all contracts is published and verified on Polygonscan (Contract tab)."}</p>
+        <p className="text-xs opacity-70">{localized ? (activeLang === "de" ? "Der Quellcode aller Verträge ist auf Polygonscan veröffentlicht und verifiziert (Registerkarte Contract)." : activeLang === "fr" ? "Le code source de tous les contrats est publié et vérifié sur Polygonscan (onglet Contract)." : activeLang === "es" ? "El código fuente de todos los contratos está publicado y verificado en Polygonscan (pestaña Contract)." : "O código-fonte de todos os contratos está publicado e verificado na Polygonscan (aba Contract).") : (ru ? "Исходный код всех контрактов опубликован и подтверждён на Polygonscan (вкладка Contract)." : "The source code of all contracts is published and verified on Polygonscan (Contract tab).")}</p>
       </section>
 
       <section className="card space-y-3">
         <h2 className="text-lg font-bold">{c.distH}</h2>
         <div className="flex h-5 w-full overflow-hidden rounded-full" role="img" aria-label={c.distH}>
-          {SLICES.map((s, i) => <div key={s.id} style={{ width: s.pct + "%", background: COLORS[i % COLORS.length] }} title={(ru ? s.ru : s.en) + " " + s.pct + "%"} />)}
+          {SLICES.map((s, i) => <div key={s.id} style={{ width: s.pct + "%", background: COLORS[i % COLORS.length] }} title={(localized?.slices[s.id]?.name ?? (ru ? s.ru : s.en)) + " " + s.pct + "%"} />)}
         </div>
         <ul className="space-y-3">
           {SLICES.map((s, i) => (
             <li key={s.id} className="flex gap-3 text-sm">
               <span className="mt-1 h-3 w-3 shrink-0 rounded-full" style={{ background: COLORS[i % COLORS.length] }} aria-hidden />
               <div className="min-w-0">
-                <div className="font-semibold">{ru ? s.ru : s.en}: {s.pct}% <span className="font-normal opacity-70">({fmt(s.amount)} TCH)</span></div>
+                <div className="font-semibold">{localized?.slices[s.id]?.name ?? (ru ? s.ru : s.en)}: {s.pct}% <span className="font-normal opacity-70">({fmt(s.amount)} TCH)</span></div>
                 <div className="text-xs opacity-75">{localized?.slices[s.id]?.note ?? (ru ? s.noteRu : s.noteEn)}</div>
               </div>
             </li>

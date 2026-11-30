@@ -50,6 +50,18 @@ export default function CryptoPage() {
         <Link href={ROUTES.terms} className="btn btn-ghost">{c.terms}</Link>
       </div>
       <p className="text-xs opacity-60">{c.risk}</p>
+      <nav className="card space-y-2" aria-label={lang === "ru" ? "Другие разделы HiMeet" : "Explore more on HiMeet"}>
+        <h2 className="text-lg font-bold">{lang === "ru" ? "Крипто и Web3 в HiMeet" : "Crypto and Web3 on HiMeet"}</h2>
+        <p className="text-sm opacity-85">{lang === "ru"
+          ? "Обсуждайте блокчейн с сообществом, изучайте токен TCH и создавайте цифровые коллекционные предметы в NFT Studio."
+          : "Discuss blockchain with the community, learn about the TCH token and create digital collectibles in NFT Studio."}</p>
+        <div className="flex flex-wrap gap-x-4 gap-y-2 text-sm">
+          <Link href={ROUTES.nft} className="underline">{lang === "ru" ? "Создать NFT на Polygon" : "Create NFTs on Polygon"}</Link>
+          <Link href={ROUTES.token} className="underline">{lang === "ru" ? "Токен TCH" : "TCH token"}</Link>
+          <Link href="/communities/" className="underline">{lang === "ru" ? "Сообщества" : "Communities"}</Link>
+          <Link href={ROUTES.chess} className="underline">{lang === "ru" ? "Играть в шахматы" : "Play chess"}</Link>
+        </div>
+      </nav>
     </PageShell>
   );
 }

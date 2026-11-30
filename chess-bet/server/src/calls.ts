@@ -31,6 +31,7 @@ CREATE INDEX IF NOT EXISTS missed_calls_callee ON missed_calls(callee, created);
 
 const DAY = 86400000;
 import { hasPush, pushTo } from "./push.js"; // HiMeet push
+import { tgNotify, tgStatus } from "./tg.js"; // звонок офлайн-пользователю: уведомление в Telegram
 const RING_MS = 120_000;      // сколько звонит вызов
 const IDLE_MS = 120_000;      // нет пингов дольше — связь потеряна
 const ALIVE_MS = 15_000;     // секунды идут, только пока оба слали пинг не позже этого срока (клиент шлёт пинг раз в 5 секунд)
@@ -99,6 +100,11 @@ function end(c: Call, reason: string) {
       db.prepare("INSERT OR IGNORE INTO missed_calls(id,caller,callee,created) VALUES(?,?,?,?)")
         .run(c.id, c.a, c.b, c.created);
     } catch (e) { console.error("missed_call", e); }
+    if (!online.has(c.b)) { // был офлайн: сообщаем о пропущенном звонке
+      const who = userByAddr(c.a)?.name ?? "";
+      pushTo(c.b, { title: "📵 @" + who, body: "Пропущенный звонок / Missed call", url: "/messages/", tag: "missed-" + c.id });
+      void tgNotify(c.b, "📵 Пропущенный звонок от @" + who + " в HiMeet.", "📵 Missed call from @" + who + " on HiMeet.", "missed-" + c.id, "https://himeet.online/messages/", ["Открыть", "Open"]);
+    }
   }
   send(c.a, { t: "ended", id: c.id, reason, secs });
   send(c.b, { t: "ended", id: c.id, reason, secs });
@@ -203,9 +209,20 @@ callsWss.on("connection", (ws: WebSocket) => {
       const now = Date.now();
       const c: Call = { id: crypto.randomBytes(8).toString("hex"), a: me, b: peer.addr, video: m.video === true, state: "ringing", created: now, started: 0, secs: 0, last: now, ping: { a: now, b: now } };
       calls.set(c.id, c); byUser.set(me, c.id); byUser.set(peer.addr, c.id);
-      ws.send(JSON.stringify({ t: "ringing", id: c.id, peer: pub(peer), video: c.video }));
+      // как дозвониться: app = открыт сайт, push = уведомление на устройство, tg = сообщение в Telegram, none = никак
+      const reach = online.has(peer.addr) ? "app" : hasPush(peer.addr) ? "push" : tgStatus(peer.addr).linked ? "tg" : "none";
+      ws.send(JSON.stringify({ t: "ringing", id: c.id, peer: pub(peer), video: c.video, reach }));
       if (online.has(peer.addr)) send(peer.addr, { t: "incoming", id: c.id, from: pub(userByAddr(me)), video: c.video });
-      else pushTo(peer.addr, { title: "📞 @" + (userByAddr(me)?.name ?? ""), body: "Входящий звонок / Incoming call", url: "/messages/", tag: "call-" + c.id, call: true });
+      else {
+        const who = userByAddr(me)?.name ?? "";
+        const ring = () => {
+          pushTo(peer.addr, { title: "📞 @" + who, body: "Входящий звонок / Incoming call", url: "/messages/", tag: "call-" + c.id, call: true });
+          void tgNotify(peer.addr, "📞 @" + who + " звонит вам в HiMeet. Откройте приложение, чтобы ответить.", "📞 @" + who + " is calling you on HiMeet. Open the app to answer.", "call-" + c.id, "https://himeet.online/messages/", ["Ответить", "Answer"]);
+        };
+        ring();
+        // повторяем сигнал, пока звонок не принят и собеседник не вошёл на сайт
+        setTimeout(() => { const x = calls.get(c.id); if (x && x.state === "ringing" && !online.has(peer.addr)) pushTo(peer.addr, { title: "📞 @" + who, body: "Входящий звонок / Incoming call", url: "/messages/", tag: "call-" + c.id, call: true }); }, 25000);
+      }
       return;
     }
 

@@ -74,7 +74,7 @@ async function call(method: string, body: Record<string, unknown>) {
 
 const sent = new Set<string>(); // чтобы не слать одно и то же дважды
 /** Отправить уведомление игроку. key: уникальный ключ события (например "g12:p5"), url: куда ведёт кнопка. Ошибки не мешают игре. */
-export async function tgNotify(addr: string, ru: string, en: string, key: string, url?: string) {
+export async function tgNotify(addr: string, ru: string, en: string, key: string, url?: string, btn?: [string, string]) {
   try {
     if (!tgEnabled) return;
     const a = String(addr || "").toLowerCase();
@@ -85,7 +85,7 @@ export async function tgNotify(addr: string, ru: string, en: string, key: string
     sent.add(k);
     if (sent.size > 20000) sent.clear();
     const body: Record<string, unknown> = { chat_id: l.chat, text: l.lang === "ru" ? ru : en, disable_web_page_preview: true };
-    if (url) body.reply_markup = { inline_keyboard: [[{ text: l.lang === "ru" ? "Открыть партию" : "Open game", url }]] };
+    if (url) body.reply_markup = { inline_keyboard: [[{ text: l.lang === "ru" ? (btn ? btn[0] : "Открыть партию") : (btn ? btn[1] : "Open game"), url }]] };
     const r = await call("sendMessage", body);
     if (!r.ok && (r.error_code === 403 || r.error_code === 400)) { links.delete(a); save(); } // бота заблокировали или чат недоступен
   } catch (e) { console.error("tgNotify", e); }

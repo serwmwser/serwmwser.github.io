@@ -5,6 +5,7 @@ import fs from "node:fs";
 import path from "node:path";
 import type http from "node:http";
 import Database from "better-sqlite3";
+import { ethers } from "ethers";
 import type { CallInfo } from "./calls.js";
 import type { FinishInfo } from "./rooms.js";
 
@@ -22,6 +23,12 @@ CREATE INDEX IF NOT EXISTS tch_log_addr ON tch_log(addr, created);
 CREATE INDEX IF NOT EXISTS tch_log_created ON tch_log(created);
 `);
 try { db.exec("ALTER TABLE tch_log ADD COLUMN kind TEXT NOT NULL DEFAULT 'call'"); } catch { /* колонка уже есть */ }
+db.exec(`
+CREATE TABLE IF NOT EXISTS tch_claims(
+  id INTEGER PRIMARY KEY AUTOINCREMENT, addr TEXT NOT NULL, micro INTEGER NOT NULL, nonce INTEGER NOT NULL,
+  deadline INTEGER NOT NULL, sig TEXT NOT NULL, status TEXT NOT NULL, created INTEGER NOT NULL);
+CREATE INDEX IF NOT EXISTS tch_claims_addr ON tch_claims(addr, status);
+`);
 
 const DAY = 86400000;
 /** Микро-TCH (1 TCH = 1 000 000) каждому участнику за час разговора. Старт: 1 TCH в час на пару = 0,5 TCH каждому. Повышается переменной TCH_HOUR_EACH_MICRO без правки кода */
@@ -133,20 +140,105 @@ export function tchOnCall(c: CallInfo): Award {
   return { ok: true, secs, each };
 }
 
+// ---------- вывод баллов на кошелёк: сервер подписывает заявку, пользователь забирает TCH из RewardPool ----------
+// Нужны переменные: TCH_SIGNER_PK (ключ кошелька-подписанта, только на сервере), RPC_URL (уже есть). Без ключа вывод выключен.
+const POOL = process.env.TCH_POOL || "0xE0A3309E1e36fEfEadF87c25767Ff5380afe35f5";
+const CHAIN_ID = Number(process.env.CHAIN_ID ?? "137");
+const MIN_CLAIM_MICRO = numEnv("TCH_MIN_CLAIM_MICRO", 1_000_000); // минимум 1 TCH
+const CLAIM_TTL_S = 3600;                                          // подпись действует час
+const POOL_ABI = ["function nonces(address) view returns (uint256)", "function signer() view returns (address)"];
+let signerWallet: ethers.Wallet | null = null;
+try { if (process.env.TCH_SIGNER_PK) signerWallet = new ethers.Wallet(process.env.TCH_SIGNER_PK); } catch { console.error("tch: TCH_SIGNER_PK некорректен, вывод выключен"); }
+let pool: ethers.Contract | null = null;
+const getPool = () => {
+  if (pool) return pool;
+  const rpc = (process.env.RPC_URL || "").split(",")[0].trim();
+  const net = ethers.Network.from(CHAIN_ID);
+  pool = new ethers.Contract(POOL, POOL_ABI, new ethers.JsonRpcProvider(rpc, net, { staticNetwork: net, batchMaxCount: 1 }));
+  return pool;
+};
+let signerChecked: boolean | null = null;
+async function signerOk(): Promise<boolean> {
+  if (!signerWallet) return false;
+  if (signerChecked !== null) return signerChecked;
+  try { signerChecked = String(await getPool().signer()).toLowerCase() === signerWallet.address.toLowerCase(); if (!signerChecked) console.error("tch: ключ TCH_SIGNER_PK не совпадает с подписантом контракта, вывод выключен"); }
+  catch { return false; } // сеть недоступна: проверим в следующий раз
+  return signerChecked;
+}
+console.log("tch: вывод баллов " + (signerWallet ? "включён, подписант " + signerWallet.address : "выключен (нет TCH_SIGNER_PK)"));
+
+type ClaimRow = { id: number; micro: number; nonce: number; deadline: number; sig: string; status: string };
+const pendingClaim = (addr: string) => db.prepare("SELECT id,micro,nonce,deadline,sig,status FROM tch_claims WHERE addr=? AND status='pending' ORDER BY id DESC LIMIT 1").get(addr) as ClaimRow | undefined;
+
+/** Сверка с блокчейном: забрал — закрываем заявку; подпись истекла и не использована — возвращаем баллы на баланс */
+async function reconcile(addr: string) {
+  const c = pendingClaim(addr);
+  if (!c) return;
+  let chainNonce: number;
+  try { chainNonce = Number(await getPool().nonces(addr)); } catch { return; }
+  if (chainNonce > c.nonce) { db.prepare("UPDATE tch_claims SET status='paid' WHERE id=?").run(c.id); return; }
+  if (Date.now() / 1000 > c.deadline + 300) {
+    db.transaction(() => { db.prepare("UPDATE tch_claims SET status='expired' WHERE id=? AND status='pending'").run(c.id); addBal.run(addr, c.micro); })();
+  }
+}
+const claimOut = (c: ClaimRow) => ({
+  ok: true, micro: c.micro, amount: (BigInt(c.micro) * 10n ** 12n).toString(), deadline: c.deadline, signature: c.sig, pool: POOL, chainId: CHAIN_ID,
+});
+const lastClaimAt = new Map<string, number>();
+
+async function makeClaim(viewer: string, out: (code: number, o: unknown) => boolean) {
+  if (!signerWallet) return out(503, { ok: false, error: "disabled" });
+  const now = Date.now();
+  if ((lastClaimAt.get(viewer) ?? 0) > now - 4000) return out(429, { ok: false, error: "slow_down" });
+  lastClaimAt.set(viewer, now);
+  if (!eligible(viewer, now)) return out(403, { ok: false, error: "too_new" });
+  if (!(await signerOk())) return out(503, { ok: false, error: "disabled" });
+  await reconcile(viewer);
+  const old = pendingClaim(viewer);
+  if (old && old.deadline > now / 1000 + 120) return out(200, claimOut(old)); // уже есть действующая подпись: отдаём её же
+  const bal = (db.prepare("SELECT micro FROM tch_bal WHERE addr=?").get(viewer) as { micro: number } | undefined)?.micro ?? 0;
+  if (bal < MIN_CLAIM_MICRO) return out(400, { ok: false, error: "min", min: MIN_CLAIM_MICRO, balance: bal });
+  let nonce: number;
+  try { nonce = Number(await getPool().nonces(viewer)); } catch { return out(502, { ok: false, error: "chain" }); }
+  const deadline = Math.floor(now / 1000) + CLAIM_TTL_S;
+  const amount = BigInt(bal) * 10n ** 12n; // у TCH 18 знаков, баланс хранится в микро (6 знаков)
+  const sig = await signerWallet.signTypedData(
+    { name: "TCHRewardPool", version: "1", chainId: CHAIN_ID, verifyingContract: POOL },
+    { Claim: [{ name: "user", type: "address" }, { name: "amount", type: "uint256" }, { name: "nonce", type: "uint256" }, { name: "deadline", type: "uint256" }] },
+    { user: ethers.getAddress(viewer), amount, nonce, deadline },
+  );
+  let row: ClaimRow | undefined;
+  db.transaction(() => {
+    const r = db.prepare("UPDATE tch_bal SET micro=micro-? WHERE addr=? AND micro>=?").run(bal, viewer, bal);
+    if (r.changes !== 1) return;
+    const ins = db.prepare("INSERT INTO tch_claims(addr,micro,nonce,deadline,sig,status,created) VALUES(?,?,?,?,?,'pending',?)").run(viewer, bal, nonce, deadline, sig, now);
+    row = { id: Number(ins.lastInsertRowid), micro: bal, nonce, deadline, sig, status: "pending" };
+  })();
+  if (!row) return out(409, { ok: false, error: "busy" });
+  return out(200, claimOut(row));
+}
+
 /** Маршруты /api/tch/*. viewer = кошелёк из токена входа или "" */
 export async function handleTch(req: http.IncomingMessage, res: http.ServerResponse, url: URL, viewer: string): Promise<boolean> {
   if (!url.pathname.startsWith("/api/tch/")) return false;
   const out = (code: number, o: unknown) => { res.writeHead(code, { "Content-Type": "application/json; charset=utf-8", "Cache-Control": "no-store" }); res.end(JSON.stringify(o)); return true; };
+  if (url.pathname === "/api/tch/claim") {
+    if (req.method !== "POST") return out(405, { ok: false, error: "method" });
+    if (!viewer) return out(401, { ok: false, error: "auth" });
+    try { return await makeClaim(viewer, out); } catch (e) { console.error("tch claim", e); return out(500, { ok: false, error: "server" }); }
+  }
   if (req.method !== "GET") return out(405, { ok: false, error: "method" });
   if (!viewer) return out(401, { ok: false, error: "auth" });
   if (url.pathname !== "/api/tch/me") return out(404, { ok: false, error: "not_found" });
   try {
+    if (signerWallet) { try { await reconcile(viewer); } catch { /* сеть недоступна: сверим позже */ } }
     const bal = (db.prepare("SELECT micro FROM tch_bal WHERE addr=?").get(viewer) as { micro: number } | undefined)?.micro ?? 0;
     const since = Date.now() - DAY;
     const today = db.prepare("SELECT COALESCE(SUM(secs),0) secs, COALESCE(SUM(micro),0) micro FROM tch_log WHERE addr=? AND created>=?").get(viewer, since) as { secs: number; micro: number };
     const log = db.prepare("SELECT l.call_id id, l.kind, l.micro, l.secs, l.created, COALESCE(u.name,'') peer FROM tch_log l LEFT JOIN users u ON u.addr=l.peer WHERE l.addr=? ORDER BY l.created DESC LIMIT 20").all(viewer);
     return out(200, {
       ok: true, balance: bal, today,
+      claim: { enabled: !!signerWallet, min: MIN_CLAIM_MICRO, pending: (() => { const p = pendingClaim(viewer); return p ? claimOut(p) : null; })() },
       rules: { perHourEach: MICRO_PER_HOUR_EACH, minSecs: MIN_SECS, userDaySecs: USER_DAY_SECS, pairDaySecs: PAIR_DAY_SECS, game: GAME_MICRO, gameDayMax: GAME_DAY_MAX, post: POST_MICRO, postDayMax: POST_DAY_MAX },
       log,
     });

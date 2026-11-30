@@ -6,6 +6,7 @@ import type http from "node:http";
 import Database from "better-sqlite3";
 import { ethers } from "ethers";
 import { checkSession } from "./session.js";
+import { tchOnPost } from "./tch.js";
 
 const DB_FILE = process.env.SOCIAL_DB || "./data/social.db";
 const KEY_FILE = process.env.SOCIAL_KEY_FILE || "./data/social.key";
@@ -370,6 +371,7 @@ export async function handleSocial(req: http.IncomingMessage, res: http.ServerRe
       if (!text && !media.length) return bad("empty");
       if (limited("post:" + viewer, 10, 60000) || limited("postday:" + viewer, 200, 86400000)) return bad("slow_down", 429);
       const r = db.prepare("INSERT INTO posts(addr,text,media,created) VALUES(?,?,?,?)").run(viewer, text, JSON.stringify(media), Date.now());
+      tchOnPost(viewer, Number(r.lastInsertRowid), text); // награда TCH за пост (с лимитами)
       const row = db.prepare(`${POST_SELECT} WHERE p.id=@id`).get({ v: viewer, id: r.lastInsertRowid }) as PRow;
       return out(200, { ok: true, post: shape(row) });
     }

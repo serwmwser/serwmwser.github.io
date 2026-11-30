@@ -21,7 +21,7 @@ import { handleDating } from "./dating.js";
 import { handlePuzzles } from "./puzzles.js";
 import { callsWss, handleCalls, isOnline as isCallOnline, setCallHook } from "./calls.js";
 import { handlePush, pushTo } from "./push.js"; // HiMeet push
-import { handleTch, tchOnCall } from "./tch.js";
+import { handleTch, tchOnCall, tchOnGame } from "./tch.js";
 
 // после каждого разговора начисляем баллы TCH (правила и лимиты в tch.ts)
 setCallHook((c) => { const r = tchOnCall(c); if (!r.ok && r.reason !== "short") console.log("tch: без начисления", c.id, r.reason); });
@@ -973,7 +973,7 @@ async function main() {
   setInterval(() => void sync().catch((e) => console.error("sync:", e.message)), Math.max(1000, Number(SYNC_MS) || 60_000));
   startTg();
   startMemberPay(); // доводит до конца платежи ЮKassa, по которым покупатель не вернулся на сайт
-  setFinishHook((i) => { recordGame(i); onGameFinished(i); }); // окончание бесплатной партии: задания, очки, турниры
+  setFinishHook((i) => { recordGame(i); onGameFinished(i); tchOnGame(i); }); // окончание бесплатной партии: задания, очки, турниры
   startTournaments();
   server.listen(Number(PORT), () => console.log(`server :${PORT}, oracle ${wallet.address}, fee ${feeBps} bps`));
 }

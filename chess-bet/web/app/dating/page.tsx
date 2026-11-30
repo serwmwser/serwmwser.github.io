@@ -174,6 +174,18 @@ export default function DatingPage() {
           </details>
         ))}
       </section>
+      <nav className="card space-y-2" aria-label={ru ? "Другие разделы HiMeet" : "Explore more on HiMeet"}>
+        <h2 className="text-lg font-bold">{ru ? "Продолжите общение в HiMeet" : "Explore more ways to connect"}</h2>
+        <p className="text-sm opacity-85">{ru
+          ? "Знакомьтесь, находите друзей, вступайте в сообщества и переписывайтесь с переводом сообщений."
+          : "Meet people, find friends, join communities and message across languages with automatic translation."}</p>
+        <div className="flex flex-wrap gap-x-4 gap-y-2 text-sm">
+          <Link href="/find-friends/" className="underline">{ru ? "Поиск друзей" : "Find friends"}</Link>
+          <Link href="/communities/" className="underline">{ru ? "Сообщества" : "Communities"}</Link>
+          <Link href="/chat-with-translation/" className="underline">{ru ? "Чат с переводом" : "Translated chat"}</Link>
+          <Link href="/ads/" className="underline">{ru ? "Международные объявления" : "International classifieds"}</Link>
+        </div>
+      </nav>
       </div>
     </PageShell>
   );

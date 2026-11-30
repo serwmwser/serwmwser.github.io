@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 
 const SITE = "https://himeet.online";
 const TITLE = "TCH Token on Polygon: Utility, Tokenomics & HiMeet";
-const DESC = "Read the TCH (ChessTalk Token) guide: Polygon ERC-20 contract, fixed supply, token distribution, planned in-app utility, reward status, roadmap and risks. TCH is a HiMeet utility token, not an investment promise; activity rewards are not live yet.";
+const DESC = "TCH — токен HiMeet в сети Polygon: токеномика, эмиссия 888 888 888 TCH, распределение, контракты, дорожная карта, применение и риски.";
 
 export const metadata: Metadata = {
   title: { absolute: TITLE + " | HiMeet" },

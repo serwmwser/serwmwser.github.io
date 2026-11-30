@@ -22,14 +22,14 @@ CREATE INDEX IF NOT EXISTS tch_log_created ON tch_log(created);
 `);
 
 const DAY = 86400000;
-/** Микро-TCH каждому участнику за час разговора: 0,0005 TCH */
-export const MICRO_PER_HOUR_EACH = 500;
+/** Микро-TCH (1 TCH = 1 000 000) каждому участнику за час разговора. Старт: 1 TCH в час на пару = 0,5 TCH каждому. Повышается переменной TCH_HOUR_EACH_MICRO без правки кода */
+export const MICRO_PER_HOUR_EACH = Number(process.env.TCH_HOUR_EACH_MICRO || 500_000);
 const MIN_SECS = 60;                    // звонок короче минуты не считается
 const MAX_CALL_SECS = 2 * 3600;         // один звонок учитывается максимум 2 часа
 const USER_DAY_SECS = 3 * 3600;         // на человека не больше 3 часов в сутки
 const PAIR_DAY_SECS = 3600;             // на одну пару собеседников не больше 1 часа в сутки
 const MIN_AGE_MS = DAY;                 // профиль должен существовать минимум сутки
-const DAY_POOL_MICRO = Number(process.env.TCH_DAY_POOL_MICRO || 50_000_000); // общий лимит начислений за сутки (по умолчанию 50 TCH)
+const DAY_POOL_MICRO = Number(process.env.TCH_DAY_POOL_MICRO || 5_000_000_000); // общий лимит начислений за сутки (по умолчанию 5 000 TCH)
 
 type CallerRow = { addr: string; created: number; banned: number };
 const user = (a: string) => db.prepare("SELECT addr,created,banned FROM users WHERE addr=?").get(a) as CallerRow | undefined;

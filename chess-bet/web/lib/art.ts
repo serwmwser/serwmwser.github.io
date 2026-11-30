@@ -8,7 +8,7 @@ import { useActiveAccount, useSendTransaction } from "thirdweb/react";
 import { chain, client, usdcContract } from "./config";
 
 /** Адрес контракта ArtNFT. Пусто = студия выключена (контракт ещё не опубликован) */
-export const ART_ADDRESS = process.env.NEXT_PUBLIC_ART_NFT || "";
+export const ART_ADDRESS = process.env.NEXT_PUBLIC_ART_NFT || "0x30dC65Dbc0E299EdbF1D58A30C76e73675006DBf";
 export const artEnabled = ART_ADDRESS !== "";
 const artContract = getContract({ client, chain, address: ART_ADDRESS || "0x0000000000000000000000000000000000000000" });
 

@@ -1,8 +1,8 @@
 import type { Metadata } from "next";
 
 const SITE = "https://himeet.online";
-const TITLE = "Free Online Chess Tournaments: Hourly Blitz Arena";
-const DESC = "Play free online chess tournaments on HiMeet. Join hourly 3-minute blitz arenas or the daily 18:00 UTC arena. No entry fee or money stakes; earn XP, badges and cups.";
+const TITLE = "Free Online Chess Tournaments on HiMeet";
+const DESC = "Join free online chess tournaments on HiMeet. Play hourly blitz arenas and the daily 18:00 UTC event. No entry fee or money stakes.";
 
 export const metadata: Metadata = {
   title: { absolute: TITLE + " | HiMeet" },

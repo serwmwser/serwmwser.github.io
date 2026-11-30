@@ -2,13 +2,13 @@ import type { Metadata } from "next";
 import { EN } from "./content";
 
 const SITE = "https://himeet.online";
-const TITLE = "Crypto Community & USDC Chess on Polygon";
-const DESC = "Explore crypto on HiMeet: join a community around blockchain and digital assets, play optional USDC chess on Polygon, and discover token and NFT features. Free chess practice is available. 18+ for stake-based games; risks apply.";
+const TITLE = "Crypto Community, Web3 & USDC Chess on Polygon";
+const DESC = "Explore the HiMeet crypto community for blockchain, Web3 and digital assets. Discover TCH token information, create NFTs on Polygon and optionally play USDC chess. Free chess practice is available; stake-based games are 18+ and involve risk.";
 
 export const metadata: Metadata = {
   title: { absolute: TITLE + " | HiMeet" },
   description: DESC,
-  keywords: ["crypto community", "blockchain community", "Polygon crypto community", "USDC chess", "crypto chess game", "play chess for USDC", "криптосообщество", "блокчейн сообщество", "крипто шахматы"],
+  keywords: ["crypto community", "Web3 community", "blockchain community", "crypto social network", "digital assets community", "Polygon crypto community", "USDC chess", "crypto chess game", "play chess for USDC", "TCH token", "NFT on Polygon", "криптосообщество", "крипто сообщество", "блокчейн сообщество", "сообщество Web3", "крипто социальная сеть", "крипто шахматы", "шахматы на USDC"],
   alternates: { canonical: "/crypto/" },
   openGraph: { type: "website", url: SITE + "/crypto/", title: TITLE + " | HiMeet", description: DESC, images: ["/og.png"] },
   twitter: { card: "summary_large_image", title: TITLE + " | HiMeet", description: DESC, images: ["/og.png"] },

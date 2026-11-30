@@ -43,7 +43,7 @@ export async function generateMetadata({ params }: { params: { locale: string } 
   return {
     title: c.title,
     description: c.description,
-    alternates: { canonical: `/${locale}/token/`, languages: { ...languages, "x-default": "/en/token/" } },
+    alternates: { canonical: locale === "en" ? "/token/" : `/${locale}/token/`, languages: { ...languages, en: "/token/", "x-default": "/token/" } },
     openGraph: {
       type: "website",
       url: SITE + `/${locale}/token/`,

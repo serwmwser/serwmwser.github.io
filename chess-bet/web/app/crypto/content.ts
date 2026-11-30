@@ -38,6 +38,10 @@ export const EN: Content = {
     { h: "Chess NFTs from your games", p: [
       "After a game with a stake, the players can turn a move from that game into an NFT on Polygon. NFTs follow the ERC-721 standard and carry 5% creator royalties where marketplaces honour them. An NFT is a collectible and does not promise any profit.",
     ] },
+    { h: "A crypto community, not only a chess game", p: [
+      "HiMeet brings blockchain enthusiasts together around crypto, digital assets and Web3. The crypto area connects the chess experience with the wider social platform: member profiles, communities, translated messaging, NFT creation and information about the TCH utility token.",
+      "You can explore the community and practise chess without a stake. USDC games are optional and separate from ordinary social features.",
+    ] },
     { h: "Risks, honestly", p: [
       "You can lose your stake. Blockchain transactions cannot be undone, so check amounts and addresses in your wallet before you confirm. Smart contracts may contain errors despite checks. Cryptocurrency prices and rules differ by country, and you are responsible for following the laws of yours.",
       "HiMeet is for adults (18+) and may be unavailable in some countries. Play only with money you can afford to lose, and take a break if it stops being fun.",
@@ -50,6 +54,8 @@ export const EN: Content = {
     ["How much does the winner receive?", "The winner receives 90% of the pot. The fee is 10% and is taken by the contract when the prize is paid."],
     ["Can I lose more than my stake?", "No. The most you can lose in a game is your stake. In addition, you pay the small network fee for your transactions."],
     ["Can I try it without stakes?", "Yes. Games against a bot and free games with a friend need no stake and no money."],
+    ["Is HiMeet only a crypto chess game?", "No. HiMeet is also an international social network with profiles, communities, translated messaging, classifieds, dating for adults and NFT creation. Crypto chess is one optional feature."],
+    ["Does HiMeet have a Web3 or blockchain community?", "Yes. The crypto area brings together blockchain and digital-asset topics and links to the TCH token information and NFT Studio."],
   ],
   risk: "18+ · Stakes carry the risk of losing. Play responsibly.",
 };
@@ -85,6 +91,10 @@ export const RU: Content = {
     { h: "Шахматные NFT из ваших партий", p: [
       "После партии со ставкой игроки могут превратить ход из неё в NFT в сети Polygon. NFT работают по стандарту ERC-721 и несут 5% роялти автору там, где их выплачивают площадки. NFT это коллекционный предмет, он не обещает прибыли.",
     ] },
+    { h: "Криптосообщество и Web3-возможности HiMeet", p: [
+      "HiMeet — не только крипто-игра. Платформа объединяет людей, которым интересны блокчейн, цифровые активы и Web3: здесь есть профили участников, сообщества, переписка с переводом, создание NFT и информация о внутреннем токене TCH.",
+      "Изучать сообщество и играть в шахматы для тренировки можно без ставки. Игры на USDC — отдельная необязательная функция.",
+    ] },
     { h: "О рисках честно", p: [
       "Ставку можно проиграть. Операции в блокчейне необратимы, поэтому проверяйте суммы и адреса в кошельке перед подтверждением. Смарт-контракты могут содержать ошибки, несмотря на проверки. Правила для криптовалют различаются по странам, и соблюдать законы своей страны должны вы.",
       "HiMeet только для совершеннолетних (18+) и может быть недоступен в некоторых странах. Играйте только деньгами, которые не жалко потерять, и делайте паузу, если игра перестала радовать.",
@@ -97,6 +107,8 @@ export const RU: Content = {
     ["Сколько получает победитель?", "Победитель получает 90% банка. Комиссия 10%, её удерживает контракт при выплате выигрыша."],
     ["Можно ли проиграть больше своей ставки?", "Нет. Максимум, что можно проиграть в партии, это ваша ставка. Кроме того, вы платите небольшую комиссию сети за свои транзакции."],
     ["Можно ли попробовать без ставок?", "Да. Партии с ботом и бесплатные партии с другом проходят без ставок и без денег."],
+    ["HiMeet — это только крипто-шахматы?", "Нет. HiMeet — также международная социальная сеть с профилями, сообществами, перепиской с переводом, объявлениями, знакомствами для взрослых и созданием NFT. Крипто-шахматы — лишь одна из дополнительных функций."],
+    ["Есть ли в HiMeet Web3- и блокчейн-сообщество?", "Да. Раздел объединяет темы блокчейна и цифровых активов, а также содержит переходы к информации о токене TCH и NFT Studio."],
   ],
   risk: "18+ · Ставки связаны с риском проигрыша. Играйте ответственно.",
 };

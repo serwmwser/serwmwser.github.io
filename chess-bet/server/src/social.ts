@@ -31,6 +31,8 @@ CREATE TABLE IF NOT EXISTS comments(
 CREATE INDEX IF NOT EXISTS comments_post ON comments(post, id);
 CREATE TABLE IF NOT EXISTS login_links(alt TEXT PRIMARY KEY, main TEXT NOT NULL, created INTEGER NOT NULL);
 CREATE INDEX IF NOT EXISTS login_links_main ON login_links(main);
+CREATE TABLE IF NOT EXISTS contacts(a TEXT NOT NULL, b TEXT NOT NULL, created INTEGER NOT NULL, PRIMARY KEY(a,b));
+CREATE INDEX IF NOT EXISTS contacts_a ON contacts(a, created);
 `);
 
 /** Основной профиль для адреса входа: если этот способ входа привязан к другому профилю, возвращает его адрес */
@@ -219,6 +221,7 @@ function profile(u: U, viewer: string) {
     presence: viewer === u.addr ? 0 : presenceOf(u.seen_at),
     me: viewer === u.addr,
     follows: viewer && viewer !== u.addr ? !!db.prepare("SELECT 1 FROM follows WHERE a=? AND b=?").get(viewer, u.addr) : false,
+    contact: viewer && viewer !== u.addr ? !!db.prepare("SELECT 1 FROM contacts WHERE a=? AND b=?").get(viewer, u.addr) : false,
     followsMe: viewer && viewer !== u.addr ? !!db.prepare("SELECT 1 FROM follows WHERE a=? AND b=?").get(u.addr, viewer) : false, // HiMeet friends
     ...(viewer === u.addr ? { addr: u.addr } : {}),
   };
@@ -261,6 +264,11 @@ export async function handleSocial(req: http.IncomingMessage, res: http.ServerRe
       if (p === "/api/user") {
         const u = q.get("name") ? userByName(clean(q.get("name"), 20).toLowerCase()) : viewer ? userByAddr(viewer) : undefined;
         return u ? out(200, { ok: true, user: profile(u, viewer) }) : bad("not_found", 404);
+      }
+      if (p === "/api/contacts") { // мои контакты: те, кого я добавил в мессенджере
+        if (!viewer) return bad("auth", 401);
+        const rows = db.prepare("SELECT u.name AS name, u.avatar AS avatar, u.seen_at AS seen_at, c.created AS added FROM contacts c JOIN users u ON u.addr=c.b WHERE c.a=? AND u.banned=0 ORDER BY c.created DESC LIMIT 500").all(viewer) as { name: string; avatar: string; seen_at: number; added: number }[];
+        return out(200, { ok: true, items: rows.map((r) => ({ name: r.name, avatar: r.avatar, presence: presenceOf(r.seen_at), added: r.added })) });
       }
       if (p === "/api/posts") { // посты пользователя или общая лента новых постов
         const n = clean(q.get("name"), 20).toLowerCase();
@@ -357,6 +365,17 @@ export async function handleSocial(req: http.IncomingMessage, res: http.ServerRe
       db.prepare("UPDATE users SET name=?, bio=?, country=?, link=?, avatar=?, banner=?, langs=?, interests=?, socials=? WHERE addr=?")
         .run(name, pick("bio", u.bio, 160), pick("country", u.country, 40), link, media("avatar", u.avatar), media("banner", u.banner), langs, interests, socials, viewer);
       return out(200, { ok: true, user: profile(userByAddr(viewer)!, viewer) });
+    }
+    if (p === "/api/contact") {
+      const t = userByName(clean(m.name, 20).toLowerCase());
+      if (!t || t.addr === viewer) return bad("not_found", 404);
+      if (limited("contact:" + viewer, 60, 60000)) return bad("slow_down", 429);
+      if (m.on) {
+        const n = (db.prepare("SELECT COUNT(*) n FROM contacts WHERE a=?").get(viewer) as { n: number }).n;
+        if (n >= 500) return bad("too_many", 400);
+        db.prepare("INSERT OR IGNORE INTO contacts(a,b,created) VALUES(?,?,?)").run(viewer, t.addr, Date.now());
+      } else db.prepare("DELETE FROM contacts WHERE a=? AND b=?").run(viewer, t.addr);
+      return out(200, { ok: true, user: profile(t, viewer) });
     }
     if (p === "/api/follow") {
       const t = userByName(clean(m.name, 20).toLowerCase());

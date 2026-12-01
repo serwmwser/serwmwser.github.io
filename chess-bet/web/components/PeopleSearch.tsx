@@ -5,7 +5,6 @@ import { findPeople, LANGS } from "@/lib/social";
 import { ROUTES, profileUrl } from "@/lib/urls";
 import Avatar from "./Avatar";
 import OnlineDot from "./OnlineDot";
-import CallButton from "./CallButton";
 
 type P = { name: string; avatar: string; bio: string; langs?: string[]; presence?: number };
 
@@ -56,7 +55,6 @@ export default function PeopleSearch({ me }: { me?: string }) {
               <div className="hm-people-result-actions">
                 <a href={profileUrl(p.name)} className="hm-people-profile-link">{ru ? "Профиль" : "Profile"}</a>
                 <a href={`${ROUTES.profile}?tab=chat&with=${encodeURIComponent(p.name)}`} className="btn btn-primary !py-1.5 !px-2.5 !text-xs">{ru ? "Написать" : "Message"}</a>
-                <CallButton name={p.name} compact />
               </div>
             </li>
           ))}

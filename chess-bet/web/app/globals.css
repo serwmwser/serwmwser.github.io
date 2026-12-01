@@ -2163,3 +2163,124 @@ input:not([type=checkbox]):not([type=radio]),select,textarea{max-width:100%;min-
     font-size: 8px;
   }
 }
+
+
+/* HiMeet premium mobile consistency pass — visual styles only */
+.hm-dating-card,
+.hm-community-card,
+.hm-ad-card {
+  min-width: 0;
+  border: 1px solid var(--hm-page-line, rgba(105,75,157,.14));
+  background: var(--hm-page-surface, #fff);
+  box-shadow: 0 10px 28px rgba(39,25,67,.065);
+}
+.hm-dating-photo {
+  overflow: hidden;
+  background: linear-gradient(145deg, rgba(118,82,214,.12), rgba(31,20,52,.18));
+}
+.hm-dating-photo > img,
+.hm-community-cover > img,
+.hm-ad-card img {
+  transition: transform .35s ease;
+}
+.hm-dating-card-body,
+.hm-community-card-body,
+.hm-ad-card > div:last-child {
+  min-width: 0;
+}
+.hm-dating-card-body > div:first-child {
+  min-width: 0;
+  flex-wrap: wrap;
+}
+.hm-dating-card-body > div:first-child a {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.hm-dating-card-body > div:last-of-type {
+  align-items: stretch;
+}
+.hm-dating-card-body > div:last-of-type > .btn {
+  flex: 1 1 auto;
+  justify-content: center;
+}
+.hm-dating-tabs .chip,
+.hm-ads-tabs > *,
+.hm-ads-kinds > * {
+  min-height: 40px;
+  align-items: center;
+}
+.hm-dating-filters,
+.hm-ads-filters {
+  border: 1px solid var(--hm-page-line);
+  border-radius: 20px;
+  background: var(--hm-page-surface);
+  box-shadow: 0 8px 24px rgba(39,25,67,.045);
+}
+.hm-community-card-body h3,
+.hm-ad-card h3 {
+  color: var(--hm-page-ink);
+  overflow-wrap: anywhere;
+}
+.hm-ad-card .font-bold.text-lg {
+  color: var(--hm-page-ink);
+  letter-spacing: -.025em;
+}
+.dark .hm-dating-card,
+.dark .hm-community-card,
+.dark .hm-ad-card,
+.dark .hm-dating-filters,
+.dark .hm-ads-filters {
+  border-color: rgba(196,181,253,.16);
+  background: var(--hm-page-surface, rgba(28,21,43,.96));
+  box-shadow: 0 12px 30px rgba(0,0,0,.18);
+}
+@media (max-width: 640px) {
+  .hm-dating-page { gap: 14px; }
+  .hm-dating-tabs {
+    display: flex;
+    flex-wrap: nowrap;
+    max-width: 100%;
+    overflow-x: auto;
+    overscroll-behavior-x: contain;
+    padding: 2px 1px 8px;
+    scrollbar-width: none;
+  }
+  .hm-dating-tabs::-webkit-scrollbar { display: none; }
+  .hm-dating-tabs .chip { flex: 0 0 auto; padding-inline: 13px; }
+  .hm-dating-card { border-radius: 19px; }
+  .hm-dating-photo { aspect-ratio: 4 / 4.7; }
+  .hm-dating-card-body { gap: 10px; padding: 13px; }
+  .hm-dating-card-body > div:last-of-type { gap: 8px; }
+  .hm-dating-card-body > div:last-of-type > .btn {
+    min-height: 42px;
+    padding-inline: 10px;
+    font-size: 12px;
+  }
+  .hm-dating-filters,
+  .hm-ads-filters { padding: 12px; }
+  .hm-community-card,
+  .hm-ad-card { border-radius: 18px; }
+  .hm-community-cover { aspect-ratio: 16 / 8.5; }
+  .hm-community-card-body { gap: 10px; padding: 13px; }
+  .hm-ad-card > div:last-child { padding: 13px; }
+  .hm-ad-card .font-bold.text-lg { font-size: 18px; }
+  .hm-ads-tabs { flex-wrap: nowrap; overflow-x: auto; overscroll-behavior-x: contain; scrollbar-width: none; }
+  .hm-ads-tabs::-webkit-scrollbar { display: none; }
+  .hm-ads-tabs > * { flex: 0 0 auto; white-space: nowrap; }
+}
+@media (max-width: 380px) {
+  .hm-dating-card-body { padding: 11px; }
+  .hm-dating-card-body > div:last-of-type > .btn { font-size: 11px; }
+  .hm-community-card-body { padding: 11px; }
+}
+@media (hover: hover) and (min-width: 641px) {
+  .hm-dating-card:hover,
+  .hm-community-card:hover,
+  .hm-ad-card:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 16px 38px rgba(39,25,67,.11);
+  }
+  .hm-dating-card:hover .hm-dating-photo > img,
+  .hm-community-card:hover .hm-community-cover > img,
+  .hm-ad-card:hover img { transform: scale(1.025); }
+}

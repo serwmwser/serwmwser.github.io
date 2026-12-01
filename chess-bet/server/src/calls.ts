@@ -7,6 +7,7 @@ import type http from "node:http";
 import { WebSocketServer, WebSocket } from "ws";
 import Database from "better-sqlite3";
 import { checkSession } from "./session.js";
+import { mainOf } from "./social.js"; // привязанный вход работает как основной профиль
 
 const DB_FILE = process.env.SOCIAL_DB || "./data/social.db";
 fs.mkdirSync(path.dirname(DB_FILE), { recursive: true });
@@ -156,8 +157,9 @@ callsWss.on("connection", (ws: WebSocket) => {
 
     if (m.t === "auth") {
       const [a, tok] = String(m.token ?? "").split("|");
-      const addr = String(a || "").toLowerCase();
-      if (!/^0x[0-9a-f]{40}$/.test(addr) || !tok || !checkSession(addr, tok)) { ws.send(JSON.stringify({ t: "error", e: "auth" })); ws.close(4003, "auth"); return; }
+      const raw = String(a || "").toLowerCase();
+      if (!/^0x[0-9a-f]{40}$/.test(raw) || !tok || !checkSession(raw, tok)) { ws.send(JSON.stringify({ t: "error", e: "auth" })); ws.close(4003, "auth"); return; }
+      const addr = mainOf(raw);
       const u = userByAddr(addr);
       if (!u || u.banned) { ws.send(JSON.stringify({ t: "error", e: "forbidden" })); ws.close(4003, "forbidden"); return; }
       clearTimeout(authTimer);

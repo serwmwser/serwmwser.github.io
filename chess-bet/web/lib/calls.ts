@@ -41,6 +41,9 @@ let local: MediaStream | null = null;
 let pending: RTCIceCandidateInit[] = [];
 let pingTimer: ReturnType<typeof setInterval> | null = null;
 let connTimer: ReturnType<typeof setTimeout> | null = null;
+let iceRestartTimer: ReturnType<typeof setTimeout> | null = null;
+let iceRestartAttempts = 0;
+let iceRestartInProgress = false;
 let audio: HTMLAudioElement | null = null;
 let remoteStream: MediaStream | null = null;
 let ringTimer: ReturnType<typeof setInterval> | null = null;
@@ -123,6 +126,9 @@ function cleanup() {
   stopRing();
   if (pingTimer) { clearInterval(pingTimer); pingTimer = null; }
   if (connTimer) { clearTimeout(connTimer); connTimer = null; }
+  if (iceRestartTimer) { clearTimeout(iceRestartTimer); iceRestartTimer = null; }
+  iceRestartAttempts = 0;
+  iceRestartInProgress = false;
   if (pc) { pc.ontrack = null; pc.onicecandidate = null; pc.onconnectionstatechange = null; try { pc.close(); } catch { /* уже закрыто */ } pc = null; }
   if (local) { local.getTracks().forEach((t) => t.stop()); local = null; }
   if (audio) { audio.srcObject = null; audio = null; }
@@ -140,6 +146,36 @@ function finish(reason: string, secs: number) {
 
 // ---------- WebRTC ----------
 const CAM: MediaTrackConstraints = { width: { ideal: 640 }, height: { ideal: 480 }, frameRate: { ideal: 24, max: 30 }, facingMode: "user" };
+
+// При временном сбое ICE даём звонящему одну попытку переустановить ICE-маршрут.
+// Сигнал проходит через существующий relay; аудио-, видео- и call-state логика не меняются.
+async function requestIceRestart(id: string) {
+  const current = pc;
+  if (!current || id !== state.id || !iAmCaller || iceRestartInProgress || iceRestartAttempts >= 1) return;
+  iceRestartInProgress = true;
+  iceRestartAttempts += 1;
+  try {
+    const offer = await current.createOffer({ iceRestart: true });
+    if (pc !== current || id !== state.id) return;
+    await current.setLocalDescription(offer);
+    if (pc !== current || id !== state.id) return;
+    send({ t: "signal", id, data: { type: "offer", sdp: offer.sdp } });
+    if (iceRestartTimer) clearTimeout(iceRestartTimer);
+    iceRestartTimer = setTimeout(() => {
+      if (pc === current && current.connectionState !== "connected") {
+        set({ error: "network" });
+        hangup();
+      }
+    }, 20000);
+  } catch {
+    if (pc === current) {
+      set({ error: "network" });
+      hangup();
+    }
+  } finally {
+    iceRestartInProgress = false;
+  }
+}
 async function mic(video = false): Promise<boolean> {
   try {
     local = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true }, video: video ? CAM : false });
@@ -205,12 +241,28 @@ function makePc(id: string) {
     const s = pc?.connectionState;
     if (s === "connected") {
       if (connTimer) { clearTimeout(connTimer); connTimer = null; }
+      if (iceRestartTimer) { clearTimeout(iceRestartTimer); iceRestartTimer = null; }
       set({ status: "active" });
       void attachStartCam();
       if (!pingTimer) { send({ t: "ping", id }); pingTimer = setInterval(() => send({ t: "ping", id }), 5000); } // секунды идут, пока связь живая
     } else if (s === "disconnected" || s === "failed") {
       if (pingTimer) { clearInterval(pingTimer); pingTimer = null; }
-      if (s === "failed") { set({ error: "network" }); hangup(); }
+      if (s === "failed") {
+        if (iAmCaller) {
+          void requestIceRestart(id);
+        } else {
+          // Принимающий просит звонящего выполнить ICE restart; не завершает звонок сразу.
+          send({ t: "signal", id, data: { type: "ice-restart-request" } });
+          if (iceRestartTimer) clearTimeout(iceRestartTimer);
+          const current = pc;
+          iceRestartTimer = setTimeout(() => {
+            if (pc === current && current?.connectionState !== "connected") {
+              set({ error: "network" });
+              hangup();
+            }
+          }, 20000);
+        }
+      }
     }
   };
   // не соединились за 25 секунд — завершаем
@@ -220,7 +272,9 @@ function makePc(id: string) {
 async function onSignal(id: string, data: { type?: string; sdp?: string; candidate?: RTCIceCandidateInit; on?: boolean; start?: boolean }) {
   if (!pc || id !== state.id) return;
   try {
-    if (data.type === "offer" && data.sdp) {
+    if (data.type === "ice-restart-request") {
+      if (iAmCaller) await requestIceRestart(id);
+    } else if (data.type === "offer" && data.sdp) {
       await pc.setRemoteDescription({ type: "offer", sdp: data.sdp });
       // Принимающий создал свой видеоканал до прихода предложения, и браузер заводит ещё один под видеоканал звонящего.
       // Камера принимающего шла в лишний неработающий канал, поэтому звонящий его не видел. Берём тот канал, что согласован с собеседником.

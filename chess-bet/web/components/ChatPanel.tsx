@@ -101,7 +101,6 @@ export default function ChatPanel({ token, addr, busy, signIn, peer, initial }: 
                   <div className="hm-messenger-search-actions">
                     <Link href={profileUrl(person.name)} className="hm-messenger-search-profile">{ru ? "Профиль" : "Profile"}</Link>
                     <button type="button" className="hm-messenger-search-message" onClick={() => openConversation(person.name)}>{ru ? "Написать" : "Message"}</button>
-                    <CallButton name={person.name} compact />
                   </div>
                 </div>
               ))}

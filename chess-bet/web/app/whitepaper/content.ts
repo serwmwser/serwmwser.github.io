@@ -9,11 +9,11 @@ export const APP: Doc = {
   id: "app",
   tab: "HiMeet",
   title: "HiMeet (Rook Club): Whitepaper",
-  version: "Version 0.1 · 8 November 2026 · https://himeet.online",
+  version: "Version 0.2 · 1 December 2026 · https://himeet.online",
   note: "This document describes the project as it works today and what is planned. It is not investment advice and does not promise any income.",
   sections: [
     { h: "1. Summary", p: [
-      "HiMeet is a social platform for chess players and their friends. It combines a social network called Rook Club, free classifieds for the whole world with chat translation, 18+ dating, puzzles, tournaments and online chess where players can put USDC stakes on the Polygon network.",
+      "HiMeet is a social platform for chess players and their friends. It combines a social network called Rook Club, voice and video calls between profiles, communities (clubs) that anyone can create, free classifieds for the whole world with chat translation, 18+ dating, puzzles, tournaments, an NFT studio and online chess where players can put USDC stakes on the Polygon network.",
       "Stakes are held by an open smart contract, not by the website. The winner of a staked game receives 90% of the pot and the fee is 10%.",
     ] },
     { h: "2. The problem", ul: [
@@ -27,6 +27,10 @@ export const APP: Doc = {
       "Chess: free games against a bot or a friend, and games for USDC stakes.",
       "Puzzles and tournaments: free mate-in-1, mate-in-2 and mate-in-3 puzzles with XP, and free hourly arenas with points, badges and cups.",
       "Chess NFTs: a move from your own finished game can become an ERC-721 NFT on Polygon.",
+      "NFT Studio: an NFT can be created from any picture or GIF of yours (ERC-721 on Polygon): 1 USDC plus the network fee, 5% creator royalties where marketplaces honour them. You must have the right to use the file; reports and hiding of NFTs on the site are planned.",
+      "Calls: voice and video calls between profiles, from a profile or from the messenger. If the other person is not on the site, they get a push or Telegram notification.",
+      "Communities: a club catalogue with filters (price, type, language), community pages with description and gallery, and creating your own community. A new creator gets a trial period (14 days; the first 50 communities get 3 months). The platform fee on member payments is 10% on the Start plan and 3% on the Pro plan, and payouts to owners are made weekly. Owners can create partner (affiliate) tariffs paid from their own share.",
+      "TCH points: points are credited in your profile for calls, free games against real opponents and posts, with daily limits, and can be withdrawn to a wallet from 1 TCH (see the TCH whitepaper).",
       "Referral programme Eternal Gambit: invite friends with your personal link and receive a share of the fee from their paid games: 10%, 20% once you have 21 friends and 30% from 101 friends. A friend counts after their first paid game; income is not guaranteed.",
       "Languages: the interface is available in English and Russian; more languages are planned.",
     ] },
@@ -46,6 +50,8 @@ export const APP: Doc = {
       "Chess stakes: 10% fee on the pot, the winner gets 90%.",
       "Classifieds: the first ad is free; extra ads 1 USDC per 30 days; renewal 1 USDC; top placement 3 USDC for 7 days.",
       "Chess NFT: 1 USDC plus the network fee; 5% creator royalties where marketplaces honour them.",
+      "NFT Studio: 1 USDC plus the network fee for each NFT created from your own file; 5% creator royalties; the fee goes to the same platform wallet as the chess fee.",
+      "Communities: members pay the community owner; the platform keeps 10% (Start plan) or 3% (Pro plan).",
       "Signing in, the feed, dating, puzzles, tournaments and free chess are free.",
     ] },
     { h: "7. Safety and fair play", ul: [
@@ -55,9 +61,9 @@ export const APP: Doc = {
       "Rules of chess are enforced by the game server, including clocks and draw rules.",
     ] },
     { h: "8. Planned features", ul: [
-      "Calls between profiles.",
-      "The TCH in-app token (see the TCH whitepaper).",
-      "More interface languages.",
+      "Payments in TCH with burning, and staking (see the TCH whitepaper).",
+      "Reports and hiding of NFTs in the NFT Studio.",
+      "Group chats and more interface languages.",
     ] },
     { h: "9. Risks", ul: [
       "You can lose your stake. Blockchain transactions cannot be undone.",
@@ -74,8 +80,8 @@ export const TOKEN: Doc = {
   id: "token",
   tab: "TCH token",
   title: "TCH (ChessTalk Token): Whitepaper",
-  version: "Version 0.3 · 8 November 2026 · https://himeet.online/token/",
-  note: "Status: the token was issued on Polygon on 8 November 2026. Rewards for activity are not live yet, and TCH is not listed on any exchange or DEX. This is not an investment offer, advice or a promise of price growth.",
+  version: "Version 0.4 · 1 December 2026 · https://himeet.online/token/",
+  note: "Status: the token was issued on Polygon on 8 November 2026. TCH points for activity are credited in profiles and withdrawal to a wallet is being enabled step by step. TCH is not listed on any exchange or DEX. This is not an investment offer, advice or a promise of price growth.",
   sections: [
     { h: "1. Purpose", p: [
       "TCH (ChessTalk Token) is an in-app unit of HiMeet. Members earn it for communication and activity, such as calls between profiles, and spend it on paid options. It is not money and not a share in a company.",
@@ -107,7 +113,8 @@ export const TOKEN: Doc = {
       "Release schedule: the reserve opens linearly over 10 years, up to about 51.5 million TCH per year. The contract refuses any payment above the schedule. The owner of the contract can only pause payouts and replace the signing key; there is no function to withdraw the reserve.",
     ], ul: [
       "Calls between profiles: a reward for call time, split 50/50 between the two people. Starting rate: 1 TCH per call hour per pair (0.5 TCH each); it may be raised later.",
-      "Games, posts, puzzles and invitations: smaller rewards.",
+      "Free games against real opponents: 0.02 TCH to each player, up to 5 games a day, at least 10 moves each, at most 2 games a day with the same opponent. Posts in the feed: 0.01 TCH, at least 30 characters, up to 3 a day. Puzzles are planned. Invitations are rewarded through the referral programme (section 10).",
+      "Withdrawal: points are kept in your profile. From 1 TCH you can withdraw them to the wallet you are signed in with: the server signs a one-time claim and you send it to the RewardPool contract, paying the network fee (a little POL).",
       "Anti-abuse: a minimum call length (60 seconds), daily limits per member and for the whole app, a limit on calls of the same pair, wallet confirmation, account age and blocking of suspicious pairs.",
     ] },
     { h: "5. How the token is used", ul: [
@@ -126,9 +133,9 @@ export const TOKEN: Doc = {
       "Only unlocked tokens can trade: the DEX pool, rewards that members have earned and withdrawn, shares unlocked by their schedules, and the exchange reserve after its lock ends. As an estimate, about 112 million TCH (about 12.6% of supply) could be in circulation after one year. This is an estimate, not a guarantee.",
     ] },
     { h: "8. Roadmap", ul: [
-      "Stage 1: calls between profiles without tokens.",
-      "Stage 2: TCH points on the site: balance, history, limits, anti-abuse.",
-      "Stage 3: TCH and RewardPool contracts on Polygon and withdrawals of rewards.",
+      "Stage 1: done. Calls between profiles without tokens (voice and video).",
+      "Stage 2: done. TCH points on the site: balance, history, limits, anti-abuse, referral bonus.",
+      "Stage 3: TCH and RewardPool contracts on Polygon (done on 8 November 2026) and withdrawals of rewards (being enabled step by step).",
       "Stage 4: payments in TCH with burning, staking, tournament fees.",
       "Stage 5: a TCH/USDC pool on a DEX (not earlier than 3 months after issue). A centralized exchange is considered about a year later, with a community of 50,000 people.",
       "Dates depend on development and may change.",
@@ -149,7 +156,7 @@ export const TOKEN: Doc = {
       "Your bonus: 10% of every TCH reward your friends earn; 20% once you have 21 counted friends; 30% from 101 counted friends.",
       "The bonus is paid from the rewards reserve on top of the friend's reward; nothing is deducted from the friend.",
       "Bonuses obey the same release schedule and daily limits as other rewards, so they never increase the total release.",
-      "Anti-abuse: no bonus for self-referral or linked wallets, and bonuses for rewards cancelled as abuse are cancelled too.",
+      "Anti-abuse: no bonus for self-referral; the bonus follows the same account age and daily limits as other rewards.",
       "Bonuses are claimed like other rewards. Income is not guaranteed and the terms can change.",
     ] },
     { h: "11. Security review (AI-assisted, not a third-party audit)", p: [

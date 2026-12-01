@@ -5,6 +5,7 @@ import { findPeople, LANGS } from "@/lib/social";
 import { ROUTES, profileUrl } from "@/lib/urls";
 import Avatar from "./Avatar";
 import OnlineDot from "./OnlineDot";
+import CallButton from "./CallButton";
 
 type P = { name: string; avatar: string; bio: string; langs?: string[]; presence?: number };
 
@@ -45,14 +46,18 @@ export default function PeopleSearch({ me }: { me?: string }) {
       ) : (
         <ul className="space-y-2">
           {shown.map((p) => (
-            <li key={p.name} className="flex items-center gap-3">
+            <li key={p.name} className="hm-people-result flex items-center gap-3">
               <Avatar name={p.name} src={p.avatar} size={44} />
-              <div className="min-w-0 flex-1">
+              <div className="hm-people-result-copy min-w-0 flex-1">
                 <div className="flex flex-wrap items-center gap-x-2"><a href={profileUrl(p.name)} className="font-bold hover:underline">@{p.name}</a><OnlineDot presence={p.presence} ru={ru} /></div>
                 {!!p.langs?.length && <div className="text-xs opacity-75">🗣 {p.langs.map(nameOf).join(", ")}</div>}
                 {p.bio && <div className="text-xs opacity-60 truncate">{p.bio}</div>}
               </div>
-              <a href={`${ROUTES.profile}?tab=chat&with=${encodeURIComponent(p.name)}`} className="btn btn-primary !py-1 !px-2.5 !text-xs shrink-0">{ru ? "Написать" : "Message"}</a>
+              <div className="hm-people-result-actions">
+                <a href={profileUrl(p.name)} className="hm-people-profile-link">{ru ? "Профиль" : "Profile"}</a>
+                <a href={`${ROUTES.profile}?tab=chat&with=${encodeURIComponent(p.name)}`} className="btn btn-primary !py-1.5 !px-2.5 !text-xs">{ru ? "Написать" : "Message"}</a>
+                <CallButton name={p.name} compact />
+              </div>
             </li>
           ))}
         </ul>

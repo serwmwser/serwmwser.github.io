@@ -139,6 +139,7 @@ function cleanup() {
   pending = [];
 }
 function finish(reason: string, secs: number) {
+  if (hangupGuard) { clearTimeout(hangupGuard); hangupGuard = null; }
   clearInvitePending();
   cleanup();
   set({ status: ws && ws.readyState === WebSocket.OPEN ? "idle" : wantOn ? "idle" : "off", peer: null, id: "", secs: 0, muted: false, cam: false, peerCam: false, videoCall: false, reach: "", localVideo: null, remoteVideo: null, ended: { reason, secs, at: Date.now() } });
@@ -520,9 +521,20 @@ export async function acceptCall() {
   send({ t: "accept", id: state.id });
 }
 export function declineCall() { if (state.status === "incoming") send({ t: "decline", id: state.id }); }
+let hangupGuard: ReturnType<typeof setTimeout> | null = null;
 export function hangup() {
-  if (state.id) send({ t: "hangup", id: state.id });
-  else finish("hangup", state.secs);
+  if (!state.id) { finish("hangup", state.secs); return; }
+  const id = state.id;
+  const secs = state.secs;
+  const wasOpen = !!ws && ws.readyState === WebSocket.OPEN;
+  send({ t: "hangup", id });
+  if (hangupGuard) { clearTimeout(hangupGuard); hangupGuard = null; }
+  // Если сервер не ответил «ended» (оборвалась связь), завершаем звонок сами, иначе кнопки остаются заблокированными.
+  if (!wasOpen) { finish("hangup", secs); return; }
+  hangupGuard = setTimeout(() => {
+    hangupGuard = null;
+    if (state.id === id) finish("hangup", secs);
+  }, 3000);
 }
 export function toggleMute() {
   const next = !state.muted;

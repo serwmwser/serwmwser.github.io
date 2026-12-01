@@ -1860,3 +1860,138 @@ input:not([type=checkbox]):not([type=radio]),select,textarea{max-width:100%;min-
   .hm-people-result-actions .hm-call-actions { flex:1 1 auto; }
   .hm-people-result-actions > a { justify-content:center; }
 }
+
+
+/* Android/mobile audit: keep the language menu inside the visible viewport */
+@media (max-width: 640px) {
+  /* A backdrop-filter ancestor becomes the containing block for fixed descendants. */
+  .hm-header {
+    background: rgba(255,255,255,.97);
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+  }
+  .dark .hm-header {
+    background: rgba(18,14,31,.97);
+  }
+  .hm-header-inner {
+    overflow: visible;
+  }
+  .hm-language-picker-menu {
+    position: fixed !important;
+    z-index: 1000 !important;
+    top: calc(58px + env(safe-area-inset-top) + 8px) !important;
+    right: max(8px, env(safe-area-inset-right)) !important;
+    left: auto !important;
+    width: min(22rem, calc(100vw - 16px - env(safe-area-inset-left) - env(safe-area-inset-right))) !important;
+    max-width: calc(100vw - 16px - env(safe-area-inset-left) - env(safe-area-inset-right)) !important;
+    max-height: calc(100dvh - 78px - env(safe-area-inset-top) - env(safe-area-inset-bottom)) !important;
+    margin: 0 !important;
+    overflow-x: hidden !important;
+    overflow-y: auto !important;
+    overscroll-behavior: contain;
+    box-sizing: border-box;
+  }
+  .hm-language-picker-menu button {
+    display: flex;
+    align-items: center;
+    justify-content: flex-start !important;
+    gap: 11px;
+    min-height: 48px;
+    padding: 11px 13px;
+    text-align: left !important;
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+  .hm-language-picker-menu button > span:first-child {
+    flex: 0 0 25px;
+    width: 25px;
+    text-align: center;
+  }
+  .hm-language-picker-menu button > span:nth-child(2) {
+    flex: 1 1 auto;
+    min-width: 0;
+    margin: 0 !important;
+    text-align: left !important;
+    white-space: normal;
+    overflow-wrap: anywhere;
+    word-break: normal;
+  }
+  .hm-language-picker-menu button > span:last-child {
+    flex: 0 0 auto;
+    margin-left: auto;
+  }
+
+  /* Keep section menus and controls from expanding beyond the phone width. */
+  main,
+  main > *,
+  .hm-global-section-grid,
+  .hm-global-section-content,
+  .hm-settings-page,
+  .hm-settings-section,
+  .hm-profile-panel {
+    min-width: 0;
+    max-width: 100%;
+  }
+  main [role="menu"],
+  main [role="listbox"],
+  main [data-radix-popper-content-wrapper] {
+    max-width: calc(100vw - 16px);
+    box-sizing: border-box;
+  }
+  main details[open] > :not(summary) {
+    max-width: 100%;
+    box-sizing: border-box;
+  }
+}
+
+/* Light theme contrast: conversation identity must not stay white on a pale header. */
+:root:not(.dark) .hm-messenger-thread .hm-messenger-peer,
+:root:not(.dark) .hm-messenger-thread > header .hm-messenger-peer {
+  color: #29213b !important;
+}
+:root:not(.dark) .hm-messenger-thread .hm-messenger-peer b,
+:root:not(.dark) .hm-messenger-thread > header .hm-messenger-peer b {
+  color: #29213b !important;
+}
+:root:not(.dark) .hm-messenger-thread .hm-messenger-peer small,
+:root:not(.dark) .hm-messenger-thread .hm-messenger-peer span {
+  color: #716780;
+}
+:root:not(.dark) .hm-messenger-thread > header button {
+  color: #514363;
+}
+:root:not(.dark) .hm-messenger-thread .hm-messenger-search-profile {
+  color: #5425a8;
+  background: #fff;
+}
+:root:not(.dark) .hm-messenger-thread .hm-messenger-search-message {
+  color: #fff;
+}
+
+/* Narrow Android screens: allow header controls to shrink without clipping the page. */
+@media (max-width: 380px) {
+  .hm-header-inner {
+    gap: 4px !important;
+    padding-left: 8px !important;
+    padding-right: 8px !important;
+  }
+  .hm-header-inner .hm-brand {
+    max-width: calc(100% - 132px);
+  }
+  .hm-header-inner .hm-icon-button {
+    width: 32px;
+    height: 32px;
+    min-width: 32px;
+  }
+  .hm-header-inner .hm-brand-mark {
+    width: 32px;
+    height: 32px;
+  }
+  .hm-site-nav ul {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .hm-nav-item {
+    min-width: 0;
+    overflow: hidden;
+  }
+}

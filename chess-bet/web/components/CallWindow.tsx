@@ -118,6 +118,10 @@ export default function CallWindow() {
     lastPath.current = pathname;
     if (getCallState().status !== "idle" && getCallState().status !== "off") { setExpanded(false); setCallCollapsed(true); }
   }, [pathname]);
+  // новый входящий или исходящий звонок открывается целиком; сохранённое «свёрнуто» от прошлого звонка не действует
+  useEffect(() => {
+    if (c.status === "incoming" || c.status === "calling" || c.status === "idle") { setExpanded(false); setCallCollapsed(false); }
+  }, [c.status]);
   const base = useRef({ at: 0, secs: 0 });
   const lastEnded = useRef(0);
   const [pushStatus, setPushStatus] = useState<PushState>("unsupported");
@@ -216,23 +220,24 @@ export default function CallWindow() {
   if (!token) return null;
 
   if (!c.peer || !["incoming", "calling", "connecting", "active"].includes(c.status)) {
-    if (!missedCalls.length && pushStatus !== "off") return null;
+    const missedShown = missedCalls.filter((item) => !item.seen && Date.now() - item.created < 24 * 3600 * 1000);
+    if (!missedShown.length && pushStatus !== "off") return null;
 
-    const unread = missedCalls.filter((item) => !item.seen).length;
+    const unread = missedShown.filter((item) => !item.seen).length;
 
     return (
       <div className="fixed bottom-3 left-3 right-3 z-[90] mx-auto flex max-w-md flex-col gap-2 text-sm">
-        {!!missedCalls.length && (
+        {!!missedShown.length && (
           <div className="rounded-2xl border border-amber-400/40 bg-white p-3 text-gray-900 shadow-xl dark:bg-gray-900 dark:text-white">
             <div className="mb-2 flex items-center justify-between gap-2">
               <div className="font-semibold">
                 {ru ? "Пропущенные звонки" : "Missed calls"}
                 {unread > 0 && <span className="ml-2 rounded-full bg-amber-500 px-2 py-0.5 text-xs text-white">{unread}</span>}
               </div>
-              <span className="text-xs opacity-60">{missedCalls.length}</span>
+              <span className="text-xs opacity-60">{missedShown.length}</span>
             </div>
             <div className="max-h-48 space-y-2 overflow-y-auto">
-              {missedCalls.slice(0, 10).map((item) => (
+              {missedShown.slice(0, 10).map((item) => (
                 <div key={item.id} className="flex items-center gap-2 rounded-xl bg-gray-100 p-2 dark:bg-gray-800">
                   <div className="min-w-0 flex-1">
                     <div className="truncate font-medium">

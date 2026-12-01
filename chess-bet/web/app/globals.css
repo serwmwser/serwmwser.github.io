@@ -1797,3 +1797,27 @@ input:not([type=checkbox]):not([type=radio]),select,textarea{max-width:100%;min-
     overflow-wrap: anywhere;
   }
 }
+
+/* Messenger mobile: compact unified profile bar (one line: avatar and name), the rest stays hidden to save space */
+@media (max-width: 900px) {
+  .hm-global-section-grid:has(.hm-messenger-page-grid) {
+    display: flex !important;
+    flex-direction: column;
+    gap: 8px;
+  }
+  .hm-global-section-grid:has(.hm-messenger-page-grid) > .hm-global-profile-dock {
+    display: block !important;
+    order: -1;
+    width: 100%;
+    position: static;
+  }
+  .hm-global-section-grid:has(.hm-messenger-page-grid) > .hm-global-section-content { order: 0; }
+  .hm-global-section-grid:has(.hm-messenger-page-grid) .hm-profile-card { padding: 8px 12px; border-radius: 14px; }
+  .hm-global-section-grid:has(.hm-messenger-page-grid) .hm-profile-card-top,
+  .hm-global-section-grid:has(.hm-messenger-page-grid) .hm-profile-bio,
+  .hm-global-section-grid:has(.hm-messenger-page-grid) .hm-profile-stats,
+  .hm-global-section-grid:has(.hm-messenger-page-grid) .hm-profile-links,
+  .hm-global-section-grid:has(.hm-messenger-page-grid) .hm-profile-footnote { display: none !important; }
+  .hm-global-section-grid:has(.hm-messenger-page-grid) .hm-profile-identity { gap: 9px; }
+  .hm-global-section-grid:has(.hm-messenger-page-grid) .hm-profile-edit { margin: 6px 0 0; padding: 5px 10px; font-size: 11px; }
+}

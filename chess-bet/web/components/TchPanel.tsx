@@ -12,6 +12,7 @@ type Row = { id: string; kind?: string; micro: number; secs: number; created: nu
 type ClaimInfo = { micro: number; amount: string; deadline: number; signature: string; pool: string };
 type Data = {
   claim?: { enabled: boolean; min: number; pending: ClaimInfo | null };
+  ref?: { pct: number; counted: number; total: number; t2: number; t3: number };
   balance: number; today: { secs: number; micro: number }; log: Row[];
   rules: { perHourEach: number; minSecs: number; userDaySecs: number; pairDaySecs: number; game?: number; gameDayMax?: number; post?: number; postDayMax?: number };
 };
@@ -119,6 +120,23 @@ export default function TchPanel({ token }: { token: string }) {
         </section>
       )}
 
+      {d.ref && (
+        <section className="card space-y-1 text-sm">
+          <div className="font-semibold">{ru ? "Бонус за приглашённых друзей" : "Bonus for invited friends"}</div>
+          <div>
+            {ru
+              ? `Сейчас ${d.ref.pct}% от всех наград TCH ваших друзей начисляется вам сверху, друзья ничего не теряют.`
+              : `Right now ${d.ref.pct}% of all TCH rewards your friends earn is credited to you on top; friends lose nothing.`}
+          </div>
+          <div className="opacity-80">
+            {ru
+              ? `Учтено друзей: ${d.ref.counted} (друг учитывается после первой награды). От ${d.ref.t2} друзей бонус 20%, от ${d.ref.t3} друзей 30%. Получено бонусов: ${fmt(d.ref.total)} TCH.`
+              : `Friends counted: ${d.ref.counted} (a friend counts after their first reward). 20% from ${d.ref.t2} friends, 30% from ${d.ref.t3} friends. Bonuses received: ${fmt(d.ref.total)} TCH.`}
+          </div>
+          <div className="text-xs opacity-60">{ru ? "Пригласить друга: ваша ссылка-приглашение в разделе «Заработок»." : "To invite a friend, use your invite link in the Earn section."}</div>
+        </section>
+      )}
+
       <section className="card space-y-2 text-sm">
         <h2 className="font-bold">{ru ? "Как это работает" : "How it works"}</h2>
         <ul className="list-disc ps-5 space-y-1 opacity-90">
@@ -139,7 +157,7 @@ export default function TchPanel({ token }: { token: string }) {
           <div key={x.id} className="card !py-3 flex items-center justify-between gap-3 text-sm">
             <div className="min-w-0">
               <div className="truncate">
-                {x.kind === "game" ? (ru ? "Партия с" : "Game with") : x.kind === "post" ? (ru ? "Пост в ленте" : "Feed post") : (ru ? "Звонок с" : "Call with")}
+                {x.kind === "game" ? (ru ? "Партия с" : "Game with") : x.kind === "post" ? (ru ? "Пост в ленте" : "Feed post") : x.kind === "ref" ? (ru ? "Бонус за друга" : "Friend bonus") : (ru ? "Звонок с" : "Call with")}
                 {x.kind === "post" ? "" : " @" + (x.peer || "?")}
               </div>
               <div className="text-xs opacity-60">{new Date(x.created).toLocaleString(ru ? "ru-RU" : "en-US")}{(!x.kind || x.kind === "call") ? " · " + mins(x.secs) + " " + (ru ? "мин" : "min") : ""}</div>

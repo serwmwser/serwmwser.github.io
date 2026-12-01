@@ -1,13 +1,29 @@
 "use client";
+import { useEffect, useState } from "react";
 import Avatar from "@/components/Avatar";
 import { useApp } from "@/lib/ctx";
 import { profileUrl, ROUTES } from "@/lib/urls";
 import { useSocial } from "@/lib/social";
+import { API_URL } from "@/lib/config";
 
 export default function UnifiedProfileDock() {
   const { lang } = useApp();
   const social = useSocial();
   const ru = lang === "ru";
+  // баланс TCH в общем профиле: виден во всех разделах, в том числе на телефоне
+  const [tch, setTch] = useState<number | null>(null);
+  useEffect(() => {
+    if (!social.token) { setTch(null); return; }
+    const [wallet, tok] = social.token.split("|");
+    let alive = true;
+    const load = () => fetch(`${API_URL}/api/tch/me`, { cache: "no-store", headers: { authorization: `Bearer ${tok}`, "x-wallet": wallet } })
+      .then((r) => r.json()).then((j) => { if (alive && j && j.ok) setTch(Number(j.balance) || 0); }).catch(() => {});
+    load();
+    const t = setInterval(load, 60_000);
+    const vis = () => { if (document.visibilityState === "visible") load(); };
+    document.addEventListener("visibilitychange", vis);
+    return () => { alive = false; clearInterval(t); document.removeEventListener("visibilitychange", vis); };
+  }, [social.token]);
   return (
     <aside className="hm-global-profile-dock">
       {social.me ? (
@@ -20,6 +36,13 @@ export default function UnifiedProfileDock() {
             <Avatar name={social.me.name} src={social.me.avatar} size={54} />
             <span className="min-w-0"><b>@{social.me.name}</b><small>{ru ? "Мой единый профиль" : "My unified profile"}</small></span>
           </a>
+          {tch !== null && (
+            <a className="hm-profile-tch" href={profileUrl(social.me.name) + "&tab=tch"}>
+              <span aria-hidden="true">🪙</span>
+              <b>{(tch / 1e6).toLocaleString("en-US", { minimumFractionDigits: 4, maximumFractionDigits: 6 })} TCH</b>
+              <small>{ru ? "Мои баллы" : "My points"}</small>
+            </a>
+          )}
           {social.me.bio && <p className="hm-profile-bio">{social.me.bio}</p>}
           <div className="hm-profile-stats">
             <span><b>{social.me.followers}</b><small>{ru ? "Подписчики" : "Followers"}</small></span>

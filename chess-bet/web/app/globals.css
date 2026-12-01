@@ -1821,3 +1821,12 @@ input:not([type=checkbox]):not([type=radio]),select,textarea{max-width:100%;min-
   .hm-global-section-grid:has(.hm-messenger-page-grid) .hm-profile-identity { gap: 9px; }
   .hm-global-section-grid:has(.hm-messenger-page-grid) .hm-profile-edit { margin: 6px 0 0; padding: 5px 10px; font-size: 11px; }
 }
+
+/* TCH balance chip inside the unified profile card (all sections, phone included) */
+.hm-profile-tch { display:flex; align-items:center; gap:7px; margin-top:8px; padding:7px 10px; border-radius:12px; border:1px solid rgba(212,160,23,.35); background:rgba(212,160,23,.10); color:inherit; text-decoration:none; font-size:13px; min-width:0; }
+.hm-profile-tch b { color:#b8860b; white-space:nowrap; }
+.dark .hm-profile-tch b { color:#f0c44c; }
+.hm-profile-tch small { margin-left:auto; opacity:.65; font-size:11px; white-space:nowrap; }
+@media (max-width: 900px) {
+  .hm-global-section-grid:has(.hm-messenger-page-grid) .hm-profile-tch { margin-top:6px; padding:5px 9px; font-size:12px; }
+}

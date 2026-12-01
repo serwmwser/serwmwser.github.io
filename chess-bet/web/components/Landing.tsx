@@ -270,14 +270,10 @@ export default function Landing({ onStart }: { onStart: () => void }) {
         </span>
         <a
           href="https://www.findmini.app/chess_betlolbot/"
-          target="_blank"
-          rel="noopener noreferrer"
-          className="inline-flex items-center justify-center gap-2 rounded-xl border border-sky-500/30 bg-sky-500/10 px-5 py-3 font-bold text-sky-700 transition hover:bg-sky-500/20 dark:text-sky-300"
+          className="inline-flex min-h-12 items-center justify-center rounded-xl border border-sky-500/30 bg-sky-500/10 px-6 py-3 font-bold text-sky-700 transition hover:bg-sky-500/20 dark:text-sky-300"
           aria-label="HiMeet on FindMini.app"
         >
-          <span aria-hidden="true">✦</span>
-          <span>FindMini.app</span>
-          <span aria-hidden="true">↗</span>
+          FindMini.app
         </a>
         <p className="text-xs opacity-60">
           {ru ? "Откройте страницу HiMeet в каталоге FindMini" : "View HiMeet in the FindMini app directory"}

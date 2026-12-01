@@ -28,6 +28,7 @@ CREATE TABLE IF NOT EXISTS tch_claims(
   id INTEGER PRIMARY KEY AUTOINCREMENT, addr TEXT NOT NULL, micro INTEGER NOT NULL, nonce INTEGER NOT NULL,
   deadline INTEGER NOT NULL, sig TEXT NOT NULL, status TEXT NOT NULL, created INTEGER NOT NULL);
 CREATE INDEX IF NOT EXISTS tch_claims_addr ON tch_claims(addr, status);
+CREATE TABLE IF NOT EXISTS ref_links(invitee TEXT PRIMARY KEY, inviter TEXT NOT NULL, src TEXT NOT NULL DEFAULT 'link', created INTEGER NOT NULL);
 `);
 
 const DAY = 86400000;
@@ -63,7 +64,7 @@ const ACT_DAY_MICRO = numEnv("TCH_ACT_DAY_MICRO", 200_000); // всё за па�
 
 const eligible = (a: string, now: number) => { const u = user(a); return !!u && !u.banned && now - u.created >= MIN_AGE_MS; };
 const countKind = (addr: string, kind: string, since: number) => (db.prepare("SELECT COUNT(*) n FROM tch_log WHERE addr=? AND kind=? AND created>=?").get(addr, kind, since) as { n: number }).n;
-const actMicro = (addr: string, since: number) => (db.prepare("SELECT COALESCE(SUM(micro),0) m FROM tch_log WHERE addr=? AND kind!='call' AND created>=?").get(addr, since) as { m: number }).m;
+const actMicro = (addr: string, since: number) => (db.prepare("SELECT COALESCE(SUM(micro),0) m FROM tch_log WHERE addr=? AND kind IN ('game','post') AND created>=?").get(addr, since) as { m: number }).m;
 const addAct = db.prepare("INSERT OR IGNORE INTO tch_log(call_id,addr,peer,micro,secs,created,kind) VALUES(?,?,?,?,?,?,?)");
 
 /** Начислить за действие; false = не начислено (лимит, возраст профиля, дубликат) */
@@ -75,6 +76,7 @@ function awardAct(addr: string, kind: "game" | "post", key: string, micro: numbe
   if (actMicro(addr, since) + micro > ACT_DAY_MICRO) return false;
   if (dayEmission(since) + micro > DAY_POOL_MICRO) return false;
   db.transaction(() => { addAct.run(key, addr, peer, micro, 0, now, kind); addBal.run(addr, micro); })();
+  refBonus(addr, micro, key, now);
   return true;
 }
 
@@ -103,6 +105,34 @@ export function tchOnPost(addr: string, postId: number, text: string) {
     try { if (db.prepare("SELECT 1 FROM posts WHERE addr=? AND text=? AND id<>? AND created>=?").get(addr, text, postId, now - DAY)) return; } catch { /* таблицы постов нет в тесте */ }
     awardAct(addr, "post", "p:" + postId, POST_MICRO, "", POST_DAY_MAX, now);
   } catch (e) { console.error("tchOnPost", e); }
+}
+
+// ---------- реферальный бонус (белая бумага, раздел 10): % от наград друзей, сверху, из резерва ----------
+const REF_PCT = [numEnv("TCH_REF_PCT1", 10), numEnv("TCH_REF_PCT2", 20), numEnv("TCH_REF_PCT3", 30)];
+const REF_T2 = numEnv("TCH_REF_T2", 21);   // от 21 учтённого друга — второй уровень
+const REF_T3 = numEnv("TCH_REF_T3", 101);  // от 101 — третий
+/** Друг «учтён» после первой награды TCH (звонок, партия или пост) */
+const countedFriends = (inviter: string) => (db.prepare("SELECT COUNT(*) n FROM ref_links r WHERE r.inviter=? AND EXISTS (SELECT 1 FROM tch_log l WHERE l.addr=r.invitee AND l.kind IN ('call','game','post'))").get(inviter) as { n: number }).n;
+const refPct = (n: number) => (n >= REF_T3 ? REF_PCT[2] : n >= REF_T2 ? REF_PCT[1] : REF_PCT[0]);
+
+/** После награды другу начисляем пригласившему бонус. Друг ничего не теряет. Лимиты суток общие, повторов нет */
+function refBonus(invitee: string, micro: number, key: string, now: number) {
+  try {
+    const row = db.prepare("SELECT inviter FROM ref_links WHERE invitee=?").get(invitee) as { inviter: string } | undefined;
+    if (!row || row.inviter === invitee || !eligible(row.inviter, now)) return;
+    const bonus = Math.floor((micro * refPct(countedFriends(row.inviter))) / 100);
+    if (bonus < 1) return;
+    if (dayEmission(now - DAY) + bonus > DAY_POOL_MICRO) return;
+    const k = "r:" + key + ":" + invitee;
+    db.transaction(() => { if (addAct.run(k, row.inviter, invitee, bonus, 0, now, "ref").changes > 0) addBal.run(row.inviter, bonus); })();
+  } catch (e) { console.error("tch refBonus", e); }
+}
+function refStats(addr: string) {
+  try {
+    const counted = countedFriends(addr);
+    const total = (db.prepare("SELECT COALESCE(SUM(micro),0) m FROM tch_log WHERE addr=? AND kind='ref'").get(addr) as { m: number }).m;
+    return { pct: refPct(counted), counted, total, t2: REF_T2, t3: REF_T3 };
+  } catch { return { pct: REF_PCT[0], counted: 0, total: 0, t2: REF_T2, t3: REF_T3 }; }
 }
 
 /** Результат начисления для тестов и журнала */
@@ -137,6 +167,8 @@ export function tchOnCall(c: CallInfo): Award {
     addBal.run(c.a, each);
     addBal.run(c.b, each);
   })();
+  refBonus(c.a, each, c.id, now);
+  refBonus(c.b, each, c.id, now);
   return { ok: true, secs, each };
 }
 
@@ -238,6 +270,7 @@ export async function handleTch(req: http.IncomingMessage, res: http.ServerRespo
     const log = db.prepare("SELECT l.call_id id, l.kind, l.micro, l.secs, l.created, COALESCE(u.name,'') peer FROM tch_log l LEFT JOIN users u ON u.addr=l.peer WHERE l.addr=? ORDER BY l.created DESC LIMIT 20").all(viewer);
     return out(200, {
       ok: true, balance: bal, today,
+      ref: refStats(viewer),
       claim: { enabled: !!signerWallet, min: MIN_CLAIM_MICRO, pending: (() => { const p = pendingClaim(viewer); return p ? claimOut(p) : null; })() },
       rules: { perHourEach: MICRO_PER_HOUR_EACH, minSecs: MIN_SECS, userDaySecs: USER_DAY_SECS, pairDaySecs: PAIR_DAY_SECS, game: GAME_MICRO, gameDayMax: GAME_DAY_MAX, post: POST_MICRO, postDayMax: POST_DAY_MAX },
       log,

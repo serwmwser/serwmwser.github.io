@@ -263,6 +263,27 @@ export default function Landing({ onStart }: { onStart: () => void }) {
         <Link href={CREATE} className="btn btn-primary mt-6 !px-6 !py-3 text-base">{ru ? "Создать сообщество" : "Create a community"}</Link>
       </section>
 
+      {/* Каталог FindMini: ссылка видна на стартовом экране до входа в приложение */}
+      <section aria-label="HiMeet on FindMini.app" className="card mx-4 my-8 flex flex-col items-center gap-2 text-center lg:mx-auto lg:max-w-6xl">
+        <span className="text-xs font-semibold uppercase tracking-wider opacity-60">
+          {ru ? "HiMeet в каталоге" : "HiMeet listed on"}
+        </span>
+        <a
+          href="https://www.findmini.app/chess_betlolbot/"
+          target="_blank"
+          rel="noopener noreferrer"
+          className="inline-flex items-center justify-center gap-2 rounded-xl border border-sky-500/30 bg-sky-500/10 px-5 py-3 font-bold text-sky-700 transition hover:bg-sky-500/20 dark:text-sky-300"
+          aria-label="HiMeet on FindMini.app"
+        >
+          <span aria-hidden="true">✦</span>
+          <span>FindMini.app</span>
+          <span aria-hidden="true">↗</span>
+        </a>
+        <p className="text-xs opacity-60">
+          {ru ? "Откройте страницу HiMeet в каталоге FindMini" : "View HiMeet in the FindMini app directory"}
+        </p>
+      </section>
+
       {/* Подвал */}
       <footer className="hm-landing-footer mx-auto max-w-6xl px-4 pb-12">
         <div className="grid grid-cols-2 gap-6 border-t border-black/10 dark:border-white/10 pt-8 sm:grid-cols-4">

@@ -122,7 +122,65 @@ function stopRing() {
 }
 
 // ---------- очистка ----------
+let qualTimer: ReturnType<typeof setInterval> | null = null;
+let discTimer: ReturnType<typeof setTimeout> | null = null;
+let lossGood = 0;
+let lowQuality = false;
+let lastIn = { lost: 0, recv: 0 };
+
+/** Голос важнее картинки: высокий приоритет и умеренный потолок скорости Opus */
+function tuneAudioSenders() {
+  if (!pc) return;
+  for (const snd of pc.getSenders()) {
+    if (snd.track?.kind !== "audio") continue;
+    try {
+      const prm = snd.getParameters();
+      if (!prm.encodings || !prm.encodings.length) prm.encodings = [{}];
+      prm.encodings[0].maxBitrate = 32000;
+      (prm.encodings[0] as RTCRtpEncodingParameters & { networkPriority?: string }).networkPriority = "high";
+      prm.encodings[0].priority = "high";
+      void snd.setParameters(prm).catch(() => {});
+    } catch { /* необязательно */ }
+  }
+}
+async function setVideoQuality(low: boolean) {
+  if (!vTx || lowQuality === low) return;
+  lowQuality = low;
+  try {
+    const prm = vTx.sender.getParameters();
+    if (!prm.encodings || !prm.encodings.length) prm.encodings = [{}];
+    prm.encodings[0].maxBitrate = low ? 150000 : 900000;
+    prm.encodings[0].scaleResolutionDownBy = low ? 2 : 1;
+    await vTx.sender.setParameters(prm);
+  } catch { /* необязательно */ }
+}
+function stopQuality() {
+  if (qualTimer) { clearInterval(qualTimer); qualTimer = null; }
+  if (discTimer) { clearTimeout(discTimer); discTimer = null; }
+  lossGood = 0; lowQuality = false; lastIn = { lost: 0, recv: 0 };
+}
+/** Следим за потерями входящего голоса: при плохой сети освобождаем канал от видео */
+function startQuality() {
+  if (qualTimer || !pc) return;
+  const cur = pc;
+  qualTimer = setInterval(async () => {
+    if (pc !== cur) { stopQuality(); return; }
+    try {
+      const stats = await cur.getStats();
+      let lost = 0, recv = 0;
+      stats.forEach((r) => { if (r.type === "inbound-rtp" && r.kind === "audio") { lost = r.packetsLost || 0; recv = r.packetsReceived || 0; } });
+      const dl = lost - lastIn.lost, dr = recv - lastIn.recv;
+      lastIn = { lost, recv };
+      if (dl < 0 || dr < 0 || dl + dr < 20) return;
+      const ratio = dl / (dl + dr);
+      if (ratio > 0.08) { lossGood = 0; await setVideoQuality(true); }
+      else if (ratio < 0.03) { lossGood += 1; if (lossGood >= 3) await setVideoQuality(false); }
+    } catch { /* статистика недоступна */ }
+  }, 3000);
+}
+
 function cleanup() {
+  stopQuality();
   stopRing();
   if (pingTimer) { clearInterval(pingTimer); pingTimer = null; }
   if (connTimer) { clearTimeout(connTimer); connTimer = null; }
@@ -152,7 +210,7 @@ const CAM: MediaTrackConstraints = { width: { ideal: 640 }, height: { ideal: 480
 // Сигнал проходит через существующий relay; аудио-, видео- и call-state логика не меняются.
 async function requestIceRestart(id: string) {
   const current = pc;
-  if (!current || id !== state.id || !iAmCaller || iceRestartInProgress || iceRestartAttempts >= 1) return;
+  if (!current || id !== state.id || !iAmCaller || iceRestartInProgress || iceRestartAttempts >= 3) return;
   iceRestartInProgress = true;
   iceRestartAttempts += 1;
   try {
@@ -189,6 +247,7 @@ async function mic(video = false): Promise<boolean> {
 function makePc(id: string) {
   pc = new RTCPeerConnection({ iceServers: ice });
   local?.getTracks().forEach((t) => pc!.addTrack(t, local!));
+  tuneAudioSenders();
   vTx = pc.addTransceiver("video", { direction: "sendrecv" });
   pc.onicecandidate = (e) => { if (e.candidate) send({ t: "signal", id, data: { type: "candidate", candidate: e.candidate.toJSON() } }); };
   remoteStream = new MediaStream();
@@ -244,10 +303,22 @@ function makePc(id: string) {
       if (connTimer) { clearTimeout(connTimer); connTimer = null; }
       if (iceRestartTimer) { clearTimeout(iceRestartTimer); iceRestartTimer = null; }
       set({ status: "active" });
+      iceRestartAttempts = 0;
+      if (discTimer) { clearTimeout(discTimer); discTimer = null; }
+      startQuality();
       void attachStartCam();
       if (!pingTimer) { send({ t: "ping", id }); pingTimer = setInterval(() => send({ t: "ping", id }), 5000); } // секунды идут, пока связь живая
     } else if (s === "disconnected" || s === "failed") {
       if (pingTimer) { clearInterval(pingTimer); pingTimer = null; }
+      if (s === "disconnected" && !discTimer) { // короткий обрыв: через 4 секунды сами переустанавливаем маршрут
+        const cur = pc;
+        discTimer = setTimeout(() => {
+          discTimer = null;
+          if (pc !== cur || !cur || cur.connectionState === "connected") return;
+          if (iAmCaller) void requestIceRestart(id);
+          else send({ t: "signal", id, data: { type: "ice-restart-request" } });
+        }, 4000);
+      }
       if (s === "failed") {
         if (iAmCaller) {
           void requestIceRestart(id);

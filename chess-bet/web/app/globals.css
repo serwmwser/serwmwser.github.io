@@ -1830,3 +1830,33 @@ input:not([type=checkbox]):not([type=radio]),select,textarea{max-width:100%;min-
 @media (max-width: 900px) {
   .hm-global-section-grid:has(.hm-messenger-page-grid) .hm-profile-tch { margin-top:6px; padding:5px 9px; font-size:12px; }
 }
+
+
+/* Compact profile/search actions: prevent controls from squeezing names on mobile */
+.hm-people-result { min-width:0; flex-wrap:wrap; padding:10px 0; border-top:1px solid rgba(139,92,246,.13); }
+.hm-people-result-copy { flex:1 1 calc(100% - 60px); }
+.hm-people-result-actions { display:flex; flex:1 1 100%; flex-wrap:wrap; align-items:center; gap:7px; padding-left:56px; }
+.hm-people-profile-link {
+  display:inline-flex; align-items:center; justify-content:center; min-height:34px;
+  padding:6px 11px; border:1px solid rgba(124,58,237,.25); border-radius:10px;
+  color:#7c3aed; font-size:12px; font-weight:800; text-decoration:none;
+}
+.hm-messenger-search-actions { display:flex; flex:0 1 auto; flex-wrap:wrap; align-items:center; justify-content:flex-end; gap:6px; }
+.hm-messenger-search-actions .hm-call-actions { display:inline-flex; }
+.hm-call-compact { display:inline-flex; align-items:center; gap:5px; }
+.hm-call-compact .hm-call-presence { display:none; }
+.hm-call-compact .hm-call-button {
+  display:inline-flex; align-items:center; justify-content:center;
+  min-width:36px; min-height:34px; padding:0 9px !important;
+  border-radius:10px; font-size:14px !important; line-height:1;
+}
+.hm-messenger-search-person { align-items:center; }
+.hm-messenger-search-person > div:first-of-type { flex:1 1 120px; }
+@media (max-width:560px) {
+  .hm-messenger-search-person { align-items:flex-start; }
+  .hm-messenger-search-actions { flex:1 1 100%; justify-content:flex-start; padding-left:54px; }
+  .hm-people-result-actions { padding-left:0; }
+  .hm-people-result-actions > a,
+  .hm-people-result-actions .hm-call-actions { flex:1 1 auto; }
+  .hm-people-result-actions > a { justify-content:center; }
+}

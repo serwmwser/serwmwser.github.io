@@ -98,8 +98,11 @@ export default function ChatPanel({ token, addr, busy, signIn, peer, initial }: 
                     <Link href={profileUrl(person.name)} className="hm-messenger-peer-nick">@{person.name}</Link>
                     {person.bio && <p className="truncate text-xs opacity-70">{person.bio}</p>}
                   </div>
-                  <Link href={profileUrl(person.name)} className="hm-messenger-search-profile">{ru ? "Профиль" : "Profile"}</Link>
-                  <button type="button" className="hm-messenger-search-message" onClick={() => openConversation(person.name)}>{ru ? "Написать" : "Message"}</button>
+                  <div className="hm-messenger-search-actions">
+                    <Link href={profileUrl(person.name)} className="hm-messenger-search-profile">{ru ? "Профиль" : "Profile"}</Link>
+                    <button type="button" className="hm-messenger-search-message" onClick={() => openConversation(person.name)}>{ru ? "Написать" : "Message"}</button>
+                    <CallButton name={person.name} compact />
+                  </div>
                 </div>
               ))}
             </div>
@@ -165,8 +168,11 @@ export default function ChatPanel({ token, addr, busy, signIn, peer, initial }: 
                     <Link href={profileUrl(person.name)} className="hm-messenger-peer-nick">@{person.name}</Link>
                     {person.bio && <p className="truncate text-xs opacity-70">{person.bio}</p>}
                   </div>
-                  <Link href={profileUrl(person.name)} className="hm-messenger-search-profile">{ru ? "Профиль" : "Profile"}</Link>
-                  <button type="button" className="hm-messenger-search-message" onClick={() => openConversation(person.name)}>{ru ? "Написать" : "Message"}</button>
+                  <div className="hm-messenger-search-actions">
+                    <Link href={profileUrl(person.name)} className="hm-messenger-search-profile">{ru ? "Профиль" : "Profile"}</Link>
+                    <button type="button" className="hm-messenger-search-message" onClick={() => openConversation(person.name)}>{ru ? "Написать" : "Message"}</button>
+                    <CallButton name={person.name} compact />
+                  </div>
                 </div>
               ))}
             </div>

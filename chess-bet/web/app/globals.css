@@ -1842,14 +1842,6 @@ input:not([type=checkbox]):not([type=radio]),select,textarea{max-width:100%;min-
   color:#7c3aed; font-size:12px; font-weight:800; text-decoration:none;
 }
 .hm-messenger-search-actions { display:flex; flex:0 1 auto; flex-wrap:wrap; align-items:center; justify-content:flex-end; gap:6px; }
-.hm-messenger-search-actions .hm-call-actions { display:inline-flex; }
-.hm-call-compact { display:inline-flex; align-items:center; gap:5px; }
-.hm-call-compact .hm-call-presence { display:none; }
-.hm-call-compact .hm-call-button {
-  display:inline-flex; align-items:center; justify-content:center;
-  min-width:36px; min-height:34px; padding:0 9px !important;
-  border-radius:10px; font-size:14px !important; line-height:1;
-}
 .hm-messenger-search-person { align-items:center; }
 .hm-messenger-search-person > div:first-of-type { flex:1 1 120px; }
 @media (max-width:560px) {
@@ -1857,7 +1849,6 @@ input:not([type=checkbox]):not([type=radio]),select,textarea{max-width:100%;min-
   .hm-messenger-search-actions { flex:1 1 100%; justify-content:flex-start; padding-left:54px; }
   .hm-people-result-actions { padding-left:0; }
   .hm-people-result-actions > a,
-  .hm-people-result-actions .hm-call-actions { flex:1 1 auto; }
   .hm-people-result-actions > a { justify-content:center; }
 }
 

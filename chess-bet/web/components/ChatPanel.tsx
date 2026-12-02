@@ -8,6 +8,8 @@ import Link from "next/link";
 import CallButton from "./CallButton";
 import { profileUrl } from "@/lib/urls";
 import { dmList, type DmChat } from "@/lib/dm";
+import { getContacts, setContact, type Contact } from "@/lib/contacts";
+import OnlineDot from "./OnlineDot";
 import { findPeople } from "@/lib/social";
 import { errText } from "@/lib/social";
 import { parseVoice } from "@/lib/voice";
@@ -30,10 +32,12 @@ export default function ChatPanel({ token, addr, busy, signIn, peer, initial }: 
   const [searching, setSearching] = useState(false);
   const [draft, setDraft] = useState(() => takeShareDraft()); // ссылка, которой делятся через «В Rook Club»
   const listMode = !peer;
+  const [contacts, setContacts] = useState<Contact[]>([]);
 
   const refresh = useCallback(() => {
     if (!token || !listMode) return;
     dmList(token).then(setChats).catch(() => setChats((a) => a || []));
+    getContacts(token).then(setContacts).catch(() => { /* сервер без контактов: блок просто не показываем */ });
   }, [token, listMode]);
   useEffect(() => { setChats(null); refresh(); }, [refresh]);
   useEffect(() => {
@@ -69,6 +73,52 @@ export default function ChatPanel({ token, addr, busy, signIn, peer, initial }: 
     return <LoginPrompt text={ru ? "Чтобы писать сообщения, подключите кошелёк (подпись бесплатна)." : "To send messages, connect your wallet (the signature is free)."} />;
   }
 
+  const isContact = (name: string) => contacts.some((c) => c.name.toLowerCase() === name.toLowerCase());
+  const toggleContact = async (name: string, avatar = "") => {
+    const on = !isContact(name);
+    setContacts((l) => on ? [{ name, avatar, added: Date.now() }, ...l] : l.filter((c) => c.name.toLowerCase() !== name.toLowerCase()));
+    try {
+      await setContact(token, name, on);
+      toast(on ? (ru ? `@${name} добавлен в контакты` : `@${name} added to contacts`) : (ru ? "Убрано из контактов" : "Removed from contacts"), "ok");
+      refresh();
+    } catch {
+      setContacts((l) => on ? l.filter((c) => c.name.toLowerCase() !== name.toLowerCase()) : l);
+      toast(ru ? "Не удалось изменить контакты. Попробуйте позже." : "Could not update contacts. Try again later.", "err");
+    }
+  };
+  const star = (name: string, avatar = "") => {
+    const on = isContact(name);
+    return (
+      <button type="button" onClick={() => void toggleContact(name, avatar)} aria-pressed={on}
+        title={on ? (ru ? "В контактах: нажмите, чтобы убрать" : "In contacts: click to remove") : (ru ? "Добавить в контакты" : "Add to contacts")}
+        aria-label={on ? (ru ? "Убрать из контактов" : "Remove from contacts") : (ru ? "Добавить в контакты" : "Add to contacts")}
+        style={{ fontSize: 17, lineHeight: 1, padding: "2px 4px", background: "none", border: 0, cursor: "pointer", color: on ? "#f5b301" : "inherit", opacity: on ? 1 : 0.7 }}>
+        {on ? "★" : "☆"}
+      </button>
+    );
+  };
+  const contactsBlock = contacts.length > 0 ? (
+    <section className="hm-messenger-contacts card space-y-2">
+      <b>{ru ? `Контакты: ${contacts.length}` : `Contacts: ${contacts.length}`}</b>
+      <div className="space-y-2">
+        {contacts.map((c) => (
+          <div key={c.name} className="hm-messenger-search-person">
+            <Avatar name={c.name} src={c.avatar} size={40} />
+            <div className="min-w-0 flex-1">
+              <Link href={profileUrl(c.name)} className="hm-messenger-peer-nick">@{c.name}</Link>
+              <div><OnlineDot presence={c.presence} ru={ru} /></div>
+            </div>
+            <div className="hm-messenger-search-actions">
+              <button type="button" className="hm-messenger-search-message" onClick={() => openConversation(c.name)}>{ru ? "Сообщение" : "Message"}</button>
+              <CallButton name={c.name} className="hm-search-call" />
+              {star(c.name, c.avatar)}
+            </div>
+          </div>
+        ))}
+      </div>
+    </section>
+  ) : null;
+
   if (peer) return <DmThread name={peer} token={token} draft={draft} />;
   if (open) return (
     <div className="hm-messenger-layout">
@@ -100,7 +150,7 @@ export default function ChatPanel({ token, addr, busy, signIn, peer, initial }: 
                   </div>
                   <div className="hm-messenger-search-actions">
                     <Link href={profileUrl(person.name)} className="hm-messenger-search-profile">{ru ? "Профиль" : "Profile"}</Link>
-                    <button type="button" className="hm-messenger-search-message" onClick={() => openConversation(person.name)}>{ru ? "Написать" : "Message"}</button>
+                    <button type="button" className="hm-messenger-search-message" onClick={() => openConversation(person.name)}>{ru ? "Написать" : "Message"}</button>{star(person.name, person.avatar)}
                     <CallButton name={person.name} className="hm-search-call" />
                   </div>
                 </div>
@@ -109,6 +159,7 @@ export default function ChatPanel({ token, addr, busy, signIn, peer, initial }: 
           )}
         </section>
       )}
+        {contactsBlock}
         <div className="hm-messenger-chat-list">
           {chats?.map((c) => (
             <div key={c.name} className={`hm-messenger-chat-row hm-messenger-chat-row-card ${c.name === open ? "is-active" : ""}`}>
@@ -119,7 +170,7 @@ export default function ChatPanel({ token, addr, busy, signIn, peer, initial }: 
                 <span className="hm-messenger-peer-actions">
                   <Link href={profileUrl(c.name)}>{ru ? "Профиль" : "Profile"}</Link>
                   <button type="button" onClick={() => setOpen(c.name)}>{ru ? "Сообщение" : "Message"}</button>
-                  <CallButton name={c.name} className="!px-2 !py-1 !text-[11px]" />
+                  <CallButton name={c.name} className="!px-2 !py-1 !text-[11px]" />{star(c.name, c.avatar)}
                 </span>
               </span>
               <span className="hm-messenger-chat-meta">
@@ -170,7 +221,7 @@ export default function ChatPanel({ token, addr, busy, signIn, peer, initial }: 
                   </div>
                   <div className="hm-messenger-search-actions">
                     <Link href={profileUrl(person.name)} className="hm-messenger-search-profile">{ru ? "Профиль" : "Profile"}</Link>
-                    <button type="button" className="hm-messenger-search-message" onClick={() => openConversation(person.name)}>{ru ? "Написать" : "Message"}</button>
+                    <button type="button" className="hm-messenger-search-message" onClick={() => openConversation(person.name)}>{ru ? "Написать" : "Message"}</button>{star(person.name, person.avatar)}
                   </div>
                 </div>
               ))}
@@ -178,6 +229,7 @@ export default function ChatPanel({ token, addr, busy, signIn, peer, initial }: 
           )}
         </section>
       )}
+      {contactsBlock}
       <div className="space-y-2">
         {chats === null && <p className="text-center opacity-60">…</p>}
         {chats && chats.length === 0 && (
@@ -197,7 +249,7 @@ export default function ChatPanel({ token, addr, busy, signIn, peer, initial }: 
               <div className="hm-messenger-peer-actions mt-2">
                 <Link href={profileUrl(c.name)}>{ru ? "Профиль" : "Profile"}</Link>
                 <button type="button" onClick={() => setOpen(c.name)}>{ru ? "Сообщение" : "Message"}</button>
-                <CallButton name={c.name} className="!px-2 !py-1 !text-[11px]" />
+                <CallButton name={c.name} className="!px-2 !py-1 !text-[11px]" />{star(c.name, c.avatar)}
               </div>
             </div>
             {c.unread > 0 && (

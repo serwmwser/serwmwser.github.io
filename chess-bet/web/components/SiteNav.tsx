@@ -6,6 +6,7 @@ import { useApp } from "@/lib/ctx";
 import { ROUTES } from "@/lib/urls";
 import { SESSION_EVENT, tokenFor } from "@/lib/social";
 import { useUnread } from "@/lib/dm";
+import { useAdminInfo } from "./AdminPanel";
 
 type Item = { href: string; ru: string; en: string; icon: string; also?: string[] };
 
@@ -36,6 +37,7 @@ export default function SiteNav() {
   }, [account?.address]);
 
   const unread = useUnread(token);
+  const adm = useAdminInfo(token);
 
   return (
     <nav
@@ -66,6 +68,15 @@ export default function SiteNav() {
             </li>
           );
         })}
+        {adm.admin && (
+          <li className="min-w-0">
+            <a href={ROUTES.profile + "#admin"} className="hm-nav-item">
+              <span className="hm-nav-icon" aria-hidden="true">🛡</span>
+              <span className="min-w-0 truncate">{ru ? "Админ" : "Admin"}</span>
+              {adm.todo > 0 && <span className="hm-unread-badge">{adm.todo > 99 ? "99+" : adm.todo}</span>}
+            </a>
+          </li>
+        )}
       </ul>
     </nav>
   );

@@ -18,6 +18,7 @@ import { useMailUnread } from "@/lib/mail";
 import ShareMenu from "@/components/ShareMenu";
 import InviteFriend from "@/components/InviteFriend";
 import PushToggle from "@/components/PushToggle";
+import AdminPanel from "@/components/AdminPanel";
 import PostComposer, { uploadImage } from "@/components/PostComposer";
 import { useApp } from "@/lib/ctx";
 import { shortAddr } from "@/lib/config";
@@ -177,6 +178,7 @@ function Profile() {
       </section>
 
       {!edit && (u.me ? <DailyQuests token={s.token} signIn={s.signIn} /> : <PlayerBadges name={u.name} />)}
+      {!edit && u.me && <AdminPanel token={s.token} />}
       {!edit && u.me && <PushToggle />}
       {!edit && u.me && <SectionsGrid force />}
 

@@ -7,6 +7,7 @@ import { parseFile } from "@/lib/attach";
 import VoiceBubble from "./VoiceBubble";
 import VoiceRecorder from "./VoiceRecorder";
 import FileBubble from "./FileBubble";
+import LinkedText from "./LinkedText";
 import AttachButton from "./AttachButton";
 import { guestBlock, guestError, guestFlag, guestInbox, guestMessages, guestRemove, guestReply, type GuestItem, type GuestThreadInfo } from "@/lib/guest-api";
 
@@ -128,7 +129,7 @@ export default function GuestInbox({ token }: { token: string }) {
                     if (v) return <VoiceBubble path={v.path} sec={v.sec} />;
                     const f = parseFile(m.text);
                     if (f) return <FileBubble f={f} ru={ru} />;
-                    return <span>{!mine && t && t !== "load" && t.show ? t.text : m.text}</span>;
+                    return <span><LinkedText text={!mine && t && t !== "load" && t.show ? t.text : m.text} ru={ru} /></span>;
                   })()}
                   <span className="block text-[10px] opacity-60 mt-0.5">
                     {time(m.created)}

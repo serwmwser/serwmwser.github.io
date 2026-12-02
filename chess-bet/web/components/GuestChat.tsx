@@ -10,6 +10,7 @@ import TrustScreen from "./TrustScreen";
 import VoiceBubble from "./VoiceBubble";
 import VoiceRecorder from "./VoiceRecorder";
 import FileBubble from "./FileBubble";
+import LinkedText from "./LinkedText";
 import AttachButton from "./AttachButton";
 
 const NAME_KEY = "hm_guest_name";
@@ -224,7 +225,7 @@ export default function GuestChat({ info, onActivity }: { info: InviteInfo; onAc
             <i className="w-1.5 h-1.5 rounded-full bg-current opacity-60 animate-pulse" style={{ animationDelay: ".4s" }} />
           </span>
         ) : (
-          mediaOr(text, ru, <span>{tx && !origMap[id] ? tx.text : text}</span>)
+          mediaOr(text, ru, <span><LinkedText text={tx && !origMap[id] ? tx.text : text} ru={ru} /></span>)
         )}
         {tx && <button type="button" className={toggleBtn} onClick={() => setOrigMap((v) => ({ ...v, [id]: !v[id] }))}>{origMap[id] ? (ru ? "Показать перевод" : "Show translation") : (ru ? "Показать оригинал" : "Show original")}</button>}
         {!media && t === "fail" && <button type="button" className={toggleBtn} onClick={() => tryTr(id, text)}>{ru ? "Перевести" : "Translate"}</button>}
@@ -252,7 +253,7 @@ export default function GuestChat({ info, onActivity }: { info: InviteInfo; onAc
           ? <>
               {items.map((m) => m.side === "guest" ? (
                 <div key={m.id} className="flex justify-end"><div className="max-w-[88%] rounded-2xl rounded-ee-sm px-3 py-2 text-sm text-white" style={bubbleMe}>
-                  {mediaOr(m.text, ru, m.text)}
+                  {mediaOr(m.text, ru, <LinkedText text={m.text} ru={ru} />)}
                   <span className="block text-[10px] opacity-70 text-end mt-0.5">
                     <span aria-label={m.read ? (ru ? "Прочитано" : "Read") : (ru ? "Доставлено" : "Delivered")}>{m.read ? "✓✓" : "✓"}</span>
                     <button type="button" className="ms-2 opacity-70 hover:opacity-100" onClick={() => delMine(m)} aria-label={ru ? "Удалить" : "Delete"}>🗑</button>
@@ -261,7 +262,7 @@ export default function GuestChat({ info, onActivity }: { info: InviteInfo; onAc
               ) : <div key={m.id}>{incoming(m.id, m.text, true, m)}</div>)}
               {queue.map((q) => (
                 <div key={q.k} className="flex justify-end"><div className="max-w-[88%] rounded-2xl rounded-ee-sm px-3 py-2 text-sm text-white opacity-80" style={bubbleMe}>
-                  {mediaOr(q.text, ru, q.text)}
+                  {mediaOr(q.text, ru, <LinkedText text={q.text} ru={ru} />)}
                   <span className="block text-[10px] opacity-80 text-end mt-0.5">
                     🕓 {ru ? "ждёт сети" : "waiting for network"}
                     <button type="button" className="ms-2 opacity-70 hover:opacity-100" onClick={() => delQueued(q.k)} aria-label={ru ? "Убрать" : "Remove"}>🗑</button>
@@ -270,7 +271,7 @@ export default function GuestChat({ info, onActivity }: { info: InviteInfo; onAc
               ))}
             </>
           : local.map((m) => (
-              <div key={m.ts} className="flex justify-end"><div className="max-w-[88%] rounded-2xl rounded-ee-sm px-3 py-2 text-sm text-white" style={bubbleMe}>{mediaOr(m.text, ru, m.text)}</div></div>
+              <div key={m.ts} className="flex justify-end"><div className="max-w-[88%] rounded-2xl rounded-ee-sm px-3 py-2 text-sm text-white" style={bubbleMe}>{mediaOr(m.text, ru, <LinkedText text={m.text} ru={ru} />)}</div></div>
             ))}
         <div ref={endRef} />
       </div>

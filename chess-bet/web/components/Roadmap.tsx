@@ -24,7 +24,7 @@ const RU: Stage[] = [
     "Проверка исходников NFT-контракта на Polygonscan",
     "Сохранение партий с ботом, раздел «Мои партии»",
     "Чат сообщества, вопросы и ответы",
-    "Вывод баллов TCH на кошелёк: первая проверка в реальной сети",
+    "Вывод токенов TCH на кошелёк: первая проверка в реальной сети",
     "Модерация студии NFT: жалобы и скрытие NFT на сайте",
   ] },
   { when: "I кв. 2027", title: "Рост и соревнования", items: [
@@ -62,7 +62,7 @@ const EN: Stage[] = [
     "Voice and video calls between profiles, including from the messenger; if the other person is not on the site, they get a notification",
     "Communities: a club catalogue with filters, community pages, creating your own community with a trial period, partner tariffs",
     "NFT Studio: an NFT from any picture or GIF of yours, 1 USDC to create, 5% royalty",
-    "The TCH token was issued on Polygon (8 November 2026). TCH points for calls, free games and posts, a 10/20/30% referral bonus; withdrawal to a wallet from 1 TCH is being enabled step by step",
+    "The TCH token was issued on Polygon (8 November 2026). TCH tokens for calls, free games and posts, a 10/20/30% referral bonus; withdrawal to a wallet from 1 TCH is being enabled step by step",
   ] },
   { when: "Q4 2026", title: "NFT launch and strengthening the base", items: [
     "My NFTs page and tips for selling on OpenSea",
@@ -71,7 +71,7 @@ const EN: Stage[] = [
     "NFT contract source code verified on Polygonscan",
     "Saved bot games, a My games section",
     "Community chat, questions and answers",
-    "Withdrawing TCH points to a wallet: first test on the real network",
+    "Withdrawing TCH tokens to a wallet: first test on the real network",
     "NFT Studio moderation: reports and hiding NFTs on the site",
   ] },
   { when: "Q1 2027", title: "Growth and competition", items: [

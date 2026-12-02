@@ -22,7 +22,7 @@ type Data = {
 const fmt = (micro: number) => (micro / 1e6).toLocaleString("en-US", { minimumFractionDigits: 4, maximumFractionDigits: 6 });
 const mins = (secs: number) => Math.floor(secs / 60);
 
-/** Раздел «TCH» в профиле: баллы за звонки. Баллы хранятся на сайте, вывод на кошелёк появится позже. */
+/** Раздел «TCH» в профиле: токены за звонки. Токены хранятся на сайте, вывод на кошелёк появится позже. */
 export default function TchPanel({ token }: { token: string }) {
   const { lang } = useApp();
   const ru = lang === "ru";
@@ -80,7 +80,7 @@ export default function TchPanel({ token }: { token: string }) {
     } catch (e) {
       const t = String((e as Error)?.message || e).toLowerCase();
       setMsg(/reject|denied|cancel/.test(t)
-        ? (ru ? "Вы отменили транзакцию. Нажмите кнопку ещё раз в течение часа, баллы не потеряны." : "Transaction cancelled. Press the button again within an hour; your points are safe.")
+        ? (ru ? "Вы отменили транзакцию. Нажмите кнопку ещё раз в течение часа, токены не потеряны." : "Transaction cancelled. Press the button again within an hour; your tokens are safe.")
         : (ru ? "Не удалось отправить транзакцию. Проверьте, что на кошельке есть немного POL для комиссии, и повторите." : "The transaction failed. Make sure your wallet has a little POL for gas and try again."));
     } finally {
       setBusy(false);
@@ -88,15 +88,15 @@ export default function TchPanel({ token }: { token: string }) {
     }
   }
 
-  if (!token) return <LoginPrompt text={ru ? "Чтобы видеть баллы TCH, войдите на сайт." : "Sign in to see your TCH points."} />;
-  if (err) return <p className="card text-center opacity-70">{ru ? "Не удалось загрузить баллы. Попробуйте позже." : "Could not load points. Please try again later."}</p>;
+  if (!token) return <LoginPrompt text={ru ? "Чтобы видеть токены TCH, войдите на сайт." : "Sign in to see your TCH tokens."} />;
+  if (err) return <p className="card text-center opacity-70">{ru ? "Не удалось загрузить баланс. Попробуйте позже." : "Could not load your balance. Please try again later."}</p>;
   if (!d) return <p className="text-center opacity-60">…</p>;
 
   const r = d.rules;
   return (
     <div className="space-y-3">
       <section className="card text-center space-y-1">
-        <div className="text-sm opacity-70">{ru ? "Ваши баллы TCH" : "Your TCH points"}</div>
+        <div className="text-sm opacity-70">{ru ? "Ваши токены TCH" : "Your TCH tokens"}</div>
         <div className="text-4xl font-extrabold" style={{ color: "#d4a017" }}>{fmt(d.balance)}</div>
         <div className="text-xs opacity-70">
           {ru ? `За последние 24 часа: +${fmt(d.today.micro)} TCH, ${mins(d.today.secs)} мин разговоров` : `Last 24 hours: +${fmt(d.today.micro)} TCH, ${mins(d.today.secs)} min of calls`}
@@ -147,7 +147,7 @@ export default function TchPanel({ token }: { token: string }) {
           {r.game ? <li>{ru ? `Бесплатная партия с живым соперником (от 10 ходов): +${fmt(r.game)} TCH каждому, до ${r.gameDayMax} партий в сутки.` : `A free game against a real opponent (10+ moves): +${fmt(r.game)} TCH each, up to ${r.gameDayMax} games a day.`}</li> : null}
           {r.post ? <li>{ru ? `Пост в ленте от 30 символов: +${fmt(r.post)} TCH, до ${r.postDayMax} постов в сутки.` : `A feed post of 30+ characters: +${fmt(r.post)} TCH, up to ${r.postDayMax} posts a day.`}</li> : null}
           <li>{ru ? "Профиль должен существовать минимум сутки. Звонки между собственными аккаунтами не начисляются." : "Your profile must be at least a day old. Calls between your own accounts earn nothing."}</li>
-          <li>{ru ? "Баллы хранятся на сайте; вывод на кошелёк открывается от 1 TCH, когда он включён." : "Points are kept on the site; withdrawal to a wallet opens from 1 TCH when enabled."}</li>
+          <li>{ru ? "Токены хранятся на сайте; вывод на кошелёк открывается от 1 TCH, когда он включён." : "Tokens are kept on the site; withdrawal to a wallet opens from 1 TCH when enabled."}</li>
         </ul>
         <p className="text-xs opacity-60">{ru ? "TCH не гарантирует дохода и не является инвестицией. Подробности: " : "TCH does not guarantee income and is not an investment. Details: "}<Link href={ROUTES.token} className="underline">{ru ? "страница токена" : "token page"}</Link></p>
       </section>

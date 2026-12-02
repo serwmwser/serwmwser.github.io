@@ -40,7 +40,7 @@ export default function UnifiedProfileDock() {
             <a className="hm-profile-tch" href={profileUrl(social.me.name) + "&tab=tch"}>
               <span aria-hidden="true">🪙</span>
               <b>{(tch / 1e6).toLocaleString("en-US", { minimumFractionDigits: 4, maximumFractionDigits: 6 })} TCH</b>
-              <small>{ru ? "Мои баллы" : "My points"}</small>
+              <small>{ru ? "Мои токены" : "My tokens"}</small>
             </a>
           )}
           {social.me.bio && <p className="hm-profile-bio">{social.me.bio}</p>}

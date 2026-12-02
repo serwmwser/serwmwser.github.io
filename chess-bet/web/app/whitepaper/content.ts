@@ -30,7 +30,7 @@ export const APP: Doc = {
       "NFT Studio: an NFT can be created from any picture or GIF of yours (ERC-721 on Polygon): 1 USDC plus the network fee, 5% creator royalties where marketplaces honour them. You must have the right to use the file; reports and hiding of NFTs on the site are planned.",
       "Calls: voice and video calls between profiles, from a profile or from the messenger. If the other person is not on the site, they get a push or Telegram notification.",
       "Communities: a club catalogue with filters (price, type, language), community pages with description and gallery, and creating your own community. A new creator gets a trial period (14 days; the first 50 communities get 3 months). The platform fee on member payments is 10% on the Start plan and 3% on the Pro plan, and payouts to owners are made weekly. Owners can create partner (affiliate) tariffs paid from their own share.",
-      "TCH points: points are credited in your profile for calls, free games against real opponents and posts, with daily limits, and can be withdrawn to a wallet from 1 TCH (see the TCH whitepaper).",
+      "TCH tokens: tokens are credited in your profile for calls, free games against real opponents and posts, with daily limits, and can be withdrawn to a wallet from 1 TCH (see the TCH whitepaper).",
       "Referral programme Eternal Gambit: invite friends with your personal link and receive a share of the fee from their paid games: 10%, 20% once you have 21 friends and 30% from 101 friends. A friend counts after their first paid game; income is not guaranteed.",
       "Languages: the interface is available in English and Russian; more languages are planned.",
     ] },
@@ -81,7 +81,7 @@ export const TOKEN: Doc = {
   tab: "TCH token",
   title: "TCH (ChessTalk Token): Whitepaper",
   version: "Version 0.4 · 1 December 2026 · https://himeet.online/token/",
-  note: "Status: the token was issued on Polygon on 8 November 2026. TCH points for activity are credited in profiles and withdrawal to a wallet is being enabled step by step. TCH is not listed on any exchange or DEX. This is not an investment offer, advice or a promise of price growth.",
+  note: "Status: the token was issued on Polygon on 8 November 2026. TCH tokens for activity are credited in profiles and withdrawal to a wallet is being enabled step by step. TCH is not listed on any exchange or DEX. This is not an investment offer, advice or a promise of price growth.",
   sections: [
     { h: "1. Purpose", p: [
       "TCH (ChessTalk Token) is an in-app unit of HiMeet. Members earn it for communication and activity, such as calls between profiles, and spend it on paid options. It is not money and not a share in a company.",
@@ -114,7 +114,7 @@ export const TOKEN: Doc = {
     ], ul: [
       "Calls between profiles: a reward for call time, split 50/50 between the two people. Starting rate: 1 TCH per call hour per pair (0.5 TCH each); it may be raised later.",
       "Free games against real opponents: 0.02 TCH to each player, up to 5 games a day, at least 10 moves each, at most 2 games a day with the same opponent. Posts in the feed: 0.01 TCH, at least 30 characters, up to 3 a day. Puzzles are planned. Invitations are rewarded through the referral programme (section 10).",
-      "Withdrawal: points are kept in your profile. From 1 TCH you can withdraw them to the wallet you are signed in with: the server signs a one-time claim and you send it to the RewardPool contract, paying the network fee (a little POL).",
+      "Withdrawal: tokens are kept in your profile. From 1 TCH you can withdraw them to the wallet you are signed in with: the server signs a one-time claim and you send it to the RewardPool contract, paying the network fee (a little POL).",
       "Anti-abuse: a minimum call length (60 seconds), daily limits per member and for the whole app, a limit on calls of the same pair, wallet confirmation, account age and blocking of suspicious pairs.",
     ] },
     { h: "5. How the token is used", ul: [
@@ -134,7 +134,7 @@ export const TOKEN: Doc = {
     ] },
     { h: "8. Roadmap", ul: [
       "Stage 1: done. Calls between profiles without tokens (voice and video).",
-      "Stage 2: done. TCH points on the site: balance, history, limits, anti-abuse, referral bonus.",
+      "Stage 2: done. TCH tokens on the site: balance, history, limits, anti-abuse, referral bonus.",
       "Stage 3: TCH and RewardPool contracts on Polygon (done on 8 November 2026) and withdrawals of rewards (being enabled step by step).",
       "Stage 4: payments in TCH with burning, staking, tournament fees.",
       "Stage 5: a TCH/USDC pool on a DEX (not earlier than 3 months after issue). A centralized exchange is considered about a year later, with a community of 50,000 people.",

@@ -14,9 +14,9 @@ export const metadata: Metadata = {
 };
 
 const FAQ: [string, string][] = [
-  ["What is the TCH token?", "TCH (ChessTalk Token) is HiMeet’s in-app token on Polygon (ERC-20), issued on 8 November 2026. Points for calls, free games and posts are credited in profiles now; withdrawal to a wallet and in-app payments are being rolled out step by step. TCH is not listed on an exchange or DEX."],
+  ["What is the TCH token?", "TCH (ChessTalk Token) is HiMeet’s in-app token on Polygon (ERC-20), issued on 8 November 2026. Tokens for calls, free games and posts are credited in profiles now; withdrawal to a wallet and in-app payments are being rolled out step by step. TCH is not listed on an exchange or DEX."],
   ["What is the total supply of TCH?", "The total supply is fixed at 888,888,888 TCH. All tokens are created once at issue, and there is no function to create more."],
-  ["How can users earn TCH?", "Points are credited for call time between profiles, free games against real opponents and feed posts, with daily limits and anti-abuse checks. Rewards for puzzles and the referral bonus are planned. Points are kept in your profile and can be withdrawn to your wallet once withdrawals are enabled."],
+  ["How can users earn TCH?", "Tokens are credited for call time between profiles, free games against real opponents and feed posts, with daily limits and anti-abuse checks. Rewards for puzzles and the referral bonus are planned. Tokens are kept in your profile and can be withdrawn to your wallet once withdrawals are enabled."],
   ["What can TCH be spent on?", "Planned uses include ad boosts, VIP profiles, dating extras, tournament entry fees and staking. In-app payments in TCH are not available yet."],
   ["Is TCH an investment?", "No. TCH is an in-app unit, not a share in a company, and its price is not guaranteed. The token contracts have not been independently audited."],
   ["Is there a Russian version?", "Да. Страница токена TCH доступна на русском языке: токеномика, дорожная карта и риски."],

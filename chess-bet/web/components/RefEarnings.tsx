@@ -6,7 +6,7 @@ import { fetchRefSummary, microToTch, shortRefLink, TIERS, type RefKind, type Re
 import LoginPrompt from "./LoginPrompt";
 
 /** Единая реферальная программа HiMeet: одна ссылка (та же, что зовёт в чат без регистрации) и доход по трём направлениям.
- *  Шахматы считает контракт, объявления и знакомства и чат награждаются баллами TCH (хранятся на сайте, вывод появится позже). */
+ *  Шахматы считает контракт, объявления и знакомства и чат награждаются токенами TCH (хранятся на сайте, вывод появится позже). */
 export default function RefEarnings() {
   const { lang, toast } = useApp();
   const ru = lang === "ru";
@@ -87,7 +87,7 @@ export default function RefEarnings() {
         <>
           {s && (
             <p className="text-center font-bold">
-              {ru ? `Приглашено: ${s.invited}. Начислено баллами: +${microToTch(s.total)} TCH` : `Invited: ${s.invited}. Earned in points: +${microToTch(s.total)} TCH`}
+              {ru ? `Приглашено: ${s.invited}. Начислено токенами: +${microToTch(s.total)} TCH` : `Invited: ${s.invited}. Earned in tokens: +${microToTch(s.total)} TCH`}
             </p>
           )}
           {failed && (
@@ -114,7 +114,7 @@ export default function RefEarnings() {
       <p className="text-xs opacity-70">
         {ru
           ? `Баллы TCH хранятся на сайте, вывод на кошелёк появится позже. Награда выдаётся один раз за каждое действие друга, когда его профиль существует не менее ${r?.minAgeHours ?? 24} ч. Не больше ${r?.dayCap ?? 20} наград в сутки на человека, общий дневной лимит ограничен. Самого себя приглашать нельзя, при накрутках награды отменяются. Условия могут меняться.`
-          : `TCH points are kept on the site; withdrawal to a wallet will come later. A reward is paid once per friend action, once their profile is at least ${r?.minAgeHours ?? 24} h old. Up to ${r?.dayCap ?? 20} rewards a day per person, and the overall daily limit is capped. You cannot invite yourself, and rewards are cancelled for abuse. The terms may change.`}
+          : `TCH tokens are kept on the site; withdrawal to a wallet will come later. A reward is paid once per friend action, once their profile is at least ${r?.minAgeHours ?? 24} h old. Up to ${r?.dayCap ?? 20} rewards a day per person, and the overall daily limit is capped. You cannot invite yourself, and rewards are cancelled for abuse. The terms may change.`}
       </p>
     </section>
   );

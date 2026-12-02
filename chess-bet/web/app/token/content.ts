@@ -45,9 +45,9 @@ export type Content = {
 
 export const EN: Content = {
   title: "TCH token (ChessTalk Token)",
-  intro: "TCH is HiMeet’s in-app token on Polygon. It has been issued. Points for calls, free games and posts are already credited in your profile; withdrawal to a wallet and in-app payments are being rolled out step by step.",
+  intro: "TCH is HiMeet’s in-app token on Polygon. It has been issued. Tokens for calls, free games and posts are already credited in your profile; withdrawal to a wallet and in-app payments are being rolled out step by step.",
   crumb: "Token",
-  status: "Status: the token was issued on Polygon on 8 November 2026. Activity points are credited in profiles now, with daily limits; withdrawal to a wallet is being enabled step by step. TCH is not listed on any exchange or DEX. Nothing here is investment advice or a promise of price growth.",
+  status: "Status: the token was issued on Polygon on 8 November 2026. Activity tokens are credited in profiles now, with daily limits; withdrawal to a wallet is being enabled step by step. TCH is not listed on any exchange or DEX. Nothing here is investment advice or a promise of price growth.",
   factsH: "Key facts",
   facts: [
     ["Name / ticker", "ChessTalk Token / TCH"],
@@ -60,7 +60,7 @@ export const EN: Content = {
   distNote: "TCH is not listed on an exchange or DEX yet. Reserve, exchange reserve, owner, team and liquidity allocations are locked by contracts and follow their release schedules.",
   earnH: "Ways to earn TCH (live and planned)",
   earn: [
-    "Live: points for call time between profiles, split 50/50. Starting rate: 1 TCH per call hour per pair (0.5 TCH each); it may be raised later. Points are credited in your profile.",
+    "Live: tokens for call time between profiles, split 50/50. Starting rate: 1 TCH per call hour per pair (0.5 TCH each); it may be raised later. Tokens are credited in your profile.",
     "Live: small rewards for free games against real opponents (0.02 TCH each) and for feed posts (0.01 TCH), with daily limits. Planned: rewards for puzzles.",
     "Anti-abuse: a minimum call length, daily limits, wallet confirmation and checks for suspicious pairs.",
     "Release speed: the reserve opens linearly over 10 years, up to about 51.5 million TCH per year, with a daily limit enforced by the contract.",
@@ -83,8 +83,8 @@ export const EN: Content = {
   roadH: "Roadmap",
   road: [
     ["Stage 1", "Done: calls between profiles without tokens (voice and video)."],
-    ["Stage 2", "Done: TCH points on the site: balance, history, limits, anti-abuse, referral bonus."],
-    ["Stage 3", "Done on 8 November 2026: TCH, RewardPool and lock contracts issued on Polygon. Withdrawal of points to a wallet (from 1 TCH) is being enabled step by step."],
+    ["Stage 2", "Done: TCH tokens on the site: balance, history, limits, anti-abuse, referral bonus."],
+    ["Stage 3", "Done on 8 November 2026: TCH, RewardPool and lock contracts issued on Polygon. Withdrawal of tokens to a wallet (from 1 TCH) is being enabled step by step."],
     ["Stage 4", "Payments in TCH with burning, staking, tournament fees."],
     ["Stage 5", "TCH/USDC pool on a DEX (not earlier than 3 months after issue). A centralized exchange is considered about a year later, with a community of 50 000 people."],
   ],
@@ -115,7 +115,7 @@ export const RU: Content = {
   distNote: "TCH пока не торгуется на бирже или DEX. Резерв, резерв биржи, доли владельца, команды и ликвидности заблокированы контрактами и открываются по графику.",
   earnH: "Способы получения TCH (работают и планируются)",
   earn: [
-    "Работает: баллы за время звонков между профилями, поровну. Стартовая ставка: 1 TCH за час звонка на пару (по 0,5 TCH каждому), позже может быть повышена. Баллы начисляются в профиле.",
+    "Работает: токены за время звонков между профилями, поровну. Стартовая ставка: 1 TCH за час звонка на пару (по 0,5 TCH каждому), позже может быть повышена. Баллы начисляются в профиле.",
     "Работает: небольшие награды за бесплатные партии с живым соперником (по 0,02 TCH) и за посты в ленте (0,01 TCH) с дневными лимитами. Планируется: награды за головоломки.",
     "Защита от накрутки: минимальная длительность звонка, дневные лимиты, подтверждение кошелька, проверка подозрительных пар.",
     "Скорость выдачи: резерв открывается линейно 10 лет, примерно до 51,5 млн TCH в год, плюс дневной лимит в контракте.",
@@ -139,7 +139,7 @@ export const RU: Content = {
   road: [
     ["Этап 1", "Сделано: звонки между профилями без токенов (голос и видео)."],
     ["Этап 2", "Сделано: очки TCH на сайте: баланс, история, лимиты, защита от накрутки, реферальный бонус."],
-    ["Этап 3", "Сделано 8 ноября 2026: контракты TCH, RewardPool и заморозок выпущены в Polygon. Вывод баллов на кошелёк (от 1 TCH) включается поэтапно."],
+    ["Этап 3", "Сделано 8 ноября 2026: контракты TCH, RewardPool и заморозок выпущены в Polygon. Вывод токенов на кошелёк (от 1 TCH) включается поэтапно."],
     ["Этап 4", "Оплата в TCH со сжиганием, стейкинг, взносы в турниры."],
     ["Этап 5", "Пул TCH/USDC на DEX (не раньше чем через 3 месяца после выпуска). Централизованная биржа рассматривается примерно через год при сообществе в 50 000 человек."],
   ],

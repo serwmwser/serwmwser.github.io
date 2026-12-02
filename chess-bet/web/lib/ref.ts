@@ -31,7 +31,7 @@ export const refLink = (addr: string) => `${location.origin}${BASE}/?ref=${addr}
 /** Единая ссылка: приглашает в чат без регистрации и одновременно является реферальной (/i/?u=ник) */
 export const shortRefLink = (nick: string) => buildInviteLink(location.origin, nick);
 
-/** Сводка программы: сколько пришло по моей ссылке и что начислено баллами TCH (в микро-TCH: 1 TCH = 1 000 000) */
+/** Сводка программы: сколько пришло по моей ссылке и что начислено токенами TCH (в микро-TCH: 1 TCH = 1 000 000) */
 export type RefKind = "join" | "ad" | "dating";
 export type RefSummary = {
   invited: number;

@@ -49,9 +49,9 @@ export const EN: Content = {
     ] },
     { h: "Referral program", items: [
       ["How does the invite link work?", "One link, /i/?u=your_nick, invites a friend to chat without registration and counts as your referral link at the same time."],
-      ["What do I get as a reward?", "Chess: a share of the fee from your friend's paid games. Other actions: internal TCH points for your friend's profile and activity, first listing and dating profile (18+)."],
-      ["How much is it?", "The chess share is 10%, 20% or 30% of half of the fee, depending on how many friends you have (up to 20, from 21, from 101). TCH point amounts are shown in the Earn section and may change."],
-      ["Can I withdraw TCH points?", "Yes, from 1 TCH, once withdrawals are enabled for your account: open the TCH tab in your profile and press Withdraw. The tokens are sent to the wallet you are signed in with, and you pay the network fee (a little POL). Daily limits apply and income is not guaranteed."],
+      ["What do I get as a reward?", "Chess: a share of the fee from your friend's paid games. Other actions: TCH tokens for your friend's profile and activity, first listing and dating profile (18+)."],
+      ["How much is it?", "The chess share is 10%, 20% or 30% of half of the fee, depending on how many friends you have (up to 20, from 21, from 101). TCH reward amounts are shown in the Earn section and may change."],
+      ["Can I withdraw TCH tokens?", "Yes, from 1 TCH, once withdrawals are enabled for your account: open the TCH tab in your profile and press Withdraw. The tokens are sent to the wallet you are signed in with, and you pay the network fee (a little POL). Daily limits apply and income is not guaranteed."],
       ["What is forbidden?", "Fake activity, fake accounts, self-invitation and spam. Such rewards are cancelled and the account may be blocked."],
     ] },
     { h: "Rook Club community", items: [
@@ -109,9 +109,9 @@ export const RU: Content = {
     ] },
     { h: "Реферальная программа", items: [
       ["Как работает ссылка приглашения?", "Одна ссылка /i/?u=ваш_ник приглашает друга в чат без регистрации и одновременно считается вашей реферальной ссылкой."],
-      ["За что я получаю награду?", "Шахматы: долю комиссии с платных партий друга. Остальное: внутренние баллы TCH за профиль и активность друга, его первое объявление и анкету знакомств (18+)."],
-      ["Сколько это?", "Доля в шахматах: 10%, 20% или 30% от половины комиссии, в зависимости от числа друзей (до 20, от 21, от 101). Размеры баллов TCH указаны в разделе «Заработок» и могут меняться."],
-      ["Можно ли вывести баллы TCH?", "Да, от 1 TCH, когда вывод включён для вашего аккаунта: откройте вкладку TCH в профиле и нажмите «Вывести». Токены придут на кошелёк, под которым вы вошли, комиссию сети (немного POL) платите вы. Действуют дневные лимиты, доход не гарантирован."],
+      ["За что я получаю награду?", "Шахматы: долю комиссии с платных партий друга. Остальное: токены TCH за профиль и активность друга, его первое объявление и анкету знакомств (18+)."],
+      ["Сколько это?", "Доля в шахматах: 10%, 20% или 30% от половины комиссии, в зависимости от числа друзей (до 20, от 21, от 101). Размеры наград в TCH указаны в разделе «Заработок» и могут меняться."],
+      ["Можно ли вывести токены TCH?", "Да, от 1 TCH, когда вывод включён для вашего аккаунта: откройте вкладку TCH в профиле и нажмите «Вывести». Токены придут на кошелёк, под которым вы вошли, комиссию сети (немного POL) платите вы. Действуют дневные лимиты, доход не гарантирован."],
       ["Что запрещено?", "Накрутка, фиктивные аккаунты, самоприглашение и спам. Такие награды отменяются, а аккаунт может быть заблокирован."],
     ] },
     { h: "Сообщество Rook Club", items: [

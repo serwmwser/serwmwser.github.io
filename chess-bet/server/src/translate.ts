@@ -87,11 +87,34 @@ async function mymemory(text: string, to: string): Promise<R> {
   return { text: parts.join(" "), from };
 }
 
+/** Запасной способ без ключа (Google). Отключить: TRANSLATE_FALLBACK=off */
+async function gtxFallback(text: string, to: string): Promise<R> {
+  const r = await fetch(`https://translate.googleapis.com/translate_a/single?client=gtx&sl=auto&tl=${encodeURIComponent(to)}&dt=t`, {
+    method: "POST", signal: timeout(),
+    headers: { "Content-Type": "application/x-www-form-urlencoded;charset=UTF-8" },
+    body: "q=" + encodeURIComponent(text),
+  });
+  if (!r.ok) throw new Error("gtx_" + r.status);
+  const j = (await r.json()) as unknown;
+  const segs = Array.isArray(j) && Array.isArray(j[0]) ? (j[0] as unknown[]) : [];
+  const out = segs.map((s) => (Array.isArray(s) && typeof s[0] === "string" ? s[0] : "")).join("");
+  if (!out.trim()) throw new Error("gtx_empty");
+  const from = Array.isArray(j) && typeof j[2] === "string" ? (j[2] as string).slice(0, 2).toLowerCase() : "";
+  return { text: out, from };
+}
+
+let mmBlockedUntil = 0; // MyMemory исчерпал суточный лимит: до этого времени не обращаемся к нему, чтобы не ждать впустую
+const nextUtcMidnight = () => { const d = new Date(); return Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate() + 1); };
+
 async function translate(text: string, to: string): Promise<R> {
   const order: (() => Promise<R>)[] = [];
   if (process.env.DEEPL_KEY) order.push(() => deepl(text, to));
   if (process.env.GOOGLE_TRANSLATE_KEY) order.push(() => google(text, to));
-  order.push(() => mymemory(text, to));
+  if (Date.now() >= mmBlockedUntil) order.push(async () => {
+    try { return await mymemory(text, to); }
+    catch (e) { if ((e as Error).message === "mymemory_limit") { mmBlockedUntil = nextUtcMidnight(); console.error("translate: MyMemory исчерпал суточный лимит, отключён до конца суток (UTC)"); } throw e; }
+  });
+  if (process.env.TRANSLATE_FALLBACK !== "off") order.push(() => gtxFallback(text, to));
   let last: unknown = new Error("no_provider");
   for (const f of order) { try { return await f(); } catch (e) { last = e; } }
   throw last;

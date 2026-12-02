@@ -102,13 +102,15 @@ export default function ChatPanel({ token, addr, busy, signIn, peer, initial }: 
       <b>{ru ? `Контакты: ${contacts.length}` : `Contacts: ${contacts.length}`}</b>
       <div className="space-y-2">
         {contacts.map((c) => (
-          <div key={c.name} className="hm-messenger-search-person">
-            <Avatar name={c.name} src={c.avatar} size={40} />
-            <div className="min-w-0 flex-1">
-              <Link href={profileUrl(c.name)} className="hm-messenger-peer-nick">@{c.name}</Link>
-              <div><OnlineDot presence={c.presence} ru={ru} /></div>
+          <div key={c.name} className="hm-contact-row">
+            <div className="hm-contact-main">
+              <Avatar name={c.name} src={c.avatar} size={40} />
+              <div className="min-w-0">
+                <Link href={profileUrl(c.name)} className="hm-messenger-peer-nick hm-contact-nick">@{c.name}</Link>
+                <div><OnlineDot presence={c.presence} ru={ru} /></div>
+              </div>
             </div>
-            <div className="hm-messenger-search-actions">
+            <div className="hm-contact-actions">
               <button type="button" className="hm-messenger-search-message" onClick={() => openConversation(c.name)}>{ru ? "Сообщение" : "Message"}</button>
               <CallButton name={c.name} className="hm-search-call" />
               {star(c.name, c.avatar)}

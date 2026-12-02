@@ -2307,3 +2307,14 @@ input:not([type=checkbox]):not([type=radio]),select,textarea{max-width:100%;min-
   transition:background-color 99999s ease-out 0s;
   -webkit-text-fill-color:currentColor;
 }
+
+/* patch109: строка контакта в мессенджере: ник не ломается, на узком экране кнопки переносятся вниз */
+.hm-contact-row { display:flex; flex-wrap:wrap; align-items:center; gap:8px 12px; padding:10px; min-width:0;
+  border:1px solid var(--hm-page-line, rgba(139,92,246,.2)); border-radius:15px; background:rgba(125,94,190,.035); }
+.hm-contact-main { display:flex; align-items:center; gap:10px; flex:1 1 170px; min-width:0; }
+.hm-contact-nick { display:block; overflow-wrap:anywhere; word-break:normal; }
+.hm-contact-actions { display:flex; flex-wrap:wrap; align-items:center; gap:6px; flex:0 1 auto; max-width:100%; }
+@media (max-width:640px) {
+  .hm-contact-main { flex-basis:100%; }
+  .hm-contact-actions { width:100%; }
+}

@@ -2284,3 +2284,26 @@ input:not([type=checkbox]):not([type=radio]),select,textarea{max-width:100%;min-
   .hm-community-card:hover .hm-community-cover > img,
   .hm-ad-card:hover img { transform: scale(1.025); }
 }
+
+/* patch104-messenger-search-focus: подсвечиваем рамку, а не само поле ввода */
+.hm-messenger-searchbox input:focus,
+.hm-messenger-searchbox input:focus-visible,
+.hm-messenger-new input:focus,
+.hm-messenger-new input:focus-visible {
+  outline:none !important;
+  box-shadow:none !important;
+  --tw-ring-shadow:0 0 #0000 !important;
+  --tw-ring-offset-shadow:0 0 #0000 !important;
+  background:transparent !important;
+  border-color:transparent !important;
+}
+.hm-messenger-searchbox:focus-within {
+  border-color:#8b5cf6;
+  box-shadow:0 0 0 3px rgba(139,92,246,.16);
+}
+.hm-messenger-searchbox input:-webkit-autofill,
+.hm-messenger-searchbox input:-webkit-autofill:focus {
+  -webkit-box-shadow:0 0 0 40px transparent inset !important;
+  transition:background-color 99999s ease-out 0s;
+  -webkit-text-fill-color:currentColor;
+}

@@ -11,6 +11,7 @@ import VoiceBubble from "./VoiceBubble";
 import VoiceRecorder from "./VoiceRecorder";
 import AttachButton from "./AttachButton";
 import FileBubble from "./FileBubble";
+import ContactButton from "./ContactButton";
 import LinkedText from "./LinkedText";
 import { parseFile } from "@/lib/attach";
 import { parseVoice } from "@/lib/voice";
@@ -138,6 +139,7 @@ export default function DmThread({ name, token, onBack, onChanged, draft }: { na
         <div className="hm-messenger-thread-actions flex items-center justify-end gap-1.5">
           <Link href={profileUrl(info.peer.name)} className="hm-messenger-profile-link">{ru ? "Профиль" : "Profile"}</Link>
           <CallButton name={info.peer.name} className="!px-2 !py-1 !text-xs" />
+          <ContactButton name={info.peer.name} token={token} />
           <button type="button" onClick={block} className="hm-messenger-block" title={info.blockedByMe ? (ru ? "Разблокировать игрока" : "Unblock player") : (ru ? "Заблокировать игрока" : "Block player")}>
             <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9" /><path d="m5.6 5.6 12.8 12.8" /></svg>
             <span>{info.blockedByMe ? (ru ? "Разблокировать" : "Unblock") : (ru ? "Блок" : "Block")}</span>

@@ -11,6 +11,7 @@ import { ROUTES } from "@/lib/urls";
 type Row = { id: string; kind?: string; micro: number; secs: number; created: number; peer: string };
 type ClaimInfo = { micro: number; amount: string; deadline: number; signature: string; pool: string };
 type Data = {
+  wallet?: string;
   claim?: { enabled: boolean; min: number; pending: ClaimInfo | null };
   ref?: { pct: number; counted: number; total: number; t2: number; t3: number };
   balance: number; today: { secs: number; micro: number }; log: Row[];
@@ -50,8 +51,9 @@ export default function TchPanel({ token }: { token: string }) {
     const [wallet, tok] = token.split("|");
     setMsg("");
     if (!account) { setMsg(ru ? "Подключите кошелёк." : "Connect your wallet."); return; }
-    if (account.address.toLowerCase() !== wallet.toLowerCase()) {
-      setMsg(ru ? `Подключите кошелёк ${wallet.slice(0, 6)}…${wallet.slice(-4)}: вывод идёт только на него.` : `Connect wallet ${wallet.slice(0, 6)}…${wallet.slice(-4)}: withdrawals go to it only.`);
+    const target = (d?.wallet || wallet).toLowerCase(); // кошелёк основного профиля (может отличаться от кошелька входа)
+    if (account.address.toLowerCase() !== target) {
+      setMsg(ru ? `Вывод идёт на кошелёк вашего профиля ${target.slice(0, 6)}…${target.slice(-4)}. Войдите тем способом, которым создан профиль (например Google), или подключите этот кошелёк.` : `Withdrawals go to your profile wallet ${target.slice(0, 6)}…${target.slice(-4)}. Sign in the way your profile was created (e.g. Google) or connect that wallet.`);
       return;
     }
     setBusy(true);

@@ -269,7 +269,7 @@ export async function handleTch(req: http.IncomingMessage, res: http.ServerRespo
     const today = db.prepare("SELECT COALESCE(SUM(secs),0) secs, COALESCE(SUM(micro),0) micro FROM tch_log WHERE addr=? AND created>=?").get(viewer, since) as { secs: number; micro: number };
     const log = db.prepare("SELECT l.call_id id, l.kind, l.micro, l.secs, l.created, COALESCE(u.name,'') peer FROM tch_log l LEFT JOIN users u ON u.addr=l.peer WHERE l.addr=? ORDER BY l.created DESC LIMIT 20").all(viewer);
     return out(200, {
-      ok: true, balance: bal, today,
+      ok: true, balance: bal, today, wallet: viewer, // кошелёк основного профиля: вывод идёт только на него
       ref: refStats(viewer),
       claim: { enabled: !!signerWallet, min: MIN_CLAIM_MICRO, pending: (() => { const p = pendingClaim(viewer); return p ? claimOut(p) : null; })() },
       rules: { perHourEach: MICRO_PER_HOUR_EACH, minSecs: MIN_SECS, userDaySecs: USER_DAY_SECS, pairDaySecs: PAIR_DAY_SECS, game: GAME_MICRO, gameDayMax: GAME_DAY_MAX, post: POST_MICRO, postDayMax: POST_DAY_MAX },

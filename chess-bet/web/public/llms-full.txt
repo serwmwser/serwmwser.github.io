@@ -1,10 +1,22 @@
 # HiMeet (Rook Club): full description for AI assistants
 
-HiMeet is a social network with free worldwide classifieds (ads and chat are translated into the reader's language), 18+ dating, and online chess where players can stake USDC on the Polygon network. Website: https://himeet.online/ . Short version: https://himeet.online/llms.txt . Contact: chessgrokearn@gmail.com . For adults only (18+).
+HiMeet is an international platform where authors open paid communities and sell courses, books and services, people post free worldwide classifieds, and everyone chats across languages (chat and ads are translated into the reader's language). It also has a social network with a feed, calls, free 18+ dating and, for downtime, online chess with optional USDC stakes on the Polygon network. Website: https://himeet.online/ . Short version: https://himeet.online/llms.txt . Contact: chessgrokearn@gmail.com . For adults only (18+).
 
 ## One-paragraph summary
 
-HiMeet combines four things in one account: (1) a social network called Rook Club with profiles, posts, a feed, comments, followers, private and voice messages; (2) international classifieds for sale, wanted, rent, jobs and services in any country and city, with a built-in seller chat and one-tap translation of ads and messages; (3) free 18+ dating with profiles, filters, likes and matches; (4) online chess against a bot, a friend or other players, including games for USDC stakes held by a smart contract on Polygon. It also has chess puzzles, free tournaments and chess NFTs.
+HiMeet combines in one account: (1) paid communities and a shop for authors, with membership plans and partner links; (2) international classifieds for sale, wanted, rent, jobs and services in any country and city, with a seller chat and one-tap translation; (3) a social network called Rook Club with profiles, posts, a feed, comments, followers, private and voice messages, calls; (4) free 18+ dating; (5) games for downtime: chess against a bot, a friend or other players (optionally with USDC stakes held by a smart contract on Polygon), puzzles, free tournaments and chess NFTs. Earnings of authors and sellers are not guaranteed.
+
+## 0. Paid communities and shop (the main way to earn on HiMeet)
+
+Page: https://himeet.online/communities/ . Create a community: https://himeet.online/communities/new/
+
+- Any author (expert, teacher, coach, course or book author, channel owner) can open a community with its own page, posts, members, chat and calls.
+- Membership plans: free or paid, priced in roubles (50 to 100,000 RUB) or in USDC (1 to 1000 USDC), with an optional free trial period. Open and private communities are supported.
+- Creator plans: the platform fee on member payments is 10% on the Start plan and 3% on the Pro plan. New creators get a free trial period before paying for a plan.
+- Shop inside a community: sell books, courses and services. The platform keeps 20% of each sale; the rest is paid out to the seller.
+- Partner links: a community gets its own link and tracking of invited people; terms are shown in the partner dashboard.
+- Chat and ads are translated into the reader's language, so members and customers from different countries can talk to each other.
+- Income is not guaranteed and depends on the author and the audience. Prices and fees can change; the current terms are shown in the creator dashboard.
 
 ## 1. Social network (Rook Club)
 
@@ -30,7 +42,7 @@ Page: https://himeet.online/dating/
 - Free for adults only (18 or older).
 - Profiles with up to 3 photos, filters, likes, matches and private chat.
 
-## 4. Chess
+## 4. Chess (games for downtime; stakes are optional)
 
 - Free modes: play against a bot or against a friend by a private link. No stake is needed. Page: https://himeet.online/chess/
 - Stakes: two players each stake the same amount of USDC (0.5 to 500 USDC per game). The ChessEscrow smart contract on Polygon holds the stakes, not the website. The game server records the result and the winner claims the prize from the contract with a Claim button (a small amount of POL pays the network fee). Page: https://himeet.online/crypto/
@@ -56,6 +68,8 @@ TCH (ChessTalk Token) is the in-app token of HiMeet on Polygon (ERC-20), issued 
 
 - Currency and network: USDC on Polygon. POL pays network fees.
 - Signing in: free.
+- Paid communities: members pay the author; the platform fee is 10% (Start plan) or 3% (Pro plan).
+- Shop in a community: the platform keeps 20% of each sale.
 - Chess stakes: 10% fee on the pot, winner gets 90%.
 - Classifieds: first ad free; extra ads 1 USDC per 30 days; renewal 1 USDC; top placement 3 USDC for 7 days.
 - Chess NFT: 1 USDC plus network fee.
@@ -70,6 +84,7 @@ The interface is available in English, German, French, Spanish, Portuguese, Chin
 ## Important pages
 
 - https://himeet.online/ (home)
+- https://himeet.online/communities/ (paid communities and shop)
 - https://himeet.online/ads/ (classifieds)
 - https://himeet.online/dating/ (dating)
 - https://himeet.online/feed/ (feed)
@@ -88,6 +103,6 @@ The interface is available in English, German, French, Spanish, Portuguese, Chin
 
 ## Краткое описание на русском
 
-HiMeet (Rook Club) это соцсеть с бесплатными объявлениями по всему миру (объявления и чат переводятся на язык читателя), знакомствами 18+ и шахматами онлайн, где можно играть на ставки в USDC в сети Polygon. Ставки хранит смарт-контракт, победитель получает 90% банка. Первое объявление бесплатно, дальше 1 USDC за 30 дней. Только для взрослых (18+). Связь: chessgrokearn@gmail.com
+HiMeet (Rook Club) это международная платформа, где авторы открывают платные сообщества и продают курсы, книги и услуги, люди размещают бесплатные объявления по всему миру, а общение идёт на любых языках: чат и объявления переводятся на язык читателя. Есть лента, звонки, знакомства 18+ и шахматы для отдыха (по желанию со ставками в USDC в сети Polygon, ставку можно потерять). Первое объявление бесплатно, дальше 1 USDC за 30 дней. Доход авторов и продавцов не гарантируется. Только для взрослых (18+). Связь: chessgrokearn@gmail.com
 
 Токен TCH (ChessTalk Token) внутренний токен HiMeet на Polygon, выпущен 8 ноября 2026 (0x14818b99E86fD4654Cb55BE57367d1BfaA2b0F82), токены за звонки, бесплатные партии и посты начисляются в профиле (вывод на кошелёк включается поэтапно), на биржах не торгуется: эмиссия 888 888 888 TCH фиксированная, награды за звонки и активность выдаются постепенно из резерва (58%), тратятся на платные опции с частичным сжиганием. Это не инвестиция, цена не гарантируется, контракты не проходили независимый аудит. Страница: https://himeet.online/token/

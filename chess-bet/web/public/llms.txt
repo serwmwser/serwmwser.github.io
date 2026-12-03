@@ -1,22 +1,24 @@
 # HiMeet (Rook Club)
 
-> HiMeet is a social network with free worldwide classifieds (with built-in translation of ads and chat), 18+ dating, and online chess where players can stake USDC on the Polygon network. It also has free chess puzzles, free tournaments and chess NFTs. A smart contract holds chess stakes and the winner receives 90% of the pot. For adults only (18+). Stakes carry the risk of losing and some features may be unavailable in some countries.
+> HiMeet is an international platform where authors open paid communities and sell courses, books and services, people post free worldwide classifieds, and everyone chats across languages: chat and ads are translated into the reader's language automatically. It also has a social feed, calls, 18+ dating and, for downtime, free chess, puzzles and tournaments (optional USDC stakes on Polygon, with the risk of losing the stake). For adults only (18+). Earnings are not guaranteed and depend on the author and the audience; some features may be unavailable in some countries.
 
 ## What you can do on the site
 
+- Paid communities: an author opens a community (like Skool), sets membership plans in roubles or USDC (1 to 1000 USDC or 50 to 100,000 RUB), offers a free trial and adds a partner link. The platform fee on member payments depends on the creator plan (Start 10%, Pro 3%). Income is not guaranteed.
+- Shop inside a community: sell books, courses and services; the platform keeps 20% and pays out the rest to the seller.
 - Social network (Rook Club): public profiles, posts with photos, a feed, comments, followers, private messages and voice messages.
 - Classifieds for the whole world: ads for sale, wanted, rent, jobs and services by country and city. Ads and chat messages are translated into the reader's language, and a built-in chat connects buyer and seller. The first ad is free; extra ads cost 1 USDC for 30 days; optional paid options (renewal, top placement) are paid in USDC.
 - Dating (18+): free profiles with 3 photos, filters, likes, matches and private chat.
-- Chess for stakes: two players each stake USDC (0.5 to 500 USDC per game) and the ChessEscrow smart contract on Polygon holds the money. The winner receives 90% of the pot.
 - HiMeet Mail: every member has an internal mail address (name@himeet). Letters with a subject and long text go between HiMeet members only, with inbox, sent, starred and trash folders. It is not connected to regular email.
-- Free chess: play against a bot or a friend by private link, no stake needed.
 - Chess puzzles, free hourly tournaments with points, badges and cups, daily quests, and chess NFTs (a move from your own finished game as an ERC-721 NFT on Polygon).
+- Chess for downtime (free): play against a bot or a friend by private link, no stake needed.
+- Optional chess stakes (risk of losing; not for everyone): two players each stake USDC (0.5 to 500 USDC per game) and the ChessEscrow smart contract on Polygon holds the money. The winner receives 90% of the pot.
 
 ## Main pages
 
 - [Home](https://himeet.online/): start page with all sections.
-- [Classifieds](https://himeet.online/ads/): international classifieds with translation of ads and chat, by country and city.
 - [Communities](https://himeet.online/communities/): catalog of open and private communities; creators set a membership price of 1 to 1000 USDC and can start their own community (https://himeet.online/communities/new/), with a free trial period.
+- [Classifieds](https://himeet.online/ads/): international classifieds with translation of ads and chat, by country and city.
 - [Dating](https://himeet.online/dating/): free 18+ dating: profiles with 3 photos, filters, likes and matches.
 - [Feed](https://himeet.online/feed/): posts and photos from the Rook Club community.
 - [Crypto chess game](https://himeet.online/crypto/): how USDC stakes on Polygon work, who holds the money, fees and risks.

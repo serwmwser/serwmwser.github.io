@@ -2353,3 +2353,13 @@ input:not([type=checkbox]):not([type=radio]),select,textarea{max-width:100%;min-
   min-height:30px !important; padding:5px 9px !important; font-size:11px !important;
   border-radius:9px !important; font-weight:750 !important; white-space:nowrap;
 }
+
+/* patch120-call-row: список чатов — звонки отдельной строкой, ничего не выходит за карточку */
+.hm-messenger-chat-list { overflow-x: hidden !important; min-width: 0; max-width: 100%; }
+.hm-messenger-chat-row, .hm-messenger-chat-row-card { max-width: 100%; min-width: 0; overflow: hidden; }
+.hm-messenger-chat-copy { min-width: 0; max-width: 100%; }
+.hm-messenger-peer-actions { max-width: 100%; min-width: 0; }
+.hm-messenger-peer-actions .hm-call-actions {
+  flex: 1 1 100% !important; width: 100% !important; max-width: 100% !important;
+  justify-content: flex-start !important; flex-direction: row !important; flex-wrap: wrap !important;
+}

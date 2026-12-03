@@ -13,7 +13,7 @@ Page: https://himeet.online/communities/ . Create a community: https://himeet.on
 - Any author (expert, teacher, coach, course or book author, channel owner) can open a community with its own page, posts, members, chat and calls.
 - Membership plans: free or paid, priced in roubles (50 to 100,000 RUB) or in USDC (1 to 1000 USDC), with an optional free trial period. Open and private communities are supported.
 - Creator plans: the platform fee on member payments is 10% on the Start plan and 3% on the Pro plan. New creators get a free trial period before paying for a plan.
-- Shop inside a community: sell books, courses and services. The platform keeps 20% of each sale; the rest is paid out to the seller.
+- Shop inside a community: sell digital products (PDF files such as books, guides and courses) and services. Buyers pay in roubles or USDC and download the file right after payment. The platform keeps 20% of each sale; the rest is paid out to the seller.
 - Partner links: a community gets its own link and tracking of invited people; terms are shown in the partner dashboard.
 - Chat and ads are translated into the reader's language, so members and customers from different countries can talk to each other.
 - Income is not guaranteed and depends on the author and the audience. Prices and fees can change; the current terms are shown in the creator dashboard.

@@ -5,7 +5,7 @@
 ## What you can do on the site
 
 - Paid communities: an author opens a community (like Skool), sets membership plans in roubles or USDC (1 to 1000 USDC or 50 to 100,000 RUB), offers a free trial and adds a partner link. The platform fee on member payments depends on the creator plan (Start 10%, Pro 3%). Income is not guaranteed.
-- Shop inside a community: sell books, courses and services; the platform keeps 20% and pays out the rest to the seller.
+- Shop inside a community: sell digital products (PDF files such as books, guides and courses) and services; buyers pay in roubles or USDC and download the file right after payment; the platform keeps 20% and pays out the rest to the seller.
 - Social network (Rook Club): public profiles, posts with photos, a feed, comments, followers, private messages and voice messages.
 - Classifieds for the whole world: ads for sale, wanted, rent, jobs and services by country and city. Ads and chat messages are translated into the reader's language, and a built-in chat connects buyer and seller. The first ad is free; extra ads cost 1 USDC for 30 days; optional paid options (renewal, top placement) are paid in USDC.
 - Dating (18+): free profiles with 3 photos, filters, likes, matches and private chat.

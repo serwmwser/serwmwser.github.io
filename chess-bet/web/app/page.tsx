@@ -12,6 +12,7 @@ import MyFriendRooms from "@/components/MyFriendRooms";
 import PieceShowcase from "@/components/PieceShowcase";
 import AppDownload from "@/components/AppDownload";
 import InviteFriend from "@/components/InviteFriend";
+import HomeHub from "@/components/HomeHub";
 import TelegramCard from "@/components/TelegramCard";
 import SeoAbout from "@/components/SeoAbout";
 import SiteFooter from "@/components/SiteFooter";
@@ -164,12 +165,13 @@ function AppHome() {
           <div className="space-y-4">
             <FounderBanner />
             <PromoStrip />
+            <HomeHub />
             <HomeTiles onCartoon={() => { setCartMode("bot"); setTab("cartoon"); }} />
             {/* HiMeet install */}
             <AppDownload />
 
             <details id="games" open={gamesOpen} onToggle={(e) => setGamesOpen((e.currentTarget as HTMLDetailsElement).open)} className="card">
-              <summary className="hm-panel-summary cursor-pointer select-none text-lg font-extrabold" style={{ color: "#6d28d9" }}>♞ {ru ? "Играть в шахматы" : "Play chess"}</summary>
+              <summary className="hm-panel-summary cursor-pointer select-none text-lg font-extrabold" style={{ color: "#6d28d9" }}>♞ {ru ? "Отдых: шахматы и игры" : "Downtime: chess and games"}</summary>
               <div className="space-y-4 pt-4">
                 <Hero onBot={() => setTab("bot")} onEarn={() => setTab("earn")} />
                 <FriendCard onStart={(c, mins) => { setFriend((f) => ({ room: null, color: c, minutes: mins, n: (f?.n ?? 0) + 1 })); setTab("friend"); }} />

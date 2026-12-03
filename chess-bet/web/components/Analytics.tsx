@@ -9,8 +9,8 @@ type G = (...a: unknown[]) => void;
 const gtagOf = (): G | null => { try { return (window as unknown as { gtag?: G }).gtag ?? null; } catch { return null; } };
 
 const TXT = {
-  en: { t: "We use cookies for anonymous visit statistics. Accept?", y: "Accept", n: "Decline" },
-  ru: { t: "Мы используем cookie для анонимной статистики посещений. Принять?", y: "Принять", n: "Отклонить" },
+  en: { t: "We use cookies for anonymous visit statistics and to show ads on public pages. Accept?", y: "Accept", n: "Decline" },
+  ru: { t: "Мы используем cookie для анонимной статистики посещений и показа рекламы на публичных страницах. Принять?", y: "Принять", n: "Отклонить" },
 };
 
 /** Google Analytics 4 с режимом согласия: без согласия cookie не ставятся, плашка спрашивает один раз */
@@ -28,6 +28,7 @@ export default function Analytics() {
   const choose = (granted: boolean) => {
     try { localStorage.setItem(KEY, granted ? "granted" : "denied"); } catch { /* ничего */ }
     gtagOf()?.("consent", "update", { analytics_storage: granted ? "granted" : "denied" });
+    try { window.dispatchEvent(new Event("hm-consent")); } catch { /* ничего */ }
     setAsk(false);
   };
 

@@ -41,6 +41,7 @@ export default function SiteFooter() {
         <a className="underline opacity-80" href={`${BASE}/dev.html`}>{ru ? "Разработка Solidity" : "Solidity Dev Services"}</a>
       </div>
       <div className="mt-6"><ProductHuntCard /></div>
+      <div className="mt-4 flex justify-center"><a href="https://fazier.com/launches/himeet.online" target="_blank" rel="noopener noreferrer"><img src="https://fazier.com/api/v1//public/badges/launch_badges.svg?badge_type=launched&theme=light" width={120} alt="Fazier badge" /></a></div>
       <SellerInfo compact className="mt-6 text-center" />
       <p className="mt-6 text-center text-xs opacity-60">
         {ru ? "18+. Ставки в USDC: результат зависит от мастерства, выигрыш не гарантирован; играйте только теми суммами, потерю которых можете себе позволить." : "18+. USDC stakes: the result depends on skill and winning is not guaranteed; only play with amounts you can afford to lose."}

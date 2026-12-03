@@ -2334,3 +2334,22 @@ input:not([type=checkbox]):not([type=radio]),select,textarea{max-width:100%;min-
     flex:1 1 100% !important; align-items:stretch !important;
   }
 }
+
+/* patch119-call-compact: списки чатов/контактов/поиска — компактные кнопки звонка в ряд, перенос на новую строку только если не помещаются */
+.hm-messenger-peer-actions .hm-call-actions,
+.hm-contact-actions .hm-call-actions,
+.hm-search-call {
+  display:flex !important; flex-direction:row !important; flex-wrap:wrap !important;
+  align-items:center !important; justify-content:flex-start !important;
+  flex:0 1 auto !important; width:auto !important; max-width:100% !important; min-width:0 !important; gap:5px !important;
+}
+.hm-messenger-peer-actions .hm-call-actions .hm-call-presence,
+.hm-contact-actions .hm-call-actions .hm-call-presence,
+.hm-search-call .hm-call-presence { flex:1 1 100% !important; margin:0 !important; font-size:10px !important; }
+.hm-messenger-peer-actions .hm-call-actions .hm-call-button,
+.hm-contact-actions .hm-call-actions .hm-call-button,
+.hm-search-call .hm-call-button {
+  width:auto !important; max-width:100% !important; flex:0 0 auto !important; box-sizing:border-box;
+  min-height:30px !important; padding:5px 9px !important; font-size:11px !important;
+  border-radius:9px !important; font-weight:750 !important; white-space:nowrap;
+}

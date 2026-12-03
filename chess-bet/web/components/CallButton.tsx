@@ -65,7 +65,7 @@ export default function CallButton({ name, className = "" }: { name: string; cla
         📞 {ru ? "Позвонить" : "Call"}
       </button>
       <button type="button" className="btn btn-primary hm-call-button hm-call-video" disabled={inCall} title={ru ? "Видеозвонок" : "Video call"} onClick={() => start(true)}>
-        📹 {ru ? "Видеозвонок" : "Video call"}
+        📹 {ru ? "Видео" : "Video"}
       </button>
     </span>
   );

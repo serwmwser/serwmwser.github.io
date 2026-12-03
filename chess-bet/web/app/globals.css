@@ -2318,3 +2318,19 @@ input:not([type=checkbox]):not([type=radio]),select,textarea{max-width:100%;min-
   .hm-contact-main { flex-basis:100%; }
   .hm-contact-actions { width:100%; }
 }
+
+/* patch112-call-stack: phones — presence, voice and video buttons stacked in one column, never wider than the screen */
+@media (max-width:640px) {
+  .hm-call-actions, .hm-search-call {
+    display:flex !important; flex-direction:column !important; flex-wrap:nowrap !important;
+    align-items:stretch !important; justify-content:flex-start !important;
+    gap:6px !important; max-width:100% !important; min-width:0 !important;
+  }
+  .hm-call-actions .hm-call-presence, .hm-search-call .hm-call-presence { margin-inline:0 !important; justify-content:flex-start; }
+  .hm-call-actions .hm-call-button, .hm-search-call .hm-call-button {
+    width:100% !important; max-width:100% !important; box-sizing:border-box;
+  }
+  .hm-messenger-thread-actions .hm-call-actions, .hm-messenger-peer-actions .hm-call-actions {
+    flex:1 1 100% !important; align-items:stretch !important;
+  }
+}

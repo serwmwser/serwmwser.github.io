@@ -122,7 +122,7 @@ function Profile() {
         <div className="hm-profile-hero-body px-4 pb-4">
           <div className="hm-profile-actions-row flex items-end justify-between -mt-10">
             <div className="rounded-full p-1" style={{ background: "var(--bg, #fff)" }}><Avatar name={u.name} src={u.avatar} size={80} /></div>
-            <div className="flex flex-wrap justify-end gap-2 pb-1">
+            <div className="hm-profile-actions flex flex-wrap justify-end gap-2 pb-1">
               <ShareMenu url={absoluteUrl(profileUrl(u.name))} text={ru ? `@${u.name} на HiMeet: общаемся на любых языках, чат переводит сам` : `@${u.name} on HiMeet: chat in any language, translation built in`} label={ru ? "Поделиться профилем" : "Share profile"} className="btn btn-ghost !py-2" />
               {u.me ? (
                 <>

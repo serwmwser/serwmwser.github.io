@@ -2363,3 +2363,24 @@ input:not([type=checkbox]):not([type=radio]),select,textarea{max-width:100%;min-
   flex: 1 1 100% !important; width: 100% !important; max-width: 100% !important;
   justify-content: flex-start !important; flex-direction: row !important; flex-wrap: wrap !important;
 }
+
+/* patch121-profile-actions: кнопки на странице профиля — один размер, один стиль (высокая специфичность перекрывает btn-primary/btn-ghost) */
+.hm-profile-actions.hm-profile-actions.hm-profile-actions button,
+.hm-profile-actions.hm-profile-actions.hm-profile-actions button:hover,
+.hm-profile-actions.hm-profile-actions.hm-profile-actions button:active {
+  box-sizing:border-box !important; min-height:38px !important; height:38px !important; padding:0 12px !important;
+  font-size:13px !important; font-weight:750 !important; line-height:1 !important; border-radius:12px !important;
+  display:inline-flex !important; align-items:center !important; justify-content:center !important; gap:6px !important;
+  white-space:nowrap; margin:0 !important; transform:none !important; transition:none !important;
+  background-color:rgba(124,58,237,.10) !important; background-image:none !important; color:inherit !important;
+  border:1px solid rgba(124,58,237,.28) !important; box-shadow:none !important; opacity:1 !important; filter:none !important;
+}
+.dark .hm-profile-actions.hm-profile-actions.hm-profile-actions button,
+.dark .hm-profile-actions.hm-profile-actions.hm-profile-actions button:hover { background-color:rgba(167,139,250,.14) !important; border-color:rgba(167,139,250,.35) !important; }
+.hm-profile-actions.hm-profile-actions .hm-call-actions { display:contents !important; }
+.hm-profile-actions .hm-call-presence { display:block !important; grid-column:1 / -1; flex:1 1 100%; margin:0 !important; font-size:11px !important; text-align:left; }
+@media (max-width:640px) {
+  .hm-profile-actions-row > .hm-profile-actions { width:100% !important; max-width:100% !important; flex:1 1 100%; }
+  .hm-profile-actions.hm-profile-actions { display:grid !important; grid-template-columns:repeat(2, minmax(0, 1fr)); gap:8px !important; justify-content:stretch !important; }
+  .hm-profile-actions.hm-profile-actions.hm-profile-actions button { width:100% !important; min-width:0; overflow:hidden; text-overflow:ellipsis; }
+}

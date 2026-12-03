@@ -45,14 +45,14 @@ export default function ShareMenu({ url, text, label, className }: { url: string
   return (
     <>
       <button type="button" onClick={() => setOpen(true)} aria-haspopup="dialog" aria-expanded={open} className={className || "opacity-70 hover:opacity-100"}>
-        ↗ {label || (ru ? "Поделиться" : "Share")}
+        {label || (ru ? "Поделиться" : "Share")}
       </button>
       {open && typeof document !== "undefined" && createPortal(
         <div className="fixed inset-0 z-[60] flex items-end justify-center sm:items-center" role="dialog" aria-modal="true" aria-label={ru ? "Поделиться" : "Share"}>
           <button type="button" tabIndex={-1} aria-label={ru ? "Закрыть" : "Close"} className="absolute inset-0 bg-black/50" onClick={() => setOpen(false)} />
           <div className="relative w-full max-h-[85vh] overflow-y-auto rounded-t-2xl bg-white p-4 text-neutral-900 shadow-2xl sm:max-w-sm sm:rounded-2xl dark:bg-ink-800 dark:text-white">
             <div className="mb-3 flex items-center justify-between">
-              <h2 className="text-base font-bold">↗ {label || (ru ? "Поделиться" : "Share")}</h2>
+              <h2 className="text-base font-bold">{label || (ru ? "Поделиться" : "Share")}</h2>
               <button type="button" className="text-2xl leading-none opacity-60 hover:opacity-100" onClick={() => setOpen(false)} aria-label={ru ? "Закрыть" : "Close"}>✕</button>
             </div>
             <div className="mb-4 flex items-center gap-2 rounded-xl bg-black/5 p-2 dark:bg-white/10">
@@ -61,7 +61,7 @@ export default function ShareMenu({ url, text, label, className }: { url: string
             </div>
             <div className="grid grid-cols-4 gap-2">
               <button type="button" className={tile} onClick={inApp}><NetBadge glyph="♜" color="#7C3AED" size={44} />{ru ? "Rook Club" : "Rook Club"}</button>
-              {canNative && <button type="button" className={tile} onClick={native}><NetBadge glyph="↗" color="#0EA5E9" size={44} />{ru ? "Приложения" : "Apps"}</button>}
+              {canNative && <button type="button" className={tile} onClick={native}><NetBadge glyph="⋯" color="#0EA5E9" size={44} />{ru ? "Приложения" : "Apps"}</button>}
               {shareNets(url, text).map((n) => (
                 <a key={n.name} className={tile} href={n.href} target="_blank" rel="noopener noreferrer" onClick={() => setOpen(false)}>
                   <NetBadge glyph={n.glyph} color={n.color} size={44} />{n.name.replace(" (Twitter)", "")}

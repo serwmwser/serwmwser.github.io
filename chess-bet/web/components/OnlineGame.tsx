@@ -30,6 +30,7 @@ import CartoonSettings from "./CartoonSettings";
 import CartoonBoard from "./cartoon/CartoonBoard";
 import Piece from "./cartoon/Pieces";
 import type { Mood } from "./cartoon/Character";
+import InviteAfterGame from "./InviteAfterGame";
 
 type State = {
   t: "state"; id: number; fen: string; history: string[]; lastMove: { from: string; to: string } | null;
@@ -247,6 +248,7 @@ export default function OnlineGame({ id, onExit }: { id: number; onExit: () => v
         {drawn && <><div className="text-5xl">🤝</div><div className="text-xl font-bold">{t("drawn")}</div></>}
         {reasonText && <div className="text-sm opacity-70">{reasonText}</div>}
         {(won || drawn) && <Claim id={st.id} who={account.address} />}
+        <InviteAfterGame />
         <button className="btn btn-ghost w-full !bg-white/10" onClick={onExit}>{t("backLobby")}</button>
       </div>
     </motion.div>
@@ -335,6 +337,7 @@ export default function OnlineGame({ id, onExit }: { id: number; onExit: () => v
           {drawn && <><div className="text-4xl">🤝</div><div className="text-xl font-bold">{t("drawn")}</div></>}
           {reasonText && <div className="text-sm opacity-70">{reasonText}</div>}
           {(won || drawn) && <Claim id={st.id} who={account.address} />}
+          <InviteAfterGame />
           <button className="btn btn-ghost w-full" onClick={onExit}>{t("backLobby")}</button>
         </motion.div>
       )}

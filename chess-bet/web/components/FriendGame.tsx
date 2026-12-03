@@ -26,6 +26,7 @@ import PausePage, { PauseButton } from "./PausePage";
 import { ReplayBar, useReplay } from "./Replay";
 import Share from "./Share";
 import { LoseSplash, StartSplash, WinSplash } from "./Splash";
+import InviteAfterGame from "./InviteAfterGame";
 
 const EMPTY: string[] = [];
 
@@ -257,6 +258,7 @@ export default function FriendGame({ roomId, color = "r", minutes = 60, onExit, 
               </button>
             </div>
           )}
+          <InviteAfterGame />
           <button className="btn btn-ghost w-full !bg-white/10" onClick={back}>{ru ? "Новая партия" : "New game"}</button>
             </div>
           </div>

@@ -107,6 +107,19 @@ export function tchOnPost(addr: string, postId: number, text: string) {
   } catch (e) { console.error("tchOnPost", e); }
 }
 
+export const CPOST_MICRO = numEnv("TCH_CPOST_MICRO", 2_000); // 0,002 TCH за пост в сообществе
+/** Новый пост в сообществе: награда автору в TCH. Лимиты общие с постами профиля: 3 в сутки, профиль старше суток, общий пул; короткие и повторные тексты не считаются */
+export function tchOnCommunityPost(addr: string, postId: number, text: string): boolean {
+  try {
+    const now = Date.now();
+    const t = String(text || "").trim();
+    if (t.length < POST_MIN_LEN) return false;
+    try { if (db.prepare("SELECT 1 FROM cposts WHERE author=? AND text=? AND id<>? AND created>=?").get(addr, text, postId, now - DAY)) return false; } catch { /* таблицы постов сообществ нет в тесте */ }
+    return awardAct(addr, "post", "cp:" + postId, CPOST_MICRO, "", POST_DAY_MAX, now);
+  } catch (e) { console.error("tchOnCommunityPost", e); return false; }
+}
+
+
 // ---------- реферальный бонус (белая бумага, раздел 10): % от наград друзей, сверху, из резерва ----------
 const REF_PCT = [numEnv("TCH_REF_PCT1", 10), numEnv("TCH_REF_PCT2", 20), numEnv("TCH_REF_PCT3", 30)];
 const REF_T2 = numEnv("TCH_REF_T2", 21);   // от 21 учтённого друга — второй уровень

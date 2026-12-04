@@ -6,6 +6,7 @@ import path from "node:path";
 import type http from "node:http";
 import Database from "better-sqlite3";
 import { hasAccess, parseVideo } from "./communities.js";
+import { CPOST_MICRO, tchOnCommunityPost } from "./tch.js";
 
 const DB_FILE = process.env.SOCIAL_DB || "./data/social.db";
 fs.mkdirSync(path.dirname(DB_FILE), { recursive: true });
@@ -81,6 +82,16 @@ const cshape = (r: CommentRow, viewer: string, manage: boolean) => ({
 });
 const cleanComment = (s: unknown) => String(s ?? "").replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F\u202A-\u202E]/g, "").replace(/\n{3,}/g, "\n\n").trim().slice(0, MAX_COMMENT);
 
+// ---- Рейтинг сообщества считается по токенам TCH, реально начисленным за посты в этом сообществе (журнал tch_log, ключ «cp:<id поста>»).
+const LEVELS = [0, 10_000, 50_000, 150_000, 500_000]; // порог в микро-TCH для уровней 1…5 (0,01 / 0,05 / 0,15 / 0,5 TCH)
+const levelOf = (micro: number) => { let l = 1; for (let i = 1; i < LEVELS.length; i++) if (micro >= LEVELS[i]) l = i + 1; return l; };
+const nextLevelAt = (micro: number) => LEVELS.find((t) => t > micro) ?? 0; // 0 = высший уровень
+function earned(slug: string, since: number): Map<string, number> {
+  const rows = db.prepare(`SELECT lower(l.addr) AS a, SUM(l.micro) AS m FROM tch_log l JOIN cposts p ON l.call_id='cp:'||p.id
+    WHERE p.community=? AND l.kind='post' AND l.created>=? GROUP BY a`).all(slug, since) as { a: string; m: number }[];
+  return new Map(rows.map((r) => [r.a, r.m]));
+}
+
 export async function handleCposts(req: http.IncomingMessage, res: http.ServerResponse, url: URL, viewer: string): Promise<boolean> {
   const p = url.pathname;
   if (!p.startsWith("/api/cposts")) return false;
@@ -132,7 +143,9 @@ export async function handleCposts(req: http.IncomingMessage, res: http.ServerRe
         return out(200, { ok: true, post: shape(loadPost(old.id, viewer)!, viewer, mgr) });
       }
       const r = db.prepare("INSERT INTO cposts(community,text,photos,video,thumb,link,created,updated,author) VALUES(?,?,?,?,?,?,?,?,?)").run(slug, text, JSON.stringify(photosIn), video, thumb, link, now, now, viewer);
-      return out(200, { ok: true, post: shape(loadPost(Number(r.lastInsertRowid), viewer)!, viewer, mgr) });
+      const newId = Number(r.lastInsertRowid);
+      const reward = tchOnCommunityPost(viewer, newId, text) ? CPOST_MICRO : 0; // сколько микро-TCH начислено за пост (0 = не начислено)
+      return out(200, { ok: true, post: shape(loadPost(newId, viewer)!, viewer, mgr), tch: reward });
     }
     if (req.method === "POST" && p === "/api/cposts/delete") {
       if (!viewer) return bad("auth", 401);
@@ -192,6 +205,33 @@ export async function handleCposts(req: http.IncomingMessage, res: http.ServerRe
       db.prepare("UPDATE cpost_comments SET deleted=1 WHERE id=?").run(row.id);
       const n = (db.prepare("SELECT COUNT(*) AS n FROM cpost_comments WHERE post=? AND deleted=0").get(row.post) as { n: number }).n;
       return out(200, { ok: true, count: n });
+    }
+    // ---- рейтинг и участники (patch132): видят те же, кто видит посты сообщества
+    if (req.method === "GET" && (p === "/api/cposts/leaders" || p === "/api/cposts/members")) {
+      const slug = String(url.searchParams.get("community") || "").toLowerCase().slice(0, 30);
+      const c = communityRow(slug);
+      if (!c || c.status !== "active") return bad("not_found", 404);
+      if (c.visibility !== "open" && !canManage(viewer, c.owner) && !hasAccess(slug, viewer)) return bad("forbidden", 403);
+      const all = earned(slug, 0);
+      const userOf = (a: string) => db.prepare("SELECT name, avatar, banned FROM users WHERE lower(addr)=?").get(a) as { name: string; avatar: string; banned: number } | undefined;
+      if (p === "/api/cposts/leaders") {
+        const month = earned(slug, Date.now() - 30 * DAY);
+        const items: { name: string; avatar: string; tch: number; level: number }[] = [];
+        for (const [a, micro] of [...month.entries()].filter(([, v]) => v > 0).sort((x, y) => y[1] - x[1])) {
+          const u = userOf(a);
+          if (!u || u.banned) continue;
+          items.push({ name: u.name, avatar: u.avatar || "", tch: micro, level: levelOf(all.get(a) || 0) });
+          if (items.length >= 20) break;
+        }
+        const mine = all.get(viewer.toLowerCase()) || 0;
+        return out(200, { ok: true, items, me: viewer ? { tch: mine, level: levelOf(mine), next: nextLevelAt(mine) } : null });
+      }
+      const rows = db.prepare(`SELECT lower(m.addr) AS a, m.role, m.joined, u.name, u.avatar FROM community_members m
+        LEFT JOIN users u ON lower(u.addr)=lower(m.addr)
+        WHERE m.community=? AND m.state='active' AND (m.expires=0 OR m.expires>?) AND (u.banned IS NULL OR u.banned=0) LIMIT 500`).all(slug, Date.now()) as { a: string; role: string; joined: number; name: string | null; avatar: string | null }[];
+      const items = rows.filter((r) => r.name).map((r) => ({ name: r.name as string, avatar: r.avatar || "", role: r.role, joined: r.joined, tch: all.get(r.a) || 0, level: levelOf(all.get(r.a) || 0) }))
+        .sort((x, y) => (y.role === "owner" ? 1 : 0) - (x.role === "owner" ? 1 : 0) || y.tch - x.tch || x.joined - y.joined).slice(0, 200);
+      return out(200, { ok: true, items });
     }
     return bad("not_found", 404);
   } catch (e) {

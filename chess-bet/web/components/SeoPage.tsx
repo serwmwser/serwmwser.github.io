@@ -10,6 +10,7 @@ export type SeoText = {
 
 const relatedLinks: [string, string, string][] = [
   ["/chat-with-translation/", "Chat with message translation", "Чат с переводом сообщений"],
+  ["/creator-guide/", "How to create a community", "Как создать сообщество"],
   ["/paid-communities/", "Paid communities and clubs", "Платные сообщества и клубы"],
   ["/sell-digital-goods/", "Sell digital goods and services", "Продажа цифровых товаров и услуг"],
   ["/free-classifieds/", "Free classifieds with translation", "Бесплатные объявления с переводом"],

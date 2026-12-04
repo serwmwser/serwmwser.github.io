@@ -9,7 +9,7 @@ const PAGE_ID = "20569342";
 const CONSENT_KEY = "chessbet.consent";
 const ALLOWED = new Set([
   "/", "/faq", "/about", "/chess", "/crypto", "/nft", "/roadmap", "/token", "/whitepaper", "/tournaments",
-  "/puzzles", "/language-exchange", "/chat-with-translation", "/correspondence-chess", "/find-friends", "/transparency",
+  "/puzzles", "/language-exchange", "/chat-with-translation", "/correspondence-chess", "/find-friends", "/paid-communities", "/sell-digital-goods", "/free-classifieds", "/transparency",
 ]);
 const LOCALE_PAGES = /^\/(en|ru|de|fr|es|pt)(\/token)?$/;
 let loaded = false;

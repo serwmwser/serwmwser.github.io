@@ -28,7 +28,12 @@ const RU: Sec[] = [
   ["6. Ваши права", [
     "Вы можете запросить сведения о своих данных, их исправление или удаление, написав на chessgrokearn@gmail.com с кодом заказа. Данные, которые мы обязаны хранить по закону (учёт продаж), удалить нельзя до окончания срока хранения.",
   ]],
-  ["7. Изменения", [
+  ["7. Cookie, аналитика и реклама", [
+    "На сайте используются cookie и похожие технологии для анонимной статистики посещений и показа рекламы на публичных страницах. При первом посещении мы спрашиваем согласие: вы можете принять или отклонить. Выбор хранится в вашем браузере (localStorage, ключ chessbet.consent).",
+    "Статистику посещений ведут Google Analytics (после вашего согласия) и Яндекс.Метрика (счётчик визитов и кликов, без записи экрана и действий на странице). Рекламу на публичных страницах показывает рекламная сеть Яндекса (РСЯ) только после вашего согласия; она может использовать cookie, чтобы подбирать объявления.",
+    "Рекламу не показываем на страницах входа, профиля, переписки и оплаты. Отозвать согласие можно, очистив данные сайта в браузере: при следующем визите вопрос появится снова. Подробнее об обработке данных этими сервисами смотрите в их политиках конфиденциальности.",
+  ]],
+  ["8. Изменения", [
     "Мы можем обновлять политику. Действующая редакция всегда находится на этой странице.",
   ]],
 ];
@@ -44,6 +49,11 @@ const EN: Sec[] = [
   ["3. Sharing, storage and rights", [
     "We do not sell data. It may be shared with a payment provider, tax authorities (receipt) and public authorities on lawful request; the community author receives the order details needed to perform a service. Orders are kept as long as needed and required by law. Your order link is stored in your browser (localStorage) and can be cleared with site data.",
     "To request access, correction or deletion write to chessgrokearn@gmail.com with your order code. Records we must keep by law cannot be deleted before the retention period ends.",
+  ]],
+  ["4. Cookies, analytics and advertising", [
+    "The site uses cookies and similar technologies for anonymous visit statistics and to show ads on public pages. On your first visit we ask for consent: you can accept or decline. Your choice is stored in your browser (localStorage, key chessbet.consent).",
+    "Visit statistics are collected by Google Analytics (after your consent) and Yandex Metrica (a counter of visits and clicks, without recording the screen or your actions on the page). Ads on public pages are served by the Yandex Advertising Network only after your consent and may use cookies to select ads.",
+    "We do not show ads on sign-in, profile, messaging and payment pages. You can withdraw consent by clearing the site data in your browser: the question will appear again on your next visit. See the privacy policies of these services for details on how they process data.",
   ]],
 ];
 

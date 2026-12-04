@@ -2384,3 +2384,8 @@ input:not([type=checkbox]):not([type=radio]),select,textarea{max-width:100%;min-
   .hm-profile-actions.hm-profile-actions { display:grid !important; grid-template-columns:repeat(2, minmax(0, 1fr)); gap:8px !important; justify-content:stretch !important; }
   .hm-profile-actions.hm-profile-actions.hm-profile-actions button { width:100% !important; min-width:0; overflow:hidden; text-overflow:ellipsis; }
 }
+
+/* patch129-dock: единый профиль свёрнут, раскрывается по нажатию */
+.hm-profile-toggle { width:100%; background:none; border:0; padding:0; text-align:left; cursor:pointer; font:inherit; }
+.hm-profile-chevron { margin-left:auto; color:#8b5cf6; font-size:16px; transition:transform .15s; }
+.hm-profile-toggle[aria-expanded="true"] .hm-profile-chevron { transform:rotate(180deg); }

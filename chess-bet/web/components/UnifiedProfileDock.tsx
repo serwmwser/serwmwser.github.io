@@ -10,6 +10,10 @@ export default function UnifiedProfileDock() {
   const { lang } = useApp();
   const social = useSocial();
   const ru = lang === "ru";
+  // свёрнут по умолчанию; выбор запоминаем в браузере (если хранилище недоступно, просто не запоминаем)
+  const [open, setOpen] = useState(false);
+  useEffect(() => { try { setOpen(localStorage.getItem("hm.dock.open") === "1"); } catch { /* ничего */ } }, []);
+  const toggle = () => setOpen((v) => { const n = !v; try { localStorage.setItem("hm.dock.open", n ? "1" : "0"); } catch { /* ничего */ } return n; });
   // баланс TCH в общем профиле: виден во всех разделах, в том числе на телефоне
   const [tch, setTch] = useState<number | null>(null);
   useEffect(() => {
@@ -32,10 +36,14 @@ export default function UnifiedProfileDock() {
             <span className="hm-profile-kicker">{ru ? "ВАШ HIMEET" : "YOUR HIMEET"}</span>
             <span className="hm-profile-online"><i />{ru ? "Аккаунт активен" : "Account active"}</span>
           </div>
-          <a className="hm-profile-identity" href={profileUrl(social.me.name)}>
-            <Avatar name={social.me.name} src={social.me.avatar} size={54} />
-            <span className="min-w-0"><b>@{social.me.name}</b><small>{ru ? "Мой единый профиль" : "My unified profile"}</small></span>
-          </a>
+          <button type="button" className="hm-profile-identity hm-profile-toggle" onClick={toggle} aria-expanded={open}>
+            <Avatar name={social.me.name} src={social.me.avatar} size={open ? 54 : 40} />
+            <span className="min-w-0"><b>@{social.me.name}</b><small>{open ? (ru ? "Мой единый профиль" : "My unified profile") : (ru ? "Нажмите, чтобы раскрыть" : "Tap to expand")}</small></span>
+            <span className="hm-profile-chevron" aria-hidden="true">▾</span>
+          </button>
+          {open && (
+          <div className="hm-profile-more">
+          <a className="hm-profile-edit" href={profileUrl(social.me.name)}>{ru ? "Открыть профиль" : "Open profile"}</a>
           {tch !== null && (
             <a className="hm-profile-tch" href={profileUrl(social.me.name) + "&tab=tch"}>
               <span aria-hidden="true">🪙</span>
@@ -57,6 +65,8 @@ export default function UnifiedProfileDock() {
             <a href={ROUTES.messages}>{ru ? "Общение" : "Messages"}</a>
           </div>
           <p className="hm-profile-footnote">{ru ? "Один профиль для всех разделов HiMeet." : "One profile across all HiMeet sections."}</p>
+          </div>
+          )}
         </section>
       ) : (
         <section className="hm-profile-card hm-profile-guest">

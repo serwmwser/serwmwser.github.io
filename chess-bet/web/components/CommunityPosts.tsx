@@ -4,7 +4,11 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useApp } from "@/lib/ctx";
 import { useSocial } from "@/lib/social";
-import { mediaSrc, type Community } from "@/lib/communities";
+import { MAIN_SLUG, mediaSrc, type Community } from "@/lib/communities";
+import Link from "next/link";
+import Avatar from "@/components/Avatar";
+import CPostActions from "./CPostActions";
+import { profileUrl } from "@/lib/urls";
 import { uploadImage } from "./PostComposer";
 import { CPOST_MAX_PHOTOS, CPOST_MAX_TEXT, cpostError, deleteCPost, isVideoLink, listCPosts, saveCPost, type CPost } from "@/lib/cposts";
 
@@ -19,6 +23,7 @@ export default function CommunityPosts({ c }: { c: Community }) {
   const ru = lang === "ru";
   const [items, setItems] = useState<CPost[]>([]);
   const [manage, setManage] = useState(false);
+  const [canPost, setCanPost] = useState(false);
   const [locked, setLocked] = useState(false);
   const [more, setMore] = useState(false);
   const [ready, setReady] = useState(false);
@@ -28,7 +33,7 @@ export default function CommunityPosts({ c }: { c: Community }) {
   const file = useRef<HTMLInputElement>(null);
 
   const load = useCallback(() => {
-    listCPosts(c.slug, token || "").then((r) => { setItems(r.items); setManage(r.manage); setLocked(r.locked); setMore(r.more); }).catch(() => { /* раздел просто не покажется */ }).finally(() => setReady(true));
+    listCPosts(c.slug, token || "").then((r) => { setItems(r.items); setManage(r.manage); setCanPost(!!r.canPost || r.manage); setLocked(r.locked); setMore(r.more); }).catch(() => { /* раздел просто не покажется */ }).finally(() => setReady(true));
   }, [c.slug, token]);
   useEffect(() => { load(); }, [load]);
 
@@ -73,7 +78,7 @@ export default function CommunityPosts({ c }: { c: Community }) {
 
   if (!ready) return null;
   if (locked) return <section className="card text-sm opacity-80">{ru ? "Посты сообщества видят только участники." : "Posts are visible to members only."}</section>;
-  if (!manage && items.length === 0) return null;
+  if (!canPost && !manage && items.length === 0) return null;
 
   const left = CPOST_MAX_TEXT - (form?.text.length || 0);
   const empty = !form || (!form.text.trim() && !form.photos.length && !form.video.trim() && !form.link.trim());
@@ -81,10 +86,10 @@ export default function CommunityPosts({ c }: { c: Community }) {
     <section className="space-y-3" aria-label={ru ? "Посты сообщества" : "Community posts"}>
       <div className="flex items-center justify-between gap-2">
         <h2 className="text-xl font-extrabold">{ru ? "Посты" : "Posts"}</h2>
-        {manage && !form && <button type="button" className="btn btn-primary !py-2" onClick={() => setForm({ ...EMPTY })}>✍️ {ru ? "Написать пост" : "Write a post"}</button>}
+        {canPost && !form && <button type="button" className="btn btn-primary !py-2" onClick={() => setForm({ ...EMPTY })}>✍️ {ru ? "Написать пост" : "Write a post"}</button>}
       </div>
 
-      {manage && form && (
+      {canPost && form && (
         <div className="card space-y-3">
           <textarea className={field} rows={6} maxLength={CPOST_MAX_TEXT} value={form.text} onChange={(e) => setForm({ ...form, text: e.target.value.slice(0, CPOST_MAX_TEXT) })}
             placeholder={ru ? "О чём хотите рассказать участникам?" : "What do you want to tell your members?"} aria-label={ru ? "Текст поста" : "Post text"} />
@@ -100,8 +105,8 @@ export default function CommunityPosts({ c }: { c: Community }) {
               {up > 0 && <div className="grid h-28 place-items-center rounded-xl border border-dashed text-xs opacity-70">{ru ? "Загрузка…" : "Uploading…"}</div>}
             </div>
           )}
-          <input className={field} value={form.video} maxLength={300} onChange={(e) => setForm({ ...form, video: e.target.value })} placeholder={ru ? "Видео: ссылка на YouTube, Vimeo или RuTube (необязательно)" : "Video: a YouTube, Vimeo or RuTube link (optional)"} />
-          <input className={field} value={form.link} maxLength={300} onChange={(e) => setForm({ ...form, link: e.target.value })} placeholder={ru ? "Ссылка https://… (необязательно)" : "Link https://… (optional)"} />
+          {manage && <input className={field} value={form.video} maxLength={300} onChange={(e) => setForm({ ...form, video: e.target.value })} placeholder={ru ? "Видео: ссылка на YouTube, Vimeo или RuTube (необязательно)" : "Video: a YouTube, Vimeo or RuTube link (optional)"} />}
+          {manage && <input className={field} value={form.link} maxLength={300} onChange={(e) => setForm({ ...form, link: e.target.value })} placeholder={ru ? "Ссылка https://… (необязательно)" : "Link https://… (optional)"} />}
           <div className="flex flex-wrap items-center gap-2">
             <input ref={file} type="file" accept="image/jpeg,image/png,image/webp" multiple hidden onChange={(e) => void pick(e.target.files)} />
             <button type="button" className="btn btn-ghost !py-2" disabled={form.photos.length + up >= CPOST_MAX_PHOTOS} onClick={() => file.current?.click()}>🖼 {ru ? `Фото (${form.photos.length}/${CPOST_MAX_PHOTOS})` : `Photos (${form.photos.length}/${CPOST_MAX_PHOTOS})`}</button>
@@ -114,6 +119,12 @@ export default function CommunityPosts({ c }: { c: Community }) {
 
       {items.map((p) => (
         <article key={p.id} className="card space-y-3">
+          {p.author?.name && (
+            <div className="flex items-center gap-2">
+              <Avatar name={p.author.name} src={p.author.avatar} size={32} />
+              <Link href={profileUrl(p.author.name)} className="text-sm font-semibold underline-offset-2 hover:underline">@{p.author.name}</Link>
+            </div>
+          )}
           {p.text && <p className="whitespace-pre-wrap break-words text-sm sm:text-base">{p.text}</p>}
           {p.photos.length > 0 && (
             <div className={`grid gap-2 ${p.photos.length === 1 ? "grid-cols-1" : p.photos.length === 2 ? "grid-cols-2" : "grid-cols-3"}`}>
@@ -133,13 +144,14 @@ export default function CommunityPosts({ c }: { c: Community }) {
           {p.link && <a href={p.link} target="_blank" rel="noopener noreferrer nofollow ugc" className="inline-block max-w-full truncate rounded-xl bg-violet-100 px-3 py-2 text-sm font-semibold text-violet-800 dark:bg-violet-500/25 dark:text-violet-200">🔗 {host(p.link)}</a>}
           <div className="flex flex-wrap items-center gap-2 text-xs opacity-70">
             <span>{new Date(p.created).toLocaleDateString(ru ? "ru-RU" : "en-US", { day: "numeric", month: "long", year: "numeric" })}{p.edited ? (ru ? " · изменено" : " · edited") : ""}</span>
-            {manage && (
+            {p.canEdit && (
               <span className="ml-auto flex gap-2">
                 <button type="button" className="underline" onClick={() => { setForm({ id: p.id, text: p.text, photos: p.photos, video: p.video, link: p.link }); window.scrollTo({ top: 0, behavior: "smooth" }); }}>{ru ? "Изменить" : "Edit"}</button>
                 <button type="button" className="underline" onClick={() => void remove(p)}>{ru ? "Удалить" : "Delete"}</button>
               </span>
             )}
           </div>
+          <CPostActions p={p} token={token} canAct={manage || c.state === "member" || (c.slug === MAIN_SLUG && !!token)} />
         </article>
       ))}
       {more && <button type="button" className="btn btn-ghost w-full" onClick={older}>{ru ? "Показать ещё" : "Show more"}</button>}

@@ -252,6 +252,7 @@ export default function BookPage() {
               <p className="text-sm font-semibold">{t.partnerLink}</p>
               <code className="block break-all rounded-lg bg-black/5 p-2 text-xs dark:bg-white/10">{partnerUrl(mine.partner.code)}</code>
               <button className="btn btn-ghost !py-1.5 !text-xs" onClick={() => copy(partnerUrl(mine.partner!.code), "p")}>{copied === "p" ? t.copied : t.copy}</button>
+              <Link href="/book/partner/" className="btn btn-primary !py-1.5 !text-xs">{ru ? "Кабинет партнёра" : "Partner dashboard"}</Link>
             </div>
           )}
           <ul className="space-y-2">

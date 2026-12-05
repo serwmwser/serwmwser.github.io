@@ -62,3 +62,7 @@
 
 The site is available in English first, with Russian and several other languages in the interface.
 - [Solidity dev services](https://himeet.online/dev.html): Smart contract development on Polygon - token launch kits, vesting/locks, escrow, ERC-721, test suites. Verified source, ownership transfer, paid in USDC. Not a security audit.
+
+## Book
+
+- [Вкусно и сытно / The Magic of Healthy Eating](https://himeet.online/book/): Книга «Вкусно и сытно. Похудей за 30 дней»: цифровая книга-меню на 30 дней, рецепты с КБЖУ, нажатие на номер рецепта открывает страницу рецепта. Есть партнёрская программа. Русская и английская версии (The Magic of Healthy Eating).

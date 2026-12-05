@@ -242,4 +242,16 @@
 <changefreq>weekly</changefreq>
 <priority>0.7</priority>
 </url>
+  <url>
+    <loc>https://himeet.online/book/</loc>
+    <lastmod>2026-12-05</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.8</priority>
+  </url>
+  <url>
+    <loc>https://himeet.online/book/?lang=en&amp;pay=usdc</loc>
+    <lastmod>2026-12-05</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.6</priority>
+  </url>
 </urlset>

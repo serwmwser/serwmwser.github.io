@@ -108,6 +108,15 @@ export default function ChatPanel({ token, addr, busy, signIn, peer, initial }: 
               <div className="min-w-0">
                 <Link href={profileUrl(c.name)} className="hm-messenger-peer-nick hm-contact-nick">@{c.name}</Link>
                 <div><OnlineDot presence={c.presence} ru={ru} /></div>
+                {(() => {
+                  const ch = chats?.find((x) => x.name.toLowerCase() === c.name.toLowerCase());
+                  return ch ? (
+                    <button type="button" className="hm-contact-last" onClick={() => openConversation(c.name)}>
+                      <span>{ch.last.mine ? (ru ? "Вы: " : "You: ") : ""}{parseVoice(ch.last.text) ? (ru ? "🎤 Голосовое сообщение" : "🎤 Voice message") : parseFile(ch.last.text) ? (ru ? "📎 Вложение" : "📎 Attachment") : ch.last.text}</span>
+                      {ch.unread > 0 && <b className="hm-contact-unread">{ch.unread > 99 ? "99+" : ch.unread}</b>}
+                    </button>
+                  ) : null;
+                })()}
               </div>
             </div>
             <div className="hm-contact-actions">
@@ -163,7 +172,7 @@ export default function ChatPanel({ token, addr, busy, signIn, peer, initial }: 
       )}
         {contactsBlock}
         <div className="hm-messenger-chat-list">
-          {chats?.map((c) => (
+          {chats?.filter((c) => !isContact(c.name)).map((c) => (
             <div key={c.name} className={`hm-messenger-chat-row hm-messenger-chat-row-card ${c.name === open ? "is-active" : ""}`}>
               <Avatar name={c.name} src={c.avatar} size={44} />
               <span className="hm-messenger-chat-copy">
@@ -239,7 +248,7 @@ export default function ChatPanel({ token, addr, busy, signIn, peer, initial }: 
             {ru ? "Переписок пока нет. Найдите собеседника по нику выше или откройте его профиль." : "No conversations yet. Find someone by nickname above or open their profile."}
           </p>
         )}
-        {chats?.map((c) => (
+        {chats?.filter((c) => !isContact(c.name)).map((c) => (
           <div key={c.name} className="card w-full flex items-start gap-3 !py-3">
             <Avatar name={c.name} src={c.avatar} size={48} />
             <div className="min-w-0 flex-1">

@@ -2389,3 +2389,8 @@ input:not([type=checkbox]):not([type=radio]),select,textarea{max-width:100%;min-
 .hm-profile-toggle { width:100%; background:none; border:0; padding:0; text-align:left; cursor:pointer; font:inherit; }
 .hm-profile-chevron { margin-left:auto; color:#8b5cf6; font-size:16px; transition:transform .15s; }
 .hm-profile-toggle[aria-expanded="true"] .hm-profile-chevron { transform:rotate(180deg); }
+
+/* patch134-contact-last: последнее сообщение и счётчик внутри строки контакта */
+.hm-contact-last { display:flex; align-items:center; gap:8px; max-width:100%; margin-top:2px; padding:2px 0; background:none; border:0; font-size:12px; text-align:left; cursor:pointer; opacity:.8; }
+.hm-contact-last span { min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.hm-contact-unread { display:inline-flex; align-items:center; justify-content:center; min-width:1.3rem; height:1.3rem; padding:0 5px; border-radius:99px; background:#f5b301; color:#2b1a00; font-size:11px; }

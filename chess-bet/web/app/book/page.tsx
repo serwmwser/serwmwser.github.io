@@ -59,7 +59,10 @@ const IMG = ["cover", "menu", "list", "recipe"];
 export default function BookPage() {
   const { lang, toast } = useApp();
   const { token } = useSocial();
-  const ru = lang === "ru";
+  const [pl, setPl] = useState<"ru" | "en" | null>(null);
+  const [curSel, setCurSel] = useState<"RUB" | "USDC" | null>(null);
+  const ru = (pl ?? lang) === "ru";
+  const rubMode = curSel ? curSel === "RUB" : ru;
   const t = ru ? T.ru : T.en;
   const L = ru ? "ru" : "en";
   const [cfg, setCfg] = useState<BookConfig | null>(null);
@@ -87,6 +90,13 @@ export default function BookPage() {
       if (s && Date.now() - s.t < 30 * 86400000) ref.current = s.c;
     } catch { /* без хранилища просто без кода */ }
     getBookConfig().then(setCfg).catch(() => setCfg(null));
+    try {
+      const sp = new URLSearchParams(window.location.search);
+      const l = sp.get("lang");
+      if (l === "ru" || l === "en") setPl(l);
+      const p = (sp.get("pay") || "").toLowerCase();
+      if (p === "usdc") setCurSel("USDC"); else if (p === "rub") setCurSel("RUB");
+    } catch { /* без параметров */ }
     return () => { if (timer.current) clearTimeout(timer.current); };
   }, []);
 
@@ -110,12 +120,12 @@ export default function BookPage() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [token]);
 
-  const prices = cfg ? (ru ? { list: rub(cfg.prices.RUB.list), partner: rub(cfg.prices.RUB.partner), listN: cfg.prices.RUB.list, partnerN: cfg.prices.RUB.partner } : { list: usd(cfg.prices.USDC.list), partner: usd(cfg.prices.USDC.partner), listN: cfg.prices.USDC.list, partnerN: cfg.prices.USDC.partner }) : null;
-  const enabled = !!cfg && (ru ? cfg.rub.enabled : cfg.usdc.enabled);
+  const prices = cfg ? (rubMode ? { list: rub(cfg.prices.RUB.list), partner: rub(cfg.prices.RUB.partner), listN: cfg.prices.RUB.list, partnerN: cfg.prices.RUB.partner } : { list: usd(cfg.prices.USDC.list), partner: usd(cfg.prices.USDC.partner), listN: cfg.prices.USDC.list, partnerN: cfg.prices.USDC.partner }) : null;
+  const enabled = !!cfg && (rubMode ? cfg.rub.enabled : cfg.usdc.enabled);
 
   const buy = async (tier: "full" | "partner") => {
     if (!token) { toast(t.signin, "info"); return; }
-    if (ru) {
+    if (rubMode) {
       setBusy(true);
       try { const r = await createRubPayment(token, tier, ref.current); if (r.url) window.location.href = r.url; } catch (e) { toast(bookError(e, ru), "err"); }
       setBusy(false);
@@ -143,9 +153,9 @@ export default function BookPage() {
     navigator.clipboard?.writeText(text).then(() => { setCopied(key); setTimeout(() => setCopied(""), 1500); }).catch(() => undefined);
   };
 
-  const exA = prices ? (ru ? rub(cfg!.prices.RUB.partner) : usd(cfg!.prices.USDC.partner)) : "";
-  const exC = prices ? (ru ? rub(Math.floor((cfg!.prices.RUB.list * 3000) / 10000)) : usd(Math.floor((cfg!.prices.USDC.list * 3000) / 10000))) : "";
-  const exD = prices ? (ru ? rub(Math.floor((cfg!.prices.RUB.partner * 3000) / 10000)) : usd(Math.floor((cfg!.prices.USDC.partner * 3000) / 10000))) : "";
+  const exA = prices ? (rubMode ? rub(cfg!.prices.RUB.partner) : usd(cfg!.prices.USDC.partner)) : "";
+  const exC = prices ? (rubMode ? rub(Math.floor((cfg!.prices.RUB.list * 3000) / 10000)) : usd(Math.floor((cfg!.prices.USDC.list * 3000) / 10000))) : "";
+  const exD = prices ? (rubMode ? rub(Math.floor((cfg!.prices.RUB.partner * 3000) / 10000)) : usd(Math.floor((cfg!.prices.USDC.partner * 3000) / 10000))) : "";
 
   return (
     <main className="mx-auto max-w-4xl space-y-6 px-4 py-6">
@@ -173,7 +183,13 @@ export default function BookPage() {
       {info && !done && <p className="card text-sm">{info}</p>}
 
       <section className="card space-y-3">
-        <h2 className="text-xl font-bold">{t.pricesH}</h2>
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <h2 className="text-xl font-bold">{t.pricesH}</h2>
+          <div className="flex flex-wrap gap-2 text-xs">
+            <span className="inline-flex overflow-hidden rounded-lg border border-black/15 dark:border-white/20">{(["ru", "en"] as const).map((x) => <button key={x} className={`px-2.5 py-1 font-semibold ${(ru ? "ru" : "en") === x ? "bg-black/10 dark:bg-white/15" : ""}`} onClick={() => setPl(x)}>{x.toUpperCase()}</button>)}</span>
+            <span className="inline-flex overflow-hidden rounded-lg border border-black/15 dark:border-white/20">{(["RUB", "USDC"] as const).map((c) => <button key={c} className={`px-2.5 py-1 font-semibold ${(rubMode ? "RUB" : "USDC") === c ? "bg-black/10 dark:bg-white/15" : ""}`} onClick={() => { setCurSel(c); setPay(null); }}>{c === "RUB" ? "₽ RUB" : "USDC"}</button>)}</span>
+          </div>
+        </div>
         <div className="grid gap-3 sm:grid-cols-2">
           <div className="space-y-2 rounded-2xl border-2 border-red-500/70 p-4">
             <h3 className="font-bold">{t.partnerT}</h3>

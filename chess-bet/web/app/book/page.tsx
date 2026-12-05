@@ -1,0 +1,271 @@
+"use client";
+// Страница продажи цифровой книги «Вкусно и сытно. Похудей за 30 дней» (RU) / «The Magic of Healthy Eating» (EN).
+// Русская версия платит рублями через ЮKassa, английская USDC в сети Polygon. После оплаты выдаётся одноразовая ссылка на скачивание.
+import Link from "next/link";
+import { useEffect, useRef, useState } from "react";
+import { useApp } from "@/lib/ctx";
+import { useSocial } from "@/lib/social";
+import { checkRubPayment, claimUsdc, createRubPayment, getBookConfig, bookError, myBook, type BookConfig, type BookOrder } from "@/lib/book";
+
+const T = {
+  ru: {
+    h1: "Вкусно и сытно. Похудей за 30 дней", sub: "Цифровая книга: меню без голодовок. 5 готовых меню на 30 дней, 120 рецептов с КБЖУ и списки покупок по неделям.",
+    badges: ["PDF-книга", "120 рецептов", "5 меню на 30 дней", "Списки покупок"],
+    howH: "Как работает книга", how: "Рядом с каждым блюдом в меню стоит номер рецепта, например №102. Нажмите на номер, и книга сразу откроет страницу этого рецепта: ингредиенты, пошаговое приготовление, совет и КБЖУ на порцию. Назад возвращает кнопка «К указателю». В книге есть кликабельное содержание и закладки. Это цифровая книга: бумажной версии нет, файл читается на телефоне, планшете и компьютере.",
+    insideH: "Что внутри", inside: ["5 меню на 30 дней: кето, низкоуглеводное, средиземноморское, интервальное 16/8 и ПП-классика", "120 рецептов: завтрак, обед, перекус, ужин и десерт, с белками, жирами, углеводами и калориями на порцию", "Списки покупок по неделям для каждого меню", "Подсказки по размеру порций и структуре дня", "Новогоднее оформление, русская и английская версии"],
+    whyH: "Чем удобна", why: ["Меню без голодовок: регулярное питание, а не сокращение еды", "Готовые списки покупок экономят время и деньги", "Простые рецепты: 5-25 минут, обычные продукты", "Можно выбрать меню под свой образ жизни и менять блюда одного типа местами", "Читается с телефона, печатать ничего не нужно"],
+    giftH: "Хороший подарок", gift: "Подарите книгу себе к Новому году или близким, которые хотят питаться регулярно и вкусно. Подарок получается сразу: купили и отправили ссылку.",
+    dlH: "Скачивание", dl: "Книгу можно скачать по ссылке один раз. Сохраните файл на устройство и сделайте копию. Если дарите, отправьте ссылку получателю и не скачивайте сами. Если загрузка оборвалась, попытка не сгорает.",
+    pricesH: "Выберите цену", partnerT: "Партнёрская цена", partnerD: "Вы покупаете книгу вдвое дешевле и становитесь партнёром: получаете личную ссылку и комиссию за оплаченные покупки по ней.",
+    regularT: "Обычная цена", regularD: "Только книга. Партнёрского статуса и личной ссылки нет.",
+    buyPartner: "Купить как партнёр", buyRegular: "Купить за обычную цену", soon: "Оплата скоро будет доступна", signin: "Войдите в аккаунт, чтобы купить",
+    partH: "Партнёрская программа", partP: "Партнёр получает комиссию с оплаченных покупок книги по своей ссылке: 5 уровней, всего 50% от цены. За регистрацию и за привлечение людей без покупки книги ничего не платится.",
+    lvl: ["Уровень 1: прямой партнёр", "Уровень 2", "Уровень 3", "Уровень 4", "Уровень 5"], pct: ["30%", "10%", "5%", "3%", "2%"],
+    partW: "Комиссия подтверждается через 7 дней после оплаты (срок возврата) и выплачивается раз в неделю по понедельникам. Если на уровне нет партнёра, эта доля остаётся организатору. При возврате покупки комиссия отменяется.",
+    partE: (a: string, c: string, d: string) => `Пример арифметики, не обещание дохода: чтобы вернуть ${a}, нужно, например, 2 покупки по обычной цене по вашей ссылке (по ${c}) или 4 покупки по партнёрской (по ${d}). Многие партнёры не получают ни одной продажи.`,
+    samplesH: "Страницы книги", warn: "Книга носит информационный характер и не заменяет консультацию врача или диетолога. Результат зависит от вашего здоровья, образа жизни и активности, конкретного снижения веса мы не обещаем. Перед сменой питания проконсультируйтесь с врачом, особенно при беременности, хронических заболеваниях, диабете и расстройствах пищевого поведения. Книга не предназначена для детей и подростков.",
+    payH: "Оплата USDC", payS: ["Откройте свой кошелёк", "Отправьте ровно", "в сети Polygon на адрес", "с кошелька, под которым вы вошли:", "Вставьте хэш транзакции", "Проверить оплату"], hashPh: "0x… хэш транзакции",
+    waiting: "Ждём подтверждений…", okH: "Готово: книга ваша", okP: "Ссылка на скачивание (работает один раз). Скопируйте и сохраните её:", copy: "Копировать", copied: "Скопировано", open: "Открыть страницу скачивания",
+    mineH: "Мои покупки", partnerLink: "Ваша партнёрская ссылка", left: "осталось скачиваний", checking: "Проверяем оплату…", cancel: "Закрыть",
+  },
+  en: {
+    h1: "The Magic of Healthy Eating", sub: "A digital book: your 30-day weight-loss journey with no starving. 5 meal plans, 120 recipes with macros and weekly shopping lists.",
+    badges: ["PDF book", "120 recipes", "5 plans for 30 days", "Shopping lists"],
+    howH: "How the book works", how: "Next to every dish in the plan you will find a recipe number, for example №102. Tap the number and the book jumps straight to that recipe: ingredients, step-by-step method, a tip and macros per serving. A \"Back to index\" button takes you back. The book also has a clickable contents page and bookmarks. This is a digital book: there is no printed copy, and the file reads on your phone, tablet or computer.",
+    insideH: "What is inside", inside: ["5 meal plans for 30 days: keto, low-carb, Mediterranean, intermittent 16/8 and balanced classic", "120 recipes: breakfast, lunch, snack, dinner and dessert, with protein, fat, carbs and calories per serving", "Weekly shopping lists for every plan", "Tips on portion size and the structure of the day", "A festive New Year design, in Russian and English"],
+    whyH: "Why you will like it", why: ["Plans without starving: regular meals rather than eating less", "Ready shopping lists save time and money", "Simple recipes: 5-25 minutes, everyday ingredients", "Pick the plan that fits your lifestyle and swap dishes of the same type", "Reads on your phone, nothing to print"],
+    giftH: "A great gift", gift: "Treat yourself for the New Year or give it to friends and family who want to eat regularly and well. The gift is instant: buy it and send the link.",
+    dlH: "Download", dl: "You can download the book once with the link. Save the file to your device and make a backup copy. If you are giving it as a gift, send the link to the recipient and do not download it yourself. If a download is interrupted, the attempt is not used up.",
+    pricesH: "Choose your price", partnerT: "Partner price", partnerD: "You buy the book at half price and become a partner: you get a personal link and a commission on paid purchases made through it.",
+    regularT: "Regular price", regularD: "The book only. No partner status and no personal link.",
+    buyPartner: "Buy as a partner", buyRegular: "Buy at the regular price", soon: "Payment will be available soon", signin: "Sign in to buy",
+    partH: "Partner programme", partP: "A partner earns a commission on paid purchases of the book made through their link: 5 levels, 50% of the price in total. Nothing is paid for registrations or for bringing in people who do not buy the book.",
+    lvl: ["Level 1: direct partner", "Level 2", "Level 3", "Level 4", "Level 5"], pct: ["30%", "10%", "5%", "3%", "2%"],
+    partW: "A commission is confirmed 7 days after payment (the refund period) and paid out once a week on Mondays. If a level has no partner, that share stays with the organiser. If a purchase is refunded, the commission is cancelled.",
+    partE: (a: string, c: string, d: string) => `An example of the arithmetic, not a promise of income: to earn back ${a} you would need, for instance, 2 regular-price purchases through your link (${c} each) or 4 partner-price purchases (${d} each). Many partners make no sales at all.`,
+    samplesH: "Pages of the book", warn: "This book is for information only and does not replace advice from a doctor or dietitian. Results depend on your health, lifestyle and activity, and we do not promise any specific weight loss. Before changing your diet, consult a doctor, especially if you are pregnant or breastfeeding, have a chronic condition, diabetes, or have had an eating disorder. This book is not intended for children or teenagers.",
+    payH: "Pay with USDC", payS: ["Open your wallet", "Send exactly", "on the Polygon network to the address", "from the wallet you are signed in with:", "Paste the transaction hash", "Check payment"], hashPh: "0x… transaction hash",
+    waiting: "Waiting for confirmations…", okH: "Done: the book is yours", okP: "Your download link (works once). Copy and keep it:", copy: "Copy", copied: "Copied", open: "Open the download page",
+    mineH: "My purchases", partnerLink: "Your partner link", left: "downloads left", checking: "Checking your payment…", cancel: "Close",
+  },
+};
+
+const usd = (n: number) => (n / 1e6).toFixed(2) + " USDC";
+const rub = (n: number) => (n / 100).toLocaleString("ru-RU", { maximumFractionDigits: 0 }) + " ₽";
+const REF_KEY = "hm.bookref";
+const short = (a: string) => a.slice(0, 6) + "…" + a.slice(-4);
+const IMG = ["cover", "menu", "list", "recipe"];
+
+export default function BookPage() {
+  const { lang, toast } = useApp();
+  const { token } = useSocial();
+  const ru = lang === "ru";
+  const t = ru ? T.ru : T.en;
+  const L = ru ? "ru" : "en";
+  const [cfg, setCfg] = useState<BookConfig | null>(null);
+  const [pay, setPay] = useState<"full" | "partner" | null>(null);
+  const [hash, setHash] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [info, setInfo] = useState("");
+  const [done, setDone] = useState<string | null>(null);
+  const [mine, setMine] = useState<{ partner: { code: string } | null; orders: BookOrder[] } | null>(null);
+  const [copied, setCopied] = useState("");
+  const ref = useRef("");
+  const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  const origin = typeof window !== "undefined" ? window.location.origin : "https://himeet.online";
+  const wallet = token ? token.split("|")[0] : "";
+  const getUrl = (tk: string) => `${origin}/book/get/?t=${tk}`;
+  const partnerUrl = (code: string) => `${origin}/book/?ref=${code}`;
+
+  // реферальный код из ссылки ?ref=… запоминаем на 30 дней
+  useEffect(() => {
+    try {
+      const q = new URLSearchParams(window.location.search).get("ref") || "";
+      if (/^[a-f0-9]{4,10}$/i.test(q)) localStorage.setItem(REF_KEY, JSON.stringify({ c: q.toLowerCase(), t: Date.now() }));
+      const s = JSON.parse(localStorage.getItem(REF_KEY) || "null") as { c: string; t: number } | null;
+      if (s && Date.now() - s.t < 30 * 86400000) ref.current = s.c;
+    } catch { /* без хранилища просто без кода */ }
+    getBookConfig().then(setCfg).catch(() => setCfg(null));
+    return () => { if (timer.current) clearTimeout(timer.current); };
+  }, []);
+
+  const loadMine = () => { if (token) myBook(token).then(setMine).catch(() => setMine(null)); };
+  useEffect(() => { loadMine(); /* eslint-disable-next-line react-hooks/exhaustive-deps */ }, [token, done]);
+
+  // возврат со страницы оплаты ЮKassa: ?order=ID
+  useEffect(() => {
+    if (!token) return;
+    const id = Number(new URLSearchParams(window.location.search).get("order")) || 0;
+    if (!id) return;
+    let n = 0;
+    const tick = () => {
+      checkRubPayment(token, id).then((r) => {
+        if (r.paid && r.token) { setInfo(""); setDone(r.token); return; }
+        setInfo(t.checking);
+        if (++n < 40) timer.current = setTimeout(tick, 3000);
+      }).catch((e) => { setInfo(""); toast(bookError(e, ru), "err"); });
+    };
+    tick();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [token]);
+
+  const prices = cfg ? (ru ? { list: rub(cfg.prices.RUB.list), partner: rub(cfg.prices.RUB.partner), listN: cfg.prices.RUB.list, partnerN: cfg.prices.RUB.partner } : { list: usd(cfg.prices.USDC.list), partner: usd(cfg.prices.USDC.partner), listN: cfg.prices.USDC.list, partnerN: cfg.prices.USDC.partner }) : null;
+  const enabled = !!cfg && (ru ? cfg.rub.enabled : cfg.usdc.enabled);
+
+  const buy = async (tier: "full" | "partner") => {
+    if (!token) { toast(t.signin, "info"); return; }
+    if (ru) {
+      setBusy(true);
+      try { const r = await createRubPayment(token, tier, ref.current); if (r.url) window.location.href = r.url; } catch (e) { toast(bookError(e, ru), "err"); }
+      setBusy(false);
+    } else { setPay(tier); setHash(""); setInfo(""); }
+  };
+
+  const claim = async (attempt = 0) => {
+    if (!token) { toast(t.signin, "info"); return; }
+    setBusy(true);
+    try {
+      const r = await claimUsdc(token, hash.trim(), ref.current);
+      setBusy(false); setInfo(""); setDone(r.token); setPay(null);
+    } catch (e) {
+      const m = String((e as Error)?.message);
+      if ((m === "tx_pending" || m === "tx_confirming") && attempt < 12) {
+        setInfo(t.waiting);
+        timer.current = setTimeout(() => claim(attempt + 1), 10000);
+        return;
+      }
+      setBusy(false); setInfo(""); toast(bookError(e, ru), "err");
+    }
+  };
+
+  const copy = (text: string, key: string) => {
+    navigator.clipboard?.writeText(text).then(() => { setCopied(key); setTimeout(() => setCopied(""), 1500); }).catch(() => undefined);
+  };
+
+  const exA = prices ? (ru ? rub(cfg!.prices.RUB.partner) : usd(cfg!.prices.USDC.partner)) : "";
+  const exC = prices ? (ru ? rub(Math.floor((cfg!.prices.RUB.list * 3000) / 10000)) : usd(Math.floor((cfg!.prices.USDC.list * 3000) / 10000))) : "";
+  const exD = prices ? (ru ? rub(Math.floor((cfg!.prices.RUB.partner * 3000) / 10000)) : usd(Math.floor((cfg!.prices.USDC.partner * 3000) / 10000))) : "";
+
+  return (
+    <main className="mx-auto max-w-4xl space-y-6 px-4 py-6">
+      <section className="grid items-center gap-6 md:grid-cols-[260px_1fr]">
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img src={`/book/${L}-cover.jpg`} alt={t.h1} className="mx-auto w-full max-w-[260px] rounded-2xl shadow-xl" />
+        <div className="space-y-3">
+          <h1 className="text-3xl font-extrabold leading-tight">{t.h1}</h1>
+          <p className="opacity-80">{t.sub}</p>
+          <div className="flex flex-wrap gap-2">{t.badges.map((b) => <span key={b} className="rounded-full border border-black/15 px-3 py-1 text-xs font-semibold dark:border-white/20">{b}</span>)}</div>
+        </div>
+      </section>
+
+      {done && (
+        <section className="card space-y-3 border-2 border-emerald-500/60">
+          <h2 className="text-xl font-bold">{t.okH}</h2>
+          <p className="text-sm opacity-80">{t.okP}</p>
+          <code className="block break-all rounded-lg bg-black/5 p-2 text-xs dark:bg-white/10">{getUrl(done)}</code>
+          <div className="flex flex-wrap gap-2">
+            <button className="btn btn-ghost" onClick={() => copy(getUrl(done), "link")}>{copied === "link" ? t.copied : t.copy}</button>
+            <Link href={`/book/get/?t=${done}`} className="btn btn-primary">{t.open}</Link>
+          </div>
+        </section>
+      )}
+      {info && !done && <p className="card text-sm">{info}</p>}
+
+      <section className="card space-y-3">
+        <h2 className="text-xl font-bold">{t.pricesH}</h2>
+        <div className="grid gap-3 sm:grid-cols-2">
+          <div className="space-y-2 rounded-2xl border-2 border-red-500/70 p-4">
+            <h3 className="font-bold">{t.partnerT}</h3>
+            <p className="text-3xl font-extrabold">
+              {prices && <s className="mr-2 text-lg font-semibold opacity-50">{prices.list}</s>}{prices ? prices.partner : "…"}
+            </p>
+            <p className="text-sm opacity-80">{t.partnerD}</p>
+            <button className="btn btn-primary w-full justify-center" disabled={!enabled || busy} onClick={() => buy("partner")}>{enabled ? t.buyPartner : t.soon}</button>
+          </div>
+          <div className="space-y-2 rounded-2xl border border-black/15 p-4 dark:border-white/20">
+            <h3 className="font-bold">{t.regularT}</h3>
+            <p className="text-3xl font-extrabold">{prices ? prices.list : "…"}</p>
+            <p className="text-sm opacity-80">{t.regularD}</p>
+            <button className="btn btn-ghost w-full justify-center" disabled={!enabled || busy} onClick={() => buy("full")}>{enabled ? t.buyRegular : t.soon}</button>
+          </div>
+        </div>
+        {!token && <p className="text-xs opacity-70">{t.signin}</p>}
+      </section>
+
+      {pay && cfg && (
+        <section className="card space-y-3">
+          <h2 className="text-lg font-bold">{t.payH}</h2>
+          <ol className="list-decimal space-y-1 pl-5 text-sm">
+            <li>{t.payS[0]}.</li>
+            <li>{t.payS[1]} <b>{pay === "partner" ? usd(cfg.prices.USDC.partner) : usd(cfg.prices.USDC.list)}</b> {t.payS[2]}</li>
+          </ol>
+          <code className="block break-all rounded-lg bg-black/5 p-2 text-xs dark:bg-white/10">{cfg.usdc.wallet}</code>
+          <button className="btn btn-ghost !py-1.5 !text-xs" onClick={() => copy(cfg.usdc.wallet, "w")}>{copied === "w" ? t.copied : t.copy}</button>
+          <p className="text-sm">{t.payS[3]} <b>{short(wallet)}</b></p>
+          <p className="text-sm">{t.payS[4]}:</p>
+          <input className="w-full rounded-lg border border-black/15 bg-transparent p-2 text-sm dark:border-white/20" value={hash} onChange={(e) => setHash(e.target.value)} placeholder={t.hashPh} />
+          <div className="flex flex-wrap gap-2">
+            <button className="btn btn-primary" disabled={busy || hash.trim().length < 66} onClick={() => claim(0)}>{busy ? "…" : t.payS[5]}</button>
+            <button className="btn btn-ghost" onClick={() => setPay(null)}>{t.cancel}</button>
+          </div>
+        </section>
+      )}
+
+      <section className="card space-y-2"><h2 className="text-lg font-bold">{t.howH}</h2><p className="text-sm opacity-90">{t.how}</p></section>
+
+      <section className="grid gap-4 md:grid-cols-2">
+        <div className="card space-y-2"><h2 className="text-lg font-bold">{t.insideH}</h2><ul className="list-disc space-y-1 pl-5 text-sm">{t.inside.map((x) => <li key={x}>{x}</li>)}</ul></div>
+        <div className="card space-y-2"><h2 className="text-lg font-bold">{t.whyH}</h2><ul className="list-disc space-y-1 pl-5 text-sm">{t.why.map((x) => <li key={x}>{x}</li>)}</ul></div>
+      </section>
+
+      <section className="grid gap-4 md:grid-cols-2">
+        <div className="card space-y-2"><h2 className="text-lg font-bold">🎁 {t.giftH}</h2><p className="text-sm">{t.gift}</p></div>
+        <div className="card space-y-2"><h2 className="text-lg font-bold">⬇️ {t.dlH}</h2><p className="text-sm">{t.dl}</p></div>
+      </section>
+
+      <section className="card space-y-3">
+        <h2 className="text-lg font-bold">{t.samplesH}</h2>
+        <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
+          {IMG.map((n) => (
+            // eslint-disable-next-line @next/next/no-img-element
+            <img key={n} src={`/book/${L}-${n}.jpg`} alt={`${t.h1}: ${n}`} loading="lazy" className="w-full rounded-lg border border-black/10 dark:border-white/15" />
+          ))}
+        </div>
+      </section>
+
+      <section className="card space-y-3">
+        <h2 className="text-lg font-bold">🤝 {t.partH}</h2>
+        <p className="text-sm">{t.partP}</p>
+        <ul className="grid gap-1 text-sm sm:grid-cols-5">
+          {t.lvl.map((l, i) => <li key={l} className="rounded-lg border border-black/10 p-2 text-center dark:border-white/15"><b className="block text-lg">{t.pct[i]}</b><span className="text-xs opacity-70">{l}</span></li>)}
+        </ul>
+        <p className="text-sm opacity-80">{t.partW}</p>
+        {prices && <p className="text-sm opacity-80">{t.partE(exA, exC, exD)}</p>}
+      </section>
+
+      {token && mine && (mine.partner || mine.orders.length > 0) && (
+        <section className="card space-y-3">
+          <h2 className="text-lg font-bold">{t.mineH}</h2>
+          {mine.partner && (
+            <div className="space-y-1">
+              <p className="text-sm font-semibold">{t.partnerLink}</p>
+              <code className="block break-all rounded-lg bg-black/5 p-2 text-xs dark:bg-white/10">{partnerUrl(mine.partner.code)}</code>
+              <button className="btn btn-ghost !py-1.5 !text-xs" onClick={() => copy(partnerUrl(mine.partner!.code), "p")}>{copied === "p" ? t.copied : t.copy}</button>
+            </div>
+          )}
+          <ul className="space-y-2">
+            {mine.orders.map((o) => (
+              <li key={o.id} className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-black/10 p-2 text-sm dark:border-white/15">
+                <span>#{o.id} · {new Date(o.created).toLocaleDateString(ru ? "ru-RU" : "en-GB")} · {o.status === "paid" ? `${o.left} ${t.left}` : "—"}</span>
+                {o.token && <Link href={`/book/get/?t=${o.token}`} className="btn btn-ghost !py-1.5 !text-xs">{t.open}</Link>}
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
+
+      <p className="text-xs opacity-70">{t.warn}</p>
+    </main>
+  );
+}

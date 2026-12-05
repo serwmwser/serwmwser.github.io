@@ -14,6 +14,7 @@ import CommunityManage from "@/components/CommunityManage";
 import CommunityPartners from "@/components/CommunityPartners";
 import ProductsSection from "@/components/ProductsSection";
 import CommunityPosts from "@/components/CommunityPosts";
+import BookPromo from "@/components/BookPromo";
 import CommunityMembers from "@/components/CommunityMembers";
 import ShareMenu from "@/components/ShareMenu";
 import TrialBanner from "@/components/TrialBanner";
@@ -99,6 +100,7 @@ const [tab, setTab] = useState("");
                   {cur === "feed" && (
                     <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_300px]">
                       <div className="min-w-0 space-y-6">
+                        <BookPromo c={c} />
                         <CommunityPosts c={c} />
                         <ProductsSection c={c} />
                         {c.slug === MAIN_SLUG && token && <SectionsGrid force />}

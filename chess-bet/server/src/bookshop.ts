@@ -94,12 +94,22 @@ export function ensurePartner(addr: string, refCode: string): { code: string; sp
   throw new Error("code_collision");
 }
 
+/** Цепочка для комиссий по заказу. Партнёр: его сторонний спонсор и выше. Обычный покупатель (не партнёр): партнёр по реферальному коду заказа и его спонсоры. */
+function chainFor(orderId: number, buyer: string): string[] {
+  if (db.prepare("SELECT 1 FROM book_partners WHERE lower(addr)=lower(?)").get(buyer)) return sponsorChain(buyer);
+  const o = db.prepare("SELECT ref FROM book_orders WHERE id=?").get(orderId) as { ref: string } | undefined;
+  const code = String(o?.ref || "").toLowerCase().replace(/[^a-f0-9]/g, "").slice(0, 10);
+  const sp = code ? (db.prepare("SELECT addr FROM book_partners WHERE code=?").get(code) as { addr: string } | undefined) : undefined;
+  if (!sp || same(sp.addr, buyer)) return [];
+  return [sp.addr, ...sponsorChain(sp.addr)].slice(0, LEVELS_BP.length);
+}
+
 /** Начисляет комиссии по оплаченному заказу (один раз: повторный вызов ничего не меняет). Возвращает долю организатора. */
 export function accrueCommissions(orderId: number): { levels: { level: number; addr: string; amount: number }[]; organizer: number } | null {
   const o = db.prepare("SELECT * FROM book_orders WHERE id=? AND status='paid'").get(orderId) as
     { id: number; buyer: string; currency: Currency; paid: number; paid_at: number } | undefined;
   if (!o) return null;
-  const sp = splitSale(o.paid, sponsorChain(o.buyer));
+  const sp = splitSale(o.paid, chainFor(o.id, o.buyer));
   const ins = db.prepare("INSERT OR IGNORE INTO book_commissions(order_id,level,addr,currency,amount,status,created,release_at) VALUES(?,?,?,?,?,'hold',?,?)");
   db.transaction(() => { for (const l of sp.levels) ins.run(o.id, l.level, l.addr, o.currency, l.amount, Date.now(), (o.paid_at || Date.now()) + HOLD_MS); })();
   return sp;

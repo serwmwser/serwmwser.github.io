@@ -54,7 +54,7 @@ export function markPaid(id: number): { token: string } | null {
     if (o.status !== "pending") return null;
     const token = crypto.randomBytes(24).toString("hex");
     db.prepare("UPDATE book_orders SET status='paid', paid_at=?, token=? WHERE id=? AND status='pending'").run(Date.now(), token, id);
-    ensurePartner(o.buyer, o.ref);
+    if (o.tier === "partner") ensurePartner(o.buyer, o.ref); // обычная цена: обычный покупатель без партнёрского статуса
     accrueCommissions(id);
     return { token };
   })();

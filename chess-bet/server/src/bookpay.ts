@@ -9,6 +9,7 @@
 import crypto from "node:crypto";
 import type http from "node:http";
 import { bookDb as db, PRICES, ensurePartner, accrueCommissions, voidOrder } from "./bookshop.js";
+import { bookDownloadRoutes } from "./bookdl.js";
 
 const env = (k: string, d = "") => (process.env[k] ?? d).trim();
 const PAY_WALLET = env("BOOK_PAY_WALLET").toLowerCase();
@@ -179,6 +180,7 @@ export async function handleBook(req: http.IncomingMessage, res: http.ServerResp
       db.prepare("UPDATE book_orders SET status='refunded', max_downloads=0 WHERE id=?").run(o.id);
       return out(200, { ok: true, voided: voidOrder(o.id) });
     }
+    if (await bookDownloadRoutes(req, res, url, viewer)) return true;
     return bad("not_found", 404);
   } catch (e) {
     const msg = (e as Error)?.message;

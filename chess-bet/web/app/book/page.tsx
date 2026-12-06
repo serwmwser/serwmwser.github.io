@@ -309,21 +309,32 @@ export default function BookPage() {
         {!token && (
           <div className="rounded-xl border border-amber-500/30 bg-amber-500/5 p-3 text-sm">
             <p className="mb-2">{t.signin}</p>
-            {addr ? (
-              <button
-                type="button"
-                className="btn btn-primary"
-                disabled={authBusy}
-                onClick={async () => {
-                  try { await signIn(); toast(ru ? "Вход подтверждён. Теперь можно купить книгу." : "Sign-in confirmed. You can now buy the book.", "ok"); }
-                  catch (e) { toast(bookError(e, ru), "err"); }
-                }}
-              >
-                {authBusy ? t.signingIn : t.signInBtn}
-              </button>
-            ) : (
-              <p className="text-xs opacity-70">{ru ? "Сначала подключите кошелёк через кнопку входа в шапке сайта." : "First connect your wallet using the sign-in button in the site header."}</p>
-            )}
+            <div className="flex flex-wrap items-center gap-2">
+              {!addr ? (
+                <ConnectButton
+                  client={client}
+                  chain={chain}
+                  wallets={wallets}
+                  autoConnect={{ timeout: 5000 }}
+                  connectButton={{ label: ru ? "Подключить кошелёк / Войти" : "Connect wallet / Sign in", style: { borderRadius: 13, height: 44, padding: "0 16px", fontSize: 13, fontWeight: 700 } }}
+                  detailsButton={{ style: { borderRadius: 13, height: 44, padding: "0 12px", fontSize: 13 } }}
+                  connectModal={{ size: "compact", title: "HiMeet" }}
+                />
+              ) : (
+                <button
+                  type="button"
+                  className="btn btn-primary"
+                  disabled={authBusy}
+                  onClick={async () => {
+                    try { await signIn(); toast(ru ? "Вход подтверждён. Теперь можно купить книгу." : "Sign-in confirmed. You can now buy the book.", "ok"); }
+                    catch (e) { toast(bookError(e, ru), "err"); }
+                  }}
+                >
+                  {authBusy ? t.signingIn : t.signInBtn}
+                </button>
+              )}
+            </div>
+            <p className="mt-2 text-xs opacity-70">{ru ? "Подключите кошелёк, затем подтвердите вход. После этого кнопки покупки станут доступны. Реферальный код сохранится." : "Connect your wallet, then confirm sign-in. Purchase buttons will become available. Your referral code will be kept."}</p>
           </div>
         )}
       </section>

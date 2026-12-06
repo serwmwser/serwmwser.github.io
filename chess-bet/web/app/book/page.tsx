@@ -19,6 +19,7 @@ const T = {
     whyH: "Чем удобна", why: ["Меню без голодовок: регулярное питание, а не сокращение еды", "Готовые списки покупок экономят время и деньги", "Простые рецепты: 5-25 минут, обычные продукты", "Можно выбрать меню под свой образ жизни и менять блюда одного типа местами", "Читается с телефона, печатать ничего не нужно"],
     giftH: "Хороший подарок", gift: "Подарите книгу себе к Новому году или близким, которые хотят питаться регулярно и вкусно. Подарок получается сразу: купили и отправили ссылку.",
     dlH: "Скачивание", dl: "Книгу можно скачать по ссылке один раз. Сохраните файл на устройство и сделайте копию. Если дарите, отправьте ссылку получателю и не скачивайте сами. Если загрузка оборвалась, попытка не сгорает.",
+    accessH: "Где найти книгу после оплаты", access: "После успешной оплаты книга автоматически появится в вашем профиле HiMeet → «Мои покупки». Откройте профиль, перейдите в раздел «Мои покупки» и нажмите «Скачать». Повторно оплачивать книгу не нужно.", backApp: "Вернуться в HiMeet",
     pricesH: "Выберите цену", partnerT: "Партнёрская цена", partnerD: "Вы покупаете книгу вдвое дешевле и становитесь партнёром: получаете личную ссылку и комиссию за оплаченные покупки по ней.",
     regularT: "Обычная цена", regularD: "Только книга. Партнёрского статуса и личной ссылки нет.",
     buyPartner: "Купить как партнёр", buyRegular: "Купить за обычную цену", soon: "Оплата скоро будет доступна", signin: "Подключённый кошелёк ещё не авторизован для покупок. Подтвердите вход.", signInBtn: "Подтвердить вход", signingIn: "Подтверждаем вход…",
@@ -39,6 +40,7 @@ const T = {
     whyH: "Why you will like it", why: ["Plans without starving: regular meals rather than eating less", "Ready shopping lists save time and money", "Simple recipes: 5-25 minutes, everyday ingredients", "Pick the plan that fits your lifestyle and swap dishes of the same type", "Reads on your phone, nothing to print"],
     giftH: "A great gift", gift: "Treat yourself for the New Year or give it to friends and family who want to eat regularly and well. The gift is instant: buy it and send the link.",
     dlH: "Download", dl: "You can download the book once with the link. Save the file to your device and make a backup copy. If you are giving it as a gift, send the link to the recipient and do not download it yourself. If a download is interrupted, the attempt is not used up.",
+    accessH: "Where to find your book after payment", access: "After successful payment, the book will automatically appear in your HiMeet profile → “My purchases”. Open your profile, go to “My purchases” and select “Download”. You do not need to pay again.", backApp: "Return to HiMeet",
     pricesH: "Choose your price", partnerT: "Partner price", partnerD: "You buy the book at half price and become a partner: you get a personal link and a commission on paid purchases made through it.",
     regularT: "Regular price", regularD: "The book only. No partner status and no personal link.",
     buyPartner: "Buy as a partner", buyRegular: "Buy at the regular price", soon: "Payment will be available soon", signin: "Your connected wallet is not yet authorised for purchases. Confirm sign-in.", signInBtn: "Confirm sign-in", signingIn: "Signing in…",
@@ -225,6 +227,7 @@ export default function BookPage() {
           <div className="flex flex-wrap gap-2">
             <button className="btn btn-ghost" onClick={() => copy(getUrl(done), "link")}>{copied === "link" ? t.copied : t.copy}</button>
             <Link href={`/book/get/?t=${done}`} className="btn btn-primary">{t.open}</Link>
+            <Link href="/" className="btn btn-ghost">{t.backApp}</Link>
             {doneTier === "partner" && <Link href="/book/partner/" className="btn btn-ghost">{ru ? "Кабинет партнёра" : "Partner dashboard"}</Link>}
           </div>
         </section>
@@ -272,6 +275,12 @@ export default function BookPage() {
       {info && !done && Number(new URLSearchParams(typeof window !== "undefined" ? window.location.search : "").get("order")) === 0 && (
         <section className="card space-y-3 text-sm"><p>{info}</p></section>
       )}
+
+      <section className="card space-y-2 border border-emerald-500/30 bg-emerald-500/5">
+        <h2 className="text-lg font-bold">{t.accessH}</h2>
+        <p className="text-sm opacity-90">{t.access}</p>
+        <Link href="/" className="btn btn-ghost inline-flex">{t.backApp}</Link>
+      </section>
 
       <section className="card space-y-3">
         <div className="flex flex-wrap items-center justify-between gap-2">

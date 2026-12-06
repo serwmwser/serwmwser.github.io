@@ -27,9 +27,10 @@ import LinkLogin from "@/components/LinkLogin";
 import { ShareLink, SocialLinks } from "@/components/SocialLinks";
 import QrButton from "@/components/QrCode";
 import { modMe } from "@/lib/mod";
+import { myBook, bookDownloadUrl, type BookOrder } from "@/lib/book";
 import { errText, follow, getFeed, getPosts, getUser, INTERESTS, LANGS, saveProfile, useSocial, type SPost, type SUser } from "@/lib/social";
 
-type Tab = "posts" | "media" | "feed" | "mail" | "tch" | "people";
+type Tab = "posts" | "media" | "feed" | "mail" | "tch" | "people" | "purchases";
 
 function Profile() {
   const { lang, toast } = useApp();
@@ -50,8 +51,11 @@ function Profile() {
     return () => { alive = false; };
   }, [s.token]);
   const [missing, setMissing] = useState(false);
-  const [tab, setTab] = useState<Tab>(sp.get("tab") === "mail" ? "mail" : sp.get("tab") === "tch" ? "tch" : sp.get("tab") === "people" ? "people" : "posts");
+  const [tab, setTab] = useState<Tab>(sp.get("tab") === "mail" ? "mail" : sp.get("tab") === "tch" ? "tch" : sp.get("tab") === "people" ? "people" : sp.get("tab") === "purchases" ? "purchases" : "posts");
   const [posts, setPosts] = useState<SPost[]>([]);
+  const [bookOrders, setBookOrders] = useState<BookOrder[]>([]);
+  const [bookLoading, setBookLoading] = useState(false);
+  const [bookError, setBookError] = useState("");
   const [more, setMore] = useState(false);
   const [loading, setLoading] = useState(false);
   const [composer, setComposer] = useState(false);
@@ -79,6 +83,16 @@ function Profile() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [target, tab, s.token, posts]);
   useEffect(() => { setPosts([]); setMore(false); if (target && tab !== "mail" && tab !== "tch" && tab !== "people" && (tab !== "feed" || s.token)) load(true); /* eslint-disable-next-line react-hooks/exhaustive-deps */ }, [target, tab, s.token]);
+
+  useEffect(() => {
+    if (!u?.me || tab !== "purchases" || !s.token) return;
+    let alive = true;
+    setBookLoading(true); setBookError("");
+    myBook(s.token).then((data) => { if (alive) setBookOrders(data.orders); })
+      .catch(() => { if (alive) setBookError(ru ? "Не удалось загрузить покупки. Попробуйте обновить раздел." : "Could not load purchases. Please retry."); })
+      .finally(() => { if (alive) setBookLoading(false); });
+    return () => { alive = false; };
+  }, [u?.me, tab, s.token, ru]);
 
   const doFollow = async () => {
     if (!u) return;
@@ -112,7 +126,7 @@ function Profile() {
   if (!u) return <section className="card text-center opacity-70">…</section>;
 
   const shown = tab === "media" ? posts.filter((p) => p.media.length) : posts;
-  const tabs: [Tab, string][] = [["posts", ru ? "Посты" : "Posts"], ["media", ru ? "Медиа" : "Media"], ...(u.me ? ([["feed", ru ? "Лента" : "Feed"]] as [Tab, string][]) : []), ...(u.me ? ([["mail", ru ? "📧 Почта" : "📧 Mail"], ["tch", "🪙 TCH"], ["people", ru ? "🌍 Люди" : "🌍 People"]] as [Tab, string][]) : [])];
+  const tabs: [Tab, string][] = [["posts", ru ? "Посты" : "Posts"], ["media", ru ? "Медиа" : "Media"], ...(u.me ? ([["feed", ru ? "Лента" : "Feed"]] as [Tab, string][]) : []), ...(u.me ? ([["mail", ru ? "📧 Почта" : "📧 Mail"], ["tch", "🪙 TCH"], ["people", ru ? "🌍 Люди" : "🌍 People"], ["purchases", ru ? "📚 Мои покупки" : "📚 My purchases"]] as [Tab, string][]) : [])];
   const banner = u.banner ? mediaUrl(u.banner) : "";
 
   return (
@@ -269,7 +283,25 @@ function Profile() {
 
       {u.me && <LinkLogin />}
 
-      {tab === "people" && u.me ? (
+      {tab === "purchases" && u.me ? (
+        <section className="hm-profile-panel card space-y-3">
+          <h3 className="text-lg font-bold">{ru ? "📚 Мои покупки" : "📚 My purchases"}</h3>
+          {bookLoading ? <p className="text-center opacity-60">…</p> : bookError ? <p className="text-sm text-red-500">{bookError}</p> : bookOrders.length === 0 ? (
+            <p className="text-sm opacity-70">{ru ? "Оплаченные книги появятся здесь." : "Your paid books will appear here."}</p>
+          ) : bookOrders.map((order) => (
+            <article key={order.id} className="rounded-xl border p-3 flex flex-wrap items-center justify-between gap-3">
+              <div className="min-w-0">
+                <p className="font-semibold">{ru ? "Вкусно и сытно. Похудей за 30 дней" : "The Magic of Healthy Eating. 30-Day Plan"}</p>
+                <p className="text-xs opacity-65">{ru ? "Покупка" : "Purchased"} #{order.id} · {new Date(order.created).toLocaleDateString(ru ? "ru-RU" : "en-US")} · {order.status === "refunded" ? (ru ? "Возвращена" : "Refunded") : (ru ? "Оплачена" : "Paid")}</p>
+                {order.status === "paid" && <p className="text-xs opacity-65">{ru ? `Осталось скачиваний: ${order.left}` : `Downloads left: ${order.left}`}</p>}
+              </div>
+              {order.status === "paid" && order.token && order.left > 0 ? (
+                <a className="btn btn-primary !py-2" href={bookDownloadUrl(order.token, order.lang)}>{ru ? "Скачать PDF" : "Download PDF"}</a>
+              ) : <span className="text-xs opacity-60">{order.status === "refunded" ? (ru ? "Доступ закрыт" : "Access revoked") : (ru ? "Лимит скачиваний исчерпан" : "Download limit reached")}</span>}
+            </article>
+          ))}
+        </section>
+      ) : tab === "people" && u.me ? (
         <PeopleSearch me={s.me?.name} />
       ) : tab === "tch" && u.me ? (
         <div className="hm-profile-panel hm-tch-panel"><TchPanel token={s.token} /></div>

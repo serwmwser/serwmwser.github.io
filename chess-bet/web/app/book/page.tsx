@@ -226,15 +226,39 @@ export default function BookPage() {
           </div>
         </section>
       )}
-      {info && !done && (
-        <section className="card space-y-3 text-sm">
-          <p>{info}</p>
-          {Number(new URLSearchParams(typeof window !== "undefined" ? window.location.search : "").get("order")) > 0 && (
-            <button type="button" className="btn btn-primary" onClick={() => setPaymentRetry((v) => v + 1)}>
-              {ru ? "Проверить оплату" : "Check payment"}
-            </button>
+      {Number(new URLSearchParams(typeof window !== "undefined" ? window.location.search : "").get("order")) > 0 && !done && (
+        <section className="card space-y-3 border-2 border-amber-500/40">
+          <h2 className="text-lg font-bold">{ru ? "Восстановление оплаченной покупки" : "Recover your paid purchase"}</h2>
+          <p className="text-sm opacity-80">
+            {ru
+              ? "Чтобы проверить заказ, войдите под тем же кошельком, с которого оформляли покупку. Для этого подключите его и подтвердите вход."
+              : "To check this order, sign in with the same wallet used for the purchase. Connect that wallet and confirm sign-in."}
+          </p>
+          {token ? (
+            <div className="space-y-2">
+              <p className="text-xs opacity-70">{ru ? "Текущий аккаунт:" : "Current account:"} <b className="break-all">{wallet}</b></p>
+              <button type="button" className="btn btn-primary" disabled={busy || authBusy} onClick={() => setPaymentRetry((v) => v + 1)}>
+                {busy || authBusy ? "…" : ru ? "Проверить оплату" : "Check payment"}
+              </button>
+            </div>
+          ) : addr ? (
+            <div className="space-y-2">
+              <p className="text-xs opacity-70">{ru ? "Подключённый кошелёк:" : "Connected wallet:"} <b className="break-all">{addr}</b></p>
+              <button type="button" className="btn btn-primary" disabled={authBusy} onClick={async () => {
+                try { await signIn(); setPaymentRetry((v) => v + 1); }
+                catch (e) { toast(bookError(e, ru), "err"); }
+              }}>
+                {authBusy ? t.signingIn : ru ? "Войти и проверить оплату" : "Sign in and check payment"}
+              </button>
+            </div>
+          ) : (
+            <p className="text-sm font-semibold">{ru ? "Сначала подключите кошелёк кнопкой входа в шапке сайта. Выберите кошелёк, с которого была оплата." : "First connect your wallet using the sign-in button in the site header. Choose the wallet used for payment."}</p>
           )}
+          {info && <p className="text-sm" role="status">{info}</p>}
         </section>
+      )}
+      {info && !done && Number(new URLSearchParams(typeof window !== "undefined" ? window.location.search : "").get("order")) === 0 && (
+        <section className="card space-y-3 text-sm"><p>{info}</p></section>
       )}
 
       <section className="card space-y-3">

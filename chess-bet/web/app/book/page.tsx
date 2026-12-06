@@ -209,6 +209,10 @@ export default function BookPage() {
 
   return (
     <main className="mx-auto max-w-4xl space-y-6 px-4 py-6">
+      <div className="flex items-center justify-between gap-3 rounded-xl border border-black/10 px-3 py-2 text-sm dark:border-white/15">
+        <span className="font-semibold">HiMeet</span>
+        <Link href="/" className="btn btn-ghost inline-flex">{t.backApp}</Link>
+      </div>
       <section className="grid items-center gap-6 md:grid-cols-[260px_1fr]">
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img src={`/book/${L}-cover.jpg`} alt={t.h1} className="mx-auto w-full max-w-[260px] rounded-2xl shadow-xl" />

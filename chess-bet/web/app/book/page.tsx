@@ -73,6 +73,7 @@ export default function BookPage() {
   const [info, setInfo] = useState("");
   const [done, setDone] = useState<string | null>(null);
   const [doneTier, setDoneTier] = useState<"full" | "partner" | null>(null);
+  const [paymentRetry, setPaymentRetry] = useState(0);
   const [mine, setMine] = useState<{ partner: { code: string } | null; orders: BookOrder[] } | null>(null);
   const [copied, setCopied] = useState("");
   const ref = useRef("");
@@ -106,6 +107,7 @@ export default function BookPage() {
   useEffect(() => { loadMine(); /* eslint-disable-next-line react-hooks/exhaustive-deps */ }, [token, done]);
 
   // Возврат из ЮKassa: проверяем заказ по сохранённой авторизации даже если кошелёк ещё не подключился.
+  // Временная ошибка API не должна обрывать восстановление уже оплаченной покупки.
   useEffect(() => {
     const id = Number(new URLSearchParams(window.location.search).get("order")) || 0;
     if (!id) return;
@@ -116,9 +118,15 @@ export default function BookPage() {
     } catch { pending = null; }
     const savedToken = pending?.order === id && Date.now() - pending.created < 24 * 60 * 60 * 1000 ? pending.token : "";
     const authToken = token || savedToken;
-    if (!authToken) return;
+    if (!authToken) {
+      setInfo(ru ? "Не найдена сохранённая авторизация покупки. Войдите в тот же аккаунт и нажмите «Проверить оплату»." : "The saved purchase session was not found. Sign in to the same account and select “Check payment”.");
+      return;
+    }
     let n = 0;
     let cancelled = false;
+    const retryMessage = ru
+      ? "Платёж пока не подтверждён. Если деньги списаны, нажмите «Проверить оплату» ещё раз."
+      : "Payment has not been confirmed yet. If you were charged, select “Check payment” again.";
     const tick = () => {
       checkRubPayment(authToken, id).then((r) => {
         if (cancelled) return;
@@ -129,18 +137,27 @@ export default function BookPage() {
           try { localStorage.removeItem(PENDING_BOOK_KEY); } catch { /* storage may be unavailable */ }
           return;
         }
-        setInfo(t.checking);
-        if (++n < 40) timer.current = setTimeout(tick, 3000);
-      }).catch((e) => {
+        if (++n < 40) {
+          setInfo(t.checking);
+          timer.current = setTimeout(tick, 3000);
+        } else {
+          setInfo(retryMessage);
+        }
+      }).catch(() => {
         if (cancelled) return;
-        setInfo("");
-        toast(bookError(e, ru), "err");
+        if (++n < 40) {
+          setInfo(t.checking);
+          timer.current = setTimeout(tick, 3000);
+        } else {
+          setInfo(retryMessage);
+        }
       });
     };
+    setInfo(t.checking);
     tick();
     return () => { cancelled = true; if (timer.current) clearTimeout(timer.current); };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [token]);
+  }, [token, paymentRetry]);
 
   const prices = cfg ? (rubMode ? { list: rub(cfg.prices.RUB.list), partner: rub(cfg.prices.RUB.partner), listN: cfg.prices.RUB.list, partnerN: cfg.prices.RUB.partner } : { list: usd(cfg.prices.USDC.list), partner: usd(cfg.prices.USDC.partner), listN: cfg.prices.USDC.list, partnerN: cfg.prices.USDC.partner }) : null;
   const enabled = !!cfg && (rubMode ? cfg.rub.enabled : cfg.usdc.enabled);
@@ -209,7 +226,16 @@ export default function BookPage() {
           </div>
         </section>
       )}
-      {info && !done && <p className="card text-sm">{info}</p>}
+      {info && !done && (
+        <section className="card space-y-3 text-sm">
+          <p>{info}</p>
+          {Number(new URLSearchParams(typeof window !== "undefined" ? window.location.search : "").get("order")) > 0 && (
+            <button type="button" className="btn btn-primary" onClick={() => setPaymentRetry((v) => v + 1)}>
+              {ru ? "Проверить оплату" : "Check payment"}
+            </button>
+          )}
+        </section>
+      )}
 
       <section className="card space-y-3">
         <div className="flex flex-wrap items-center justify-between gap-2">

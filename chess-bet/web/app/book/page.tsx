@@ -53,6 +53,7 @@ const T = {
 const usd = (n: number) => (n / 1e6).toFixed(2) + " USDC";
 const rub = (n: number) => (n / 100).toLocaleString("ru-RU", { maximumFractionDigits: 0 }) + " ₽";
 const REF_KEY = "hm.bookref";
+const PENDING_BOOK_KEY = "hm.book.pending-payment";
 const short = (a: string) => a.slice(0, 6) + "…" + a.slice(-4);
 const IMG = ["cover", "menu", "list", "recipe"];
 
@@ -71,6 +72,7 @@ export default function BookPage() {
   const [busy, setBusy] = useState(false);
   const [info, setInfo] = useState("");
   const [done, setDone] = useState<string | null>(null);
+  const [doneTier, setDoneTier] = useState<"full" | "partner" | null>(null);
   const [mine, setMine] = useState<{ partner: { code: string } | null; orders: BookOrder[] } | null>(null);
   const [copied, setCopied] = useState("");
   const ref = useRef("");
@@ -103,20 +105,40 @@ export default function BookPage() {
   const loadMine = () => { if (token) myBook(token).then(setMine).catch(() => setMine(null)); };
   useEffect(() => { loadMine(); /* eslint-disable-next-line react-hooks/exhaustive-deps */ }, [token, done]);
 
-  // возврат со страницы оплаты ЮKassa: ?order=ID
+  // Возврат из ЮKassa: проверяем заказ по сохранённой авторизации даже если кошелёк ещё не подключился.
   useEffect(() => {
-    if (!token) return;
     const id = Number(new URLSearchParams(window.location.search).get("order")) || 0;
     if (!id) return;
+    let pending: { order: number; token: string; tier: "full" | "partner"; created: number } | null = null;
+    try {
+      const raw = localStorage.getItem(PENDING_BOOK_KEY);
+      pending = raw ? JSON.parse(raw) : null;
+    } catch { pending = null; }
+    const savedToken = pending?.order === id && Date.now() - pending.created < 24 * 60 * 60 * 1000 ? pending.token : "";
+    const authToken = token || savedToken;
+    if (!authToken) return;
     let n = 0;
+    let cancelled = false;
     const tick = () => {
-      checkRubPayment(token, id).then((r) => {
-        if (r.paid && r.token) { setInfo(""); setDone(r.token); return; }
+      checkRubPayment(authToken, id).then((r) => {
+        if (cancelled) return;
+        if (r.paid && r.token) {
+          setInfo("");
+          setDone(r.token);
+          setDoneTier(r.tier === "partner" ? "partner" : "full");
+          try { localStorage.removeItem(PENDING_BOOK_KEY); } catch { /* storage may be unavailable */ }
+          return;
+        }
         setInfo(t.checking);
         if (++n < 40) timer.current = setTimeout(tick, 3000);
-      }).catch((e) => { setInfo(""); toast(bookError(e, ru), "err"); });
+      }).catch((e) => {
+        if (cancelled) return;
+        setInfo("");
+        toast(bookError(e, ru), "err");
+      });
     };
     tick();
+    return () => { cancelled = true; if (timer.current) clearTimeout(timer.current); };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [token]);
 
@@ -127,7 +149,13 @@ export default function BookPage() {
     if (!token) { toast(t.signin, "info"); return; }
     if (rubMode) {
       setBusy(true);
-      try { const r = await createRubPayment(token, tier, ref.current); if (r.url) window.location.href = r.url; } catch (e) { toast(bookError(e, ru), "err"); }
+      try {
+        const r = await createRubPayment(token, tier, ref.current);
+        if (r.url) {
+          try { localStorage.setItem(PENDING_BOOK_KEY, JSON.stringify({ order: r.order, token, tier, created: Date.now() })); } catch { /* payment can proceed without local storage */ }
+          window.location.href = r.url;
+        }
+      } catch (e) { toast(bookError(e, ru), "err"); }
       setBusy(false);
     } else { setPay(tier); setHash(""); setInfo(""); }
   };
@@ -137,7 +165,7 @@ export default function BookPage() {
     setBusy(true);
     try {
       const r = await claimUsdc(token, hash.trim(), ref.current);
-      setBusy(false); setInfo(""); setDone(r.token); setPay(null);
+      setBusy(false); setInfo(""); setDone(r.token); setDoneTier(r.tier === "partner" ? "partner" : "full"); setPay(null);
     } catch (e) {
       const m = String((e as Error)?.message);
       if ((m === "tx_pending" || m === "tx_confirming") && attempt < 12) {
@@ -177,6 +205,7 @@ export default function BookPage() {
           <div className="flex flex-wrap gap-2">
             <button className="btn btn-ghost" onClick={() => copy(getUrl(done), "link")}>{copied === "link" ? t.copied : t.copy}</button>
             <Link href={`/book/get/?t=${done}`} className="btn btn-primary">{t.open}</Link>
+            {doneTier === "partner" && <Link href="/book/partner/" className="btn btn-ghost">{ru ? "Кабинет партнёра" : "Partner dashboard"}</Link>}
           </div>
         </section>
       )}

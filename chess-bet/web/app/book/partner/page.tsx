@@ -10,6 +10,12 @@ const T = {
   ru: {
     h1: "Кабинет партнёра", signin: "Войдите в аккаунт, чтобы открыть кабинет.", notPartner: "Вы пока не партнёр. Партнёром становятся, купив книгу по партнёрской цене.", buy: "К странице книги",
     link: "Ваша партнёрская ссылка", copy: "Копировать", copied: "Скопировано", linkHint: "Комиссия начисляется только с оплаченных покупок книги по этой ссылке. Ссылка запоминается у посетителя на 30 дней.",
+    estimateH: "Примерный доход от партнёрских продаж",
+    estimateIntro: "Пример расчёта только для партнёрской цены книги — 495 ₽. По действующим правилам 30% от оплаченной покупки получает партнёр первого уровня. Это ориентир, а не обещание дохода.",
+    estimateLevel: "Уровень", estimateRate: "Комиссия", estimateAmount: "Сумма с покупки 495 ₽",
+    estimateVolume: "Если по вашей ссылке купят напрямую", estimateOne: "1 продажа", estimateTen: "10 продаж", estimateHundred: "100 продаж",
+    estimateNote: "При прямой продаже ваша доля первого уровня — 148,50 ₽ с одной подтверждённой покупки. Комиссии по последующим уровням начисляются партнёрам соответствующих уровней, если они есть в цепочке. Если партнёра на уровне нет, эта доля остаётся организатору. Начисление производится только после оплаты; срок подтверждения — 7 дней. Возврат отменяет комиссию. Фактический доход не гарантирован.",
+
     balH: "Баланс", hold: "Ждёт подтверждения (7 дней)", available: "Доступно к выплате", requested: "В заявке на выплату", paid: "Выплачено",
     payH: "Заявка на выплату", payHint: "Выплаты делаем вручную раз в неделю по понедельникам. Заявка забирает всю доступную сумму. Минимум:", payUsdc: "Адрес кошелька USDC (Polygon)", payRub: "Телефон для СБП (не вводите номер карты)", send: "Заказать выплату", sent: "Заявка отправлена",
     teamH: "Партнёры по уровням", level: "Уровень", comH: "Комиссии", date: "Дата", sum: "Сумма", status: "Статус", st: { hold: "ждёт", available: "доступна", requested: "в заявке", paid: "выплачена", void: "отменена" } as Record<string, string>,
@@ -20,6 +26,12 @@ const T = {
   en: {
     h1: "Partner dashboard", signin: "Please sign in to open the dashboard.", notPartner: "You are not a partner yet. You become a partner by buying the book at the partner price.", buy: "Go to the book page",
     link: "Your partner link", copy: "Copy", copied: "Copied", linkHint: "A commission is earned only on paid purchases of the book made through this link. The link is remembered for a visitor for 30 days.",
+    estimateH: "Illustrative earnings from partner-price sales",
+    estimateIntro: "Example based only on the partner book price of 495 RUB. Under the current rules, 30% of a paid purchase goes to the level-one partner. This is an illustration, not a promise of income.",
+    estimateLevel: "Level", estimateRate: "Commission", estimateAmount: "Amount from a 495 RUB sale",
+    estimateVolume: "If customers buy directly through your link", estimateOne: "1 sale", estimateTen: "10 sales", estimateHundred: "100 sales",
+    estimateNote: "For a direct sale, your level-one share is 148.50 RUB per confirmed purchase. Commissions at later levels go to partners at those levels if they exist in the referral chain. If a level has no partner, its share remains with the organiser. Commission is recorded only after payment and held for 7 days; a refund cancels it. Actual earnings are not guaranteed.",
+
     balH: "Balance", hold: "Waiting for confirmation (7 days)", available: "Available for payout", requested: "In a payout request", paid: "Paid out",
     payH: "Payout request", payHint: "Payouts are made manually once a week on Mondays. A request takes the whole available amount. Minimum:", payUsdc: "USDC wallet address (Polygon)", payRub: "Phone number for SBP (do not enter a card number)", send: "Request payout", sent: "Request sent",
     teamH: "Partners by level", level: "Level", comH: "Commissions", date: "Date", sum: "Amount", status: "Status", st: { hold: "pending", available: "available", requested: "requested", paid: "paid", void: "cancelled" } as Record<string, string>,
@@ -71,6 +83,24 @@ export default function PartnerPage() {
   return (
     <main className="mx-auto max-w-3xl space-y-5 px-4 py-6">
       <div className="flex items-center justify-between gap-2"><h1 className="text-2xl font-extrabold">{t.h1}</h1><Link href="/book/" className="btn btn-ghost !py-1.5 !text-xs">{t.back}</Link></div>
+
+      {d.partner && (
+        <section className="card space-y-3">
+          <h2 className="text-lg font-bold">{t.estimateH}</h2>
+          <p className="text-sm opacity-75">{t.estimateIntro}</p>
+          <div className="overflow-x-auto">
+            <table className="w-full min-w-[300px] text-left text-sm">
+              <thead><tr className="border-b border-black/10 dark:border-white/15"><th className="py-2">{t.estimateLevel}</th><th>{t.estimateRate}</th><th>{t.estimateAmount}</th></tr></thead>
+              <tbody>{[30,10,5,3,2].map((rate,i)=><tr key={rate} className="border-b border-black/5 dark:border-white/10"><td className="py-2">{i+1}</td><td>{rate}%</td><td>{(495*rate/100).toLocaleString(ru?"ru-RU":"en-GB",{minimumFractionDigits:2,maximumFractionDigits:2})} ₽</td></tr>)}</tbody>
+            </table>
+          </div>
+          <h3 className="text-sm font-bold">{t.estimateVolume}</h3>
+          <div className="grid grid-cols-3 gap-2 text-center text-sm">
+            {[1,10,100].map(n=><div key={n} className="rounded-xl border border-black/10 p-3 dark:border-white/15"><b className="block">{n===1?t.estimateOne:n===10?t.estimateTen:t.estimateHundred}</b><span className="mt-1 block text-base font-bold">{(n*495*.3).toLocaleString(ru?"ru-RU":"en-GB",{minimumFractionDigits:2,maximumFractionDigits:2})} ₽</span></div>)}
+          </div>
+          <p className="text-xs opacity-70">{t.estimateNote}</p>
+        </section>
+      )}
 
       {!d.partner && (
         <section className="card space-y-3"><p>{t.notPartner}</p><Link href="/book/" className="btn btn-primary">{t.buy}</Link></section>

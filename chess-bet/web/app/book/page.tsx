@@ -5,6 +5,9 @@ import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { useApp } from "@/lib/ctx";
 import { useSocial } from "@/lib/social";
+import { ConnectButton } from "thirdweb/react";
+import { chain, client } from "@/lib/config";
+import { wallets } from "@/components/Header";
 import { checkRubPayment, claimUsdc, createRubPayment, getBookConfig, bookError, myBook, type BookConfig, type BookOrder } from "@/lib/book";
 
 const T = {
@@ -234,26 +237,35 @@ export default function BookPage() {
               ? "Чтобы проверить заказ, войдите под тем же кошельком, с которого оформляли покупку. Для этого подключите его и подтвердите вход."
               : "To check this order, sign in with the same wallet used for the purchase. Connect that wallet and confirm sign-in."}
           </p>
-          {token ? (
-            <div className="space-y-2">
-              <p className="text-xs opacity-70">{ru ? "Текущий аккаунт:" : "Current account:"} <b className="break-all">{wallet}</b></p>
-              <button type="button" className="btn btn-primary" disabled={busy || authBusy} onClick={() => setPaymentRetry((v) => v + 1)}>
-                {busy || authBusy ? "…" : ru ? "Проверить оплату" : "Check payment"}
-              </button>
-            </div>
-          ) : addr ? (
-            <div className="space-y-2">
-              <p className="text-xs opacity-70">{ru ? "Подключённый кошелёк:" : "Connected wallet:"} <b className="break-all">{addr}</b></p>
+          <div className="flex flex-wrap items-center gap-3">
+            <ConnectButton
+              client={client}
+              chain={chain}
+              wallets={wallets}
+              autoConnect={{ timeout: 5000 }}
+              connectButton={{ label: ru ? "Подключить кошелёк / Войти" : "Connect wallet / Sign in", style: { borderRadius: 13, height: 44, padding: "0 16px", fontSize: 13, fontWeight: 700 } }}
+              detailsButton={{ style: { borderRadius: 13, height: 44, padding: "0 12px", fontSize: 13 } }}
+              connectModal={{ size: "compact", title: "HiMeet" }}
+            />
+            {addr && !token && (
               <button type="button" className="btn btn-primary" disabled={authBusy} onClick={async () => {
                 try { await signIn(); setPaymentRetry((v) => v + 1); }
                 catch (e) { toast(bookError(e, ru), "err"); }
               }}>
-                {authBusy ? t.signingIn : ru ? "Войти и проверить оплату" : "Sign in and check payment"}
+                {authBusy ? t.signingIn : ru ? "Подтвердить вход" : "Confirm sign-in"}
+              </button>
+            )}
+          </div>
+          {addr && <p className="text-xs opacity-70">{ru ? "Подключённый кошелёк:" : "Connected wallet:"} <b className="break-all">{addr}</b></p>}
+          {token && (
+            <div className="space-y-2">
+              <p className="text-xs opacity-70">{ru ? "Аккаунт HiMeet:" : "HiMeet account:"} <b className="break-all">{wallet}</b></p>
+              <button type="button" className="btn btn-primary" disabled={busy || authBusy} onClick={() => setPaymentRetry((v) => v + 1)}>
+                {busy || authBusy ? "…" : ru ? "Проверить оплату" : "Check payment"}
               </button>
             </div>
-          ) : (
-            <p className="text-sm font-semibold">{ru ? "Сначала подключите кошелёк кнопкой входа в шапке сайта. Выберите кошелёк, с которого была оплата." : "First connect your wallet using the sign-in button in the site header. Choose the wallet used for payment."}</p>
           )}
+          {!addr && <p className="text-sm font-semibold">{ru ? "Нажмите «Подключить кошелёк / Войти», затем выберите тот же кошелёк, с которого оплатили книгу." : "Select “Connect wallet / Sign in”, then choose the same wallet used to pay for the book."}</p>}
           {info && <p className="text-sm" role="status">{info}</p>}
         </section>
       )}

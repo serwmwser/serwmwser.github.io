@@ -18,7 +18,7 @@ const T = {
     dlH: "Скачивание", dl: "Книгу можно скачать по ссылке один раз. Сохраните файл на устройство и сделайте копию. Если дарите, отправьте ссылку получателю и не скачивайте сами. Если загрузка оборвалась, попытка не сгорает.",
     pricesH: "Выберите цену", partnerT: "Партнёрская цена", partnerD: "Вы покупаете книгу вдвое дешевле и становитесь партнёром: получаете личную ссылку и комиссию за оплаченные покупки по ней.",
     regularT: "Обычная цена", regularD: "Только книга. Партнёрского статуса и личной ссылки нет.",
-    buyPartner: "Купить как партнёр", buyRegular: "Купить за обычную цену", soon: "Оплата скоро будет доступна", signin: "Войдите в аккаунт, чтобы купить",
+    buyPartner: "Купить как партнёр", buyRegular: "Купить за обычную цену", soon: "Оплата скоро будет доступна", signin: "Подключённый кошелёк ещё не авторизован для покупок. Подтвердите вход.", signInBtn: "Подтвердить вход", signingIn: "Подтверждаем вход…",
     partH: "Партнёрская программа", partP: "Партнёр получает комиссию с оплаченных покупок книги по своей ссылке: 5 уровней, всего 50% от цены. За регистрацию и за привлечение людей без покупки книги ничего не платится.",
     lvl: ["Уровень 1: прямой партнёр", "Уровень 2", "Уровень 3", "Уровень 4", "Уровень 5"], pct: ["30%", "10%", "5%", "3%", "2%"],
     partW: "Комиссия подтверждается через 7 дней после оплаты (срок возврата) и выплачивается раз в неделю по понедельникам. Если на уровне нет партнёра, эта доля остаётся организатору. При возврате покупки комиссия отменяется.",
@@ -38,7 +38,7 @@ const T = {
     dlH: "Download", dl: "You can download the book once with the link. Save the file to your device and make a backup copy. If you are giving it as a gift, send the link to the recipient and do not download it yourself. If a download is interrupted, the attempt is not used up.",
     pricesH: "Choose your price", partnerT: "Partner price", partnerD: "You buy the book at half price and become a partner: you get a personal link and a commission on paid purchases made through it.",
     regularT: "Regular price", regularD: "The book only. No partner status and no personal link.",
-    buyPartner: "Buy as a partner", buyRegular: "Buy at the regular price", soon: "Payment will be available soon", signin: "Sign in to buy",
+    buyPartner: "Buy as a partner", buyRegular: "Buy at the regular price", soon: "Payment will be available soon", signin: "Your connected wallet is not yet authorised for purchases. Confirm sign-in.", signInBtn: "Confirm sign-in", signingIn: "Signing in…",
     partH: "Partner programme", partP: "A partner earns a commission on paid purchases of the book made through their link: 5 levels, 50% of the price in total. Nothing is paid for registrations or for bringing in people who do not buy the book.",
     lvl: ["Level 1: direct partner", "Level 2", "Level 3", "Level 4", "Level 5"], pct: ["30%", "10%", "5%", "3%", "2%"],
     partW: "A commission is confirmed 7 days after payment (the refund period) and paid out once a week on Mondays. If a level has no partner, that share stays with the organiser. If a purchase is refunded, the commission is cancelled.",
@@ -59,7 +59,7 @@ const IMG = ["cover", "menu", "list", "recipe"];
 
 export default function BookPage() {
   const { lang, toast } = useApp();
-  const { token } = useSocial();
+  const { token, addr, signIn, busy: authBusy } = useSocial();
   const [pl, setPl] = useState<"ru" | "en" | null>(null);
   const [curSel, setCurSel] = useState<"RUB" | "USDC" | null>(null);
   const ru = (pl ?? lang) === "ru";
@@ -235,7 +235,26 @@ export default function BookPage() {
             <button className="btn btn-ghost w-full justify-center" disabled={!enabled || busy} onClick={() => buy("full")}>{enabled ? t.buyRegular : t.soon}</button>
           </div>
         </div>
-        {!token && <p className="text-xs opacity-70">{t.signin}</p>}
+        {!token && (
+          <div className="rounded-xl border border-amber-500/30 bg-amber-500/5 p-3 text-sm">
+            <p className="mb-2">{t.signin}</p>
+            {addr ? (
+              <button
+                type="button"
+                className="btn btn-primary"
+                disabled={authBusy}
+                onClick={async () => {
+                  try { await signIn(); toast(ru ? "Вход подтверждён. Теперь можно купить книгу." : "Sign-in confirmed. You can now buy the book.", "ok"); }
+                  catch (e) { toast(bookError(e, ru), "err"); }
+                }}
+              >
+                {authBusy ? t.signingIn : t.signInBtn}
+              </button>
+            ) : (
+              <p className="text-xs opacity-70">{ru ? "Сначала подключите кошелёк через кнопку входа в шапке сайта." : "First connect your wallet using the sign-in button in the site header."}</p>
+            )}
+          </div>
+        )}
       </section>
 
       {pay && cfg && (

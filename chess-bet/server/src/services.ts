@@ -202,7 +202,9 @@ export async function handleServices(req:http.IncomingMessage,res:http.ServerRes
    if(!o||o.buyer!==viewer)return fail("buyer_only",403);
    if(o.status!=="awaiting_payment"||o.fund_tx||!o.chain_order_id)return fail("bad_order_state",409);
    let verified=false;
-   const expectedDeadline=Math.floor(Date.now()/1000)+Math.max(1,Number(db.prepare("SELECT deadline_hours FROM service_orders WHERE id=?").get(orderId)?.deadline_hours)||24)*3600;if(!Number.isSafeInteger(workDeadline)||workDeadline<expectedDeadline-600||workDeadline>expectedDeadline+600)return fail("bad_work_deadline");
+   const deadlineRow=db.prepare("SELECT deadline_hours FROM service_orders WHERE id=?").get(orderId) as {deadline_hours?:number}|undefined;
+   const expectedDeadline=Math.floor(Date.now()/1000)+Math.max(1,Number(deadlineRow?.deadline_hours)||24)*3600;
+   if(!Number.isSafeInteger(workDeadline)||workDeadline<expectedDeadline-600||workDeadline>expectedDeadline+600)return fail("bad_work_deadline");
    try{verified=await serviceEscrowCheck({action:"fund",tx,chainOrderId:o.chain_order_id,buyer:o.buyer,seller:o.seller,amountUnits:usdcUnits(Number(o.amount)),deadline:workDeadline});}catch{}
    if(!verified)return fail("payment_unverified",409);
    try{db.transaction(()=>{

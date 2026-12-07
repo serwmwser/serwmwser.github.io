@@ -244,7 +244,7 @@ export async function handleServices(req:http.IncomingMessage,res:http.ServerRes
   }
   if(url.pathname==="/api/services/order/start" || url.pathname==="/api/services/order/submit" || url.pathname==="/api/services/order/complete"){
    const orderId=Math.floor(Number(m.orderId));
-   const o=db.prepare("SELECT buyer,seller,buyer_wallet,status,amount,due_at,chain_order_id,submit_tx,release_tx FROM service_orders WHERE id=?").get(orderId) as any;
+   const o=db.prepare("SELECT buyer,seller,buyer_wallet,seller_wallet,status,amount,due_at,chain_order_id,submit_tx,release_tx FROM service_orders WHERE id=?").get(orderId) as any;
    if(!o || (o.buyer!==viewer&&o.seller!==viewer))return fail("forbidden",403);
    if(url.pathname==="/api/services/order/start"){
     if(o.seller!==viewer)return fail("seller_only",403);

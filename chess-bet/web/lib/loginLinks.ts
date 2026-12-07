@@ -3,7 +3,7 @@
 import { API_URL } from "./config";
 import { getToken } from "./session";
 
-export type LinkInfo = { main: string; current: string; alts: { addr: string; created: number }[] };
+export type LinkInfo = { main: string; current: string; alts: { addr: string; created: number }[]; paymentWallet?: string };
 
 const PENDING = "cb_link_main"; // адрес основного профиля, пока человек подключает второй вход
 const PENDING_MS = 10 * 60 * 1000; // запись живёт 10 минут: вход через Google на телефоне может открыться в другом окне
@@ -66,3 +66,12 @@ export function linkErr(e: unknown, ru: boolean): string {
   const x = t[m];
   return x ? x[ru ? 0 : 1] : (ru ? "Не удалось: " : "Failed: ") + m;
 }
+
+
+/** Получить одноразовое сообщение для подтверждения владения платёжным кошельком. */
+export const paymentWalletChallenge = (token: string, wallet: string) =>
+  call<{ message: string }>("/api/links/payment-wallet/challenge", token, { wallet });
+
+/** Сохранить платёжный кошелёк после его подписи одноразового сообщения. */
+export const savePaymentWallet = (token: string, wallet: string, signature: string) =>
+  call<{ paymentWallet: string }>("/api/links/payment-wallet", token, { wallet, signature });

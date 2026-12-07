@@ -63,6 +63,16 @@ if (roleRepairV2.changes) db.prepare(`
  WHERE status='awaiting_payment' AND fund_tx IS NULL
    AND EXISTS (SELECT 1 FROM service_offers o WHERE o.listing_id=service_orders.listing_id AND o.status='accepted')
 `).run();
+// Reconcile every pending offer-based order on each startup under a new migration key.
+// The listing owner is the payer; the accepted offer author is the provider.
+const roleRepairV3 = db.prepare("INSERT OR IGNORE INTO service_migrations(key,applied) VALUES('service_order_roles_v3',?)").run(Date.now());
+if (roleRepairV3.changes) db.prepare(`
+ UPDATE service_orders
+ SET buyer=(SELECT l.owner FROM service_listings l WHERE l.id=service_orders.listing_id),
+     seller=(SELECT o.from_addr FROM service_offers o WHERE o.listing_id=service_orders.listing_id AND o.status='accepted' ORDER BY o.created DESC LIMIT 1)
+ WHERE status='awaiting_payment' AND fund_tx IS NULL
+   AND EXISTS (SELECT 1 FROM service_offers o WHERE o.listing_id=service_orders.listing_id AND o.status='accepted')
+`).run();
 db.exec("CREATE UNIQUE INDEX IF NOT EXISTS service_orders_chain_id ON service_orders(chain_order_id) WHERE chain_order_id IS NOT NULL");
 db.exec("CREATE UNIQUE INDEX IF NOT EXISTS service_orders_fund_tx ON service_orders(fund_tx) WHERE fund_tx IS NOT NULL");
 db.exec("CREATE UNIQUE INDEX IF NOT EXISTS service_orders_submit_tx ON service_orders(submit_tx) WHERE submit_tx IS NOT NULL");

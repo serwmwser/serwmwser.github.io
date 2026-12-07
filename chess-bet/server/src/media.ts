@@ -7,9 +7,9 @@ import type http from "node:http";
 const DIR = process.env.MEDIA_DIR || "./data/media";
 fs.mkdirSync(DIR, { recursive: true });
 const MAX = 2 * 1024 * 1024;
-const FMAX = 5 * 1024 * 1024; // вложения: фото и PDF
-const NAME_RE = /^[a-f0-9]{20}\.(jpg|png|webp|webm|ogg|m4a|pdf)$/;
-const MIME: Record<string, string> = { jpg: "image/jpeg", png: "image/png", webp: "image/webp", webm: "audio/webm", ogg: "audio/ogg", m4a: "audio/mp4", pdf: "application/pdf" };
+const FMAX = 20 * 1024 * 1024; // вложения в чате и результатах заказа
+const NAME_RE = /^[a-f0-9]{20}\.(jpg|png|webp|webm|ogg|m4a|pdf|zip)$/;
+const MIME: Record<string, string> = { jpg: "image/jpeg", png: "image/png", webp: "image/webp", webm: "audio/webm", ogg: "audio/ogg", m4a: "audio/mp4", pdf: "application/pdf", zip: "application/zip" };
 
 /** Тип по первым байтам файла (расширению и заголовку от клиента не верим) */
 function kind(b: Buffer): "jpg" | "png" | "webp" | "" {
@@ -28,10 +28,11 @@ function voiceKind(b: Buffer): "webm" | "ogg" | "m4a" | "" {
 }
 
 /** Вложение: фото (jpg/png/webp) или PDF, тип по первым байтам */
-function fileKind(b: Buffer): "jpg" | "png" | "webp" | "pdf" | "" {
+function fileKind(b: Buffer): "jpg" | "png" | "webp" | "pdf" | "zip" | "" {
   const k = kind(b);
   if (k) return k;
   if (b.length > 8 && b.toString("ascii", 0, 5) === "%PDF-") return "pdf";
+  if (b.length > 4 && b[0] === 0x50 && b[1] === 0x4b && [0x03,0x05,0x07].includes(b[2]) && [0x04,0x06,0x08].includes(b[3])) return "zip";
   return "";
 }
 

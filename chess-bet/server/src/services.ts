@@ -126,7 +126,7 @@ export async function handleServices(req:http.IncomingMessage,res:http.ServerRes
     const current=db.prepare("SELECT status FROM service_listings WHERE id=?").get(row.listing_id) as {status:string}|undefined;
     const pending=db.prepare("SELECT status FROM service_offers WHERE id=?").get(offerId) as {status:string}|undefined;
     if(!current||current.status!=="active"||!pending||pending.status!=="sent")return null;
-    const r=db.prepare("undefined").run(row.listing_id,row.from_addr,row.owner,amount,fee,row.currency,"awaiting_payment",now,deadlineDays,now+deadlineDays*86400000);
+    const r=db.prepare("INSERT INTO service_orders(listing_id,buyer,seller,amount,platform_fee,currency,status,created,deadline_days,due_at) VALUES(?,?,?,?,?,?,?,?,?,?)").run(row.listing_id,row.from_addr,row.owner,amount,fee,row.currency,"awaiting_payment",now,deadlineDays,now+deadlineDays*86400000);
     db.prepare("UPDATE service_listings SET status='in_progress',updated=? WHERE id=?").run(now,row.listing_id);
     db.prepare("UPDATE service_offers SET status=CASE WHEN id=? THEN 'accepted' ELSE 'closed' END WHERE listing_id=? AND status='sent'").run(offerId,row.listing_id);
     return Number(r.lastInsertRowid);

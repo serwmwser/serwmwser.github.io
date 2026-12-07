@@ -4,6 +4,9 @@ import Link from "next/link";
 import PageShell from "@/components/PageShell";
 import LoginPrompt from "@/components/LoginPrompt";
 import { useApp } from "@/lib/ctx";
+import { useActiveAccount, useSendTransaction } from "thirdweb/react";
+import { getContract, prepareContractCall, waitForReceipt } from "thirdweb";
+import { client, chain, USDC_ADDRESS } from "@/lib/config";
 import { useSocial } from "@/lib/social";
 import { API_URL } from "@/lib/config";
 

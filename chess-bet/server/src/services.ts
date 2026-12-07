@@ -46,6 +46,7 @@ for (const [name, def] of [["photos", "TEXT NOT NULL DEFAULT '[]'"], ["attachmen
 db.prepare("UPDATE service_listings SET currency='USDC' WHERE currency<>'USDC'").run();
 const orderColumns = db.prepare("PRAGMA table_info(service_orders)").all() as Array<{name:string}>;
 if (!orderColumns.some(x=>x.name==="deadline_days")) db.exec("ALTER TABLE service_orders ADD COLUMN deadline_days INTEGER NOT NULL DEFAULT 7");
+if (!orderColumns.some(x=>x.name==="deadline_hours")) db.exec("ALTER TABLE service_orders ADD COLUMN deadline_hours INTEGER NOT NULL DEFAULT 1");
 if (!orderColumns.some(x=>x.name==="due_at")) db.exec("ALTER TABLE service_orders ADD COLUMN due_at INTEGER NOT NULL DEFAULT 0");
 for (const name of ["chain_order_id","fund_tx","submit_tx","release_tx"]) if (!orderColumns.some(x=>x.name===name)) db.exec("ALTER TABLE service_orders ADD COLUMN "+name+" TEXT");
 db.exec("CREATE UNIQUE INDEX IF NOT EXISTS service_orders_chain_id ON service_orders(chain_order_id) WHERE chain_order_id IS NOT NULL");
@@ -189,8 +190,8 @@ export async function handleServices(req:http.IncomingMessage,res:http.ServerRes
   }
   if(url.pathname==="/api/services/order"){
    const offerId=Math.floor(Number(m.offerId));
-   const deadlineDays=Math.floor(Number(m.deadlineDays));
-   if(![1,3,5,7,10,14,21,30].includes(deadlineDays))return fail("deadline_days");
+   const deadlineHours=Math.floor(Number(m.deadlineHours));
+   if(![1,3,6,12].includes(deadlineHours))return fail("deadline_hours");
    const row=db.prepare("SELECT o.*,l.owner,l.status AS listing_status,l.currency FROM service_offers o JOIN service_listings l ON l.id=o.listing_id WHERE o.id=?").get(offerId) as any;
    if(!row||row.owner!==viewer||row.listing_status!=="active")return fail("not_found",404);
    if(row.status!=="sent")return fail("offer_state");
@@ -200,7 +201,7 @@ export async function handleServices(req:http.IncomingMessage,res:http.ServerRes
     const current=db.prepare("SELECT status FROM service_listings WHERE id=?").get(row.listing_id) as {status:string}|undefined;
     const pending=db.prepare("SELECT status FROM service_offers WHERE id=?").get(offerId) as {status:string}|undefined;
     if(!current||current.status!=="active"||!pending||pending.status!=="sent")return null;
-    const r=db.prepare("INSERT INTO service_orders(listing_id,buyer,seller,amount,platform_fee,currency,status,created,deadline_days,due_at) VALUES(?,?,?,?,?,?,?,?,?,?)").run(row.listing_id,row.from_addr,row.owner,amount,fee,row.currency,"awaiting_payment",now,deadlineDays,now+deadlineDays*86400000);
+    const r=db.prepare("INSERT INTO service_orders(listing_id,buyer,seller,amount,platform_fee,currency,status,created,deadline_days,deadline_hours,due_at) VALUES(?,?,?,?,?,?,?,?,?,?,?)").run(row.listing_id,row.from_addr,row.owner,amount,fee,row.currency,"awaiting_payment",now,1,deadlineHours,now+deadlineHours*3600000);
     db.prepare("UPDATE service_listings SET status='in_progress',updated=? WHERE id=?").run(now,row.listing_id);
     db.prepare("UPDATE service_offers SET status=CASE WHEN id=? THEN 'accepted' ELSE 'closed' END WHERE listing_id=? AND status='sent'").run(offerId,row.listing_id);
     return Number(r.lastInsertRowid);
@@ -209,7 +210,7 @@ export async function handleServices(req:http.IncomingMessage,res:http.ServerRes
    if(!orderId)return fail("already_assigned",409);
    const chainOrderId=chainIdForOrder(orderId);
    db.prepare("UPDATE service_orders SET chain_order_id=? WHERE id=?").run(chainOrderId,orderId);
-   return out(200,{ok:true,orderId,chainOrderId,amount,platformFee:fee,sellerReceives:Math.round((amount-fee)*100)/100,currency:row.currency,deadlineDays,dueAt:now+deadlineDays*86400000,paymentStatus:"ready"});
+   return out(200,{ok:true,orderId,chainOrderId,amount,platformFee:fee,sellerReceives:Math.round((amount-fee)*100)/100,currency:row.currency,deadlineHours,dueAt:now+deadlineHours*3600000,paymentStatus:"ready"});
   }
   return fail("not_found",404);
  }catch(e){return fail((e as Error).message==="too_big"?"too_big":"server_error",500);}

@@ -25,10 +25,20 @@ CREATE TABLE IF NOT EXISTS service_offers (
 CREATE TABLE IF NOT EXISTS service_orders (
  id INTEGER PRIMARY KEY AUTOINCREMENT, listing_id INTEGER NOT NULL, buyer TEXT NOT NULL,
  seller TEXT NOT NULL, amount REAL NOT NULL, platform_fee REAL NOT NULL,
- currency TEXT NOT NULL, status TEXT NOT NULL DEFAULT 'awaiting_payment', created INTEGER NOT NULL
+ currency TEXT NOT NULL, status TEXT NOT NULL DEFAULT 'awaiting_payment', created INTEGER NOT NULL,
+ deadline_days INTEGER NOT NULL DEFAULT 7, due_at INTEGER NOT NULL DEFAULT 0
 );
+CREATE TABLE IF NOT EXISTS service_messages (
+ id INTEGER PRIMARY KEY AUTOINCREMENT, order_id INTEGER NOT NULL, sender TEXT NOT NULL,
+ body TEXT NOT NULL, created INTEGER NOT NULL
+);
+CREATE INDEX IF NOT EXISTS service_messages_order ON service_messages(order_id,id);
 `);
 CREATE INDEX IF NOT EXISTS service_orders_listing ON service_orders(listing_id,created);
+const orderColumns = db.prepare("PRAGMA table_info(service_orders)").all() as Array<{name:string}>;
+if (!orderColumns.some(x=>x.name==="deadline_days")) db.exec("ALTER TABLE service_orders ADD COLUMN deadline_days INTEGER NOT NULL DEFAULT 7");
+if (!orderColumns.some(x=>x.name==="due_at")) db.exec("ALTER TABLE service_orders ADD COLUMN due_at INTEGER NOT NULL DEFAULT 0");
+
 
 const clean = (v: unknown, n: number) => String(v ?? "").replace(/[\u0000-\u001f\u007f]/g, "").trim().slice(0,n);
 const kinds = ["service","task"];
@@ -53,8 +63,16 @@ export async function handleServices(req:http.IncomingMessage,res:http.ServerRes
    if(!viewer)return fail("auth",401);
    const listings=db.prepare("SELECT * FROM service_listings WHERE owner=? ORDER BY created DESC LIMIT 100").all(viewer);
    const offers=db.prepare("SELECT o.*,l.title FROM service_offers o JOIN service_listings l ON l.id=o.listing_id WHERE l.owner=? ORDER BY o.created DESC LIMIT 100").all(viewer);
-   const orders=db.prepare("SELECT * FROM service_orders WHERE buyer=? OR seller=? ORDER BY created DESC LIMIT 100").all(viewer,viewer);
+   const orders=db.prepare("SELECT o.*,l.title,l.category FROM service_orders o JOIN service_listings l ON l.id=o.listing_id WHERE o.buyer=? OR o.seller=? ORDER BY o.created DESC LIMIT 100").all(viewer,viewer);
    return out(200,{ok:true,listings,offers,orders});
+  }
+  if(req.method==="GET" && url.pathname==="/api/services/chat"){
+   if(!viewer)return fail("auth",401);
+   const orderId=Math.floor(Number(url.searchParams.get("orderId")));
+   const order=db.prepare("SELECT buyer,seller FROM service_orders WHERE id=?").get(orderId) as {buyer:string;seller:string}|undefined;
+   if(!order||(order.buyer!==viewer&&order.seller!==viewer))return fail("forbidden",403);
+   const messages=db.prepare("SELECT id,sender,body,created FROM service_messages WHERE order_id=? ORDER BY id ASC LIMIT 300").all(orderId);
+   return out(200,{ok:true,messages});
   }
   if(req.method!=="POST")return fail("method",405);
   if(!viewer)return fail("auth",401);
@@ -87,8 +105,18 @@ export async function handleServices(req:http.IncomingMessage,res:http.ServerRes
    db.prepare("INSERT INTO service_offers(listing_id,from_addr,message,price,created) VALUES(?,?,?,?,?) ON CONFLICT(listing_id,from_addr) DO UPDATE SET message=excluded.message,price=excluded.price,created=excluded.created,status='sent'").run(id,viewer,message,price,now);
    return out(200,{ok:true});
   }
+  if(url.pathname==="/api/services/message"){
+   const orderId=Math.floor(Number(m.orderId)),body=clean(m.body,2000);
+   const order=db.prepare("SELECT buyer,seller,status FROM service_orders WHERE id=?").get(orderId) as {buyer:string;seller:string;status:string}|undefined;
+   if(!order||(order.buyer!==viewer&&order.seller!==viewer))return fail("forbidden",403);
+   if(body.length<1)return fail("empty_message");
+   const r=db.prepare("INSERT INTO service_messages(order_id,sender,body,created) VALUES(?,?,?,?)").run(orderId,viewer,body,now);
+   return out(200,{ok:true,id:Number(r.lastInsertRowid),created:now});
+  }
   if(url.pathname==="/api/services/order"){
    const offerId=Math.floor(Number(m.offerId));
+   const deadlineDays=Math.floor(Number(m.deadlineDays));
+   if(![1,3,5,7,10,14,21,30].includes(deadlineDays))return fail("deadline_days");
    const row=db.prepare("SELECT o.*,l.owner,l.status AS listing_status,l.currency FROM service_offers o JOIN service_listings l ON l.id=o.listing_id WHERE o.id=?").get(offerId) as any;
    if(!row||row.owner!==viewer||row.listing_status!=="active")return fail("not_found",404);
    if(row.status!=="sent")return fail("offer_state");
@@ -98,14 +126,14 @@ export async function handleServices(req:http.IncomingMessage,res:http.ServerRes
     const current=db.prepare("SELECT status FROM service_listings WHERE id=?").get(row.listing_id) as {status:string}|undefined;
     const pending=db.prepare("SELECT status FROM service_offers WHERE id=?").get(offerId) as {status:string}|undefined;
     if(!current||current.status!=="active"||!pending||pending.status!=="sent")return null;
-    const r=db.prepare("INSERT INTO service_orders(listing_id,buyer,seller,amount,platform_fee,currency,status,created) VALUES(?,?,?,?,?,?,?,?)").run(row.listing_id,row.from_addr,row.owner,amount,fee,row.currency,"awaiting_payment",now);
+    const r=db.prepare("undefined").run(row.listing_id,row.from_addr,row.owner,amount,fee,row.currency,"awaiting_payment",now,deadlineDays,now+deadlineDays*86400000);
     db.prepare("UPDATE service_listings SET status='in_progress',updated=? WHERE id=?").run(now,row.listing_id);
     db.prepare("UPDATE service_offers SET status=CASE WHEN id=? THEN 'accepted' ELSE 'closed' END WHERE listing_id=? AND status='sent'").run(offerId,row.listing_id);
     return Number(r.lastInsertRowid);
    });
    const orderId=create();
    if(!orderId)return fail("already_assigned",409);
-   return out(200,{ok:true,orderId,amount,platformFee:fee,sellerReceives:Math.round((amount-fee)*100)/100,currency:row.currency,paymentStatus:"not_connected"});
+   return out(200,{ok:true,orderId,amount,platformFee:fee,sellerReceives:Math.round((amount-fee)*100)/100,currency:row.currency,deadlineDays,dueAt:now+deadlineDays*86400000,paymentStatus:"not_connected"});
   }
   return fail("not_found",404);
  }catch(e){return fail((e as Error).message==="too_big"?"too_big":"server_error",500);}

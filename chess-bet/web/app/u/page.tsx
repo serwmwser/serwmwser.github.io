@@ -21,7 +21,7 @@ import PushToggle from "@/components/PushToggle";
 import AdminPanel from "@/components/AdminPanel";
 import PostComposer, { uploadImage } from "@/components/PostComposer";
 import { useApp } from "@/lib/ctx";
-import { shortAddr } from "@/lib/config";
+import { shortAddr, API_URL } from "@/lib/config";
 import { absoluteUrl, profileUrl, ROUTES } from "@/lib/urls";
 import LinkLogin from "@/components/LinkLogin";
 import { ShareLink, SocialLinks } from "@/components/SocialLinks";
@@ -30,7 +30,8 @@ import { modMe } from "@/lib/mod";
 import { myBook, bookDownloadUrl, type BookOrder } from "@/lib/book";
 import { errText, follow, getFeed, getPosts, getUser, INTERESTS, LANGS, saveProfile, useSocial, type SPost, type SUser } from "@/lib/social";
 
-type Tab = "posts" | "media" | "feed" | "mail" | "tch" | "people" | "purchases";
+type Tab = "posts" | "media" | "feed" | "mail" | "tch" | "people" | "purchases" | "services";
+type ProfileService = {id:number;kind:"service"|"task";category:string;title:string;body:string;price:number|null;currency:string;created:number;photos?:string[];owner:{address:string;name:string;avatar:string}};
 
 function Profile() {
   const { lang, toast } = useApp();
@@ -53,6 +54,8 @@ function Profile() {
   const [missing, setMissing] = useState(false);
   const [tab, setTab] = useState<Tab>(sp.get("tab") === "mail" ? "mail" : sp.get("tab") === "tch" ? "tch" : sp.get("tab") === "people" ? "people" : sp.get("tab") === "purchases" ? "purchases" : "posts");
   const [posts, setPosts] = useState<SPost[]>([]);
+  const [serviceListings, setServiceListings] = useState<ProfileService[]>([]);
+  const [servicesLoading, setServicesLoading] = useState(false);
   const [bookOrders, setBookOrders] = useState<BookOrder[]>([]);
   const [bookLoading, setBookLoading] = useState(false);
   const [bookError, setBookError] = useState("");
@@ -84,6 +87,17 @@ function Profile() {
   }, [target, tab, s.token, posts]);
   useEffect(() => { setPosts([]); setMore(false); if (target && tab !== "mail" && tab !== "tch" && tab !== "people" && (tab !== "feed" || s.token)) load(true); /* eslint-disable-next-line react-hooks/exhaustive-deps */ }, [target, tab, s.token]);
 
+  useEffect(() => {
+    if (tab !== "services" || !u?.addr) { if (tab !== "services") setServiceListings([]); return; }
+    let alive = true;
+    setServicesLoading(true);
+    fetch(`${API_URL}/api/services/list?owner=${encodeURIComponent(u.addr)}`, { cache: "no-store" })
+      .then((r) => r.json())
+      .then((j) => { if (alive) setServiceListings((j.items || []).filter((x: ProfileService) => x.kind === "service")); })
+      .catch(() => { if (alive) setServiceListings([]); })
+      .finally(() => { if (alive) setServicesLoading(false); });
+    return () => { alive = false; };
+  }, [tab, u?.addr]);
   useEffect(() => {
     if (!u?.me || tab !== "purchases" || !s.token) return;
     let alive = true;
@@ -126,7 +140,7 @@ function Profile() {
   if (!u) return <section className="card text-center opacity-70">…</section>;
 
   const shown = tab === "media" ? posts.filter((p) => p.media.length) : posts;
-  const tabs: [Tab, string][] = [["posts", ru ? "Посты" : "Posts"], ["media", ru ? "Медиа" : "Media"], ...(u.me ? ([["feed", ru ? "Лента" : "Feed"]] as [Tab, string][]) : []), ...(u.me ? ([["mail", ru ? "📧 Почта" : "📧 Mail"], ["tch", "🪙 TCH"], ["people", ru ? "🌍 Люди" : "🌍 People"], ["purchases", ru ? "📚 Мои покупки" : "📚 My purchases"]] as [Tab, string][]) : [])];
+  const tabs: [Tab, string][] = [["posts", ru ? "Посты" : "Posts"], ["media", ru ? "Медиа" : "Media"], ["services", ru ? "🛠 Услуги" : "🛠 Services"], ...(u.me ? ([["feed", ru ? "Лента" : "Feed"]] as [Tab, string][]) : []), ...(u.me ? ([["mail", ru ? "📧 Почта" : "📧 Mail"], ["tch", "🪙 TCH"], ["people", ru ? "🌍 Люди" : "🌍 People"], ["purchases", ru ? "📚 Мои покупки" : "📚 My purchases"]] as [Tab, string][]) : [])];
   const banner = u.banner ? mediaUrl(u.banner) : "";
 
   return (
@@ -283,7 +297,20 @@ function Profile() {
 
       {u.me && <LinkLogin />}
 
-      {tab === "purchases" && u.me ? (
+      {tab === "services" ? (
+        <section className="hm-profile-panel card space-y-3">
+          <h3 className="text-lg font-bold">{ru ? "🛠 Услуги этого профиля" : "🛠 Services by this profile"}</h3>
+          {servicesLoading ? <p className="text-center opacity-60">…</p> : serviceListings.length ? serviceListings.map((item) => (
+            <article key={item.id} className="rounded-xl border p-3 space-y-2">
+              <div className="flex flex-wrap justify-between gap-2"><span className="chip">{item.category}</span><b>{item.price === null ? (ru ? "Цена по запросу" : "Price on request") : `${item.price} USDC`}</b></div>
+              <h4 className="font-bold">{item.title}</h4>
+              <p className="text-sm whitespace-pre-wrap">{item.body}</p>
+              {!!item.photos?.length && <div className="grid grid-cols-3 gap-2">{item.photos.map((src) => <img key={src} src={API_URL + src} alt={item.title} className="w-full aspect-square object-cover rounded-lg" />)}</div>}
+              <a className="btn btn-primary !py-2 inline-flex" href={`/services/?owner=${encodeURIComponent(item.owner.address)}`}>{ru ? "Заказать услугу · USDC" : "Order service · USDC"}</a>
+            </article>
+          )) : <p className="text-sm opacity-70">{ru ? "У этого профиля пока нет опубликованных услуг." : "This profile has no published services yet."}</p>}
+        </section>
+      ) : {tab === "purchases" && u.me ? (
         <section className="hm-profile-panel card space-y-3">
           <h3 className="text-lg font-bold">{ru ? "📚 Мои покупки" : "📚 My purchases"}</h3>
           {bookLoading ? <p className="text-center opacity-60">…</p> : bookError ? <p className="text-sm text-red-500">{bookError}</p> : bookOrders.length === 0 ? (

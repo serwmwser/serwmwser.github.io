@@ -49,6 +49,9 @@ const clean = (v: unknown, n: number) => String(v ?? "").replace(/[\u0000-\u001f
 const kinds = ["service","task"];
 const mediaPath = (v:unknown, ext:string) => { const s=clean(v,100); return new RegExp("^/media/[a-f0-9]{20}\\.("+ext+")$").test(s) ? s : ""; };
 const safeUrl = (v:unknown) => { const s=clean(v,500); try { const u=new URL(s); return u.protocol==="https:" ? u.toString() : ""; } catch { return ""; } };
+type ServicePayCheck = (tx:string, from:string, to:string, token:string, min:number)=>Promise<boolean>;
+let servicePayCheck:ServicePayCheck=async()=>false;
+export function setServicePayVerifier(fn:ServicePayCheck){servicePayCheck=fn;}
 export function markServiceOrderPaid(orderId:number, tx:string, currency:string, amount:number):boolean {
  const hash=clean(tx,100).toLowerCase(); if(!/^0x[0-9a-f]{64}$/.test(hash)) return false;
  return db.transaction(()=>{
@@ -128,6 +131,20 @@ export async function handleServices(req:http.IncomingMessage,res:http.ServerRes
    if(message.length<10||!Number.isFinite(price)||price<=0)return fail("fields");
    db.prepare("INSERT INTO service_offers(listing_id,from_addr,message,price,created) VALUES(?,?,?,?,?) ON CONFLICT(listing_id,from_addr) DO UPDATE SET message=excluded.message,price=excluded.price,created=excluded.created,status='sent'").run(id,viewer,message,price,now);
    return out(200,{ok:true});
+  }
+  if(url.pathname==="/api/services/order/pay-usdc"){
+   const orderId=Math.floor(Number(m.orderId)),tx=clean(m.tx,100).toLowerCase();
+   if(!/^0x[0-9a-f]{64}$/.test(tx))return fail("bad_tx");
+   const o=db.prepare("SELECT buyer,amount,currency,status FROM service_orders WHERE id=?").get(orderId) as {buyer:string;amount:number;currency:string;status:string}|undefined;
+   if(!o||o.buyer!==viewer)return fail("forbidden",403);
+   if(o.currency!=="USDC"||o.status!=="awaiting_payment")return fail("bad_order_state",409);
+   const to=(process.env.ADS_PAY_TO||"").toLowerCase(),token=(process.env.ADS_USDC||"0x3c499c542cef5e3811e1192ce70d8cc03d5c3359").toLowerCase();
+   if(!/^0x[0-9a-f]{40}$/.test(to))return fail("payment_not_configured",503);
+   const min=Math.round(o.amount*1_000_000);
+   let valid=false;try{valid=await servicePayCheck(tx,viewer,to,token,min);}catch{return fail("payment_unverified",400);}
+   if(!valid)return fail("payment_unverified",400);
+   if(!markServiceOrderPaid(orderId,tx,"USDC",o.amount))return fail("payment_already_used",409);
+   return out(200,{ok:true,status:"paid"});
   }
   if(url.pathname==="/api/services/order/start" || url.pathname==="/api/services/order/submit" || url.pathname==="/api/services/order/complete"){
    const orderId=Math.floor(Number(m.orderId));

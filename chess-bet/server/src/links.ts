@@ -6,6 +6,8 @@ import path from "node:path";
 import type http from "node:http";
 import Database from "better-sqlite3";
 import { checkSession } from "./session.js";
+import { ethers } from "ethers";
+import crypto from "node:crypto";
 import { mainOf } from "./social.js";
 
 const DB_FILE = process.env.SOCIAL_DB || "./data/social.db";
@@ -21,6 +23,7 @@ const AUTO_RE = /^u[0-9a-f]{8}$/;
 const MAX_ALTS = 5;
 const HOUR = 3600000;
 
+const paymentChallenges = new Map<string, { message: string; exp: number }>();
 const hits = new Map<string, number[]>();
 function limited(key: string, max: number, ms: number): boolean {
   const now = Date.now();
@@ -99,12 +102,36 @@ export async function handleLinks(req: http.IncomingMessage, res: http.ServerRes
       return out(200, { ok: true });
     }
 
-    if (req.method === "POST" && p === "/api/links/payment-wallet") {
-      // Кошелёк выбирается только из текущего подтверждённого входа. rawLogin проверил подпись/сессию,
-      // а mainOf(raw) доказывает, что этот адрес уже привязан к данному единому профилю.
+    if (req.method === "POST" && p === "/api/links/payment-wallet/challenge") {
       if (limited("paywallet:" + main, 10, HOUR)) return bad("slow_down", 429);
-      db.prepare("INSERT INTO profile_payment_wallets(main,wallet,updated) VALUES(?,?,?) ON CONFLICT(main) DO UPDATE SET wallet=excluded.wallet,updated=excluded.updated").run(main, raw, Date.now());
-      return out(200, { ok: true, paymentWallet: raw });
+      const m = await readBody(req);
+      const wallet = String(m.wallet ?? "");
+      if (!ethers.isAddress(wallet)) return bad("bad_addr");
+      const normalized = ethers.getAddress(wallet).toLowerCase();
+      const nonce = crypto.randomBytes(24).toString("hex");
+      const message = ["HiMeet primary payment wallet verification", "Profile: " + main, "Wallet: " + normalized, "Nonce: " + nonce, "This signature only links the wallet. It does not authorize a payment."].join("\n");
+      paymentChallenges.set(main + ":" + normalized, { message, exp: Date.now() + 5 * 60_000 });
+      return out(200, { ok: true, message });
+    }
+
+    if (req.method === "POST" && p === "/api/links/payment-wallet") {
+      if (limited("paywallet:" + main, 10, HOUR)) return bad("slow_down", 429);
+      const m = await readBody(req);
+      const wallet = String(m.wallet ?? "");
+      const signature = String(m.signature ?? "");
+      if (!ethers.isAddress(wallet) || !signature || signature.length > 1024) return bad("bad_signature");
+      const normalized = ethers.getAddress(wallet).toLowerCase();
+      const key = main + ":" + normalized;
+      const challenge = paymentChallenges.get(key);
+      if (!challenge || challenge.exp < Date.now()) { paymentChallenges.delete(key); return bad("challenge_expired", 409); }
+      let signer = "";
+      try { signer = ethers.verifyMessage(challenge.message, signature).toLowerCase(); } catch {}
+      paymentChallenges.delete(key);
+      if (signer !== normalized) return bad("bad_signature", 403);
+      const owner = db.prepare("SELECT main FROM profile_payment_wallets WHERE lower(wallet)=?").get(normalized) as { main: string } | undefined;
+      if (owner && owner.main !== main) return bad("wallet_in_use", 409);
+      db.prepare("INSERT INTO profile_payment_wallets(main,wallet,updated) VALUES(?,?,?) ON CONFLICT(main) DO UPDATE SET wallet=excluded.wallet,updated=excluded.updated").run(main, normalized, Date.now());
+      return out(200, { ok: true, paymentWallet: normalized });
     }
 
     if (req.method === "POST" && p === "/api/links/remove") {

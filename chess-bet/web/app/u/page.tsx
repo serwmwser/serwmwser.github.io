@@ -310,7 +310,7 @@ function Profile() {
             </article>
           )) : <p className="text-sm opacity-70">{ru ? "У этого профиля пока нет опубликованных услуг." : "This profile has no published services yet."}</p>}
         </section>
-      ) : {tab === "purchases" && u.me ? (
+      ) : tab === "purchases" && u.me ? (
         <section className="hm-profile-panel card space-y-3">
           <h3 className="text-lg font-bold">{ru ? "📚 Мои покупки" : "📚 My purchases"}</h3>
           {bookLoading ? <p className="text-center opacity-60">…</p> : bookError ? <p className="text-sm text-red-500">{bookError}</p> : bookOrders.length === 0 ? (

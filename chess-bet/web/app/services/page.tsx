@@ -52,7 +52,52 @@ export default function ServicesPage(){
  };
  const save=async()=>{try{if(!account)throw new Error("wallet_not_connected");if(account.address.toLowerCase()!==(token||"").split("|")[0]?.toLowerCase())throw new Error("wallet_mismatch");if(chain.id!==137)throw new Error("switch_polygon");await call("/api/services/save",{...form,deadline_hours:form.deadlineHours,price:form.price?Number(form.price):null});toast(ru?"Объявление опубликовано":"Listing published","ok");setTab("mine");void loadMine();void load();}catch(e){const code=e instanceof Error?e.message:"";const messages:Record<string,string>={wallet_not_connected:ru?"Подключите кошелёк Polygon для публикации объявления":"Connect your Polygon wallet to publish a listing",switch_polygon:ru?"Переключите кошелёк в сеть Polygon":"Switch your wallet to Polygon",wallet_mismatch:ru?"Подключённый кошелёк не совпадает с кошельком авторизации HiMeet":"Connected wallet does not match your HiMeet account",insufficient_gas:ru?"На кошельке должно быть не менее 0,01 POL для оплаты газа":"Your wallet needs at least 0.01 POL for gas",no_usdc:ru?"На кошельке должен быть USDC в сети Polygon":"Your wallet must hold USDC on Polygon"};toast(messages[code]|| (ru?"Не удалось опубликовать объявление":"Could not publish listing"),"err");}};
  const sendOffer=async()=>{if(!selected)return;const message=offer.message.trim();const priceText=offer.price.trim();const price=Number(priceText);if(message.length<10){toast(ru?"Опишите предложение подробнее (минимум 10 символов)":"Please describe your proposal in at least 10 characters","err");return;}if(!priceText||!Number.isFinite(price)||price<=0){toast(ru?"Укажите цену больше нуля в USDC":"Enter a price greater than zero in USDC","err");return;}try{await call("/api/services/offer",{listingId:selected.id,message,price});toast(ru?"Отклик отправлен":"Proposal sent","ok");setSelected(null);setOffer({message:"",price:""});void load();void loadMine();}catch(e){const code=e instanceof Error?e.message:"";const messages:Record<string,string>={auth:ru?"Войдите в HiMeet, чтобы отправить отклик":"Sign in to send a proposal",forbidden:ru?"Аккаунт не может отправлять отклики":"This account cannot send proposals",not_found:ru?"Задание уже закрыто или недоступно":"This task is closed or unavailable",self_offer:ru?"Нельзя откликнуться на собственное объявление":"You cannot apply to your own listing",fields:ru?"Заполните описание (от 10 символов) и укажите цену больше нуля":"Enter a message (at least 10 characters) and a price above zero",server_error:ru?"Ошибка сервера при сохранении отклика":"Server error while saving proposal"};toast(messages[code]||((ru?"Не удалось отправить отклик: ":"Could not send proposal: ")+(code||"unknown_error")),"err");}};
- const accept=async(o:Offer)=>{try{const r=await call("/api/services/order",{offerId:o.id});setOrderPreview({id:r.orderId,amount:r.amount,fee:r.platformFee,net:r.sellerReceives,currency:r.currency,chainOrderId:r.chainOrderId});void loadMine();}catch(e){toast(ru?"Не удалось создать заказ":"Could not create order","err");}};
+ const accept=async(o:Offer)=>{
+  let orderCreated=false;
+  try{
+   if(!account)throw new Error("wallet_not_connected");
+   if(chain.id!==137)throw new Error("switch_polygon");
+   if(account.address.toLowerCase()!==(token||"").split("|")[0]?.toLowerCase())throw new Error("wallet_mismatch");
+   const r=await call("/api/services/order",{offerId:o.id});
+   orderCreated=true;
+   const hours=Math.max(1,Number(o.listing_deadline_hours)||24);
+   const order:Order={
+    id:Number(r.orderId),
+    listing_id:o.listing_id,
+    buyer:account.address,
+    seller:o.from_addr,
+    amount:Number(r.amount),
+    platform_fee:Number(r.platformFee),
+    currency:"USDC",
+    status:"awaiting_payment",
+    title:o.title,
+    deadline_days:Math.ceil(hours/24),
+    deadline_hours:hours,
+    due_at:0,
+    created:Date.now(),
+    chain_order_id:r.chainOrderId as `0x${string}`
+   };
+   await fundOrder(order);
+   setOrderPreview(null);
+  }catch(e){
+   const code=e instanceof Error?e.message:"";
+   setTab("mine");
+   void loadMine();
+   const messages:Record<string,string>={
+    wallet_not_connected:ru?"Подключите кошелёк заказчика":"Connect the buyer wallet",
+    switch_polygon:ru?"Переключите кошелёк в сеть Polygon":"Switch wallet to Polygon",
+    wallet_mismatch:ru?"Кошелёк не совпадает с аккаунтом HiMeet":"Wallet does not match the HiMeet account",
+    connect_buyer_wallet:ru?"Подключите кошелёк заказчика":"Connect the buyer wallet",
+    services_admin_signer_mismatch:ru?"Ошибка подписи безопасной сделки. Оплата не выполнена.":"Escrow authorization signer mismatch. Payment was not completed",
+    authorization_unavailable:ru?"Не удалось подготовить подпись оплаты.":"Could not prepare payment authorization",
+    transaction_failed:ru?"Транзакция отклонена или не подтверждена.":"Transaction failed or was not confirmed",
+    payment_unverified:ru?"Транзакция не прошла проверку смарт-контракта.":"Escrow transaction could not be verified"
+   };
+   toast(orderCreated
+    ?(messages[code]||(ru?"Заказ создан, но оплата не завершена. Откройте «Мои услуги и заказы» для продолжения.":"Order created, but payment was not completed. Open My workspace to continue."))
+    :(messages[code]||(ru?"Не удалось создать заказ":"Could not create order")),"err");
+  }
+ };
   const sendChainTx=async(transaction:any)=>{if(!account)throw new Error("wallet_not_connected");const sent=await sendTransaction(transaction);const receipt=await waitForReceipt({client,chain,transactionHash:sent.transactionHash});if(receipt.status!=="success")throw new Error("transaction_failed");return sent.transactionHash;};
  const fundOrder=async(o:Order)=>{if(!account||account.address.toLowerCase()!==o.buyer.toLowerCase())throw new Error("connect_buyer_wallet");if(chain.id!==137)throw new Error("switch_polygon");const units=BigInt(Math.round(o.amount*1_000_000));const auth=await call("/api/services/order/authorization",{orderId:o.id});const workDeadline=Number(auth.workDeadline);const deadline=BigInt(workDeadline);await sendChainTx(prepareContractCall({contract:usdcContract,method:"function approve(address spender,uint256 amount) returns (bool)",params:[SERVICES_ESCROW,units]}));const tx=await sendChainTx(prepareContractCall({contract:escrowContract,method:"function fundOrder(uint256 orderId,address seller,uint128 amount,uint64 workDeadline,bytes authorization)",params:[BigInt(o.chain_order_id),o.seller,units,deadline,(String(auth.authorization) as `0x${string}`)]}));await call("/api/services/order/pay-usdc",{orderId:o.id,tx,workDeadline});toast(ru?"Оплата подтверждена. Открываем чат с исполнителем":"Payment confirmed. Opening chat with the provider","ok");setTab("mine");void loadMine();const paidOrder={...o,status:"paid",fund_tx:tx,due_at:workDeadline*1000};await openChat(paidOrder);};
  const buyService=async(a:Listing)=>{try{if(!token||!me)throw new Error("auth");if(!account)throw new Error("wallet_not_connected");if(chain.id!==137)throw new Error("switch_polygon");const r=await call("/api/services/buy",{listingId:a.id});const order:Order={id:r.orderId,listing_id:a.id,buyer:account.address,seller:a.owner.address,amount:r.amount,platform_fee:r.platformFee,currency:"USDC",status:"awaiting_payment",title:a.title,deadline_days:Math.ceil(r.deadlineHours/24),deadline_hours:r.deadlineHours,due_at:r.dueAt,created:Date.now(),chain_order_id:r.chainOrderId};await fundOrder(order);void load();}catch(e){const code=e instanceof Error?e.message:"";toast(code==="auth"?(ru?"Войдите в HiMeet для заказа услуги":"Sign in to order this service"):code==="wallet_not_connected"?(ru?"Подключите кошелёк покупателя":"Connect your buyer wallet"):code==="switch_polygon"?(ru?"Переключите кошелёк в Polygon":"Switch wallet to Polygon"):(ru?"Не удалось оформить заказ. Проверьте кошелёк и USDC.":"Could not create the order. Check wallet and USDC."),"err");}};

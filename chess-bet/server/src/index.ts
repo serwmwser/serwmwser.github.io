@@ -428,9 +428,9 @@ setShopVerifier(verifyUsdc);
 // No server key can move funds from this escrow.
 const SERVICES_ESCROW_ADDRESS = ethers.getAddress(process.env.SERVICES_ESCROW_ADDRESS || "0xce1d9531b4e1e26631bc8ecb4a321ba4ed073be2");
 const SERVICES_ESCROW_ABI = [
-  "event OrderFunded(bytes32 indexed orderId,address indexed buyer,address indexed seller,uint256 amount,uint64 workDeadline)",
-  "event WorkSubmitted(bytes32 indexed orderId,uint64 submittedAt)",
-  "event OrderReleased(bytes32 indexed orderId,uint256 sellerAmount,uint256 feeAmount)"
+  "event OrderFunded(uint256 indexed orderId,address indexed buyer,address indexed seller,uint256 amount,uint64 workDeadline)",
+  "event WorkSubmitted(uint256 indexed orderId,uint64 submittedAt)",
+  "event OrderReleased(uint256 indexed orderId,uint256 sellerAmount,uint256 platformFee)"
 ];
 const servicesEscrowInterface = new ethers.Interface(SERVICES_ESCROW_ABI);
 const SERVICES_ESCROW_EVENTS = {
@@ -452,7 +452,7 @@ setServiceEscrowVerifier(async (input) => {
   if (matches.length !== 1) return false;
   let parsed;
   try { parsed = servicesEscrowInterface.parseLog(matches[0]); } catch { return false; }
-  if (!parsed || String(parsed.args.orderId).toLowerCase() !== input.chainOrderId.toLowerCase()) return false;
+  if (!parsed || BigInt(parsed.args.orderId) !== BigInt(input.chainOrderId)) return false;
   if (input.action === "fund") {
     const a = parsed.args;
     return sender === input.buyer.toLowerCase()
@@ -466,7 +466,7 @@ setServiceEscrowVerifier(async (input) => {
   const net = BigInt(input.amountUnits) - fee;
   return sender === input.buyer.toLowerCase()
     && BigInt(parsed.args.sellerAmount) === net
-    && BigInt(parsed.args.feeAmount) === fee;
+    && BigInt(parsed.args.platformFee) === fee;
 });
 // кто пригласил человека на HiMeet: ожидающая запись у нас или реферер, уже закреплённый в контракте
 setReferrerResolver(async (addr) => {

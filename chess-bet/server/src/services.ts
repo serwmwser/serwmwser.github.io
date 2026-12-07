@@ -140,17 +140,17 @@ export async function handleServices(req:http.IncomingMessage,res:http.ServerRes
    return out(200,{ok:true});
   }
   if(url.pathname==="/api/services/order/pay-usdc"){
-   const orderId=Math.floor(Number(m.orderId)),tx=clean(m.tx,100).toLowerCase();
+   const orderId=Math.floor(Number(m.orderId)),tx=clean(m.tx,100).toLowerCase(),workDeadline=Math.floor(Number(m.workDeadline));
    if(!/^0x[0-9a-f]{64}$/.test(tx))return fail("bad_tx");
    const o=db.prepare("SELECT buyer,seller,amount,status,due_at,chain_order_id,fund_tx FROM service_orders WHERE id=?").get(orderId) as any;
    if(!o||o.buyer!==viewer)return fail("buyer_only",403);
    if(o.status!=="awaiting_payment"||o.fund_tx||!o.chain_order_id)return fail("bad_order_state",409);
    let verified=false;
-   try{verified=await serviceEscrowCheck({action:"fund",tx,chainOrderId:o.chain_order_id,buyer:o.buyer,seller:o.seller,amountUnits:usdcUnits(Number(o.amount)),deadline:Math.floor(Number(o.due_at)/1000)});}catch{}
+   const expectedDeadline=Math.floor(Date.now()/1000)+Math.max(1,Number(db.prepare("SELECT deadline_hours FROM service_orders WHERE id=?").get(orderId)?.deadline_hours)||24)*3600;if(!Number.isSafeInteger(workDeadline)||workDeadline<expectedDeadline-600||workDeadline>expectedDeadline+600)return fail("bad_work_deadline");\n   try{verified=await serviceEscrowCheck({action:"fund",tx,chainOrderId:o.chain_order_id,buyer:o.buyer,seller:o.seller,amountUnits:usdcUnits(Number(o.amount)),deadline:workDeadline});}catch{}
    if(!verified)return fail("payment_unverified",409);
    try{db.transaction(()=>{
     db.prepare("INSERT INTO service_order_payments(tx,order_id,currency,amount,created) VALUES(?,?,?,?,?)").run(tx,orderId,"USDC",Number(o.amount),now);
-    const r=db.prepare("UPDATE service_orders SET status='paid',fund_tx=? WHERE id=? AND status='awaiting_payment' AND fund_tx IS NULL").run(tx,orderId);
+    const r=db.prepare("UPDATE service_orders SET status='paid',fund_tx=?,due_at=? WHERE id=? AND status='awaiting_payment' AND fund_tx IS NULL").run(tx,workDeadline*1000,orderId);
     if(!r.changes)throw new Error("order_race");
    })();}catch{return fail("tx_used_or_order_changed",409);}
    return out(200,{ok:true,status:"paid",tx});

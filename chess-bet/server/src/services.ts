@@ -79,11 +79,11 @@ export async function handleServices(req:http.IncomingMessage,res:http.ServerRes
  const fail=(error:string,code=400)=>out(code,{ok:false,error});
  try{
   if(req.method==="GET" && url.pathname==="/api/services/list"){
-   const kind=url.searchParams.get("kind")||"", q=clean(url.searchParams.get("q"),80).toLowerCase(), category=clean(url.searchParams.get("category"),50);
+   const kind=url.searchParams.get("kind")||"", q=clean(url.searchParams.get("q"),80).toLowerCase(), category=clean(url.searchParams.get("category"),50), owner=clean(url.searchParams.get("owner"),64).toLowerCase();
    const rows=db.prepare(`SELECT l.*,u.name,u.avatar FROM service_listings l LEFT JOIN users u ON u.addr=l.owner
     WHERE l.status='active' AND (@kind='' OR l.kind=@kind) AND (@cat='' OR l.category=@cat)
-    AND (@q='' OR instr(lower(l.title||' '||l.body),@q)>0) ORDER BY l.created DESC LIMIT 60`)
-    .all({kind:kinds.includes(kind)?kind:"",cat:category,q}) as any[];
+    AND (@q='' OR instr(lower(l.title||' '||l.body),@q)>0) AND (@owner='' OR lower(l.owner)=@owner) ORDER BY l.created DESC LIMIT 60`)
+    .all({kind:kinds.includes(kind)?kind:"",cat:category,q,owner}) as any[];
    return out(200,{ok:true,items:rows.map(r=>({id:r.id,kind:r.kind,category:r.category,title:r.title,body:r.body,price:r.price,currency:r.currency,created:r.created,photos:JSON.parse(r.photos||"[]"),attachment:r.attachment||"",resourceUrl:r.resource_url||"",videoUrl:r.video_url||"",owner:{address:r.owner,name:r.name||"",avatar:r.avatar||""}}))});
   }
   if(req.method==="GET" && url.pathname==="/api/services/mine"){
@@ -194,6 +194,22 @@ export async function handleServices(req:http.IncomingMessage,res:http.ServerRes
    if(body.length<1)return fail("empty_message");
    const r=db.prepare("INSERT INTO service_messages(order_id,sender,body,created) VALUES(?,?,?,?)").run(orderId,viewer,body,now);
    return out(200,{ok:true,id:Number(r.lastInsertRowid),created:now});
+  }
+  if(url.pathname==="/api/services/buy"){
+   const listingId=Math.floor(Number(m.listingId));
+   const deadlineHours=Math.floor(Number(m.deadlineHours||24));
+   if(![1,3,6,12,24,48,72,120,168,336,504,720].includes(deadlineHours))return fail("deadline_hours");
+   const listing=db.prepare("SELECT id,owner,kind,title,price,currency,status FROM service_listings WHERE id=?").get(listingId) as any;
+   if(!listing||listing.status!=="active"||listing.kind!=="service")return fail("service_unavailable",404);
+   if(listing.owner===viewer)return fail("self_purchase",403);
+   const amount=Number(listing.price);
+   if(!Number.isFinite(amount)||amount<=0||listing.currency!=="USDC")return fail("service_price_required",409);
+   const fee=Math.round(amount*0.10*100)/100;
+   const created=db.prepare("INSERT INTO service_orders(listing_id,buyer,seller,amount,platform_fee,currency,status,created,deadline_days,deadline_hours,due_at) VALUES(?,?,?,?,?,?,?,?,?,?,?)")
+    .run(listingId,viewer,listing.owner,amount,fee,"USDC","awaiting_payment",now,Math.ceil(deadlineHours/24),deadlineHours,now+deadlineHours*3600000);
+   const orderId=Number(created.lastInsertRowid),chainOrderId=chainIdForOrder(orderId);
+   db.prepare("UPDATE service_orders SET chain_order_id=? WHERE id=?").run(chainOrderId,orderId);
+   return out(200,{ok:true,orderId,chainOrderId,amount,platformFee:fee,sellerReceives:Math.round((amount-fee)*100)/100,currency:"USDC",deadlineHours,dueAt:now+deadlineHours*3600000,paymentStatus:"ready"});
   }
   if(url.pathname==="/api/services/order"){
    const offerId=Math.floor(Number(m.offerId));

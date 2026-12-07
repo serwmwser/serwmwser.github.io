@@ -60,12 +60,13 @@ export default function ServicesPage(){
    if(account.address.toLowerCase()!==(token||"").split("|")[0]?.toLowerCase())throw new Error("wallet_mismatch");
    const r=await call("/api/services/order",{offerId:o.id});
    orderCreated=true;
+   if(!r.buyer||!r.seller||String(r.buyer).toLowerCase()!==account.address.toLowerCase())throw new Error("order_role_mismatch");
    const hours=Math.max(1,Number(o.listing_deadline_hours)||24);
    const order:Order={
     id:Number(r.orderId),
     listing_id:o.listing_id,
-    buyer:account.address,
-    seller:o.from_addr,
+    buyer:String(r.buyer||""),
+    seller:String(r.seller||""),
     amount:Number(r.amount),
     platform_fee:Number(r.platformFee),
     currency:"USDC",
@@ -87,6 +88,7 @@ export default function ServicesPage(){
     wallet_not_connected:ru?"Подключите кошелёк заказчика":"Connect the buyer wallet",
     switch_polygon:ru?"Переключите кошелёк в сеть Polygon":"Switch wallet to Polygon",
     wallet_mismatch:ru?"Кошелёк не совпадает с аккаунтом HiMeet":"Wallet does not match the HiMeet account",
+    order_role_mismatch:ru?"Заказ создан, но адрес заказчика не совпал с подключённым кошельком. Оплата не отправлена.":"Order created, but the buyer address does not match the connected wallet. No payment was sent.",
     connect_buyer_wallet:ru?"Подключите кошелёк заказчика":"Connect the buyer wallet",
     services_admin_signer_mismatch:ru?"Ошибка подписи безопасной сделки. Оплата не выполнена.":"Escrow authorization signer mismatch. Payment was not completed",
     authorization_unavailable:ru?"Не удалось подготовить подпись оплаты.":"Could not prepare payment authorization",

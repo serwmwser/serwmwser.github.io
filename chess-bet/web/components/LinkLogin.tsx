@@ -5,7 +5,7 @@ import { chain, client } from "@/lib/config";
 import { useApp } from "@/lib/ctx";
 import { useSocial } from "@/lib/social";
 import { getToken } from "@/lib/session";
-import { LinkInfo, addLink, clearPendingLink, fetchLinks, getPendingLink, linkErr, removeLink, setPendingLink } from "@/lib/loginLinks";
+import { LinkInfo, addLink, clearPendingLink, fetchLinks, getPendingLink, linkErr, removeLink, setPendingLink, paymentWalletChallenge, savePaymentWallet } from "@/lib/loginLinks";
 import { wallets } from "./Header";
 
 const short = (a: string) => a.slice(0, 6) + "…" + a.slice(-4);
@@ -21,6 +21,7 @@ export default function LinkLogin() {
   const [info, setInfo] = useState<LinkInfo | null>(null);
   const [note, setNote] = useState("");
   const [busy, setBusy] = useState(false);
+  const [walletBusy, setWalletBusy] = useState(false);
   const done = useRef("");
 
   const load = () => { if (token) fetchLinks(token).then(setInfo).catch(() => setInfo(null)); };
@@ -51,6 +52,33 @@ export default function LinkLogin() {
     catch { clearPendingLink(); /* окно закрыли */ }
   };
 
+  const connectPaymentWallet = async () => {
+    if (!token || walletBusy) return;
+    setWalletBusy(true);
+    setNote("");
+    try {
+      const connected: any = await connect({ client, chain, wallets, theme: dark ? "dark" : "light", size: "compact", title: ru ? "Подключить платёжный кошелёк" : "Connect payment wallet" });
+      const account = connected?.getAccount?.();
+      if (!account?.address || typeof account.signMessage !== "function") throw new Error("wallet_account_unavailable");
+      const challenge = await paymentWalletChallenge(token, account.address);
+      const signature = await account.signMessage({ message: challenge.message });
+      await savePaymentWallet(token, account.address, signature);
+      toast(ru ? "Платёжный кошелёк подтверждён и привязан к профилю" : "Payment wallet verified and linked to your profile", "ok");
+      load();
+    } catch (e) {
+      const code = (e as Error)?.message || "error";
+      const message = code === "wallet_in_use"
+        ? (ru ? "Этот кошелёк уже привязан к другому профилю" : "This wallet is already linked to another profile")
+        : code === "challenge_expired"
+          ? (ru ? "Время подтверждения истекло. Повторите подключение" : "Verification expired. Please reconnect")
+          : (ru ? "Не удалось подтвердить кошелёк: " + code : "Could not verify wallet: " + code);
+      setNote(message);
+      toast(message, "err");
+    } finally {
+      setWalletBusy(false);
+    }
+  };
+
   const drop = async (alt: string) => {
     if (!token || busy) return;
     setBusy(true);
@@ -76,6 +104,14 @@ export default function LinkLogin() {
       <button type="button" disabled={busy || !info} className="btn btn-ghost !py-2" onClick={() => void start()}>
         ➕ {busy ? (ru ? "Привязываем…" : "Linking…") : (ru ? "Привязать другой вход" : "Link another login")}
       </button>
+      <div className="rounded-xl border border-black/10 dark:border-white/10 p-3 space-y-2">
+        <div className="text-xs font-semibold">{ru ? "Основной платёжный кошелёк" : "Primary payment wallet"}</div>
+        <div className="text-xs break-all opacity-80">{info?.paymentWallet || (ru ? "Кошелёк ещё не подключён" : "No wallet connected yet")}</div>
+        <button type="button" disabled={walletBusy || !info} className="btn btn-primary !py-2" onClick={() => void connectPaymentWallet()}>
+          {walletBusy ? (ru ? "Подтверждение…" : "Verifying…") : (info?.paymentWallet ? (ru ? "Изменить платёжный кошелёк" : "Change payment wallet") : (ru ? "Подключить платёжный кошелёк" : "Connect payment wallet"))}
+        </button>
+        <p className="text-xs opacity-70">{ru ? "Кошелёк привязывается к этому профилю отдельно от Telegram или Google. Подтвердите владение подписью. При оплате MetaMask снова запросит подтверждение транзакции USDC." : "The wallet is linked to this profile separately from Telegram or Google. Verify ownership with a signature. MetaMask will ask you to confirm each USDC payment."}</p>
+      </div>
       {note && <p className="text-xs" role="status">{note}</p>}
       <div className="text-xs opacity-80 space-y-1">
         <p>{ru ? "Один профиль можно открывать разными способами: почтой, Google или крипто-кошельком. Привяжите второй способ, и друзья, сообщения и объявления будут одинаковыми при любом входе." : "One profile can be opened in different ways: email, Google or a crypto wallet. Link a second way and your friends, messages and ads will be the same whichever way you sign in."}</p>

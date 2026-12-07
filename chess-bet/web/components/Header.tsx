@@ -16,7 +16,8 @@ const allWallets = [
 ];
 
 export const emailWallets = [allWallets[0]];
-export const wallets = inTelegram() ? [inAppWallet({ auth: { options: ["email"] } })] : allWallets;
+// Social login (including Telegram Mini App) remains active; expose external wallets for payment signing too.
+export const wallets = allWallets;
 
 export default function Header() {
   const { lang, setLang, dark, toggleDark } = useApp();

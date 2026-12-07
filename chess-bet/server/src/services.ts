@@ -39,7 +39,7 @@ CREATE INDEX IF NOT EXISTS service_orders_listing ON service_orders(listing_id,c
 CREATE TABLE IF NOT EXISTS service_order_payments (tx TEXT PRIMARY KEY, order_id INTEGER NOT NULL UNIQUE, currency TEXT NOT NULL, amount REAL NOT NULL, created INTEGER NOT NULL);
 `);
 const listingColumns = db.prepare("PRAGMA table_info(service_listings)").all() as Array<{name:string}>;
-for (const [name, def] of [["photos", "TEXT NOT NULL DEFAULT '[]'"], ["attachment", "TEXT NOT NULL DEFAULT ''"], ["resource_url", "TEXT NOT NULL DEFAULT ''"], ["video_url", "TEXT NOT NULL DEFAULT ''"]] as const) {
+for (const [name, def] of [["photos", "TEXT NOT NULL DEFAULT '[]'"], ["attachment", "TEXT NOT NULL DEFAULT ''"], ["resource_url", "TEXT NOT NULL DEFAULT ''"], ["video_url", "TEXT NOT NULL DEFAULT ''"], ["deadline_hours", "INTEGER NOT NULL DEFAULT 24"]] as const) {
  if (!listingColumns.some(x=>x.name===name)) db.exec("ALTER TABLE service_listings ADD COLUMN "+name+" "+def);
 }
 // Marketplace listings accept USDC only. Existing orders retain their historical currency.
@@ -84,12 +84,12 @@ export async function handleServices(req:http.IncomingMessage,res:http.ServerRes
     WHERE l.status='active' AND (@kind='' OR l.kind=@kind) AND (@cat='' OR l.category=@cat)
     AND (@q='' OR instr(lower(l.title||' '||l.body),@q)>0) AND (@owner='' OR lower(l.owner)=@owner) ORDER BY l.created DESC LIMIT 60`)
     .all({kind:kinds.includes(kind)?kind:"",cat:category,q,owner}) as any[];
-   return out(200,{ok:true,items:rows.map(r=>({id:r.id,kind:r.kind,category:r.category,title:r.title,body:r.body,price:r.price,currency:r.currency,created:r.created,photos:JSON.parse(r.photos||"[]"),attachment:r.attachment||"",resourceUrl:r.resource_url||"",videoUrl:r.video_url||"",owner:{address:r.owner,name:r.name||"",avatar:r.avatar||""}}))});
+   return out(200,{ok:true,items:rows.map(r=>({id:r.id,kind:r.kind,category:r.category,title:r.title,body:r.body,price:r.price,currency:r.currency,deadline_hours:Number(r.deadline_hours)||24,created:r.created,photos:JSON.parse(r.photos||"[]"),attachment:r.attachment||"",resourceUrl:r.resource_url||"",videoUrl:r.video_url||"",owner:{address:r.owner,name:r.name||"",avatar:r.avatar||""}}))});
   }
   if(req.method==="GET" && url.pathname==="/api/services/mine"){
    if(!viewer)return fail("auth",401);
    const listings=db.prepare("SELECT * FROM service_listings WHERE owner=? ORDER BY created DESC LIMIT 100").all(viewer).map((r:any)=>({...r,photos:JSON.parse(r.photos||"[]")}));
-   const offers=db.prepare("SELECT o.*,l.title,u.name AS from_name,u.avatar AS from_avatar FROM service_offers o JOIN service_listings l ON l.id=o.listing_id LEFT JOIN users u ON u.addr=o.from_addr WHERE l.owner=? ORDER BY o.created DESC LIMIT 100").all(viewer);
+   const offers=db.prepare("SELECT o.*,l.title,l.deadline_hours AS listing_deadline_hours,u.name AS from_name,u.avatar AS from_avatar FROM service_offers o JOIN service_listings l ON l.id=o.listing_id LEFT JOIN users u ON u.addr=o.from_addr WHERE l.owner=? ORDER BY o.created DESC LIMIT 100").all(viewer);
    const orders=db.prepare("SELECT o.*,l.title,l.category FROM service_orders o JOIN service_listings l ON l.id=o.listing_id WHERE o.buyer=? OR o.seller=? ORDER BY o.created DESC LIMIT 100").all(viewer,viewer);
    return out(200,{ok:true,listings,offers,orders});
   }
@@ -108,7 +108,7 @@ export async function handleServices(req:http.IncomingMessage,res:http.ServerRes
   if(!u||u.banned)return fail("forbidden",403);
   const m=await read(req), now=Date.now();
   if(url.pathname==="/api/services/save"){
-   const id=Math.floor(Number(m.id)||0),kind=String(m.kind),category=clean(m.category,50),title=clean(m.title,100),body=clean(m.body,3000);
+   const id=Math.floor(Number(m.id)||0),kind=String(m.kind),category=clean(m.category,50),title=clean(m.title,100),body=clean(m.body,3000),deadlineHours=Math.floor(Number(m.deadline_hours||24));
    const photos=Array.isArray(m.photos)?m.photos.slice(0,5).map((x:unknown)=>mediaPath(x,"jpg|png|webp")):[];
    if(photos.some((x:string)=>!x) || (Array.isArray(m.photos)&&m.photos.length>5))return fail("bad_photos");
    const attachment=m.attachment?mediaPath(m.attachment,"pdf"):"";
@@ -119,16 +119,17 @@ export async function handleServices(req:http.IncomingMessage,res:http.ServerRes
    const price=m.price===null||m.price===""||m.price===undefined?null:Number(m.price),currency=clean(m.currency||"USD",6).toUpperCase();
    if(currency!=="USDC")return fail("currency_usdc_only");
    if(!kinds.includes(kind))return fail("kind");
+   if(![1,3,6,12,24,48,72,120,168,336,504,720].includes(deadlineHours))return fail("deadline_hours");
    if(category.length<2||title.length<5||body.length<20)return fail("fields");
    if(price!==null&&(!Number.isFinite(price)||price<=0||price>1e9))return fail("price");
    if(/https?:\/\/|www\.|\+?\d[\d\s().-]{8,}|\w@\w/i.test(title+" "+body))return fail("contacts_not_allowed");
    if(id){
     const r=db.prepare("SELECT owner FROM service_listings WHERE id=?").get(id) as {owner:string}|undefined;
     if(!r||r.owner!==viewer)return fail("not_found",404);
-    db.prepare("UPDATE service_listings SET kind=?,category=?,title=?,body=?,price=?,currency=?,photos=?,attachment=?,resource_url=?,video_url=?,updated=? WHERE id=?").run(kind,category,title,body,price,currency,JSON.stringify(photos),attachment,resourceUrl,videoUrl,now,id);
+    db.prepare("UPDATE service_listings SET kind=?,category=?,title=?,body=?,price=?,currency=?,photos=?,attachment=?,resource_url=?,video_url=?,deadline_hours=?,updated=? WHERE id=?").run(kind,category,title,body,price,currency,JSON.stringify(photos),attachment,resourceUrl,videoUrl,deadlineHours,now,id);
     return out(200,{ok:true,id});
    }
-   const r=db.prepare("INSERT INTO service_listings(owner,kind,category,title,body,price,currency,photos,attachment,resource_url,video_url,created,updated) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?)").run(viewer,kind,category,title,body,price,currency,JSON.stringify(photos),attachment,resourceUrl,videoUrl,now,now);
+   const r=db.prepare("INSERT INTO service_listings(owner,kind,category,title,body,price,currency,photos,attachment,resource_url,video_url,deadline_hours,created,updated) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?)").run(viewer,kind,category,title,body,price,currency,JSON.stringify(photos),attachment,resourceUrl,videoUrl,deadlineHours,now,now);
    return out(200,{ok:true,id:Number(r.lastInsertRowid)});
   }
   if(url.pathname==="/api/services/offer"){
@@ -197,9 +198,8 @@ export async function handleServices(req:http.IncomingMessage,res:http.ServerRes
   }
   if(url.pathname==="/api/services/buy"){
    const listingId=Math.floor(Number(m.listingId));
-   const deadlineHours=Math.floor(Number(m.deadlineHours||24));
-   if(![1,3,6,12,24,48,72,120,168,336,504,720].includes(deadlineHours))return fail("deadline_hours");
-   const listing=db.prepare("SELECT id,owner,kind,title,price,currency,status FROM service_listings WHERE id=?").get(listingId) as any;
+   const listing=db.prepare("SELECT id,owner,kind,title,price,currency,status,deadline_hours FROM service_listings WHERE id=?").get(listingId) as any;
+   const deadlineHours=Number(listing?.deadline_hours)||24;
    if(!listing||listing.status!=="active"||listing.kind!=="service")return fail("service_unavailable",404);
    if(listing.owner===viewer)return fail("self_purchase",403);
    const amount=Number(listing.price);
@@ -213,9 +213,8 @@ export async function handleServices(req:http.IncomingMessage,res:http.ServerRes
   }
   if(url.pathname==="/api/services/order"){
    const offerId=Math.floor(Number(m.offerId));
-   const deadlineHours=Math.floor(Number(m.deadlineHours));
-   if(![1,3,6,12,24,48,72,120,168,336,504,720].includes(deadlineHours))return fail("deadline_hours");
-   const row=db.prepare("SELECT o.*,l.owner,l.status AS listing_status,l.currency FROM service_offers o JOIN service_listings l ON l.id=o.listing_id WHERE o.id=?").get(offerId) as any;
+   const row=db.prepare("SELECT o.*,l.owner,l.status AS listing_status,l.currency,l.deadline_hours FROM service_offers o JOIN service_listings l ON l.id=o.listing_id WHERE o.id=?").get(offerId) as any;
+   const deadlineHours=Number(row?.deadline_hours)||24;
    if(!row||row.owner!==viewer||row.listing_status!=="active")return fail("not_found",404);
    if(row.status!=="sent")return fail("offer_state");
    const amount=Number(row.price),fee=Math.round(amount*0.10*100)/100;

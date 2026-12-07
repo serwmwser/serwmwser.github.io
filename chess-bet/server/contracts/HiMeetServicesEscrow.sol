@@ -90,10 +90,13 @@ contract HiMeetServicesEscrow {
     /// @param seller Wallet of the service provider.
     /// @param amount USDC base units (USDC has 6 decimals).
     /// @param workDeadline Unix timestamp after which an unsubmitted order can be refunded.
-    function fundOrder(uint256 orderId, address seller, uint128 amount, uint64 workDeadline) external nonReentrant {
+    function fundOrder(uint256 orderId, address seller, uint128 amount, uint64 workDeadline, bytes calldata authorization) external nonReentrant {
         require(orderId != 0 && orders[orderId].state == State.None, "ORDER_EXISTS");
         require(seller != address(0) && seller != msg.sender, "BAD_SELLER");
         require(amount > 0 && workDeadline > block.timestamp, "BAD_TERMS");
+        // Prevent third parties from front-running or griefing predictable HiMeet order IDs.
+        bytes32 digest = keccak256(abi.encode(block.chainid, address(this), orderId, msg.sender, seller, amount, workDeadline, admin));
+        require(_recover(digest, authorization) == admin, "BAD_ORDER_AUTH");
 
         orders[orderId] = Order({
             buyer: msg.sender,
@@ -187,6 +190,22 @@ contract HiMeetServicesEscrow {
         _safeTransfer(o.seller, sellerNet);
         _safeTransfer(treasury, fee);
         emit OrderReleased(orderId, sellerNet, fee);
+    }
+
+    function _recover(bytes32 digest, bytes calldata signature) private pure returns (address signer) {
+        require(signature.length == 65, "BAD_SIGNATURE");
+        bytes32 r;
+        bytes32 s;
+        uint8 v;
+        assembly {
+            r := calldataload(signature.offset)
+            s := calldataload(add(signature.offset, 32))
+            v := byte(0, calldataload(add(signature.offset, 64)))
+        }
+        require(uint256(s) <= 0x7fffffffffffffffffffffffffffffff5d576e7357a4501ddfe92f46681b20a0, "HIGH_S");
+        if (v < 27) v += 27;
+        require(v == 27 || v == 28, "BAD_V");
+        signer = ecrecover(keccak256(abi.encodePacked("\\x19Ethereum Signed Message:\\n32", digest)), v, r, s);
     }
 
     function _safeTransfer(address to, uint256 value) private {

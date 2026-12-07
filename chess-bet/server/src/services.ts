@@ -63,6 +63,9 @@ const clean = (v: unknown, n: number) => String(v ?? "").replace(/[\u0000-\u001f
 const kinds = ["service","task"];
 const mediaPath = (v:unknown, ext:string) => { const s=clean(v,100); return new RegExp("^/media/[a-f0-9]{20}\\.("+ext+")$").test(s) ? s : ""; };
 const safeUrl = (v:unknown) => { const s=clean(v,500); try { const u=new URL(s); return u.protocol==="https:" ? u.toString() : ""; } catch { return ""; } };
+type ServiceOrderAuthorize = (input:{chainOrderId:string;buyer:string;seller:string;amountUnits:string;deadline:number})=>Promise<string>;
+let serviceOrderAuthorize:ServiceOrderAuthorize=async()=>{throw new Error("services_authorizer_unavailable");};
+export function setServiceOrderAuthorizer(fn:ServiceOrderAuthorize){serviceOrderAuthorize=fn;}
 type ServiceEscrowAction = "fund" | "submit" | "release";
 type ServiceEscrowCheck = (input:{action:ServiceEscrowAction;tx:string;chainOrderId:string;buyer:string;seller:string;amountUnits:string;deadline:number})=>Promise<boolean>;
 let serviceEscrowCheck:ServiceEscrowCheck=async()=>false;
@@ -140,6 +143,18 @@ export async function handleServices(req:http.IncomingMessage,res:http.ServerRes
    if(message.length<10||!Number.isFinite(price)||price<=0)return fail("fields");
    db.prepare("INSERT INTO service_offers(listing_id,from_addr,message,price,created) VALUES(?,?,?,?,?) ON CONFLICT(listing_id,from_addr) DO UPDATE SET message=excluded.message,price=excluded.price,created=excluded.created,status='sent'").run(id,viewer,message,price,now);
    return out(200,{ok:true});
+  }
+  if(url.pathname==="/api/services/order/authorization"){
+   const orderId=Math.floor(Number(m.orderId));
+   const o=db.prepare("SELECT buyer,seller,amount,status,chain_order_id,deadline_hours,fund_tx FROM service_orders WHERE id=?").get(orderId) as any;
+   if(!o||o.buyer!==viewer)return fail("buyer_only",403);
+   if(o.status!=="awaiting_payment"||o.fund_tx||!o.chain_order_id)return fail("bad_order_state",409);
+   const workDeadline=Math.floor(Date.now()/1000)+Math.max(1,Number(o.deadline_hours)||24)*3600;
+   try{
+    const authorization=await serviceOrderAuthorize({chainOrderId:o.chain_order_id,buyer:o.buyer,seller:o.seller,amountUnits:usdcUnits(Number(o.amount)),deadline:workDeadline});
+    if(!/^0x[0-9a-fA-F]{130}$/.test(authorization))return fail("authorization_unavailable",503);
+    return out(200,{ok:true,authorization,workDeadline});
+   }catch(e){return fail((e as Error).message==="services_admin_signer_mismatch"?"services_admin_signer_mismatch":"authorization_unavailable",503);}
   }
   if(url.pathname==="/api/services/order/pay-usdc"){
    const orderId=Math.floor(Number(m.orderId)),tx=clean(m.tx,100).toLowerCase(),workDeadline=Math.floor(Number(m.workDeadline));

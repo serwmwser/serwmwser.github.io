@@ -1,0 +1,99 @@
+import fs from "node:fs";
+import path from "node:path";
+import type http from "node:http";
+import Database from "better-sqlite3";
+
+const FILE = process.env.SOCIAL_DB || "./data/social.db";
+fs.mkdirSync(path.dirname(FILE), { recursive: true });
+const db = new Database(FILE);
+db.pragma("journal_mode = WAL");
+db.pragma("busy_timeout = 3000");
+db.exec(`
+CREATE TABLE IF NOT EXISTS service_listings (
+ id INTEGER PRIMARY KEY AUTOINCREMENT, owner TEXT NOT NULL, kind TEXT NOT NULL,
+ category TEXT NOT NULL, title TEXT NOT NULL, body TEXT NOT NULL, price REAL,
+ currency TEXT NOT NULL DEFAULT 'USD', created INTEGER NOT NULL, updated INTEGER NOT NULL,
+ status TEXT NOT NULL DEFAULT 'active'
+);
+CREATE INDEX IF NOT EXISTS service_listings_feed ON service_listings(status,kind,created);
+CREATE INDEX IF NOT EXISTS service_listings_owner ON service_listings(owner,status);
+CREATE TABLE IF NOT EXISTS service_offers (
+ id INTEGER PRIMARY KEY AUTOINCREMENT, listing_id INTEGER NOT NULL, from_addr TEXT NOT NULL,
+ message TEXT NOT NULL, price REAL, created INTEGER NOT NULL, status TEXT NOT NULL DEFAULT 'sent',
+ UNIQUE(listing_id,from_addr)
+);
+CREATE TABLE IF NOT EXISTS service_orders (
+ id INTEGER PRIMARY KEY AUTOINCREMENT, listing_id INTEGER NOT NULL, buyer TEXT NOT NULL,
+ seller TEXT NOT NULL, amount REAL NOT NULL, platform_fee REAL NOT NULL,
+ currency TEXT NOT NULL, status TEXT NOT NULL DEFAULT 'awaiting_payment', created INTEGER NOT NULL
+);
+`);
+
+const clean = (v: unknown, n: number) => String(v ?? "").replace(/[\u0000-\u001f\u007f]/g, "").trim().slice(0,n);
+const kinds = ["service","task"];
+function read(req: http.IncomingMessage): Promise<Record<string,unknown>> {
+ return new Promise((resolve,reject)=>{let s="";req.on("data",(c:Buffer)=>{s+=c.toString();if(s.length>12000){reject(new Error("too_big"));req.destroy();}});req.on("end",()=>{try{resolve(JSON.parse(s||"{}"));}catch{reject(new Error("bad_json"));}});req.on("error",reject);});
+}
+export async function handleServices(req:http.IncomingMessage,res:http.ServerResponse,url:URL,viewer:string):Promise<boolean>{
+ if(!url.pathname.startsWith("/api/services/")) return false;
+ const out=(code:number,data:unknown)=>{res.writeHead(code,{"Content-Type":"application/json; charset=utf-8","Cache-Control":"no-store"});res.end(JSON.stringify(data));return true;};
+ const fail=(error:string,code=400)=>out(code,{ok:false,error});
+ try{
+  if(req.method==="GET" && url.pathname==="/api/services/list"){
+   const kind=url.searchParams.get("kind")||"", q=clean(url.searchParams.get("q"),80).toLowerCase(), category=clean(url.searchParams.get("category"),50);
+   const rows=db.prepare(`SELECT l.*,u.name,u.avatar FROM service_listings l LEFT JOIN users u ON u.addr=l.owner
+    WHERE l.status='active' AND (@kind='' OR l.kind=@kind) AND (@cat='' OR l.category=@cat)
+    AND (@q='' OR instr(lower(l.title||' '||l.body),@q)>0) ORDER BY l.created DESC LIMIT 60`)
+    .all({kind:kinds.includes(kind)?kind:"",cat:category,q}) as any[];
+   return out(200,{ok:true,items:rows.map(r=>({id:r.id,kind:r.kind,category:r.category,title:r.title,body:r.body,price:r.price,currency:r.currency,created:r.created,owner:{address:r.owner,name:r.name||"",avatar:r.avatar||""}}))});
+  }
+  if(req.method==="GET" && url.pathname==="/api/services/mine"){
+   if(!viewer)return fail("auth",401);
+   const listings=db.prepare("SELECT * FROM service_listings WHERE owner=? ORDER BY created DESC LIMIT 100").all(viewer);
+   const offers=db.prepare("SELECT o.*,l.title FROM service_offers o JOIN service_listings l ON l.id=o.listing_id WHERE l.owner=? ORDER BY o.created DESC LIMIT 100").all(viewer);
+   const orders=db.prepare("SELECT * FROM service_orders WHERE buyer=? OR seller=? ORDER BY created DESC LIMIT 100").all(viewer,viewer);
+   return out(200,{ok:true,listings,offers,orders});
+  }
+  if(req.method!=="POST")return fail("method",405);
+  if(!viewer)return fail("auth",401);
+  const u=db.prepare("SELECT banned FROM users WHERE addr=?").get(viewer) as {banned:number}|undefined;
+  if(!u||u.banned)return fail("forbidden",403);
+  const m=await read(req), now=Date.now();
+  if(url.pathname==="/api/services/save"){
+   const id=Math.floor(Number(m.id)||0),kind=String(m.kind),category=clean(m.category,50),title=clean(m.title,100),body=clean(m.body,3000);
+   const price=m.price===null||m.price===""||m.price===undefined?null:Number(m.price),currency=clean(m.currency||"USD",6).toUpperCase();
+   if(!kinds.includes(kind))return fail("kind");
+   if(category.length<2||title.length<5||body.length<20)return fail("fields");
+   if(price!==null&&(!Number.isFinite(price)||price<=0||price>1e9))return fail("price");
+   if(/https?:\/\/|www\.|\+?\d[\d\s().-]{8,}|\w@\w/i.test(title+" "+body))return fail("contacts_not_allowed");
+   if(id){
+    const r=db.prepare("SELECT owner FROM service_listings WHERE id=?").get(id) as {owner:string}|undefined;
+    if(!r||r.owner!==viewer)return fail("not_found",404);
+    db.prepare("UPDATE service_listings SET kind=?,category=?,title=?,body=?,price=?,currency=?,updated=? WHERE id=?").run(kind,category,title,body,price,currency,now,id);
+    return out(200,{ok:true,id});
+   }
+   const r=db.prepare("INSERT INTO service_listings(owner,kind,category,title,body,price,currency,created,updated) VALUES(?,?,?,?,?,?,?,?,?)").run(viewer,kind,category,title,body,price,currency,now,now);
+   return out(200,{ok:true,id:Number(r.lastInsertRowid)});
+  }
+  if(url.pathname==="/api/services/offer"){
+   const id=Math.floor(Number(m.listingId)),message=clean(m.message,1200),price=Number(m.price);
+   const listing=db.prepare("SELECT owner,status FROM service_listings WHERE id=?").get(id) as {owner:string,status:string}|undefined;
+   if(!listing||listing.status!=="active")return fail("not_found",404);
+   if(listing.owner===viewer)return fail("self_offer");
+   if(message.length<10||!Number.isFinite(price)||price<=0)return fail("fields");
+   db.prepare("INSERT INTO service_offers(listing_id,from_addr,message,price,created) VALUES(?,?,?,?,?) ON CONFLICT(listing_id,from_addr) DO UPDATE SET message=excluded.message,price=excluded.price,created=excluded.created,status='sent'").run(id,viewer,message,price,now);
+   return out(200,{ok:true});
+  }
+  if(url.pathname==="/api/services/order"){
+   const offerId=Math.floor(Number(m.offerId));
+   const row=db.prepare("SELECT o.*,l.owner,l.status AS listing_status,l.currency FROM service_offers o JOIN service_listings l ON l.id=o.listing_id WHERE o.id=?").get(offerId) as any;
+   if(!row||row.owner!==viewer||row.listing_status!=="active")return fail("not_found",404);
+   if(row.status!=="sent")return fail("offer_state");
+   const amount=Number(row.price),fee=Math.round(amount*0.10*100)/100;
+   const r=db.prepare("INSERT INTO service_orders(listing_id,buyer,seller,amount,platform_fee,currency,status,created) VALUES(?,?,?,?,?,?,?,?)").run(row.listing_id,row.from_addr,row.owner,amount,fee,row.currency,"awaiting_payment",now);
+   db.prepare("UPDATE service_offers SET status='accepted' WHERE id=?").run(offerId);
+   return out(200,{ok:true,orderId:Number(r.lastInsertRowid),amount,platformFee:fee,sellerReceives:Math.round((amount-fee)*100)/100,currency:row.currency,paymentStatus:"not_connected"});
+  }
+  return fail("not_found",404);
+ }catch(e){return fail((e as Error).message==="too_big"?"too_big":"server_error",500);}
+}

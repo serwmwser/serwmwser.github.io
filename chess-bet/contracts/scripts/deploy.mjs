@@ -1,5 +1,7 @@
 import fs from "node:fs";
 import path from "node:path";
+import { fileURLToPath } from "node:url";
+const CONTRACT_DIR = path.dirname(fileURLToPath(import.meta.url));
 import solc from "solc";
 import { ethers } from "ethers";
 
@@ -25,7 +27,7 @@ async function main() {
   console.log("Deployer:", wallet.address, "POL:", ethers.formatEther(balance));
   if (balance < ethers.parseEther("0.05")) throw new Error("Fund deployer with at least 0.05 POL before deployment.");
 
-  const source = fs.readFileSync("contracts/HiMeetServicesEscrow.sol", "utf8");
+  const source = fs.readFileSync(path.join(CONTRACT_DIR, "..", "HiMeetServicesEscrow.sol"), "utf8");
   const input = { language:"Solidity", sources:{"HiMeetServicesEscrow.sol":{content:source}},
     settings:{optimizer:{enabled:true,runs:200},outputSelection:{"*":{"*":["abi","evm.bytecode.object"]}}} };
   const output = JSON.parse(solc.compile(JSON.stringify(input), { import: findImports }));

@@ -26,7 +26,7 @@ import { handleTch, tchOnCall, tchOnGame } from "./tch.js";
 // после каждого разговора начисляем баллы TCH (правила и лимиты в tch.ts)
 setCallHook((c) => { const r = tchOnCall(c); if (!r.ok && r.reason !== "short") console.log("tch: без начисления", c.id, r.reason); });
 import { handleAds, setPayVerifier, setRefSource } from "./ads.js";
-import { handleServices } from "./services.js";
+import { handleServices, setServicePayVerifier } from "./services.js";
 import { handleTranslate } from "./translate.js";
 import { handleGuest, setGuestNotify } from "./guest.js";
 import { handleRefs, recordRef } from "./refs.js";
@@ -420,6 +420,7 @@ const verifyUsdc = async (tx: string, from: string, to: string, token: string, m
     && addrOf(l.topics[1]) === from.toLowerCase() && addrOf(l.topics[2]) === to.toLowerCase() && BigInt(l.data) >= BigInt(min));
 };
 setPayVerifier(verifyUsdc);
+setServicePayVerifier(verifyUsdc);
 setChainVerifier(verifyUsdc);
 setShopVerifier(verifyUsdc);
 // кто пригласил человека на HiMeet: ожидающая запись у нас или реферер, уже закреплённый в контракте

@@ -12,7 +12,7 @@ import { API_URL } from "@/lib/config";
 
 type Listing={id:number;kind:"service"|"task";category:string;title:string;body:string;price:number|null;currency:string;created:number;photos?:string[];attachment?:string;resourceUrl?:string;videoUrl?:string;owner:{address:string;name:string;avatar:string}};
 type Offer={id:number;listing_id:number;from_addr:string;message:string;price:number;title:string;status:string};
-type Order={id:number;listing_id:number;buyer:string;seller:string;amount:number;platform_fee:number;currency:string;status:string;title:string;deadline_days:number;due_at:number;chain_order_id:string;fund_tx?:string;submit_tx?:string;release_tx?:string};
+type Order={id:number;listing_id:number;buyer:string;seller:string;amount:number;platform_fee:number;currency:string;status:string;title:string;deadline_days:number;due_at:number;chain_order_id:`0x${string}`;fund_tx?:string;submit_tx?:string;release_tx?:string};
  type Message={id:number;sender:string;body:string;created:number};
 const SERVICES_ESCROW="0xce1d9531b4e1e26631bc8ecb4a321ba4ed073be2";
 const CATS=["Дизайн","Разработка","Тексты и переводы","Маркетинг","Видео и аудио","Консультации","Обучение","Администрирование","Другое"];

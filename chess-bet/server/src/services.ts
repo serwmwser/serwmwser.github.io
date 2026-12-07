@@ -267,7 +267,7 @@ export async function handleServices(req:http.IncomingMessage,res:http.ServerRes
    if(!orderId)return fail("already_assigned",409);
    const chainOrderId=chainIdForOrder(orderId);
    db.prepare("UPDATE service_orders SET chain_order_id=? WHERE id=?").run(chainOrderId,orderId);
-   return out(200,{ok:true,orderId,chainOrderId,amount,platformFee:fee,sellerReceives:Math.round((amount-fee)*100)/100,currency:row.currency,deadlineHours,dueAt:now+deadlineHours*3600000,paymentStatus:"ready"});
+   return out(200,{ok:true,orderId,chainOrderId,buyer:row.owner,seller:row.from_addr,amount,platformFee:fee,sellerReceives:Math.round((amount-fee)*100)/100,currency:row.currency,deadlineHours,dueAt:now+deadlineHours*3600000,paymentStatus:"ready"});
   }
   return fail("not_found",404);
  }catch(e){return fail((e as Error).message==="too_big"?"too_big":"server_error",500);}

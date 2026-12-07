@@ -73,6 +73,18 @@ if (roleRepairV3.changes) db.prepare(`
  WHERE status='awaiting_payment' AND fund_tx IS NULL
    AND EXISTS (SELECT 1 FROM service_offers o WHERE o.listing_id=service_orders.listing_id AND o.status='accepted')
 `).run();
+ // Correct roles by listing type. A task owner buys; a service owner sells.
+ const roleRepairV4 = db.prepare("INSERT OR IGNORE INTO service_migrations(key,applied) VALUES('service_order_roles_v4',?)").run(Date.now());
+ if (roleRepairV4.changes) db.prepare(`
+  UPDATE service_orders
+  SET buyer=CASE WHEN l.kind='task' THEN l.owner ELSE a.from_addr END,
+      seller=CASE WHEN l.kind='task' THEN a.from_addr ELSE l.owner END
+  FROM service_listings l
+  JOIN service_offers a ON a.listing_id=l.id AND a.status='accepted'
+  WHERE service_orders.listing_id=l.id
+    AND service_orders.status='awaiting_payment'
+    AND service_orders.fund_tx IS NULL
+ `).run();
 db.exec("CREATE UNIQUE INDEX IF NOT EXISTS service_orders_chain_id ON service_orders(chain_order_id) WHERE chain_order_id IS NOT NULL");
 db.exec("CREATE UNIQUE INDEX IF NOT EXISTS service_orders_fund_tx ON service_orders(fund_tx) WHERE fund_tx IS NOT NULL");
 db.exec("CREATE UNIQUE INDEX IF NOT EXISTS service_orders_submit_tx ON service_orders(submit_tx) WHERE submit_tx IS NOT NULL");
@@ -111,15 +123,16 @@ export async function handleServices(req:http.IncomingMessage,res:http.ServerRes
   }
   if(req.method==="GET" && url.pathname==="/api/services/mine"){
    if(!viewer)return fail("auth",401);
-   // Reconcile legacy unpaid offer-orders from their source records on every profile load.
-   // Listing owner is the payer; the accepted offer author is the provider.
+   // Repair only unpaid offer-orders; cancelled and completed history stays untouched.
    db.prepare(`
     UPDATE service_orders
-    SET buyer=(SELECT l.owner FROM service_listings l WHERE l.id=service_orders.listing_id),
-        seller=(SELECT o.from_addr FROM service_offers o WHERE o.listing_id=service_orders.listing_id AND o.status='accepted' ORDER BY o.created DESC LIMIT 1)
-    WHERE fund_tx IS NULL AND status IN ('awaiting_payment','cancelled')
-      AND EXISTS (SELECT 1 FROM service_listings l WHERE l.id=service_orders.listing_id AND COALESCE(l.owner,'')<>'')
-      AND EXISTS (SELECT 1 FROM service_offers o WHERE o.listing_id=service_orders.listing_id AND o.status='accepted' AND COALESCE(o.from_addr,'')<>'')
+    SET buyer=CASE WHEN l.kind='task' THEN l.owner ELSE a.from_addr END,
+        seller=CASE WHEN l.kind='task' THEN a.from_addr ELSE l.owner END
+    FROM service_listings l
+    JOIN service_offers a ON a.listing_id=l.id AND a.status='accepted'
+    WHERE service_orders.listing_id=l.id
+      AND service_orders.status='awaiting_payment' AND service_orders.fund_tx IS NULL
+      AND COALESCE(l.owner,'')<>'' AND COALESCE(a.from_addr,'')<>''
    `).run();
    const listings=db.prepare("SELECT * FROM service_listings WHERE owner=? ORDER BY created DESC LIMIT 100").all(viewer).map((r:any)=>({...r,photos:JSON.parse(r.photos||"[]"),resourceUrl:r.resource_url||"",videoUrl:r.video_url||""}));
    const offers=db.prepare("SELECT o.*,l.title,l.deadline_hours AS listing_deadline_hours,u.name AS from_name,u.avatar AS from_avatar FROM service_offers o JOIN service_listings l ON l.id=o.listing_id LEFT JOIN users u ON u.addr=o.from_addr WHERE l.owner=? ORDER BY o.created DESC LIMIT 100").all(viewer);
@@ -176,14 +189,15 @@ export async function handleServices(req:http.IncomingMessage,res:http.ServerRes
   }
   if(url.pathname==="/api/services/order/authorization"){
    const orderId=Math.floor(Number(m.orderId));
-   // Repair this legacy order immediately before signing the escrow authorization.
+   // Re-derive payer/provider from listing kind before signing escrow authorization.
    db.prepare(`
     UPDATE service_orders
-    SET buyer=(SELECT l.owner FROM service_listings l WHERE l.id=service_orders.listing_id),
-        seller=(SELECT o.from_addr FROM service_offers o WHERE o.listing_id=service_orders.listing_id AND o.status='accepted' ORDER BY o.created DESC LIMIT 1)
-    WHERE id=? AND fund_tx IS NULL AND status='awaiting_payment'
-      AND EXISTS (SELECT 1 FROM service_listings l WHERE l.id=service_orders.listing_id AND COALESCE(l.owner,'')<>'')
-      AND EXISTS (SELECT 1 FROM service_offers o WHERE o.listing_id=service_orders.listing_id AND o.status='accepted' AND COALESCE(o.from_addr,'')<>'')
+    SET buyer=CASE WHEN l.kind='task' THEN l.owner ELSE a.from_addr END,
+        seller=CASE WHEN l.kind='task' THEN a.from_addr ELSE l.owner END
+    FROM service_listings l
+    JOIN service_offers a ON a.listing_id=l.id AND a.status='accepted'
+    WHERE service_orders.id=? AND service_orders.listing_id=l.id
+      AND service_orders.fund_tx IS NULL AND service_orders.status='awaiting_payment'
    `).run(orderId);
    const o=db.prepare("SELECT buyer,seller,amount,status,chain_order_id,deadline_hours,fund_tx FROM service_orders WHERE id=?").get(orderId) as any;
    if(!o||o.buyer!==viewer)return fail("buyer_only",403);
@@ -269,7 +283,7 @@ export async function handleServices(req:http.IncomingMessage,res:http.ServerRes
   }
   if(url.pathname==="/api/services/order"){
    const offerId=Math.floor(Number(m.offerId));
-   const row=db.prepare("SELECT o.*,l.owner,l.status AS listing_status,l.currency,l.deadline_hours FROM service_offers o JOIN service_listings l ON l.id=o.listing_id WHERE o.id=?").get(offerId) as any;
+   const row=db.prepare("SELECT o.*,l.owner,l.kind AS listing_kind,l.status AS listing_status,l.currency,l.deadline_hours FROM service_offers o JOIN service_listings l ON l.id=o.listing_id WHERE o.id=?").get(offerId) as any;
    const deadlineHours=Number(row?.deadline_hours)||24;
    if(!row||row.owner!==viewer||row.listing_status!=="active")return fail("not_found",404);
    if(row.status!=="sent")return fail("offer_state");
@@ -279,7 +293,7 @@ export async function handleServices(req:http.IncomingMessage,res:http.ServerRes
     const current=db.prepare("SELECT status FROM service_listings WHERE id=?").get(row.listing_id) as {status:string}|undefined;
     const pending=db.prepare("SELECT status FROM service_offers WHERE id=?").get(offerId) as {status:string}|undefined;
     if(!current||current.status!=="active"||!pending||pending.status!=="sent")return null;
-    const r=db.prepare("INSERT INTO service_orders(listing_id,buyer,seller,amount,platform_fee,currency,status,created,deadline_days,deadline_hours,due_at) VALUES(?,?,?,?,?,?,?,?,?,?,?)").run(row.listing_id,row.owner,row.from_addr,amount,fee,row.currency,"awaiting_payment",now,Math.ceil(deadlineHours/24),deadlineHours,now+deadlineHours*3600000);
+    const r=db.prepare("INSERT INTO service_orders(listing_id,buyer,seller,amount,platform_fee,currency,status,created,deadline_days,deadline_hours,due_at) VALUES(?,?,?,?,?,?,?,?,?,?,?)").run(row.listing_id,row.listing_kind==="task"?row.owner:row.from_addr,row.listing_kind==="task"?row.from_addr:row.owner,amount,fee,row.currency,"awaiting_payment",now,Math.ceil(deadlineHours/24),deadlineHours,now+deadlineHours*3600000);
     db.prepare("UPDATE service_listings SET status='in_progress',updated=? WHERE id=?").run(now,row.listing_id);
     db.prepare("UPDATE service_offers SET status=CASE WHEN id=? THEN 'accepted' ELSE 'closed' END WHERE listing_id=? AND status='sent'").run(offerId,row.listing_id);
     return Number(r.lastInsertRowid);
@@ -288,7 +302,7 @@ export async function handleServices(req:http.IncomingMessage,res:http.ServerRes
    if(!orderId)return fail("already_assigned",409);
    const chainOrderId=chainIdForOrder(orderId);
    db.prepare("UPDATE service_orders SET chain_order_id=? WHERE id=?").run(chainOrderId,orderId);
-   return out(200,{ok:true,orderId,chainOrderId,buyer:row.owner,seller:row.from_addr,amount,platformFee:fee,sellerReceives:Math.round((amount-fee)*100)/100,currency:row.currency,deadlineHours,dueAt:now+deadlineHours*3600000,paymentStatus:"ready"});
+   return out(200,{ok:true,orderId,chainOrderId,buyer:row.listing_kind==="task"?row.owner:row.from_addr,seller:row.listing_kind==="task"?row.from_addr:row.owner,amount,platformFee:fee,sellerReceives:Math.round((amount-fee)*100)/100,currency:row.currency,deadlineHours,dueAt:now+deadlineHours*3600000,paymentStatus:"ready"});
   }
   return fail("not_found",404);
  }catch(e){return fail((e as Error).message==="too_big"?"too_big":"server_error",500);}

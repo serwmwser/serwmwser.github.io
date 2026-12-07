@@ -1,7 +1,6 @@
 "use client";
 import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
-import { useSearchParams } from "next/navigation";
 import PageShell from "@/components/PageShell";
 import LoginPrompt from "@/components/LoginPrompt";
 import { useApp } from "@/lib/ctx";
@@ -20,7 +19,7 @@ type Order={id:number;listing_id:number;buyer:string;seller:string;amount:number
 const SERVICES_ESCROW="0xce1d9531b4e1e26631bc8ecb4a321ba4ed073be2";
 const CATS=["Дизайн","Разработка","Тексты и переводы","Маркетинг","Видео и аудио","Консультации","Обучение","Администрирование","Другое"];
 export default function ServicesPage(){
- const {lang,toast}=useApp();const ru=lang==="ru";const {token,me}=useSocial();const searchParams=useSearchParams();const ownerFilter=(searchParams.get("owner")||"").toLowerCase();
+ const {lang,toast}=useApp();const ru=lang==="ru";const {token,me}=useSocial();const [ownerFilter,setOwnerFilter]=useState("");useEffect(()=>{setOwnerFilter((new URLSearchParams(window.location.search).get("owner")||"").toLowerCase());},[]);
  const account=useActiveAccount();const {mutateAsync:sendTransaction}=useSendTransaction();
  const escrowContract=getContract({client,chain,address:SERVICES_ESCROW});const usdcContract=getContract({client,chain,address:USDC_ADDRESS});
  const [kind,setKind]=useState<"all"|"service"|"task">("all"),[items,setItems]=useState<Listing[]>([]),[tab,setTab]=useState<"catalog"|"create"|"mine">("catalog"),[loading,setLoading]=useState(false);

@@ -4,6 +4,7 @@ import { useState } from "react";
 import Link from "next/link";
 import Avatar from "@/components/Avatar";
 import { useApp } from "@/lib/ctx";
+import MessageTranslation from "@/components/MessageTranslation";
 import { profileUrl } from "@/lib/urls";
 import { addCComment, cpostError, deleteCComment, likeCPost, listCComments, type CComment, type CPost } from "@/lib/cposts";
 
@@ -66,7 +67,7 @@ export default function CPostActions({ p, canAct, token }: { p: CPost; canAct: b
                   <span className="opacity-60">{new Date(c.created).toLocaleDateString(ru ? "ru-RU" : "en-GB", { day: "numeric", month: "short" })}</span>
                   {c.canDelete && <button type="button" className="ml-auto underline opacity-70" onClick={() => void remove(c)}>{ru ? "Удалить" : "Delete"}</button>}
                 </div>
-                <p className="whitespace-pre-wrap break-words text-sm">{c.text}</p>
+                {c.mine ? <p className="whitespace-pre-wrap break-words text-sm">{c.text}</p> : <div className="text-sm"><MessageTranslation text={c.text} token={token} /></div>}
               </div>
             </div>
           ))}

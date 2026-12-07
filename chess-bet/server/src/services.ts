@@ -135,11 +135,24 @@ export async function handleServices(req:http.IncomingMessage,res:http.ServerRes
    return out(200,{ok:true});
   }
   if(url.pathname==="/api/services/order/pay-usdc"){
-   return fail("escrow_not_deployed",503);
+   const orderId=Math.floor(Number(m.orderId)),tx=clean(m.tx,100).toLowerCase();
+   if(!/^0x[0-9a-f]{64}$/.test(tx))return fail("bad_tx");
+   const o=db.prepare("SELECT buyer,seller,amount,status,due_at,chain_order_id,fund_tx FROM service_orders WHERE id=?").get(orderId) as any;
+   if(!o||o.buyer!==viewer)return fail("buyer_only",403);
+   if(o.status!=="awaiting_payment"||o.fund_tx||!o.chain_order_id)return fail("bad_order_state",409);
+   let verified=false;
+   try{verified=await serviceEscrowCheck({action:"fund",tx,chainOrderId:o.chain_order_id,buyer:o.buyer,seller:o.seller,amountUnits:usdcUnits(Number(o.amount)),deadline:Math.floor(Number(o.due_at)/1000)});}catch{}
+   if(!verified)return fail("payment_unverified",409);
+   try{db.transaction(()=>{
+    db.prepare("INSERT INTO service_order_payments(tx,order_id,currency,amount,created) VALUES(?,?,?,?,?)").run(tx,orderId,"USDC",Number(o.amount),now);
+    const r=db.prepare("UPDATE service_orders SET status='paid',fund_tx=? WHERE id=? AND status='awaiting_payment' AND fund_tx IS NULL").run(tx,orderId);
+    if(!r.changes)throw new Error("order_race");
+   })();}catch{return fail("tx_used_or_order_changed",409);}
+   return out(200,{ok:true,status:"paid",tx});
   }
   if(url.pathname==="/api/services/order/start" || url.pathname==="/api/services/order/submit" || url.pathname==="/api/services/order/complete"){
    const orderId=Math.floor(Number(m.orderId));
-   const o=db.prepare("SELECT buyer,seller,status FROM service_orders WHERE id=?").get(orderId) as {buyer:string;seller:string;status:string}|undefined;
+   const o=db.prepare("SELECT buyer,seller,status,amount,due_at,chain_order_id,submit_tx,release_tx FROM service_orders WHERE id=?").get(orderId) as any;
    if(!o || (o.buyer!==viewer&&o.seller!==viewer))return fail("forbidden",403);
    if(url.pathname==="/api/services/order/start"){
     if(o.seller!==viewer)return fail("seller_only",403);
@@ -147,12 +160,20 @@ export async function handleServices(req:http.IncomingMessage,res:http.ServerRes
     db.prepare("UPDATE service_orders SET status='in_progress' WHERE id=? AND status='paid'").run(orderId);
    } else if(url.pathname==="/api/services/order/submit"){
     if(o.seller!==viewer)return fail("seller_only",403);
-    if(o.status!=="in_progress")return fail("bad_order_state",409);
-    db.prepare("UPDATE service_orders SET status='submitted' WHERE id=? AND status='in_progress'").run(orderId);
+    if(o.status!=="in_progress"||o.submit_tx||!o.chain_order_id)return fail("bad_order_state",409);
+    const tx=clean(m.tx,100).toLowerCase();if(!/^0x[0-9a-f]{64}$/.test(tx))return fail("bad_tx");
+    let verified=false;try{verified=await serviceEscrowCheck({action:"submit",tx,chainOrderId:o.chain_order_id,buyer:o.buyer,seller:o.seller,amountUnits:usdcUnits(Number(o.amount)),deadline:Math.floor(Number(o.due_at)/1000)});}catch{}
+    if(!verified)return fail("submission_unverified",409);
+    const r=db.prepare("UPDATE service_orders SET status='submitted',submit_tx=? WHERE id=? AND status='in_progress' AND submit_tx IS NULL").run(tx,orderId);
+    if(!r.changes)return fail("order_race",409);
    } else {
     if(o.buyer!==viewer)return fail("buyer_only",403);
-    if(o.status!=="submitted")return fail("bad_order_state",409);
-    db.prepare("UPDATE service_orders SET status='completed' WHERE id=? AND status='submitted'").run(orderId);
+    if(o.status!=="submitted"||o.release_tx||!o.chain_order_id)return fail("bad_order_state",409);
+    const tx=clean(m.tx,100).toLowerCase();if(!/^0x[0-9a-f]{64}$/.test(tx))return fail("bad_tx");
+    let verified=false;try{verified=await serviceEscrowCheck({action:"release",tx,chainOrderId:o.chain_order_id,buyer:o.buyer,seller:o.seller,amountUnits:usdcUnits(Number(o.amount)),deadline:Math.floor(Number(o.due_at)/1000)});}catch{}
+    if(!verified)return fail("release_unverified",409);
+    const r=db.prepare("UPDATE service_orders SET status='completed',release_tx=? WHERE id=? AND status='submitted' AND release_tx IS NULL").run(tx,orderId);
+    if(!r.changes)return fail("order_race",409);
     db.prepare("UPDATE service_listings SET status='completed',updated=? WHERE id=(SELECT listing_id FROM service_orders WHERE id=?)").run(now,orderId);
    }
    const updated=db.prepare("SELECT status FROM service_orders WHERE id=?").get(orderId) as {status:string};
@@ -186,7 +207,9 @@ export async function handleServices(req:http.IncomingMessage,res:http.ServerRes
    });
    const orderId=create();
    if(!orderId)return fail("already_assigned",409);
-   return out(200,{ok:true,orderId,amount,platformFee:fee,sellerReceives:Math.round((amount-fee)*100)/100,currency:row.currency,deadlineDays,dueAt:now+deadlineDays*86400000,paymentStatus:"not_connected"});
+   const chainOrderId=chainIdForOrder(orderId);
+   db.prepare("UPDATE service_orders SET chain_order_id=? WHERE id=?").run(chainOrderId,orderId);
+   return out(200,{ok:true,orderId,chainOrderId,amount,platformFee:fee,sellerReceives:Math.round((amount-fee)*100)/100,currency:row.currency,deadlineDays,dueAt:now+deadlineDays*86400000,paymentStatus:"ready"});
   }
   return fail("not_found",404);
  }catch(e){return fail((e as Error).message==="too_big"?"too_big":"server_error",500);}

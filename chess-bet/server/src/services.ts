@@ -25,7 +25,7 @@ CREATE TABLE IF NOT EXISTS service_offers (
 );
 CREATE TABLE IF NOT EXISTS service_orders (
  id INTEGER PRIMARY KEY AUTOINCREMENT, listing_id INTEGER NOT NULL, buyer TEXT NOT NULL,
- seller TEXT NOT NULL, buyer_wallet TEXT NOT NULL DEFAULT '', amount REAL NOT NULL, platform_fee REAL NOT NULL,
+ seller TEXT NOT NULL, buyer_wallet TEXT NOT NULL DEFAULT '', seller_wallet TEXT NOT NULL DEFAULT '', amount REAL NOT NULL, platform_fee REAL NOT NULL,
  currency TEXT NOT NULL, status TEXT NOT NULL DEFAULT 'awaiting_payment', created INTEGER NOT NULL,
  deadline_days INTEGER NOT NULL DEFAULT 7, due_at INTEGER NOT NULL DEFAULT 0,
  chain_order_id TEXT, fund_tx TEXT, submit_tx TEXT, release_tx TEXT
@@ -46,7 +46,8 @@ for (const [name, def] of [["photos", "TEXT NOT NULL DEFAULT '[]'"], ["attachmen
 db.prepare("UPDATE service_listings SET currency='USDC' WHERE currency<>'USDC'").run();
 const orderColumns = db.prepare("PRAGMA table_info(service_orders)").all() as Array<{name:string}>;
 if (!orderColumns.some(x=>x.name==="buyer_wallet")) db.exec("ALTER TABLE service_orders ADD COLUMN buyer_wallet TEXT NOT NULL DEFAULT ''");
-db.prepare("UPDATE service_orders SET buyer_wallet=buyer WHERE buyer_wallet='' ").run();
+if (!orderColumns.some(x=>x.name==="seller_wallet")) db.exec("ALTER TABLE service_orders ADD COLUMN seller_wallet TEXT NOT NULL DEFAULT ''");
+
 if (!orderColumns.some(x=>x.name==="deadline_days")) db.exec("ALTER TABLE service_orders ADD COLUMN deadline_days INTEGER NOT NULL DEFAULT 7");
 if (!orderColumns.some(x=>x.name==="deadline_hours")) db.exec("ALTER TABLE service_orders ADD COLUMN deadline_hours INTEGER NOT NULL DEFAULT 1");
 if (!orderColumns.some(x=>x.name==="due_at")) db.exec("ALTER TABLE service_orders ADD COLUMN due_at INTEGER NOT NULL DEFAULT 0");
@@ -107,8 +108,11 @@ export function setServiceEscrowVerifier(fn:ServiceEscrowCheck){serviceEscrowChe
 const chainIdForOrder=(id:number)=>"0x"+createHash("sha256").update("himeet-services-order:"+id).digest("hex");
 const usdcUnits=(amount:number)=>BigInt(Math.round(amount*1_000_000)).toString();
 const currencies = ["USDC"];
-// A payment wallet must be the profile wallet or a separately authenticated login linked to that profile.
-const ownsProfileWallet = (profile:string,wallet:string) => profile.toLowerCase()===wallet.toLowerCase() || !!db.prepare("SELECT 1 FROM login_links WHERE main=? AND alt=?").get(profile.toLowerCase(),wallet.toLowerCase());
+// Profile IDs are social identities; payment addresses come only from the verified wallet-link table.
+const paymentWalletOf = (profile:string):string => {
+ const row=db.prepare("SELECT wallet FROM profile_payment_wallets WHERE main=?").get(profile) as {wallet:string}|undefined;
+ return row?.wallet?.toLowerCase() || "";
+};
 function read(req: http.IncomingMessage): Promise<Record<string,unknown>> {
  return new Promise((resolve,reject)=>{let s="";req.on("data",(c:Buffer)=>{s+=c.toString();if(s.length>12000){reject(new Error("too_big"));req.destroy();}});req.on("end",()=>{try{resolve(JSON.parse(s||"{}"));}catch{reject(new Error("bad_json"));}});req.on("error",reject);});
 }
@@ -192,9 +196,7 @@ export async function handleServices(req:http.IncomingMessage,res:http.ServerRes
    return out(200,{ok:true});
   }
   if(url.pathname==="/api/services/order/authorization"){
-   const orderId=Math.floor(Number(m.orderId)),payerWallet=clean(m.payerWallet,42).toLowerCase();
-   if(!/^0x[0-9a-f]{40}$/.test(payerWallet))return fail("bad_payer_wallet");
-   // Re-derive payer/provider from listing kind before signing escrow authorization.
+   const orderId=Math.floor(Number(m.orderId));
    db.prepare(`
     UPDATE service_orders
     SET buyer=CASE WHEN l.kind='task' THEN l.owner ELSE a.from_addr END,
@@ -206,32 +208,36 @@ export async function handleServices(req:http.IncomingMessage,res:http.ServerRes
    `).run(orderId);
    const o=db.prepare("SELECT buyer,seller,amount,status,chain_order_id,deadline_hours,fund_tx FROM service_orders WHERE id=?").get(orderId) as any;
    if(!o||o.buyer!==viewer)return fail("buyer_only",403);
-   if(!ownsProfileWallet(viewer,payerWallet))return fail("payer_wallet_not_linked",403);
    if(o.status!=="awaiting_payment"||o.fund_tx||!o.chain_order_id)return fail("bad_order_state",409);
+   const buyerWallet=paymentWalletOf(o.buyer),sellerWallet=paymentWalletOf(o.seller);
+   if(!buyerWallet)return fail("buyer_payment_wallet_missing",409);
+   if(!sellerWallet)return fail("seller_payment_wallet_missing",409);
+   if(buyerWallet===sellerWallet)return fail("same_payment_wallet",409);
    const workDeadline=Math.floor(Date.now()/1000)+Math.max(1,Number(o.deadline_hours)||24)*3600;
    try{
-    const authorization=await serviceOrderAuthorize({chainOrderId:o.chain_order_id,buyer:payerWallet,seller:o.seller,amountUnits:usdcUnits(Number(o.amount)),deadline:workDeadline});
+    const authorization=await serviceOrderAuthorize({chainOrderId:o.chain_order_id,buyer:buyerWallet,seller:sellerWallet,amountUnits:usdcUnits(Number(o.amount)),deadline:workDeadline});
     if(!/^0x[0-9a-fA-F]{130}$/.test(authorization))return fail("authorization_unavailable",503);
-    return out(200,{ok:true,authorization,workDeadline,buyerWallet:payerWallet});
+    return out(200,{ok:true,authorization,workDeadline,buyerWallet,sellerWallet});
    }catch(e){return fail((e as Error).message==="services_admin_signer_mismatch"?"services_admin_signer_mismatch":"authorization_unavailable",503);}
   }
   if(url.pathname==="/api/services/order/pay-usdc"){
-   const orderId=Math.floor(Number(m.orderId)),tx=clean(m.tx,100).toLowerCase(),workDeadline=Math.floor(Number(m.workDeadline)),payerWallet=clean(m.payerWallet,42).toLowerCase();
+   const orderId=Math.floor(Number(m.orderId)),tx=clean(m.tx,100).toLowerCase(),workDeadline=Math.floor(Number(m.workDeadline));
    if(!/^0x[0-9a-f]{64}$/.test(tx))return fail("bad_tx");
-   if(!/^0x[0-9a-f]{40}$/.test(payerWallet))return fail("bad_payer_wallet");
    const o=db.prepare("SELECT buyer,seller,amount,status,due_at,chain_order_id,fund_tx FROM service_orders WHERE id=?").get(orderId) as any;
    if(!o||o.buyer!==viewer)return fail("buyer_only",403);
-   if(!ownsProfileWallet(viewer,payerWallet))return fail("payer_wallet_not_linked",403);
    if(o.status!=="awaiting_payment"||o.fund_tx||!o.chain_order_id)return fail("bad_order_state",409);
+   const buyerWallet=paymentWalletOf(o.buyer),sellerWallet=paymentWalletOf(o.seller);
+   if(!buyerWallet)return fail("buyer_payment_wallet_missing",409);
+   if(!sellerWallet)return fail("seller_payment_wallet_missing",409);
    let verified=false;
    const deadlineRow=db.prepare("SELECT deadline_hours FROM service_orders WHERE id=?").get(orderId) as {deadline_hours?:number}|undefined;
    const expectedDeadline=Math.floor(Date.now()/1000)+Math.max(1,Number(deadlineRow?.deadline_hours)||24)*3600;
    if(!Number.isSafeInteger(workDeadline)||workDeadline<expectedDeadline-600||workDeadline>expectedDeadline+600)return fail("bad_work_deadline");
-   try{verified=await serviceEscrowCheck({action:"fund",tx,chainOrderId:o.chain_order_id,buyer:payerWallet,seller:o.seller,amountUnits:usdcUnits(Number(o.amount)),deadline:workDeadline});}catch{}
+   try{verified=await serviceEscrowCheck({action:"fund",tx,chainOrderId:o.chain_order_id,buyer:buyerWallet,seller:sellerWallet,amountUnits:usdcUnits(Number(o.amount)),deadline:workDeadline});}catch{}
    if(!verified)return fail("payment_unverified",409);
    try{db.transaction(()=>{
     db.prepare("INSERT INTO service_order_payments(tx,order_id,currency,amount,created) VALUES(?,?,?,?,?)").run(tx,orderId,"USDC",Number(o.amount),now);
-    const r=db.prepare("UPDATE service_orders SET status='paid',buyer_wallet=?,fund_tx=?,due_at=? WHERE id=? AND status='awaiting_payment' AND fund_tx IS NULL").run(payerWallet,tx,workDeadline*1000,orderId);
+    const r=db.prepare("UPDATE service_orders SET status='paid',buyer_wallet=?,seller_wallet=?,fund_tx=?,due_at=? WHERE id=? AND status='awaiting_payment' AND fund_tx IS NULL").run(buyerWallet,sellerWallet,tx,workDeadline*1000,orderId);
     if(!r.changes)throw new Error("order_race");
    })();}catch{return fail("tx_used_or_order_changed",409);}
    return out(200,{ok:true,status:"paid",tx});
@@ -248,7 +254,7 @@ export async function handleServices(req:http.IncomingMessage,res:http.ServerRes
     if(o.seller!==viewer)return fail("seller_only",403);
     if(o.status!=="in_progress"||o.submit_tx||!o.chain_order_id)return fail("bad_order_state",409);
     const tx=clean(m.tx,100).toLowerCase();if(!/^0x[0-9a-f]{64}$/.test(tx))return fail("bad_tx");
-    let verified=false;try{verified=await serviceEscrowCheck({action:"submit",tx,chainOrderId:o.chain_order_id,buyer:o.buyer_wallet||o.buyer,seller:o.seller,amountUnits:usdcUnits(Number(o.amount)),deadline:Math.floor(Number(o.due_at)/1000)});}catch{}
+    let verified=false;try{verified=await serviceEscrowCheck({action:"submit",tx,chainOrderId:o.chain_order_id,buyer:o.buyer_wallet,seller:o.seller_wallet,amountUnits:usdcUnits(Number(o.amount)),deadline:Math.floor(Number(o.due_at)/1000)});}catch{}
     if(!verified)return fail("submission_unverified",409);
     const r=db.prepare("UPDATE service_orders SET status='submitted',submit_tx=? WHERE id=? AND status='in_progress' AND submit_tx IS NULL").run(tx,orderId);
     if(!r.changes)return fail("order_race",409);
@@ -256,7 +262,7 @@ export async function handleServices(req:http.IncomingMessage,res:http.ServerRes
     if(o.buyer!==viewer)return fail("buyer_only",403);
     if(o.status!=="submitted"||o.release_tx||!o.chain_order_id)return fail("bad_order_state",409);
     const tx=clean(m.tx,100).toLowerCase();if(!/^0x[0-9a-f]{64}$/.test(tx))return fail("bad_tx");
-    let verified=false;try{verified=await serviceEscrowCheck({action:"release",tx,chainOrderId:o.chain_order_id,buyer:o.buyer_wallet||o.buyer,seller:o.seller,amountUnits:usdcUnits(Number(o.amount)),deadline:Math.floor(Number(o.due_at)/1000)});}catch{}
+    let verified=false;try{verified=await serviceEscrowCheck({action:"release",tx,chainOrderId:o.chain_order_id,buyer:o.buyer_wallet,seller:o.seller_wallet,amountUnits:usdcUnits(Number(o.amount)),deadline:Math.floor(Number(o.due_at)/1000)});}catch{}
     if(!verified)return fail("release_unverified",409);
     const r=db.prepare("UPDATE service_orders SET status='completed',release_tx=? WHERE id=? AND status='submitted' AND release_tx IS NULL").run(tx,orderId);
     if(!r.changes)return fail("order_race",409);

@@ -53,6 +53,16 @@ for (const name of ["chain_order_id","fund_tx","submit_tx","release_tx"]) if (!o
 db.exec("CREATE TABLE IF NOT EXISTS service_migrations (key TEXT PRIMARY KEY, applied INTEGER NOT NULL)");
 const roleRepair = db.prepare("INSERT OR IGNORE INTO service_migrations(key,applied) VALUES('service_order_roles_v1',?)").run(Date.now());
 if (roleRepair.changes) db.prepare("UPDATE service_orders SET buyer=seller,seller=buyer WHERE status='awaiting_payment' AND fund_tx IS NULL").run();
+// Canonical role repair: for offer-based orders the listing owner is always the buyer,
+// and the accepted offer author is always the seller. Never infer roles by blind swapping.
+const roleRepairV2 = db.prepare("INSERT OR IGNORE INTO service_migrations(key,applied) VALUES('service_order_roles_v2',?)").run(Date.now());
+if (roleRepairV2.changes) db.prepare(`
+ UPDATE service_orders
+ SET buyer=(SELECT l.owner FROM service_listings l WHERE l.id=service_orders.listing_id),
+     seller=(SELECT o.from_addr FROM service_offers o WHERE o.listing_id=service_orders.listing_id AND o.status='accepted' ORDER BY o.created DESC LIMIT 1)
+ WHERE status='awaiting_payment' AND fund_tx IS NULL
+   AND EXISTS (SELECT 1 FROM service_offers o WHERE o.listing_id=service_orders.listing_id AND o.status='accepted')
+`).run();
 db.exec("CREATE UNIQUE INDEX IF NOT EXISTS service_orders_chain_id ON service_orders(chain_order_id) WHERE chain_order_id IS NOT NULL");
 db.exec("CREATE UNIQUE INDEX IF NOT EXISTS service_orders_fund_tx ON service_orders(fund_tx) WHERE fund_tx IS NOT NULL");
 db.exec("CREATE UNIQUE INDEX IF NOT EXISTS service_orders_submit_tx ON service_orders(submit_tx) WHERE submit_tx IS NOT NULL");

@@ -26,6 +26,7 @@ import { handleTch, tchOnCall, tchOnGame } from "./tch.js";
 // после каждого разговора начисляем баллы TCH (правила и лимиты в tch.ts)
 setCallHook((c) => { const r = tchOnCall(c); if (!r.ok && r.reason !== "short") console.log("tch: без начисления", c.id, r.reason); });
 import { handleAds, setPayVerifier, setRefSource } from "./ads.js";
+import { handleServices } from "./services.js";
 import { handleTranslate } from "./translate.js";
 import { handleGuest, setGuestNotify } from "./guest.js";
 import { handleRefs, recordRef } from "./refs.js";
@@ -606,6 +607,7 @@ const server = http.createServer((req, res) => {
   if (url.pathname.startsWith("/api/refs/")) { handleRefs(req, res, url, viewerOf(req)).catch(() => { if (!res.headersSent) res.writeHead(500); res.end(); }); return; }
   if (url.pathname.startsWith("/api/tch/")) { handleTch(req, res, url, viewerOf(req)).catch(() => { if (!res.headersSent) res.writeHead(500); res.end(); }); return; }
   if (url.pathname.startsWith("/api/ads/")) { handleAds(req, res, url, viewerOf(req)).catch(() => { if (!res.headersSent) res.writeHead(500); res.end(); }); return; }
+  if (url.pathname.startsWith("/api/services/")) { handleServices(req, res, url, viewerOf(req)).catch(() => { if (!res.headersSent) res.writeHead(500); res.end(); }); return; }
   if (url.pathname === "/api/guest/upload-voice" || url.pathname === "/api/guest/upload-file") { handleMedia(req, res, url, viewerOf(req)).catch(() => { if (!res.headersSent) res.writeHead(500); res.end(); }); return; }
   if (url.pathname.startsWith("/api/guest/")) { handleGuest(req, res, url, viewerOf(req)).catch(() => { if (!res.headersSent) res.writeHead(500); res.end(); }); return; }
   if (url.pathname === "/api/translate") { handleTranslate(req, res, url, viewerOf(req)).catch(() => { if (!res.headersSent) res.writeHead(500); res.end(); }); return; }

@@ -2,6 +2,7 @@ import fs from "node:fs";
 import path from "node:path";
 import type http from "node:http";
 import Database from "better-sqlite3";
+import { createHash } from "node:crypto";
 
 const FILE = process.env.SOCIAL_DB || "./data/social.db";
 fs.mkdirSync(path.dirname(FILE), { recursive: true });
@@ -26,7 +27,8 @@ CREATE TABLE IF NOT EXISTS service_orders (
  id INTEGER PRIMARY KEY AUTOINCREMENT, listing_id INTEGER NOT NULL, buyer TEXT NOT NULL,
  seller TEXT NOT NULL, amount REAL NOT NULL, platform_fee REAL NOT NULL,
  currency TEXT NOT NULL, status TEXT NOT NULL DEFAULT 'awaiting_payment', created INTEGER NOT NULL,
- deadline_days INTEGER NOT NULL DEFAULT 7, due_at INTEGER NOT NULL DEFAULT 0
+ deadline_days INTEGER NOT NULL DEFAULT 7, due_at INTEGER NOT NULL DEFAULT 0,
+ chain_order_id TEXT, fund_tx TEXT, submit_tx TEXT, release_tx TEXT
 );
 CREATE TABLE IF NOT EXISTS service_messages (
  id INTEGER PRIMARY KEY AUTOINCREMENT, order_id INTEGER NOT NULL, sender TEXT NOT NULL,
@@ -45,25 +47,23 @@ db.prepare("UPDATE service_listings SET currency='USDC' WHERE currency<>'USDC'")
 const orderColumns = db.prepare("PRAGMA table_info(service_orders)").all() as Array<{name:string}>;
 if (!orderColumns.some(x=>x.name==="deadline_days")) db.exec("ALTER TABLE service_orders ADD COLUMN deadline_days INTEGER NOT NULL DEFAULT 7");
 if (!orderColumns.some(x=>x.name==="due_at")) db.exec("ALTER TABLE service_orders ADD COLUMN due_at INTEGER NOT NULL DEFAULT 0");
+for (const name of ["chain_order_id","fund_tx","submit_tx","release_tx"]) if (!orderColumns.some(x=>x.name===name)) db.exec("ALTER TABLE service_orders ADD COLUMN "+name+" TEXT");
+db.exec("CREATE UNIQUE INDEX IF NOT EXISTS service_orders_chain_id ON service_orders(chain_order_id) WHERE chain_order_id IS NOT NULL");
+db.exec("CREATE UNIQUE INDEX IF NOT EXISTS service_orders_fund_tx ON service_orders(fund_tx) WHERE fund_tx IS NOT NULL");
+db.exec("CREATE UNIQUE INDEX IF NOT EXISTS service_orders_submit_tx ON service_orders(submit_tx) WHERE submit_tx IS NOT NULL");
+db.exec("CREATE UNIQUE INDEX IF NOT EXISTS service_orders_release_tx ON service_orders(release_tx) WHERE release_tx IS NOT NULL");
 
 
 const clean = (v: unknown, n: number) => String(v ?? "").replace(/[\u0000-\u001f\u007f]/g, "").trim().slice(0,n);
 const kinds = ["service","task"];
 const mediaPath = (v:unknown, ext:string) => { const s=clean(v,100); return new RegExp("^/media/[a-f0-9]{20}\\.("+ext+")$").test(s) ? s : ""; };
 const safeUrl = (v:unknown) => { const s=clean(v,500); try { const u=new URL(s); return u.protocol==="https:" ? u.toString() : ""; } catch { return ""; } };
-type ServicePayCheck = (tx:string, from:string, to:string, token:string, min:number)=>Promise<boolean>;
-let servicePayCheck:ServicePayCheck=async()=>false;
-export function setServicePayVerifier(fn:ServicePayCheck){servicePayCheck=fn;}
-export function markServiceOrderPaid(orderId:number, tx:string, currency:string, amount:number):boolean {
- const hash=clean(tx,100).toLowerCase(); if(!/^0x[0-9a-f]{64}$/.test(hash)) return false;
- return db.transaction(()=>{
-  const o=db.prepare("SELECT amount,currency,status FROM service_orders WHERE id=?").get(orderId) as {amount:number;currency:string;status:string}|undefined;
-  if(!o || o.status!=="awaiting_payment" || o.currency!==currency || Math.abs(o.amount-amount)>0.000001) return false;
-  try { db.prepare("INSERT INTO service_order_payments(tx,order_id,currency,amount,created) VALUES(?,?,?,?,?)").run(hash,orderId,currency,amount,Date.now()); } catch { return false; }
-  db.prepare("UPDATE service_orders SET status='paid' WHERE id=? AND status='awaiting_payment'").run(orderId);
-  return true;
- })();
-}
+type ServiceEscrowAction = "fund" | "submit" | "release";
+type ServiceEscrowCheck = (input:{action:ServiceEscrowAction;tx:string;chainOrderId:string;buyer:string;seller:string;amountUnits:string;deadline:number})=>Promise<boolean>;
+let serviceEscrowCheck:ServiceEscrowCheck=async()=>false;
+export function setServiceEscrowVerifier(fn:ServiceEscrowCheck){serviceEscrowCheck=fn;}
+const chainIdForOrder=(id:number)=>"0x"+createHash("sha256").update("himeet-services-order:"+id).digest("hex");
+const usdcUnits=(amount:number)=>BigInt(Math.round(amount*1_000_000)).toString();
 const currencies = ["USDC"];
 function read(req: http.IncomingMessage): Promise<Record<string,unknown>> {
  return new Promise((resolve,reject)=>{let s="";req.on("data",(c:Buffer)=>{s+=c.toString();if(s.length>12000){reject(new Error("too_big"));req.destroy();}});req.on("end",()=>{try{resolve(JSON.parse(s||"{}"));}catch{reject(new Error("bad_json"));}});req.on("error",reject);});

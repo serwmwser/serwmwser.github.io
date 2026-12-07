@@ -191,7 +191,7 @@ export async function handleServices(req:http.IncomingMessage,res:http.ServerRes
   if(url.pathname==="/api/services/order"){
    const offerId=Math.floor(Number(m.offerId));
    const deadlineHours=Math.floor(Number(m.deadlineHours));
-   if(![1,3,6,12].includes(deadlineHours))return fail("deadline_hours");
+   if(![1,3,6,12,24,48,72,120,168,336,504,720].includes(deadlineHours))return fail("deadline_hours");
    const row=db.prepare("SELECT o.*,l.owner,l.status AS listing_status,l.currency FROM service_offers o JOIN service_listings l ON l.id=o.listing_id WHERE o.id=?").get(offerId) as any;
    if(!row||row.owner!==viewer||row.listing_status!=="active")return fail("not_found",404);
    if(row.status!=="sent")return fail("offer_state");
@@ -201,7 +201,7 @@ export async function handleServices(req:http.IncomingMessage,res:http.ServerRes
     const current=db.prepare("SELECT status FROM service_listings WHERE id=?").get(row.listing_id) as {status:string}|undefined;
     const pending=db.prepare("SELECT status FROM service_offers WHERE id=?").get(offerId) as {status:string}|undefined;
     if(!current||current.status!=="active"||!pending||pending.status!=="sent")return null;
-    const r=db.prepare("INSERT INTO service_orders(listing_id,buyer,seller,amount,platform_fee,currency,status,created,deadline_days,deadline_hours,due_at) VALUES(?,?,?,?,?,?,?,?,?,?,?)").run(row.listing_id,row.from_addr,row.owner,amount,fee,row.currency,"awaiting_payment",now,1,deadlineHours,now+deadlineHours*3600000);
+    const r=db.prepare("INSERT INTO service_orders(listing_id,buyer,seller,amount,platform_fee,currency,status,created,deadline_days,deadline_hours,due_at) VALUES(?,?,?,?,?,?,?,?,?,?,?)").run(row.listing_id,row.from_addr,row.owner,amount,fee,row.currency,"awaiting_payment",now,Math.ceil(deadlineHours/24),deadlineHours,now+deadlineHours*3600000);
     db.prepare("UPDATE service_listings SET status='in_progress',updated=? WHERE id=?").run(now,row.listing_id);
     db.prepare("UPDATE service_offers SET status=CASE WHEN id=? THEN 'accepted' ELSE 'closed' END WHERE listing_id=? AND status='sent'").run(offerId,row.listing_id);
     return Number(r.lastInsertRowid);

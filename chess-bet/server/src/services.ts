@@ -147,7 +147,8 @@ export async function handleServices(req:http.IncomingMessage,res:http.ServerRes
    if(!o||o.buyer!==viewer)return fail("buyer_only",403);
    if(o.status!=="awaiting_payment"||o.fund_tx||!o.chain_order_id)return fail("bad_order_state",409);
    let verified=false;
-   const expectedDeadline=Math.floor(Date.now()/1000)+Math.max(1,Number(db.prepare("SELECT deadline_hours FROM service_orders WHERE id=?").get(orderId)?.deadline_hours)||24)*3600;if(!Number.isSafeInteger(workDeadline)||workDeadline<expectedDeadline-600||workDeadline>expectedDeadline+600)return fail("bad_work_deadline");\n   try{verified=await serviceEscrowCheck({action:"fund",tx,chainOrderId:o.chain_order_id,buyer:o.buyer,seller:o.seller,amountUnits:usdcUnits(Number(o.amount)),deadline:workDeadline});}catch{}
+   const expectedDeadline=Math.floor(Date.now()/1000)+Math.max(1,Number(db.prepare("SELECT deadline_hours FROM service_orders WHERE id=?").get(orderId)?.deadline_hours)||24)*3600;if(!Number.isSafeInteger(workDeadline)||workDeadline<expectedDeadline-600||workDeadline>expectedDeadline+600)return fail("bad_work_deadline");
+   try{verified=await serviceEscrowCheck({action:"fund",tx,chainOrderId:o.chain_order_id,buyer:o.buyer,seller:o.seller,amountUnits:usdcUnits(Number(o.amount)),deadline:workDeadline});}catch{}
    if(!verified)return fail("payment_unverified",409);
    try{db.transaction(()=>{
     db.prepare("INSERT INTO service_order_payments(tx,order_id,currency,amount,created) VALUES(?,?,?,?,?)").run(tx,orderId,"USDC",Number(o.amount),now);

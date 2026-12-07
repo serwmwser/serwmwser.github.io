@@ -205,7 +205,7 @@ contract HiMeetServicesEscrow {
         require(uint256(s) <= 0x7fffffffffffffffffffffffffffffff5d576e7357a4501ddfe92f46681b20a0, "HIGH_S");
         if (v < 27) v += 27;
         require(v == 27 || v == 28, "BAD_V");
-        signer = ecrecover(keccak256(abi.encodePacked("\\x19Ethereum Signed Message:\\n32", digest)), v, r, s);
+        signer = ecrecover(keccak256(abi.encodePacked("\x19Ethereum Signed Message:\n32", digest)), v, r, s);
     }
 
     function _safeTransfer(address to, uint256 value) private {

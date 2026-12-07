@@ -40,6 +40,8 @@ const listingColumns = db.prepare("PRAGMA table_info(service_listings)").all() a
 for (const [name, def] of [["photos", "TEXT NOT NULL DEFAULT '[]'"], ["attachment", "TEXT NOT NULL DEFAULT ''"], ["resource_url", "TEXT NOT NULL DEFAULT ''"], ["video_url", "TEXT NOT NULL DEFAULT ''"]] as const) {
  if (!listingColumns.some(x=>x.name===name)) db.exec("ALTER TABLE service_listings ADD COLUMN "+name+" "+def);
 }
+// Marketplace listings accept USDC only. Existing orders retain their historical currency.
+db.prepare("UPDATE service_listings SET currency='USDC' WHERE currency<>'USDC'").run();
 const orderColumns = db.prepare("PRAGMA table_info(service_orders)").all() as Array<{name:string}>;
 if (!orderColumns.some(x=>x.name==="deadline_days")) db.exec("ALTER TABLE service_orders ADD COLUMN deadline_days INTEGER NOT NULL DEFAULT 7");
 if (!orderColumns.some(x=>x.name==="due_at")) db.exec("ALTER TABLE service_orders ADD COLUMN due_at INTEGER NOT NULL DEFAULT 0");
@@ -62,7 +64,7 @@ export function markServiceOrderPaid(orderId:number, tx:string, currency:string,
   return true;
  })();
 }
-const currencies = ["RUB","USDC","USD","EUR"];
+const currencies = ["USDC"];
 function read(req: http.IncomingMessage): Promise<Record<string,unknown>> {
  return new Promise((resolve,reject)=>{let s="";req.on("data",(c:Buffer)=>{s+=c.toString();if(s.length>12000){reject(new Error("too_big"));req.destroy();}});req.on("end",()=>{try{resolve(JSON.parse(s||"{}"));}catch{reject(new Error("bad_json"));}});req.on("error",reject);});
 }
@@ -109,7 +111,7 @@ export async function handleServices(req:http.IncomingMessage,res:http.ServerRes
    const videoUrl=m.videoUrl?safeUrl(m.videoUrl):"";
    if((m.resourceUrl&&!resourceUrl)||(m.videoUrl&&!videoUrl))return fail("bad_url");
    const price=m.price===null||m.price===""||m.price===undefined?null:Number(m.price),currency=clean(m.currency||"USD",6).toUpperCase();
-   if(!currencies.includes(currency))return fail("currency");
+   if(currency!=="USDC")return fail("currency_usdc_only");
    if(!kinds.includes(kind))return fail("kind");
    if(category.length<2||title.length<5||body.length<20)return fail("fields");
    if(price!==null&&(!Number.isFinite(price)||price<=0||price>1e9))return fail("price");

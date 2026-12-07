@@ -33,8 +33,13 @@ CREATE TABLE IF NOT EXISTS service_messages (
  body TEXT NOT NULL, created INTEGER NOT NULL
 );
 CREATE INDEX IF NOT EXISTS service_messages_order ON service_messages(order_id,id);
-`);
 CREATE INDEX IF NOT EXISTS service_orders_listing ON service_orders(listing_id,created);
+CREATE TABLE IF NOT EXISTS service_order_payments (tx TEXT PRIMARY KEY, order_id INTEGER NOT NULL UNIQUE, currency TEXT NOT NULL, amount REAL NOT NULL, created INTEGER NOT NULL);
+`);
+const listingColumns = db.prepare("PRAGMA table_info(service_listings)").all() as Array<{name:string}>;
+for (const [name, def] of [["photos", "TEXT NOT NULL DEFAULT '[]'"], ["attachment", "TEXT NOT NULL DEFAULT ''"], ["resource_url", "TEXT NOT NULL DEFAULT ''"], ["video_url", "TEXT NOT NULL DEFAULT ''"]] as const) {
+ if (!listingColumns.some(x=>x.name===name)) db.exec("ALTER TABLE service_listings ADD COLUMN "+name+" "+def);
+}
 const orderColumns = db.prepare("PRAGMA table_info(service_orders)").all() as Array<{name:string}>;
 if (!orderColumns.some(x=>x.name==="deadline_days")) db.exec("ALTER TABLE service_orders ADD COLUMN deadline_days INTEGER NOT NULL DEFAULT 7");
 if (!orderColumns.some(x=>x.name==="due_at")) db.exec("ALTER TABLE service_orders ADD COLUMN due_at INTEGER NOT NULL DEFAULT 0");
@@ -42,6 +47,18 @@ if (!orderColumns.some(x=>x.name==="due_at")) db.exec("ALTER TABLE service_order
 
 const clean = (v: unknown, n: number) => String(v ?? "").replace(/[\u0000-\u001f\u007f]/g, "").trim().slice(0,n);
 const kinds = ["service","task"];
+const mediaPath = (v:unknown, ext:string) => { const s=clean(v,100); return new RegExp("^/media/[a-f0-9]{20}\\.("+ext+")$").test(s) ? s : ""; };
+const safeUrl = (v:unknown) => { const s=clean(v,500); try { const u=new URL(s); return u.protocol==="https:" ? u.toString() : ""; } catch { return ""; } };
+export function markServiceOrderPaid(orderId:number, tx:string, currency:string, amount:number):boolean {
+ const hash=clean(tx,100).toLowerCase(); if(!/^0x[0-9a-f]{64}$/.test(hash)) return false;
+ return db.transaction(()=>{
+  const o=db.prepare("SELECT amount,currency,status FROM service_orders WHERE id=?").get(orderId) as {amount:number;currency:string;status:string}|undefined;
+  if(!o || o.status!=="awaiting_payment" || o.currency!==currency || Math.abs(o.amount-amount)>0.000001) return false;
+  try { db.prepare("INSERT INTO service_order_payments(tx,order_id,currency,amount,created) VALUES(?,?,?,?,?)").run(hash,orderId,currency,amount,Date.now()); } catch { return false; }
+  db.prepare("UPDATE service_orders SET status='paid' WHERE id=? AND status='awaiting_payment'").run(orderId);
+  return true;
+ })();
+}
 const currencies = ["RUB","USDC","USD","EUR"];
 function read(req: http.IncomingMessage): Promise<Record<string,unknown>> {
  return new Promise((resolve,reject)=>{let s="";req.on("data",(c:Buffer)=>{s+=c.toString();if(s.length>12000){reject(new Error("too_big"));req.destroy();}});req.on("end",()=>{try{resolve(JSON.parse(s||"{}"));}catch{reject(new Error("bad_json"));}});req.on("error",reject);});
@@ -57,11 +74,11 @@ export async function handleServices(req:http.IncomingMessage,res:http.ServerRes
     WHERE l.status='active' AND (@kind='' OR l.kind=@kind) AND (@cat='' OR l.category=@cat)
     AND (@q='' OR instr(lower(l.title||' '||l.body),@q)>0) ORDER BY l.created DESC LIMIT 60`)
     .all({kind:kinds.includes(kind)?kind:"",cat:category,q}) as any[];
-   return out(200,{ok:true,items:rows.map(r=>({id:r.id,kind:r.kind,category:r.category,title:r.title,body:r.body,price:r.price,currency:r.currency,created:r.created,owner:{address:r.owner,name:r.name||"",avatar:r.avatar||""}}))});
+   return out(200,{ok:true,items:rows.map(r=>({id:r.id,kind:r.kind,category:r.category,title:r.title,body:r.body,price:r.price,currency:r.currency,created:r.created,photos:JSON.parse(r.photos||"[]"),attachment:r.attachment||"",resourceUrl:r.resource_url||"",videoUrl:r.video_url||"",owner:{address:r.owner,name:r.name||"",avatar:r.avatar||""}}))});
   }
   if(req.method==="GET" && url.pathname==="/api/services/mine"){
    if(!viewer)return fail("auth",401);
-   const listings=db.prepare("SELECT * FROM service_listings WHERE owner=? ORDER BY created DESC LIMIT 100").all(viewer);
+   const listings=db.prepare("SELECT * FROM service_listings WHERE owner=? ORDER BY created DESC LIMIT 100").all(viewer).map((r:any)=>({...r,photos:JSON.parse(r.photos||"[]")}));
    const offers=db.prepare("SELECT o.*,l.title FROM service_offers o JOIN service_listings l ON l.id=o.listing_id WHERE l.owner=? ORDER BY o.created DESC LIMIT 100").all(viewer);
    const orders=db.prepare("SELECT o.*,l.title,l.category FROM service_orders o JOIN service_listings l ON l.id=o.listing_id WHERE o.buyer=? OR o.seller=? ORDER BY o.created DESC LIMIT 100").all(viewer,viewer);
    return out(200,{ok:true,listings,offers,orders});
@@ -81,6 +98,13 @@ export async function handleServices(req:http.IncomingMessage,res:http.ServerRes
   const m=await read(req), now=Date.now();
   if(url.pathname==="/api/services/save"){
    const id=Math.floor(Number(m.id)||0),kind=String(m.kind),category=clean(m.category,50),title=clean(m.title,100),body=clean(m.body,3000);
+   const photos=Array.isArray(m.photos)?m.photos.slice(0,5).map((x:unknown)=>mediaPath(x,"jpg|png|webp")):[];
+   if(photos.some((x:string)=>!x) || (Array.isArray(m.photos)&&m.photos.length>5))return fail("bad_photos");
+   const attachment=m.attachment?mediaPath(m.attachment,"pdf"):"";
+   if(m.attachment&&!attachment)return fail("bad_attachment");
+   const resourceUrl=m.resourceUrl?safeUrl(m.resourceUrl):"";
+   const videoUrl=m.videoUrl?safeUrl(m.videoUrl):"";
+   if((m.resourceUrl&&!resourceUrl)||(m.videoUrl&&!videoUrl))return fail("bad_url");
    const price=m.price===null||m.price===""||m.price===undefined?null:Number(m.price),currency=clean(m.currency||"USD",6).toUpperCase();
    if(!currencies.includes(currency))return fail("currency");
    if(!kinds.includes(kind))return fail("kind");
@@ -90,10 +114,10 @@ export async function handleServices(req:http.IncomingMessage,res:http.ServerRes
    if(id){
     const r=db.prepare("SELECT owner FROM service_listings WHERE id=?").get(id) as {owner:string}|undefined;
     if(!r||r.owner!==viewer)return fail("not_found",404);
-    db.prepare("UPDATE service_listings SET kind=?,category=?,title=?,body=?,price=?,currency=?,updated=? WHERE id=?").run(kind,category,title,body,price,currency,now,id);
+    db.prepare("UPDATE service_listings SET kind=?,category=?,title=?,body=?,price=?,currency=?,photos=?,attachment=?,resource_url=?,video_url=?,updated=? WHERE id=?").run(kind,category,title,body,price,currency,JSON.stringify(photos),attachment,resourceUrl,videoUrl,now,id);
     return out(200,{ok:true,id});
    }
-   const r=db.prepare("INSERT INTO service_listings(owner,kind,category,title,body,price,currency,created,updated) VALUES(?,?,?,?,?,?,?,?,?)").run(viewer,kind,category,title,body,price,currency,now,now);
+   const r=db.prepare("INSERT INTO service_listings(owner,kind,category,title,body,price,currency,photos,attachment,resource_url,video_url,created,updated) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?)").run(viewer,kind,category,title,body,price,currency,JSON.stringify(photos),attachment,resourceUrl,videoUrl,now,now);
    return out(200,{ok:true,id:Number(r.lastInsertRowid)});
   }
   if(url.pathname==="/api/services/offer"){
@@ -104,6 +128,27 @@ export async function handleServices(req:http.IncomingMessage,res:http.ServerRes
    if(message.length<10||!Number.isFinite(price)||price<=0)return fail("fields");
    db.prepare("INSERT INTO service_offers(listing_id,from_addr,message,price,created) VALUES(?,?,?,?,?) ON CONFLICT(listing_id,from_addr) DO UPDATE SET message=excluded.message,price=excluded.price,created=excluded.created,status='sent'").run(id,viewer,message,price,now);
    return out(200,{ok:true});
+  }
+  if(url.pathname==="/api/services/order/start" || url.pathname==="/api/services/order/submit" || url.pathname==="/api/services/order/complete"){
+   const orderId=Math.floor(Number(m.orderId));
+   const o=db.prepare("SELECT buyer,seller,status FROM service_orders WHERE id=?").get(orderId) as {buyer:string;seller:string;status:string}|undefined;
+   if(!o || (o.buyer!==viewer&&o.seller!==viewer))return fail("forbidden",403);
+   if(url.pathname==="/api/services/order/start"){
+    if(o.seller!==viewer)return fail("seller_only",403);
+    if(o.status!=="paid")return fail("payment_required",409);
+    db.prepare("UPDATE service_orders SET status='in_progress' WHERE id=? AND status='paid'").run(orderId);
+   } else if(url.pathname==="/api/services/order/submit"){
+    if(o.seller!==viewer)return fail("seller_only",403);
+    if(o.status!=="in_progress")return fail("bad_order_state",409);
+    db.prepare("UPDATE service_orders SET status='submitted' WHERE id=? AND status='in_progress'").run(orderId);
+   } else {
+    if(o.buyer!==viewer)return fail("buyer_only",403);
+    if(o.status!=="submitted")return fail("bad_order_state",409);
+    db.prepare("UPDATE service_orders SET status='completed' WHERE id=? AND status='submitted'").run(orderId);
+    db.prepare("UPDATE service_listings SET status='completed',updated=? WHERE id=(SELECT listing_id FROM service_orders WHERE id=?)").run(now,orderId);
+   }
+   const updated=db.prepare("SELECT status FROM service_orders WHERE id=?").get(orderId) as {status:string};
+   return out(200,{ok:true,status:updated.status});
   }
   if(url.pathname==="/api/services/message"){
    const orderId=Math.floor(Number(m.orderId)),body=clean(m.body,2000);

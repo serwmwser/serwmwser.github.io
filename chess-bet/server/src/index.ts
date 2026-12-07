@@ -26,7 +26,7 @@ import { handleTch, tchOnCall, tchOnGame } from "./tch.js";
 // после каждого разговора начисляем баллы TCH (правила и лимиты в tch.ts)
 setCallHook((c) => { const r = tchOnCall(c); if (!r.ok && r.reason !== "short") console.log("tch: без начисления", c.id, r.reason); });
 import { handleAds, setPayVerifier, setRefSource } from "./ads.js";
-import { handleServices, setServiceEscrowVerifier } from "./services.js";
+import { handleServices, setServiceEscrowVerifier, setServiceOrderAuthorizer } from "./services.js";
 import { handleTranslate } from "./translate.js";
 import { handleGuest, setGuestNotify } from "./guest.js";
 import { handleRefs, recordRef } from "./refs.js";
@@ -438,6 +438,18 @@ const SERVICES_ESCROW_EVENTS = {
   submit: servicesEscrowInterface.getEvent("WorkSubmitted")!.topicHash,
   release: servicesEscrowInterface.getEvent("OrderReleased")!.topicHash
 };
+const servicesAdminContract = new ethers.Contract(SERVICES_ESCROW_ADDRESS, ["function admin() view returns(address)"], provider);
+setServiceOrderAuthorizer(async (input) => {
+  if (Number((await provider.getNetwork()).chainId) !== 137) throw new Error("services_polygon_only");
+  const admin = ethers.getAddress(String(await servicesAdminContract.admin()));
+  if (wallet.address.toLowerCase() !== admin.toLowerCase()) throw new Error("services_admin_signer_mismatch");
+  const encoded = ethers.AbiCoder.defaultAbiCoder().encode(
+    ["uint256","address","uint256","address","address","uint128","uint64","address"],
+    [137,SERVICES_ESCROW_ADDRESS,BigInt(input.chainOrderId),input.buyer,input.seller,BigInt(input.amountUnits),input.deadline,admin]
+  );
+  const digest = ethers.keccak256(encoded);
+  return wallet.signMessage(ethers.getBytes(digest));
+});
 setServiceEscrowVerifier(async (input) => {
   if (Number((await provider.getNetwork()).chainId) !== 137) return false;
   const [receipt, transaction] = await Promise.all([

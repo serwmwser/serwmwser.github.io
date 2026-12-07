@@ -1,12 +1,11 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
-import { useConnectModal } from "thirdweb/react";
+import { createWallet } from "thirdweb/wallets";
 import { chain, client } from "@/lib/config";
 import { useApp } from "@/lib/ctx";
 import { useSocial } from "@/lib/social";
 import { getToken } from "@/lib/session";
 import { LinkInfo, addLink, clearPendingLink, fetchLinks, getPendingLink, linkErr, removeLink, setPendingLink, paymentWalletChallenge, savePaymentWallet } from "@/lib/loginLinks";
-import { wallets } from "./Header";
 
 const short = (a: string) => a.slice(0, 6) + "…" + a.slice(-4);
 
@@ -17,7 +16,6 @@ export default function LinkLogin() {
   const { lang, dark, toast } = useApp();
   const ru = lang === "ru";
   const { addr, token } = useSocial();
-  const { connect } = useConnectModal();
   const [info, setInfo] = useState<LinkInfo | null>(null);
   const [note, setNote] = useState("");
   const [busy, setBusy] = useState(false);
@@ -52,13 +50,13 @@ export default function LinkLogin() {
     catch { clearPendingLink(); /* окно закрыли */ }
   };
 
-  const connectPaymentWallet = async () => {
+  const connectPaymentWallet = async (walletId: "io.metamask" | "walletConnect") => {
     if (!token || walletBusy) return;
     setWalletBusy(true);
     setNote("");
+    const wallet = createWallet(walletId);
     try {
-      const connected: any = await connect({ client, chain, wallets, theme: dark ? "dark" : "light", size: "compact", title: ru ? "Подключить платёжный кошелёк" : "Connect payment wallet" });
-      const account = connected?.getAccount?.();
+      const account = await wallet.connect({ client, chain });
       if (!account?.address || typeof account.signMessage !== "function") throw new Error("wallet_account_unavailable");
       const challenge = await paymentWalletChallenge(token, account.address);
       const signature = await account.signMessage({ message: challenge.message });
@@ -75,6 +73,7 @@ export default function LinkLogin() {
       setNote(message);
       toast(message, "err");
     } finally {
+      try { await wallet.disconnect(); } catch {}
       setWalletBusy(false);
     }
   };
@@ -107,9 +106,14 @@ export default function LinkLogin() {
       <div className="rounded-xl border border-black/10 dark:border-white/10 p-3 space-y-2">
         <div className="text-xs font-semibold">{ru ? "Основной платёжный кошелёк" : "Primary payment wallet"}</div>
         <div className="text-xs break-all opacity-80">{info?.paymentWallet || (ru ? "Кошелёк ещё не подключён" : "No wallet connected yet")}</div>
-        <button type="button" disabled={walletBusy || !info} className="btn btn-primary !py-2" onClick={() => void connectPaymentWallet()}>
-          {walletBusy ? (ru ? "Подтверждение…" : "Verifying…") : (info?.paymentWallet ? (ru ? "Изменить платёжный кошелёк" : "Change payment wallet") : (ru ? "Подключить платёжный кошелёк" : "Connect payment wallet"))}
-        </button>
+        <div className="flex flex-wrap gap-2">
+          <button type="button" disabled={walletBusy || !info} className="btn btn-primary !py-2" onClick={() => void connectPaymentWallet("io.metamask")}>
+            {walletBusy ? (ru ? "Подтверждение…" : "Verifying…") : (ru ? "Подключить MetaMask" : "Connect MetaMask")}
+          </button>
+          <button type="button" disabled={walletBusy || !info} className="btn btn-ghost !py-2" onClick={() => void connectPaymentWallet("walletConnect")}>
+            {ru ? "Другой кошелёк" : "Other wallet"}
+          </button>
+        </div>
         <p className="text-xs opacity-70">{ru ? "Кошелёк привязывается к этому профилю отдельно от Telegram или Google. Подтвердите владение подписью. При оплате MetaMask снова запросит подтверждение транзакции USDC." : "The wallet is linked to this profile separately from Telegram or Google. Verify ownership with a signature. MetaMask will ask you to confirm each USDC payment."}</p>
       </div>
       {note && <p className="text-xs" role="status">{note}</p>}

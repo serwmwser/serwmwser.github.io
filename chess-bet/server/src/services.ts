@@ -111,6 +111,16 @@ export async function handleServices(req:http.IncomingMessage,res:http.ServerRes
   }
   if(req.method==="GET" && url.pathname==="/api/services/mine"){
    if(!viewer)return fail("auth",401);
+   // Reconcile legacy unpaid offer-orders from their source records on every profile load.
+   // Listing owner is the payer; the accepted offer author is the provider.
+   db.prepare(`
+    UPDATE service_orders
+    SET buyer=(SELECT l.owner FROM service_listings l WHERE l.id=service_orders.listing_id),
+        seller=(SELECT o.from_addr FROM service_offers o WHERE o.listing_id=service_orders.listing_id AND o.status='accepted' ORDER BY o.created DESC LIMIT 1)
+    WHERE fund_tx IS NULL AND status IN ('awaiting_payment','cancelled')
+      AND EXISTS (SELECT 1 FROM service_listings l WHERE l.id=service_orders.listing_id AND COALESCE(l.owner,'')<>'')
+      AND EXISTS (SELECT 1 FROM service_offers o WHERE o.listing_id=service_orders.listing_id AND o.status='accepted' AND COALESCE(o.from_addr,'')<>'')
+   `).run();
    const listings=db.prepare("SELECT * FROM service_listings WHERE owner=? ORDER BY created DESC LIMIT 100").all(viewer).map((r:any)=>({...r,photos:JSON.parse(r.photos||"[]"),resourceUrl:r.resource_url||"",videoUrl:r.video_url||""}));
    const offers=db.prepare("SELECT o.*,l.title,l.deadline_hours AS listing_deadline_hours,u.name AS from_name,u.avatar AS from_avatar FROM service_offers o JOIN service_listings l ON l.id=o.listing_id LEFT JOIN users u ON u.addr=o.from_addr WHERE l.owner=? ORDER BY o.created DESC LIMIT 100").all(viewer);
    const orders=db.prepare("SELECT o.*,l.title,l.category,l.kind AS listing_kind,l.body AS listing_body,l.price AS listing_price,l.currency AS listing_currency,l.photos AS listing_photos,l.attachment AS listing_attachment,l.resource_url AS listing_resource_url,l.video_url AS listing_video_url FROM service_orders o JOIN service_listings l ON l.id=o.listing_id WHERE o.buyer=? OR o.seller=? ORDER BY o.created DESC LIMIT 100").all(viewer,viewer).map((r:any)=>({...r,listing_photos:JSON.parse(r.listing_photos||"[]")}));
@@ -166,6 +176,15 @@ export async function handleServices(req:http.IncomingMessage,res:http.ServerRes
   }
   if(url.pathname==="/api/services/order/authorization"){
    const orderId=Math.floor(Number(m.orderId));
+   // Repair this legacy order immediately before signing the escrow authorization.
+   db.prepare(`
+    UPDATE service_orders
+    SET buyer=(SELECT l.owner FROM service_listings l WHERE l.id=service_orders.listing_id),
+        seller=(SELECT o.from_addr FROM service_offers o WHERE o.listing_id=service_orders.listing_id AND o.status='accepted' ORDER BY o.created DESC LIMIT 1)
+    WHERE id=? AND fund_tx IS NULL AND status='awaiting_payment'
+      AND EXISTS (SELECT 1 FROM service_listings l WHERE l.id=service_orders.listing_id AND COALESCE(l.owner,'')<>'')
+      AND EXISTS (SELECT 1 FROM service_offers o WHERE o.listing_id=service_orders.listing_id AND o.status='accepted' AND COALESCE(o.from_addr,'')<>'')
+   `).run(orderId);
    const o=db.prepare("SELECT buyer,seller,amount,status,chain_order_id,deadline_hours,fund_tx FROM service_orders WHERE id=?").get(orderId) as any;
    if(!o||o.buyer!==viewer)return fail("buyer_only",403);
    if(o.status!=="awaiting_payment"||o.fund_tx||!o.chain_order_id)return fail("bad_order_state",409);

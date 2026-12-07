@@ -14,6 +14,7 @@ const db = new Database(DB_FILE);
 db.pragma("journal_mode = WAL");
 db.pragma("busy_timeout = 3000");
 db.exec("CREATE TABLE IF NOT EXISTS login_links(alt TEXT PRIMARY KEY, main TEXT NOT NULL, created INTEGER NOT NULL)");
+db.exec("CREATE TABLE IF NOT EXISTS profile_payment_wallets(main TEXT PRIMARY KEY, wallet TEXT NOT NULL, updated INTEGER NOT NULL)");
 
 const ADDR_RE = /^0x[0-9a-f]{40}$/;
 const AUTO_RE = /^u[0-9a-f]{8}$/;
@@ -73,7 +74,8 @@ export async function handleLinks(req: http.IncomingMessage, res: http.ServerRes
 
     if (req.method === "GET" && p === "/api/links/list") {
       const alts = db.prepare("SELECT alt AS addr, created FROM login_links WHERE main=? ORDER BY created").all(main);
-      return out(200, { ok: true, main, current: raw, alts });
+      const payment = db.prepare("SELECT wallet FROM profile_payment_wallets WHERE main=?").get(main) as { wallet: string } | undefined;
+      return out(200, { ok: true, main, current: raw, alts, paymentWallet: payment?.wallet || "" });
     }
 
     if (req.method === "POST" && p === "/api/links/add") {
@@ -97,11 +99,20 @@ export async function handleLinks(req: http.IncomingMessage, res: http.ServerRes
       return out(200, { ok: true });
     }
 
+    if (req.method === "POST" && p === "/api/links/payment-wallet") {
+      // Кошелёк выбирается только из текущего подтверждённого входа. rawLogin проверил подпись/сессию,
+      // а mainOf(raw) доказывает, что этот адрес уже привязан к данному единому профилю.
+      if (limited("paywallet:" + main, 10, HOUR)) return bad("slow_down", 429);
+      db.prepare("INSERT INTO profile_payment_wallets(main,wallet,updated) VALUES(?,?,?) ON CONFLICT(main) DO UPDATE SET wallet=excluded.wallet,updated=excluded.updated").run(main, raw, Date.now());
+      return out(200, { ok: true, paymentWallet: raw });
+    }
+
     if (req.method === "POST" && p === "/api/links/remove") {
       const m = await readBody(req);
       const alt = String(m.alt ?? "").toLowerCase();
       if (!ADDR_RE.test(alt)) return bad("bad_addr");
       const r = db.prepare("DELETE FROM login_links WHERE alt=? AND main=?").run(alt, main);
+      db.prepare("DELETE FROM profile_payment_wallets WHERE main=? AND wallet=?").run(main, alt);
       return out(200, { ok: true, removed: r.changes });
     }
 

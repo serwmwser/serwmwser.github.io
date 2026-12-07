@@ -96,8 +96,9 @@ export async function handleServices(req:http.IncomingMessage,res:http.ServerRes
   if(req.method==="GET" && url.pathname==="/api/services/chat"){
    if(!viewer)return fail("auth",401);
    const orderId=Math.floor(Number(url.searchParams.get("orderId")));
-   const order=db.prepare("SELECT buyer,seller FROM service_orders WHERE id=?").get(orderId) as {buyer:string;seller:string}|undefined;
+   const order=db.prepare("SELECT buyer,seller,status,fund_tx FROM service_orders WHERE id=?").get(orderId) as {buyer:string;seller:string;status:string;fund_tx:string|null}|undefined;
    if(!order||(order.buyer!==viewer&&order.seller!==viewer))return fail("forbidden",403);
+   if(!order.fund_tx||order.status==="awaiting_payment")return fail("chat_locked_until_payment",403);
    const messages=db.prepare("SELECT id,sender,body,created FROM service_messages WHERE order_id=? ORDER BY id ASC LIMIT 300").all(orderId);
    return out(200,{ok:true,messages});
   }
@@ -186,8 +187,9 @@ export async function handleServices(req:http.IncomingMessage,res:http.ServerRes
   }
   if(url.pathname==="/api/services/message"){
    const orderId=Math.floor(Number(m.orderId)),body=clean(m.body,2000);
-   const order=db.prepare("SELECT buyer,seller,status FROM service_orders WHERE id=?").get(orderId) as {buyer:string;seller:string;status:string}|undefined;
+   const order=db.prepare("SELECT buyer,seller,status,fund_tx FROM service_orders WHERE id=?").get(orderId) as {buyer:string;seller:string;status:string;fund_tx:string|null}|undefined;
    if(!order||(order.buyer!==viewer&&order.seller!==viewer))return fail("forbidden",403);
+   if(!order.fund_tx||order.status==="awaiting_payment")return fail("chat_locked_until_payment",403);
    if(body.length<1)return fail("empty_message");
    const r=db.prepare("INSERT INTO service_messages(order_id,sender,body,created) VALUES(?,?,?,?)").run(orderId,viewer,body,now);
    return out(200,{ok:true,id:Number(r.lastInsertRowid),created:now});

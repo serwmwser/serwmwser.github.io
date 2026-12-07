@@ -28,9 +28,11 @@ CREATE TABLE IF NOT EXISTS service_orders (
  currency TEXT NOT NULL, status TEXT NOT NULL DEFAULT 'awaiting_payment', created INTEGER NOT NULL
 );
 `);
+CREATE INDEX IF NOT EXISTS service_orders_listing ON service_orders(listing_id,created);
 
 const clean = (v: unknown, n: number) => String(v ?? "").replace(/[\u0000-\u001f\u007f]/g, "").trim().slice(0,n);
 const kinds = ["service","task"];
+const currencies = ["RUB","USDC","USD","EUR"];
 function read(req: http.IncomingMessage): Promise<Record<string,unknown>> {
  return new Promise((resolve,reject)=>{let s="";req.on("data",(c:Buffer)=>{s+=c.toString();if(s.length>12000){reject(new Error("too_big"));req.destroy();}});req.on("end",()=>{try{resolve(JSON.parse(s||"{}"));}catch{reject(new Error("bad_json"));}});req.on("error",reject);});
 }
@@ -62,6 +64,7 @@ export async function handleServices(req:http.IncomingMessage,res:http.ServerRes
   if(url.pathname==="/api/services/save"){
    const id=Math.floor(Number(m.id)||0),kind=String(m.kind),category=clean(m.category,50),title=clean(m.title,100),body=clean(m.body,3000);
    const price=m.price===null||m.price===""||m.price===undefined?null:Number(m.price),currency=clean(m.currency||"USD",6).toUpperCase();
+   if(!currencies.includes(currency))return fail("currency");
    if(!kinds.includes(kind))return fail("kind");
    if(category.length<2||title.length<5||body.length<20)return fail("fields");
    if(price!==null&&(!Number.isFinite(price)||price<=0||price>1e9))return fail("price");
@@ -90,9 +93,19 @@ export async function handleServices(req:http.IncomingMessage,res:http.ServerRes
    if(!row||row.owner!==viewer||row.listing_status!=="active")return fail("not_found",404);
    if(row.status!=="sent")return fail("offer_state");
    const amount=Number(row.price),fee=Math.round(amount*0.10*100)/100;
-   const r=db.prepare("INSERT INTO service_orders(listing_id,buyer,seller,amount,platform_fee,currency,status,created) VALUES(?,?,?,?,?,?,?,?)").run(row.listing_id,row.from_addr,row.owner,amount,fee,row.currency,"awaiting_payment",now);
-   db.prepare("UPDATE service_offers SET status='accepted' WHERE id=?").run(offerId);
-   return out(200,{ok:true,orderId:Number(r.lastInsertRowid),amount,platformFee:fee,sellerReceives:Math.round((amount-fee)*100)/100,currency:row.currency,paymentStatus:"not_connected"});
+   if(!Number.isFinite(amount)||amount<=0||!currencies.includes(row.currency))return fail("bad_amount");
+   const create=db.transaction(()=>{
+    const current=db.prepare("SELECT status FROM service_listings WHERE id=?").get(row.listing_id) as {status:string}|undefined;
+    const pending=db.prepare("SELECT status FROM service_offers WHERE id=?").get(offerId) as {status:string}|undefined;
+    if(!current||current.status!=="active"||!pending||pending.status!=="sent")return null;
+    const r=db.prepare("INSERT INTO service_orders(listing_id,buyer,seller,amount,platform_fee,currency,status,created) VALUES(?,?,?,?,?,?,?,?)").run(row.listing_id,row.from_addr,row.owner,amount,fee,row.currency,"awaiting_payment",now);
+    db.prepare("UPDATE service_listings SET status='in_progress',updated=? WHERE id=?").run(now,row.listing_id);
+    db.prepare("UPDATE service_offers SET status=CASE WHEN id=? THEN 'accepted' ELSE 'closed' END WHERE listing_id=? AND status='sent'").run(offerId,row.listing_id);
+    return Number(r.lastInsertRowid);
+   });
+   const orderId=create();
+   if(!orderId)return fail("already_assigned",409);
+   return out(200,{ok:true,orderId,amount,platformFee:fee,sellerReceives:Math.round((amount-fee)*100)/100,currency:row.currency,paymentStatus:"not_connected"});
   }
   return fail("not_found",404);
  }catch(e){return fail((e as Error).message==="too_big"?"too_big":"server_error",500);}

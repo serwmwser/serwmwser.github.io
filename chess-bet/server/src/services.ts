@@ -49,8 +49,10 @@ if (!orderColumns.some(x=>x.name==="deadline_days")) db.exec("ALTER TABLE servic
 if (!orderColumns.some(x=>x.name==="deadline_hours")) db.exec("ALTER TABLE service_orders ADD COLUMN deadline_hours INTEGER NOT NULL DEFAULT 1");
 if (!orderColumns.some(x=>x.name==="due_at")) db.exec("ALTER TABLE service_orders ADD COLUMN due_at INTEGER NOT NULL DEFAULT 0");
 for (const name of ["chain_order_id","fund_tx","submit_tx","release_tx"]) if (!orderColumns.some(x=>x.name===name)) db.exec("ALTER TABLE service_orders ADD COLUMN "+name+" TEXT");
-// Repair unpaid orders created by the earlier reversed buyer/seller assignment. Funded orders are never rewritten.
-db.prepare("UPDATE service_orders SET buyer=seller,seller=buyer WHERE status='awaiting_payment' AND fund_tx IS NULL").run();
+// One-time repair for unpaid orders created with reversed buyer/seller roles. Funded orders are never rewritten.
+db.exec("CREATE TABLE IF NOT EXISTS service_migrations (key TEXT PRIMARY KEY, applied INTEGER NOT NULL)");
+const roleRepair = db.prepare("INSERT OR IGNORE INTO service_migrations(key,applied) VALUES('service_order_roles_v1',?)").run(Date.now());
+if (roleRepair.changes) db.prepare("UPDATE service_orders SET buyer=seller,seller=buyer WHERE status='awaiting_payment' AND fund_tx IS NULL").run();
 db.exec("CREATE UNIQUE INDEX IF NOT EXISTS service_orders_chain_id ON service_orders(chain_order_id) WHERE chain_order_id IS NOT NULL");
 db.exec("CREATE UNIQUE INDEX IF NOT EXISTS service_orders_fund_tx ON service_orders(fund_tx) WHERE fund_tx IS NOT NULL");
 db.exec("CREATE UNIQUE INDEX IF NOT EXISTS service_orders_submit_tx ON service_orders(submit_tx) WHERE submit_tx IS NOT NULL");

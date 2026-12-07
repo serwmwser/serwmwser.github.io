@@ -85,7 +85,7 @@ export async function handleServices(req:http.IncomingMessage,res:http.ServerRes
   if(req.method==="GET" && url.pathname==="/api/services/mine"){
    if(!viewer)return fail("auth",401);
    const listings=db.prepare("SELECT * FROM service_listings WHERE owner=? ORDER BY created DESC LIMIT 100").all(viewer).map((r:any)=>({...r,photos:JSON.parse(r.photos||"[]")}));
-   const offers=db.prepare("SELECT o.*,l.title FROM service_offers o JOIN service_listings l ON l.id=o.listing_id WHERE l.owner=? ORDER BY o.created DESC LIMIT 100").all(viewer);
+   const offers=db.prepare("SELECT o.*,l.title,u.name AS from_name,u.avatar AS from_avatar FROM service_offers o JOIN service_listings l ON l.id=o.listing_id LEFT JOIN users u ON u.addr=o.from_addr WHERE l.owner=? ORDER BY o.created DESC LIMIT 100").all(viewer);
    const orders=db.prepare("SELECT o.*,l.title,l.category FROM service_orders o JOIN service_listings l ON l.id=o.listing_id WHERE o.buyer=? OR o.seller=? ORDER BY o.created DESC LIMIT 100").all(viewer,viewer);
    return out(200,{ok:true,listings,offers,orders});
   }

@@ -133,18 +133,7 @@ export async function handleServices(req:http.IncomingMessage,res:http.ServerRes
    return out(200,{ok:true});
   }
   if(url.pathname==="/api/services/order/pay-usdc"){
-   const orderId=Math.floor(Number(m.orderId)),tx=clean(m.tx,100).toLowerCase();
-   if(!/^0x[0-9a-f]{64}$/.test(tx))return fail("bad_tx");
-   const o=db.prepare("SELECT buyer,amount,currency,status FROM service_orders WHERE id=?").get(orderId) as {buyer:string;amount:number;currency:string;status:string}|undefined;
-   if(!o||o.buyer!==viewer)return fail("forbidden",403);
-   if(o.currency!=="USDC"||o.status!=="awaiting_payment")return fail("bad_order_state",409);
-   const to=(process.env.ADS_PAY_TO||"").toLowerCase(),token=(process.env.ADS_USDC||"0x3c499c542cef5e3811e1192ce70d8cc03d5c3359").toLowerCase();
-   if(!/^0x[0-9a-f]{40}$/.test(to))return fail("payment_not_configured",503);
-   const min=Math.round(o.amount*1_000_000);
-   let valid=false;try{valid=await servicePayCheck(tx,viewer,to,token,min);}catch{return fail("payment_unverified",400);}
-   if(!valid)return fail("payment_unverified",400);
-   if(!markServiceOrderPaid(orderId,tx,"USDC",o.amount))return fail("payment_already_used",409);
-   return out(200,{ok:true,status:"paid"});
+   return fail("escrow_not_deployed",503);
   }
   if(url.pathname==="/api/services/order/start" || url.pathname==="/api/services/order/submit" || url.pathname==="/api/services/order/complete"){
    const orderId=Math.floor(Number(m.orderId));

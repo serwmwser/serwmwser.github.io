@@ -8,7 +8,7 @@ import { useActiveAccount, useSendTransaction } from "thirdweb/react";
 import { getContract, prepareContractCall, waitForReceipt } from "thirdweb";
 import { client, chain, USDC_ADDRESS } from "@/lib/config";
 import { useSocial } from "@/lib/social";
-import { fetchLinks, paymentWalletChallenge, savePaymentWallet } from "@/lib/loginLinks";
+import { fetchLinks } from "@/lib/loginLinks";
 import { API_URL } from "@/lib/config";
 import MessageTranslation from "@/components/MessageTranslation";
 
@@ -66,9 +66,6 @@ export default function ServicesPage(){
   }catch(e){
    const code=e instanceof Error?e.message:"";
    const messages:Record<string,string>={
-    wallet_not_connected:ru?"Подключите кошелёк HiMeet":"Connect your HiMeet wallet",
-    switch_polygon:ru?"Переключите кошелёк в Polygon":"Switch wallet to Polygon",
-    wallet_mismatch:ru?"Кошелёк не совпадает с аккаунтом HiMeet":"Wallet does not match the HiMeet account",
     not_found:ru?"Объявление недоступно":"Listing is unavailable",
     offer_state:ru?"Это предложение уже обработано":"This proposal has already been processed",
     already_assigned:ru?"Для объявления уже выбран исполнитель":"A provider has already been selected"

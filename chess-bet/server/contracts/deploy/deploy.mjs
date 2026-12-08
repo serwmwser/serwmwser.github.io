@@ -109,8 +109,8 @@ async function main() {
       return;
     }
 
-    if (!args.has("--deploy")) {
-      console.log("Компиляция выполнена. Для deploy требуется --deploy.");
+    if (!args.has("--deploy") && !args.has("--preflight")) {
+      console.log("Компиляция выполнена. Для проверки газа используйте --preflight; для транзакции — --deploy.");
       return;
     }
     if (process.env.DEPLOY_CONFIRM !== "DEPLOY_TO_POLYGON_WITHOUT_AMOY") {
@@ -153,6 +153,10 @@ async function main() {
     console.log("SOURCE HASH:", artifact.sourceHash);
     if (balance < maxCost + reserve) throw new Error("Недостаточно POL с учётом резерва. Транзакция НЕ отправлена.");
     console.log("AMOY TEST GATE: explicitly skipped by user; no test payment or Amoy deployment is performed.");
+    if (args.has("--preflight")) {
+      console.log("PREFLIGHT OK — NO TRANSACTION SENT.");
+      return;
+    }
 
     const contract = await factory.deploy(POLYGON_USDC, EXPECTED_TREASURY, { gasLimit });
     const tx = contract.deploymentTransaction();

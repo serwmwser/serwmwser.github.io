@@ -43,8 +43,7 @@ const listingColumns = db.prepare("PRAGMA table_info(service_listings)").all() a
 for (const [name, def] of [["photos", "TEXT NOT NULL DEFAULT '[]'"], ["attachment", "TEXT NOT NULL DEFAULT ''"], ["resource_url", "TEXT NOT NULL DEFAULT ''"], ["video_url", "TEXT NOT NULL DEFAULT ''"], ["deadline_hours", "INTEGER NOT NULL DEFAULT 24"]] as const) {
  if (!listingColumns.some(x=>x.name===name)) db.exec("ALTER TABLE service_listings ADD COLUMN "+name+" "+def);
 }
-// Marketplace listings accept USDC only. Existing orders retain their historical currency.
-db.prepare("UPDATE service_listings SET currency='USDC' WHERE currency<>'USDC'").run();
+// Do not rewrite existing listings during module startup; validate USDC on new writes.
 const orderColumns = db.prepare("PRAGMA table_info(service_orders)").all() as Array<{name:string}>;
 if (!orderColumns.some(x=>x.name==="buyer_wallet")) db.exec("ALTER TABLE service_orders ADD COLUMN buyer_wallet TEXT NOT NULL DEFAULT ''");
 if (!orderColumns.some(x=>x.name==="seller_wallet")) db.exec("ALTER TABLE service_orders ADD COLUMN seller_wallet TEXT NOT NULL DEFAULT ''");
@@ -98,9 +97,9 @@ const resolveOrderParties = (listingId:number, storedBuyer:string, storedSeller:
 function read(req: http.IncomingMessage): Promise<Record<string,unknown>> {
  return new Promise((resolve,reject)=>{let s="";req.on("data",(c:Buffer)=>{s+=c.toString();if(s.length>12000){reject(new Error("too_big"));req.destroy();}});req.on("end",()=>{try{resolve(JSON.parse(s||"{}"));}catch{reject(new Error("bad_json"));}});req.on("error",reject);});
 }
-export async function handleServices(req:http.IncomingMessage,res:http.ServerResponse,url:URL,actor:string):Promise<boolean>{
+export async function handleServices(req:http.IncomingMessage,res:http.ServerResponse,url:URL,viewer:string):Promise<boolean>{
  if(!url.pathname.startsWith("/api/services/")) return false;
- const actor=String(viewer||"").toLowerCase();
+ const actor=mainOf(String(viewer||"")).toLowerCase();
  const out=(code:number,data:unknown)=>{res.writeHead(code,{"Content-Type":"application/json; charset=utf-8","Cache-Control":"no-store"});res.end(JSON.stringify(data));return true;};
  const fail=(error:string,code=400)=>out(code,{ok:false,error});
  try{
@@ -267,11 +266,14 @@ export async function handleServices(req:http.IncomingMessage,res:http.ServerRes
    const amount=Number(listing.price);
    if(!Number.isFinite(amount)||amount<=0||listing.currency!=="USDC")return fail("service_price_required",409);
    const fee=Math.round(amount*0.10*100)/100;
-   const created=db.prepare("INSERT INTO service_orders(listing_id,buyer,seller,amount,platform_fee,currency,status,created,deadline_days,deadline_hours,due_at) VALUES(?,?,?,?,?,?,?,?,?,?,?)")
-    .run(listingId,actor,listing.owner,amount,fee,"USDC","awaiting_payment",now,Math.ceil(deadlineHours/24),deadlineHours,0);
-   const orderId=Number(created.lastInsertRowid),chainOrderId=chainIdForOrder(orderId);
-   db.prepare("UPDATE service_orders SET chain_order_id=? WHERE id=?").run(chainOrderId,orderId);
-   return out(200,{ok:true,orderId,chainOrderId,amount,platformFee:fee,sellerReceives:Math.round((amount-fee)*100)/100,currency:"USDC",deadlineHours,dueAt:0,paymentStatus:"ready"});
+   const created=db.transaction(()=>{
+    const r=db.prepare("INSERT INTO service_orders(listing_id,buyer,seller,amount,platform_fee,currency,status,created,deadline_days,deadline_hours,due_at) VALUES(?,?,?,?,?,?,?,?,?,?,?)")
+     .run(listingId,actor,listing.owner,amount,fee,"USDC","awaiting_payment",now,Math.ceil(deadlineHours/24),deadlineHours,0);
+    const orderId=Number(r.lastInsertRowid),chainOrderId=chainIdForOrder(orderId);
+    db.prepare("UPDATE service_orders SET chain_order_id=? WHERE id=?").run(chainOrderId,orderId);
+    return {orderId,chainOrderId};
+   })();
+   return out(200,{ok:true,...created,amount,platformFee:fee,sellerReceives:Math.round((amount-fee)*100)/100,currency:"USDC",deadlineHours,dueAt:0,paymentStatus:"ready"});
   }
   if(url.pathname==="/api/services/order"){
    const offerId=Math.floor(Number(m.offerId));
@@ -286,14 +288,14 @@ export async function handleServices(req:http.IncomingMessage,res:http.ServerRes
     const pending=db.prepare("SELECT status FROM service_offers WHERE id=?").get(offerId) as {status:string}|undefined;
     if(!current||current.status!=="active"||!pending||pending.status!=="sent")return null;
     const r=db.prepare("INSERT INTO service_orders(listing_id,buyer,seller,amount,platform_fee,currency,status,created,deadline_days,deadline_hours,due_at) VALUES(?,?,?,?,?,?,?,?,?,?,?)").run(row.listing_id,row.listing_kind==="task"?row.owner:row.from_addr,row.listing_kind==="task"?row.from_addr:row.owner,amount,fee,row.currency,"awaiting_payment",now,Math.ceil(deadlineHours/24),deadlineHours,0);
+    const orderId=Number(r.lastInsertRowid),chainOrderId=chainIdForOrder(orderId);
+    db.prepare("UPDATE service_orders SET chain_order_id=? WHERE id=?").run(chainOrderId,orderId);
     db.prepare("UPDATE service_listings SET status='in_progress',updated=? WHERE id=?").run(now,row.listing_id);
     db.prepare("UPDATE service_offers SET status=CASE WHEN id=? THEN 'accepted' ELSE 'closed' END WHERE listing_id=? AND status='sent'").run(offerId,row.listing_id);
-    return Number(r.lastInsertRowid);
+    return {orderId,chainOrderId};
    });
-   const orderId=create();
-   if(!orderId)return fail("already_assigned",409);
-   const chainOrderId=chainIdForOrder(orderId);
-   db.prepare("UPDATE service_orders SET chain_order_id=? WHERE id=?").run(chainOrderId,orderId);
+   if(!create)return fail("already_assigned",409);
+   const {orderId,chainOrderId}=create;
    return out(200,{ok:true,orderId,chainOrderId,buyer:row.listing_kind==="task"?row.owner:row.from_addr,seller:row.listing_kind==="task"?row.from_addr:row.owner,amount,platformFee:fee,sellerReceives:Math.round((amount-fee)*100)/100,currency:row.currency,deadlineHours,dueAt:0,paymentStatus:"ready"});
   }
   return fail("not_found",404);

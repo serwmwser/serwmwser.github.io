@@ -20,6 +20,7 @@ import UpdateButton from "./UpdateButton";
 import ProfileEditor from "./ProfileEditor";
 import Share from "./Share";
 import TgNotify from "./TgNotify";
+import LinkLogin from "./LinkLogin";
 
 export default function Profile({ onOpenGame, onOpenRoom }: { onOpenGame: (id: number) => void; onOpenRoom?: (id: string) => void }) {
   const { t, board, setBoard, toast } = useApp();
@@ -65,6 +66,7 @@ export default function Profile({ onOpenGame, onOpenRoom }: { onOpenGame: (id: n
   return (
     <div className="space-y-4">
       {view !== null && me && <GameReplay id={view} me={me.toLowerCase()} onClose={() => setView(null)} />}
+      <LinkLogin />
       {!me ? (
         <div className="card text-center opacity-80">{t("signIn")}</div>
       ) : (

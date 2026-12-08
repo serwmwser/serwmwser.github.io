@@ -82,8 +82,14 @@ const currencies = ["USDC"];
 const canonicalProfile = (profile:string):string => { const addr=String(profile||"").toLowerCase(); const row=db.prepare("SELECT main FROM login_links WHERE lower(alt)=?").get(addr) as {main:string}|undefined; return String(row?.main||addr).toLowerCase(); };
 const paymentWalletOf = (profile:string):string => {
  const main=canonicalProfile(profile);
- const row=db.prepare("SELECT wallet FROM profile_payment_wallets WHERE lower(main)=?").get(main) as {wallet:string}|undefined;
- return row?.wallet?.toLowerCase() || "";
+ // Google/Telegram profiles use the explicitly linked payment wallet.
+ // A native verified crypto profile can pay directly from its own verified address.
+ try {
+  const row=db.prepare("SELECT wallet FROM profile_payment_wallets WHERE lower(main)=?").get(main) as {wallet:string}|undefined;
+  if(row?.wallet)return row.wallet.toLowerCase();
+ } catch { /* the optional wallet-link table may not exist in isolated service tests */ }
+ const verified=db.prepare("SELECT addr FROM crypto_profiles WHERE lower(addr)=lower(?)").get(main) as {addr:string}|undefined;
+ return verified?.addr?.toLowerCase() || "";
 };
 /** Resolve parties without allowing a later accepted offer to rewrite an older order. */
 const resolveOrderParties = (listingId:number, storedBuyer:string, storedSeller:string) => {

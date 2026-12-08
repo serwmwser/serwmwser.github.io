@@ -85,18 +85,37 @@ const paymentWalletOf = (profile:string):string => {
  const row=db.prepare("SELECT wallet FROM profile_payment_wallets WHERE lower(main)=?").get(main) as {wallet:string}|undefined;
  return row?.wallet?.toLowerCase() || "";
 };
-/** Derive effective buyer/seller roles without rewriting stored orders. */
+/** Resolve parties without allowing a later accepted offer to rewrite an older order. */
 const resolveOrderParties = (listingId:number, storedBuyer:string, storedSeller:string) => {
- const listing=db.prepare("SELECT l.kind,l.owner,(SELECT o.from_addr FROM service_offers o WHERE o.listing_id=l.id AND o.status='accepted' ORDER BY o.created DESC LIMIT 1) AS accepted_from FROM service_listings l WHERE l.id=?").get(listingId) as {kind:string;owner:string;accepted_from:string|null}|undefined;
- let buyer=String(storedBuyer||""), seller=String(storedSeller||"");
- if(listing?.kind==="service"){
-  seller=listing.owner;
-  buyer=listing.accepted_from || (storedBuyer.toLowerCase()===listing.owner.toLowerCase()?storedSeller:storedBuyer);
- } else if(listing?.kind==="task"){
-  buyer=listing.owner;
-  seller=listing.accepted_from || (storedSeller.toLowerCase()===listing.owner.toLowerCase()?storedBuyer:storedSeller);
+ const listing=db.prepare("SELECT kind,owner FROM service_listings WHERE id=?").get(listingId) as {kind:string;owner:string}|undefined;
+ const buyer=canonicalProfile(String(storedBuyer||""));
+ const seller=canonicalProfile(String(storedSeller||""));
+ if(!listing || (listing.kind!=="service" && listing.kind!=="task")) return {buyer,seller};
+ const owner=canonicalProfile(listing.owner);
+ if(listing.kind==="service"){
+  if(seller===owner && buyer && buyer!==owner) return {buyer,seller};
+  if(buyer===owner && seller && seller!==owner){
+   const accepted=db.prepare("SELECT DISTINCT from_addr FROM service_offers WHERE listing_id=? AND status='accepted'").all(listingId) as Array<{from_addr:string}>;
+   const authors=[...new Set(accepted.map(x=>canonicalProfile(x.from_addr)))];
+   if(authors.length===1 && authors[0]===seller) return {buyer:seller,seller:owner};
+  }
+  return {buyer:"",seller:""};
  }
- return {buyer:canonicalProfile(buyer),seller:canonicalProfile(seller)};
+ if(buyer===owner && seller && seller!==owner) return {buyer,seller};
+ if(seller===owner && buyer && buyer!==owner){
+  const accepted=db.prepare("SELECT DISTINCT from_addr FROM service_offers WHERE listing_id=? AND status='accepted'").all(listingId) as Array<{from_addr:string}>;
+  const authors=[...new Set(accepted.map(x=>canonicalProfile(x.from_addr)))];
+  if(authors.length===1 && authors[0]===buyer) return {buyer:owner,seller:buyer};
+ }
+ return {buyer:"",seller:""};
+};
+const findOrderForParties = (listingId:number, buyer:string, seller:string) => {
+ const rows=db.prepare("SELECT id,chain_order_id,amount,platform_fee,currency,status,deadline_hours,buyer,seller,listing_id FROM service_orders WHERE listing_id=? AND status NOT IN ('cancelled','refunded') ORDER BY id DESC").all(listingId) as any[];
+ const matches=rows.filter(row=>{
+  const parties=resolveOrderParties(listingId,String(row.buyer),String(row.seller));
+  return parties.buyer===canonicalProfile(buyer) && parties.seller===canonicalProfile(seller);
+ });
+ return {order:matches.length===1?matches[0]:null,ambiguous:matches.length>1};
 };
 function read(req: http.IncomingMessage): Promise<Record<string,unknown>> {
  return new Promise((resolve,reject)=>{let s="";req.on("data",(c:Buffer)=>{s+=c.toString();if(s.length>12000){reject(new Error("too_big"));req.destroy();}});req.on("end",()=>{try{resolve(JSON.parse(s||"{}"));}catch{reject(new Error("bad_json"));}});req.on("error",reject);});
@@ -295,10 +314,14 @@ export async function handleServices(req:http.IncomingMessage,res:http.ServerRes
    const row=db.prepare("SELECT o.*,l.owner,l.kind AS listing_kind,l.status AS listing_status,l.currency,l.deadline_hours FROM service_offers o JOIN service_listings l ON l.id=o.listing_id WHERE o.id=?").get(offerId) as any;
    const deadlineHours=Number(row?.deadline_hours)||24;
    if(!row||row.owner!==actor||(row.listing_status!=="active"&&row.status!=="accepted"))return fail("not_found",404);
+   const expectedBuyer=canonicalProfile(row.listing_kind==="task"?row.owner:row.from_addr);
+   const expectedSeller=canonicalProfile(row.listing_kind==="task"?row.from_addr:row.owner);
    if(row.status!=="sent"){
     if(row.status==="accepted"){
-     const existing=db.prepare("SELECT id,chain_order_id,amount,platform_fee,currency,status,deadline_hours FROM service_orders WHERE listing_id=? ORDER BY id DESC LIMIT 1").get(row.listing_id) as any;
-     if(existing)return out(200,{ok:true,orderId:Number(existing.id),chainOrderId:String(existing.chain_order_id),buyer:row.listing_kind==="task"?row.owner:row.from_addr,seller:row.listing_kind==="task"?row.from_addr:row.owner,amount:Number(existing.amount),platformFee:Number(existing.platform_fee),sellerReceives:usdcAmount(BigInt(usdcUnits(Number(existing.amount)))-feeUnits(Number(existing.amount))),currency:existing.currency,deadlineHours:Number(existing.deadline_hours)||deadlineHours,dueAt:0,paymentStatus:existing.status==="awaiting_payment"?"ready":"already_paid",idempotent:true});
+     const found=findOrderForParties(Number(row.listing_id),expectedBuyer,expectedSeller);
+     if(found.ambiguous)return fail("order_ambiguous",409);
+     const existing=found.order;
+     if(existing)return out(200,{ok:true,orderId:Number(existing.id),chainOrderId:String(existing.chain_order_id),buyer:expectedBuyer,seller:expectedSeller,amount:Number(existing.amount),platformFee:Number(existing.platform_fee),sellerReceives:usdcAmount(BigInt(usdcUnits(Number(existing.amount)))-feeUnits(Number(existing.amount))),currency:existing.currency,deadlineHours:Number(existing.deadline_hours)||deadlineHours,dueAt:0,paymentStatus:existing.status==="awaiting_payment"?"ready":"already_paid",idempotent:true});
     }
     return fail("offer_state");
    }
@@ -310,12 +333,14 @@ export async function handleServices(req:http.IncomingMessage,res:http.ServerRes
     const pending=db.prepare("SELECT status FROM service_offers WHERE id=?").get(offerId) as {status:string}|undefined;
     if(!current||!pending)return null;
     if(pending.status==="accepted"){
-     const existing=db.prepare("SELECT id,chain_order_id,amount,platform_fee,currency,status,deadline_hours FROM service_orders WHERE listing_id=? ORDER BY id DESC LIMIT 1").get(row.listing_id) as any;
+     const found=findOrderForParties(Number(row.listing_id),expectedBuyer,expectedSeller);
+     if(found.ambiguous)throw new Error("order_ambiguous");
+     const existing=found.order;
      if(existing)return {orderId:Number(existing.id),chainOrderId:String(existing.chain_order_id),amount:Number(existing.amount),platformFee:Number(existing.platform_fee),currency:existing.currency,deadlineHours:Number(existing.deadline_hours)||deadlineHours,dueAt:0,paymentStatus:existing.status==="awaiting_payment"?"ready":"already_paid",idempotent:true};
      return null;
     }
     if(current.status!=="active"||pending.status!=="sent")return null;
-    const r=db.prepare("INSERT INTO service_orders(listing_id,buyer,seller,amount,platform_fee,currency,status,created,deadline_days,deadline_hours,due_at) VALUES(?,?,?,?,?,?,?,?,?,?,?)").run(row.listing_id,row.listing_kind==="task"?row.owner:row.from_addr,row.listing_kind==="task"?row.from_addr:row.owner,amount,fee,row.currency,"awaiting_payment",now,Math.ceil(deadlineHours/24),deadlineHours,0);
+    const r=db.prepare("INSERT INTO service_orders(listing_id,buyer,seller,amount,platform_fee,currency,status,created,deadline_days,deadline_hours,due_at) VALUES(?,?,?,?,?,?,?,?,?,?,?)").run(row.listing_id,expectedBuyer,expectedSeller,amount,fee,row.currency,"awaiting_payment",now,Math.ceil(deadlineHours/24),deadlineHours,0);
     const orderId=Number(r.lastInsertRowid),chainOrderId=chainIdForOrder(orderId);
     db.prepare("UPDATE service_orders SET chain_order_id=? WHERE id=?").run(chainOrderId,orderId);
     db.prepare("UPDATE service_listings SET status='in_progress',updated=? WHERE id=?").run(now,row.listing_id);

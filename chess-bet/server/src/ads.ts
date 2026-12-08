@@ -3,6 +3,7 @@ import fs from "node:fs";
 import path from "node:path";
 import type http from "node:http";
 import Database from "better-sqlite3";
+import { isCryptoProfile } from "./social.js";
 
 const DB_FILE = process.env.SOCIAL_DB || "./data/social.db";
 fs.mkdirSync(path.dirname(DB_FILE), { recursive: true });
@@ -195,6 +196,7 @@ export async function handleAds(req: http.IncomingMessage, res: http.ServerRespo
     if (req.method !== "POST") return bad("method", 405);
     if (!viewer) return bad("auth", 401);
     const me = viewer;
+    if (!isCryptoProfile(me)) return bad("crypto_wallet_required", 403);
     const myUser = userByAddr(me);
     if (!myUser || myUser.banned) return bad("forbidden", 403);
     const m = await readBody(req);

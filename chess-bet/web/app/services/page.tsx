@@ -9,7 +9,7 @@ import { createWallet } from "thirdweb/wallets";
 import { getContract, prepareContractCall, waitForReceipt } from "thirdweb";
 import { client, chain, USDC_ADDRESS } from "@/lib/config";
 import { useSocial } from "@/lib/social";
-import { fetchLinks, paymentWalletChallenge, savePaymentWallet } from "@/lib/loginLinks";
+import { fetchLinks } from "@/lib/loginLinks";
 import { API_URL } from "@/lib/config";
 import MessageTranslation from "@/components/MessageTranslation";
 

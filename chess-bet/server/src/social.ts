@@ -45,7 +45,11 @@ export function mainOf(addr: string): string {
 /** True only for a profile that has completed the native EVM wallet-signature login. */
 export function isCryptoProfile(addr: string): boolean {
   const main = mainOf(String(addr || "").toLowerCase());
-  return !!db.prepare("SELECT 1 FROM crypto_profiles WHERE addr=?").get(main);
+  if (!main) return false;
+  if (db.prepare("SELECT 1 FROM crypto_profiles WHERE addr=?").get(main)) return true;
+  // Google/Telegram profiles qualify only after a wallet has been linked by signature.
+  try { return !!db.prepare("SELECT 1 FROM profile_payment_wallets WHERE lower(main)=lower(?) AND wallet IS NOT NULL AND wallet<>''").get(main); }
+  catch { return false; }
 }
 
 try { db.exec("ALTER TABLE posts ADD COLUMN edited INTEGER NOT NULL DEFAULT 0"); } catch { /* колонка уже есть */ }

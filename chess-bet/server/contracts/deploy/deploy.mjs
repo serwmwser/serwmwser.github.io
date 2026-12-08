@@ -1,10 +1,11 @@
 import fs from "node:fs";
 import path from "node:path";
+import { fileURLToPath } from "node:url";
 import process from "node:process";
 import solc from "solc";
 import { ethers } from "ethers";
 
-const ROOT = path.dirname(new URL(import.meta.url).pathname);
+const ROOT = path.dirname(fileURLToPath(import.meta.url));
 const SOURCE_PATH = path.join(ROOT, "..", "HiMeetServicesEscrow.sol");
 const OUT_DIR = path.join(ROOT, "build");
 const NETWORKS = {

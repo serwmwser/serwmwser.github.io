@@ -426,7 +426,7 @@ setShopVerifier(verifyUsdc);
 
 // HiMeet Services escrow: buyer funds the deployed contract; server only verifies receipts/events.
 // No server key can move funds from this escrow.
-const SERVICES_ESCROW_ADDRESS = ethers.getAddress(process.env.SERVICES_ESCROW_ADDRESS || "0xce1d9531b4e1e26631bc8ecb4a321ba4ed073be2");
+const SERVICES_ESCROW_ADDRESS = ethers.getAddress(process.env.SERVICES_ESCROW_ADDRESS || "0x7Ef989D8deeFAcbA95eF66d7bF60c0A49e481F98");
 const SERVICES_ESCROW_ABI = [
   "event OrderFunded(uint256 indexed orderId,address indexed buyer,address indexed seller,uint256 amount,uint64 workDeadline)",
   "event WorkSubmitted(uint256 indexed orderId,uint64 submittedAt)",

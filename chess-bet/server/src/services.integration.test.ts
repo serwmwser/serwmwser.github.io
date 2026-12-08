@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { mkdtempSync } from "node:fs";
+import { mkdirSync, mkdtempSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { Readable } from "node:stream";
@@ -10,7 +10,8 @@ test("service offer acceptance retry returns the exact buyer/seller order", asyn
   const dir = mkdtempSync(path.join(tmpdir(), "himeet-services-"));
   const file = path.join(dir, "social.db");
   process.env.SOCIAL_DB = file;
-  process.env.SOCIAL_KEY_FILE = path.join(dir, "social.key");
+  process.env.SOCIAL_KEY_FILE = path.join(dir, "keys", "social.key");
+  mkdirSync(path.dirname(process.env.SOCIAL_KEY_FILE), { recursive: true });
   const { handleServices } = await import("./services.js");
   const db = new Database(file);
   const owner = "0xaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa";

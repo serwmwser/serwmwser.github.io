@@ -81,6 +81,13 @@ const paymentWalletOf = (profile:string):string => {
  const row=db.prepare("SELECT wallet FROM profile_payment_wallets WHERE lower(main)=?").get(main) as {wallet:string}|undefined;
  return row?.wallet?.toLowerCase() || "";
 };
+/** Исполнитель не платит: если отдельный кошелёк выплат не привязан, получателем escrow служит его основной адрес HiMeet. */
+const payoutWalletOf = (profile:string):string => {
+ const linked=paymentWalletOf(profile);
+ if(linked)return linked;
+ const main=canonicalProfile(profile);
+ return /^0x[0-9a-f]{40}$/i.test(main)?main:"";
+};
 /** Derive effective buyer/seller roles without rewriting stored orders. */
 const resolveOrderParties = (listingId:number, storedBuyer:string, storedSeller:string) => {
  const listing=db.prepare("SELECT l.kind,l.owner,(SELECT o.from_addr FROM service_offers o WHERE o.listing_id=l.id AND o.status='accepted' ORDER BY o.created DESC LIMIT 1) AS accepted_from FROM service_listings l WHERE l.id=?").get(listingId) as {kind:string;owner:string;accepted_from:string|null}|undefined;
@@ -176,7 +183,7 @@ export async function handleServices(req:http.IncomingMessage,res:http.ServerRes
    ({buyer:o.buyer,seller:o.seller}=resolveOrderParties(Number(o.listing_id),o.buyer,o.seller));
    if(o.buyer!==actor)return fail("buyer_only",403);
    if(o.status!=="awaiting_payment"||o.fund_tx||!o.chain_order_id)return fail("bad_order_state",409);
-   const buyerWallet=paymentWalletOf(o.buyer),sellerWallet=paymentWalletOf(o.seller);
+   const buyerWallet=paymentWalletOf(o.buyer),sellerWallet=payoutWalletOf(o.seller);
    if(!buyerWallet)return fail("buyer_payment_wallet_missing",409);
    if(!sellerWallet)return fail("seller_payment_wallet_missing",409);
    if(buyerWallet===sellerWallet)return fail("same_payment_wallet",409);
@@ -200,7 +207,7 @@ export async function handleServices(req:http.IncomingMessage,res:http.ServerRes
    ({buyer:o.buyer,seller:o.seller}=resolveOrderParties(Number(o.listing_id),o.buyer,o.seller));
    if(o.buyer!==actor)return fail("buyer_only",403);
    if(o.status!=="awaiting_payment"||o.fund_tx||!o.chain_order_id)return fail("bad_order_state",409);
-   const buyerWallet=paymentWalletOf(o.buyer),sellerWallet=paymentWalletOf(o.seller);
+   const buyerWallet=paymentWalletOf(o.buyer),sellerWallet=payoutWalletOf(o.seller);
    if(!buyerWallet)return fail("buyer_payment_wallet_missing",409);
    if(!sellerWallet)return fail("seller_payment_wallet_missing",409);
    let verified=false;

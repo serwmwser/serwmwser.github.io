@@ -294,8 +294,9 @@ export async function handleServices(req:http.IncomingMessage,res:http.ServerRes
     db.prepare("UPDATE service_offers SET status=CASE WHEN id=? THEN 'accepted' ELSE 'closed' END WHERE listing_id=? AND status='sent'").run(offerId,row.listing_id);
     return {orderId,chainOrderId};
    });
-   if(!create)return fail("already_assigned",409);
-   const {orderId,chainOrderId}=create;
+   const created=create();
+   if(!created)return fail("already_assigned",409);
+   const {orderId,chainOrderId}=created;
    return out(200,{ok:true,orderId,chainOrderId,buyer:row.listing_kind==="task"?row.owner:row.from_addr,seller:row.listing_kind==="task"?row.from_addr:row.owner,amount,platformFee:fee,sellerReceives:Math.round((amount-fee)*100)/100,currency:row.currency,deadlineHours,dueAt:0,paymentStatus:"ready"});
   }
   return fail("not_found",404);

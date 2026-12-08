@@ -53,6 +53,7 @@ if (!orderColumns.some(x=>x.name==="deadline_hours")) db.exec("ALTER TABLE servi
 if (!orderColumns.some(x=>x.name==="due_at")) db.exec("ALTER TABLE service_orders ADD COLUMN due_at INTEGER NOT NULL DEFAULT 0");
 if (!orderColumns.some(x=>x.name==="work_deadline")) db.exec("ALTER TABLE service_orders ADD COLUMN work_deadline INTEGER NOT NULL DEFAULT 0");
 for (const name of ["chain_order_id","fund_tx","submit_tx","release_tx"]) if (!orderColumns.some(x=>x.name===name)) db.exec("ALTER TABLE service_orders ADD COLUMN "+name+" TEXT");
+for (const [name, def] of [["submission_photos", "TEXT NOT NULL DEFAULT '[]'"], ["submission_files", "TEXT NOT NULL DEFAULT '[]'"], ["submission_url", "TEXT NOT NULL DEFAULT ''"], ["submission_comment", "TEXT NOT NULL DEFAULT ''"]] as const) if (!orderColumns.some(x=>x.name===name)) db.exec("ALTER TABLE service_orders ADD COLUMN "+name+" "+def);
 // Marketplace role resolution is read-only.
 db.exec("CREATE UNIQUE INDEX IF NOT EXISTS service_orders_chain_id ON service_orders(chain_order_id) WHERE chain_order_id IS NOT NULL");
 db.exec("CREATE UNIQUE INDEX IF NOT EXISTS service_orders_fund_tx ON service_orders(fund_tx) WHERE fund_tx IS NOT NULL");

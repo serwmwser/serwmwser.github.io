@@ -5,7 +5,7 @@
   "scripts": {
     "compile": "node deploy.mjs --compile-only",
     "deploy:amoy": "node deploy.mjs --deploy --network amoy",
-    "deploy:polygon": "node deploy.mjs --deploy --network polygon",
+    "deploy:polygon": "node deploy.mjs --network polygon",
     "check": "node deploy.mjs --check"
   },
   "dependencies": {

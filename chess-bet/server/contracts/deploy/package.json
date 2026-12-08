@@ -1,0 +1,15 @@
+{
+  "name": "himeet-services-escrow-deployment",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "compile": "node deploy.mjs --compile-only",
+    "deploy:amoy": "node deploy.mjs --deploy --network amoy",
+    "deploy:polygon": "node deploy.mjs --deploy --network polygon",
+    "check": "node deploy.mjs --check"
+  },
+  "dependencies": {
+    "ethers": "6.13.5",
+    "solc": "0.8.24"
+  }
+}

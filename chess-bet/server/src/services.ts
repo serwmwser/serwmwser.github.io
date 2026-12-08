@@ -122,7 +122,8 @@ export async function handleServices(req:http.IncomingMessage,res:http.ServerRes
   if(req.method==="GET" && url.pathname==="/api/services/chat"){
    if(!viewer)return fail("auth",401);
    const orderId=Math.floor(Number(url.searchParams.get("orderId")));
-   const order=db.prepare("SELECT buyer,seller,status,fund_tx FROM service_orders WHERE id=?").get(orderId) as {buyer:string;seller:string;status:string;fund_tx:string|null}|undefined;
+   const order=db.prepare("SELECT listing_id,buyer,seller,status,fund_tx FROM service_orders WHERE id=?").get(orderId) as {listing_id:number;buyer:string;seller:string;status:string;fund_tx:string|null}|undefined;
+   if(order){const parties=resolveOrderParties(order.listing_id,order.buyer,order.seller);order.buyer=parties.buyer;order.seller=parties.seller;}
    if(!order||(order.buyer!==viewer&&order.seller!==viewer))return fail("forbidden",403);
    if(!order.fund_tx||order.status==="awaiting_payment")return fail("chat_locked_until_payment",403);
    const messages=db.prepare("SELECT id,sender,body,created FROM service_messages WHERE order_id=? ORDER BY id ASC LIMIT 300").all(orderId);
@@ -217,7 +218,8 @@ export async function handleServices(req:http.IncomingMessage,res:http.ServerRes
   }
   if(url.pathname==="/api/services/order/start" || url.pathname==="/api/services/order/submit" || url.pathname==="/api/services/order/complete"){
    const orderId=Math.floor(Number(m.orderId));
-   const o=db.prepare("SELECT buyer,seller,buyer_wallet,seller_wallet,status,amount,due_at,chain_order_id,submit_tx,release_tx FROM service_orders WHERE id=?").get(orderId) as any;
+   const o=db.prepare("SELECT listing_id,buyer,seller,buyer_wallet,seller_wallet,status,amount,due_at,chain_order_id,submit_tx,release_tx FROM service_orders WHERE id=?").get(orderId) as any;
+   if(o){const parties=resolveOrderParties(Number(o.listing_id),o.buyer,o.seller);o.buyer=parties.buyer;o.seller=parties.seller;}
    if(!o || (o.buyer!==viewer&&o.seller!==viewer))return fail("forbidden",403);
    if(url.pathname==="/api/services/order/start"){
     if(o.seller!==viewer)return fail("seller_only",403);
@@ -246,7 +248,8 @@ export async function handleServices(req:http.IncomingMessage,res:http.ServerRes
   }
   if(url.pathname==="/api/services/message"){
    const orderId=Math.floor(Number(m.orderId)),body=clean(m.body,2000);
-   const order=db.prepare("SELECT buyer,seller,status,fund_tx FROM service_orders WHERE id=?").get(orderId) as {buyer:string;seller:string;status:string;fund_tx:string|null}|undefined;
+   const order=db.prepare("SELECT listing_id,buyer,seller,status,fund_tx FROM service_orders WHERE id=?").get(orderId) as {listing_id:number;buyer:string;seller:string;status:string;fund_tx:string|null}|undefined;
+   if(order){const parties=resolveOrderParties(order.listing_id,order.buyer,order.seller);order.buyer=parties.buyer;order.seller=parties.seller;}
    if(!order||(order.buyer!==viewer&&order.seller!==viewer))return fail("forbidden",403);
    if(!order.fund_tx||order.status==="awaiting_payment")return fail("chat_locked_until_payment",403);
    if(body.length<1)return fail("empty_message");

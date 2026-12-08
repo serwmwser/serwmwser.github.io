@@ -54,42 +54,7 @@ if (!orderColumns.some(x=>x.name==="deadline_hours")) db.exec("ALTER TABLE servi
 if (!orderColumns.some(x=>x.name==="due_at")) db.exec("ALTER TABLE service_orders ADD COLUMN due_at INTEGER NOT NULL DEFAULT 0");
 if (!orderColumns.some(x=>x.name==="work_deadline")) db.exec("ALTER TABLE service_orders ADD COLUMN work_deadline INTEGER NOT NULL DEFAULT 0");
 for (const name of ["chain_order_id","fund_tx","submit_tx","release_tx"]) if (!orderColumns.some(x=>x.name===name)) db.exec("ALTER TABLE service_orders ADD COLUMN "+name+" TEXT");
-// One-time repair for unpaid orders created with reversed buyer/seller roles. Funded orders are never rewritten.
-db.exec("CREATE TABLE IF NOT EXISTS service_migrations (key TEXT PRIMARY KEY, applied INTEGER NOT NULL)");
-const roleRepair = db.prepare("INSERT OR IGNORE INTO service_migrations(key,applied) VALUES('service_order_roles_v1',?)").run(Date.now());
-if (roleRepair.changes) db.prepare("UPDATE service_orders SET buyer=seller,seller=buyer WHERE status='awaiting_payment' AND fund_tx IS NULL").run();
-// Canonical role repair: for offer-based orders the listing owner is always the buyer,
-// and the accepted offer author is always the seller. Never infer roles by blind swapping.
-const roleRepairV2 = db.prepare("INSERT OR IGNORE INTO service_migrations(key,applied) VALUES('service_order_roles_v2',?)").run(Date.now());
-if (roleRepairV2.changes) db.prepare(`
- UPDATE service_orders
- SET buyer=(SELECT l.owner FROM service_listings l WHERE l.id=service_orders.listing_id),
-     seller=(SELECT o.from_addr FROM service_offers o WHERE o.listing_id=service_orders.listing_id AND o.status='accepted' ORDER BY o.created DESC LIMIT 1)
- WHERE status='awaiting_payment' AND fund_tx IS NULL
-   AND EXISTS (SELECT 1 FROM service_offers o WHERE o.listing_id=service_orders.listing_id AND o.status='accepted')
-`).run();
-// Reconcile every pending offer-based order on each startup under a new migration key.
-// The listing owner is the payer; the accepted offer author is the provider.
-const roleRepairV3 = db.prepare("INSERT OR IGNORE INTO service_migrations(key,applied) VALUES('service_order_roles_v3',?)").run(Date.now());
-if (roleRepairV3.changes) db.prepare(`
- UPDATE service_orders
- SET buyer=(SELECT l.owner FROM service_listings l WHERE l.id=service_orders.listing_id),
-     seller=(SELECT o.from_addr FROM service_offers o WHERE o.listing_id=service_orders.listing_id AND o.status='accepted' ORDER BY o.created DESC LIMIT 1)
- WHERE status='awaiting_payment' AND fund_tx IS NULL
-   AND EXISTS (SELECT 1 FROM service_offers o WHERE o.listing_id=service_orders.listing_id AND o.status='accepted')
-`).run();
- // Correct roles by listing type. A task owner buys; a service owner sells.
- const roleRepairV4 = db.prepare("INSERT OR IGNORE INTO service_migrations(key,applied) VALUES('service_order_roles_v4',?)").run(Date.now());
- if (roleRepairV4.changes) db.prepare(`
-  UPDATE service_orders
-  SET buyer=CASE WHEN l.kind='task' THEN l.owner ELSE a.from_addr END,
-      seller=CASE WHEN l.kind='task' THEN a.from_addr ELSE l.owner END
-  FROM service_listings l
-  JOIN service_offers a ON a.listing_id=l.id AND a.status='accepted'
-  WHERE service_orders.listing_id=l.id
-    AND service_orders.status='awaiting_payment'
-    AND service_orders.fund_tx IS NULL
- `).run();
+// Marketplace role resolution is read-only.
 db.exec("CREATE UNIQUE INDEX IF NOT EXISTS service_orders_chain_id ON service_orders(chain_order_id) WHERE chain_order_id IS NOT NULL");
 db.exec("CREATE UNIQUE INDEX IF NOT EXISTS service_orders_fund_tx ON service_orders(fund_tx) WHERE fund_tx IS NOT NULL");
 db.exec("CREATE UNIQUE INDEX IF NOT EXISTS service_orders_submit_tx ON service_orders(submit_tx) WHERE submit_tx IS NOT NULL");
@@ -111,11 +76,24 @@ const chainIdForOrder=(id:number)=>"0x"+createHash("sha256").update("himeet-serv
 const usdcUnits=(amount:number)=>BigInt(Math.round(amount*1_000_000)).toString();
 const currencies = ["USDC"];
 // Profile IDs are social identities; payment addresses come only from the verified wallet-link table.
-const canonicalProfile = (profile:string):string => mainOf(String(profile||"").toLowerCase());
+const canonicalProfile = (profile:string):string => { const addr=String(profile||"").toLowerCase(); const row=db.prepare("SELECT main FROM login_links WHERE lower(alt)=?").get(addr) as {main:string}|undefined; return String(row?.main||addr).toLowerCase(); };
 const paymentWalletOf = (profile:string):string => {
  const main=canonicalProfile(profile);
  const row=db.prepare("SELECT wallet FROM profile_payment_wallets WHERE lower(main)=?").get(main) as {wallet:string}|undefined;
  return row?.wallet?.toLowerCase() || "";
+};
+/** Derive effective buyer/seller roles without rewriting stored orders. */
+const resolveOrderParties = (listingId:number, storedBuyer:string, storedSeller:string) => {
+ const listing=db.prepare("SELECT l.kind,l.owner,(SELECT o.from_addr FROM service_offers o WHERE o.listing_id=l.id AND o.status='accepted' ORDER BY o.created DESC LIMIT 1) AS accepted_from FROM service_listings l WHERE l.id=?").get(listingId) as {kind:string;owner:string;accepted_from:string|null}|undefined;
+ let buyer=String(storedBuyer||""), seller=String(storedSeller||"");
+ if(listing?.kind==="service"){
+  seller=listing.owner;
+  buyer=listing.accepted_from || (storedBuyer.toLowerCase()===listing.owner.toLowerCase()?storedSeller:storedBuyer);
+ } else if(listing?.kind==="task"){
+  buyer=listing.owner;
+  seller=listing.accepted_from || (storedSeller.toLowerCase()===listing.owner.toLowerCase()?storedBuyer:storedSeller);
+ }
+ return {buyer:canonicalProfile(buyer),seller:canonicalProfile(seller)};
 };
 function read(req: http.IncomingMessage): Promise<Record<string,unknown>> {
  return new Promise((resolve,reject)=>{let s="";req.on("data",(c:Buffer)=>{s+=c.toString();if(s.length>12000){reject(new Error("too_big"));req.destroy();}});req.on("end",()=>{try{resolve(JSON.parse(s||"{}"));}catch{reject(new Error("bad_json"));}});req.on("error",reject);});
@@ -135,20 +113,10 @@ export async function handleServices(req:http.IncomingMessage,res:http.ServerRes
   }
   if(req.method==="GET" && url.pathname==="/api/services/mine"){
    if(!viewer)return fail("auth",401);
-   // Repair only unpaid offer-orders; cancelled and completed history stays untouched.
-   db.prepare(`
-    UPDATE service_orders
-    SET buyer=CASE WHEN l.kind='task' THEN l.owner ELSE a.from_addr END,
-        seller=CASE WHEN l.kind='task' THEN a.from_addr ELSE l.owner END
-    FROM service_listings l
-    JOIN service_offers a ON a.listing_id=l.id AND a.status='accepted'
-    WHERE service_orders.listing_id=l.id
-      AND service_orders.status='awaiting_payment' AND service_orders.fund_tx IS NULL
-      AND COALESCE(l.owner,'')<>'' AND COALESCE(a.from_addr,'')<>''
-   `).run();
+   // Read-only: effective roles are derived for the response only.
    const listings=db.prepare("SELECT * FROM service_listings WHERE COALESCE((SELECT main FROM login_links WHERE alt=service_listings.owner),owner)=? ORDER BY created DESC LIMIT 100").all(viewer).map((r:any)=>({...r,photos:JSON.parse(r.photos||"[]"),resourceUrl:r.resource_url||"",videoUrl:r.video_url||""}));
    const offers=db.prepare("SELECT o.*,l.title,l.deadline_hours AS listing_deadline_hours,u.name AS from_name,u.avatar AS from_avatar FROM service_offers o JOIN service_listings l ON l.id=o.listing_id LEFT JOIN users u ON u.addr=o.from_addr WHERE COALESCE((SELECT main FROM login_links WHERE alt=l.owner),l.owner)=? ORDER BY o.created DESC LIMIT 100").all(viewer);
-   const orders=db.prepare("SELECT o.*,l.title,l.category,l.kind AS listing_kind,l.body AS listing_body,l.price AS listing_price,l.currency AS listing_currency,l.photos AS listing_photos,l.attachment AS listing_attachment,l.resource_url AS listing_resource_url,l.video_url AS listing_video_url FROM service_orders o JOIN service_listings l ON l.id=o.listing_id WHERE COALESCE((SELECT main FROM login_links WHERE alt=o.buyer),o.buyer)=? OR COALESCE((SELECT main FROM login_links WHERE alt=o.seller),o.seller)=? ORDER BY o.created DESC LIMIT 100").all(viewer,viewer).map((r:any)=>({...r,listing_photos:JSON.parse(r.listing_photos||"[]")}));
+   const orders=db.prepare("SELECT o.*,l.title,l.category,l.kind AS listing_kind,l.body AS listing_body,l.price AS listing_price,l.currency AS listing_currency,l.photos AS listing_photos,l.attachment AS listing_attachment,l.resource_url AS listing_resource_url,l.video_url AS listing_video_url FROM service_orders o JOIN service_listings l ON l.id=o.listing_id WHERE lower(COALESCE((SELECT main FROM login_links WHERE lower(alt)=lower(o.buyer)),o.buyer))=? OR lower(COALESCE((SELECT main FROM login_links WHERE lower(alt)=lower(o.seller)),o.seller))=? ORDER BY o.created DESC LIMIT 100").all(viewer,viewer).map((r:any)=>({...r,...resolveOrderParties(Number(r.listing_id),r.buyer,r.seller),listing_photos:JSON.parse(r.listing_photos||"[]")}));
    return out(200,{ok:true,listings,offers,orders});
   }
   if(req.method==="GET" && url.pathname==="/api/services/chat"){
@@ -201,19 +169,9 @@ export async function handleServices(req:http.IncomingMessage,res:http.ServerRes
   }
   if(url.pathname==="/api/services/order/authorization"){
    const orderId=Math.floor(Number(m.orderId));
-   db.prepare(`
-    UPDATE service_orders
-    SET buyer=CASE WHEN l.kind='task' THEN l.owner ELSE a.from_addr END,
-        seller=CASE WHEN l.kind='task' THEN a.from_addr ELSE l.owner END
-    FROM service_listings l
-    JOIN service_offers a ON a.listing_id=l.id AND a.status='accepted'
-    WHERE service_orders.id=? AND service_orders.listing_id=l.id
-      AND service_orders.fund_tx IS NULL AND service_orders.status='awaiting_payment'
-   `).run(orderId);
-   const o=db.prepare("SELECT buyer,seller,amount,status,chain_order_id,deadline_hours,work_deadline,fund_tx FROM service_orders WHERE id=?").get(orderId) as any;
+   const o=db.prepare("SELECT listing_id,buyer,seller,amount,status,chain_order_id,deadline_hours,work_deadline,fund_tx FROM service_orders WHERE id=?").get(orderId) as any;
    if(!o)return fail("buyer_only",403);
-   o.buyer=canonicalProfile(o.buyer);o.seller=canonicalProfile(o.seller);
-   if(o.status==="awaiting_payment"&&!o.fund_tx)db.prepare("UPDATE service_orders SET buyer=?,seller=? WHERE id=? AND status='awaiting_payment' AND fund_tx IS NULL").run(o.buyer,o.seller,orderId);
+   ({buyer:o.buyer,seller:o.seller}=resolveOrderParties(Number(o.listing_id),o.buyer,o.seller));
    if(o.buyer!==viewer)return fail("buyer_only",403);
    if(o.status!=="awaiting_payment"||o.fund_tx||!o.chain_order_id)return fail("bad_order_state",409);
    const buyerWallet=paymentWalletOf(o.buyer),sellerWallet=paymentWalletOf(o.seller);
@@ -225,7 +183,6 @@ export async function handleServices(req:http.IncomingMessage,res:http.ServerRes
    let workDeadline=Number(o.work_deadline)||0;
    if(!workDeadline||workDeadline<=Math.floor(Date.now()/1000)){
     workDeadline=Math.floor(Date.now()/1000)+Math.max(1,Number(o.deadline_hours)||24)*3600;
-    db.prepare("UPDATE service_orders SET work_deadline=? WHERE id=? AND status='awaiting_payment' AND fund_tx IS NULL").run(workDeadline,orderId);
    }
    try{
     const authorization=await serviceOrderAuthorize({chainOrderId:o.chain_order_id,buyer:buyerWallet,seller:sellerWallet,amountUnits:usdcUnits(Number(o.amount)),deadline:workDeadline});
@@ -236,10 +193,9 @@ export async function handleServices(req:http.IncomingMessage,res:http.ServerRes
   if(url.pathname==="/api/services/order/pay-usdc"){
    const orderId=Math.floor(Number(m.orderId)),tx=clean(m.tx,100).toLowerCase(),workDeadline=Math.floor(Number(m.workDeadline));
    if(!/^0x[0-9a-f]{64}$/.test(tx))return fail("bad_tx");
-   const o=db.prepare("SELECT buyer,seller,amount,status,due_at,chain_order_id,work_deadline,fund_tx FROM service_orders WHERE id=?").get(orderId) as any;
+   const o=db.prepare("SELECT listing_id,buyer,seller,amount,status,due_at,chain_order_id,work_deadline,fund_tx FROM service_orders WHERE id=?").get(orderId) as any;
    if(!o)return fail("buyer_only",403);
-   o.buyer=canonicalProfile(o.buyer);o.seller=canonicalProfile(o.seller);
-   if(o.status==="awaiting_payment"&&!o.fund_tx)db.prepare("UPDATE service_orders SET buyer=?,seller=? WHERE id=? AND status='awaiting_payment' AND fund_tx IS NULL").run(o.buyer,o.seller,orderId);
+   ({buyer:o.buyer,seller:o.seller}=resolveOrderParties(Number(o.listing_id),o.buyer,o.seller));
    if(o.buyer!==viewer)return fail("buyer_only",403);
    if(o.status!=="awaiting_payment"||o.fund_tx||!o.chain_order_id)return fail("bad_order_state",409);
    const buyerWallet=paymentWalletOf(o.buyer),sellerWallet=paymentWalletOf(o.seller);
@@ -254,7 +210,7 @@ export async function handleServices(req:http.IncomingMessage,res:http.ServerRes
    if(!verified)return fail("payment_unverified",409);
    try{db.transaction(()=>{
     db.prepare("INSERT INTO service_order_payments(tx,order_id,currency,amount,created) VALUES(?,?,?,?,?)").run(tx,orderId,"USDC",Number(o.amount),now);
-    const r=db.prepare("UPDATE service_orders SET status='paid',buyer_wallet=?,seller_wallet=?,fund_tx=?,due_at=? WHERE id=? AND status='awaiting_payment' AND fund_tx IS NULL").run(buyerWallet,sellerWallet,tx,workDeadline*1000,orderId);
+    const r=db.prepare("UPDATE service_orders SET status='paid',buyer_wallet=?,seller_wallet=?,fund_tx=?,work_deadline=?,due_at=? WHERE id=? AND status='awaiting_payment' AND fund_tx IS NULL").run(buyerWallet,sellerWallet,tx,workDeadline,workDeadline*1000,orderId);
     if(!r.changes)throw new Error("order_race");
    })();}catch{return fail("tx_used_or_order_changed",409);}
    return out(200,{ok:true,status:"paid",tx});

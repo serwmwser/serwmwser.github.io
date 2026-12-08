@@ -203,7 +203,7 @@ export async function handleServices(req:http.IncomingMessage,res:http.ServerRes
   if(url.pathname==="/api/services/order/pay-usdc"){
    const orderId=Math.floor(Number(m.orderId)),tx=clean(m.tx,100).toLowerCase(),workDeadline=Math.floor(Number(m.workDeadline));
    if(!/^0x[0-9a-f]{64}$/.test(tx))return fail("bad_tx");
-   const o=db.prepare("SELECT listing_id,buyer,seller,amount,status,due_at,chain_order_id,work_deadline,fund_tx FROM service_orders WHERE id=?").get(orderId) as any;
+   const o=db.prepare("SELECT listing_id,buyer,seller,amount,status,due_at,chain_order_id,work_deadline,authorized_deadline,fund_tx FROM service_orders WHERE id=?").get(orderId) as any;
    if(!o)return fail("buyer_only",403);
    ({buyer:o.buyer,seller:o.seller}=resolveOrderParties(Number(o.listing_id),o.buyer,o.seller));
    if(o.buyer!==actor)return fail("buyer_only",403);

@@ -75,7 +75,7 @@ let serviceEscrowCheck:ServiceEscrowCheck=async()=>false;
 export function setServiceEscrowVerifier(fn:ServiceEscrowCheck){serviceEscrowCheck=fn;}
 const chainIdForOrder=(id:number)=>"0x"+createHash("sha256").update("himeet-services-order:"+id).digest("hex");
 const usdcUnits=(amount:number):string=>{const scaled=Math.round(amount*1_000_000);if(!Number.isSafeInteger(scaled)||scaled<=0)throw new Error("invalid_usdc_amount");return BigInt(scaled).toString();};
-const feeUnits=(amount:number)=>usdcUnits(amount)/10n;
+const feeUnits=(amount:number)=>BigInt(usdcUnits(amount))/10n;
 const usdcAmount=(units:bigint)=>Number(units)/1_000_000;
 const currencies = ["USDC"];
 // Profile IDs are social identities; payment addresses come only from the verified wallet-link table.
@@ -273,7 +273,7 @@ export async function handleServices(req:http.IncomingMessage,res:http.ServerRes
    if(listing.owner===actor)return fail("self_purchase",403);
    const amount=Number(listing.price);
    if(!Number.isFinite(amount)||amount<=0||listing.currency!=="USDC")return fail("service_price_required",409);
-   const amountBase=usdcUnits(amount),fee=usdcAmount(feeUnits(amount));
+   const amountBase=BigInt(usdcUnits(amount)),fee=usdcAmount(feeUnits(amount));
    const created=db.transaction(()=>{
     const existing=db.prepare("SELECT id,chain_order_id,amount,platform_fee,deadline_hours,due_at,status FROM service_orders WHERE listing_id=? AND lower(buyer)=? ORDER BY id DESC LIMIT 1").get(listingId,actor) as any;
     if(existing){if(existing.status==="cancelled"||existing.status==="refunded")return {conflict:true};return {orderId:Number(existing.id),chainOrderId:String(existing.chain_order_id),amount:Number(existing.amount),platformFee:Number(existing.platform_fee),deadlineHours:Number(existing.deadline_hours)||deadlineHours,dueAt:Number(existing.due_at)||0,paymentStatus:existing.status==="awaiting_payment"?"ready":"already_paid"};}

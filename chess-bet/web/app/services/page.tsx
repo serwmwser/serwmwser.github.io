@@ -5,7 +5,7 @@ import PageShell from "@/components/PageShell";
 import LoginPrompt from "@/components/LoginPrompt";
 import { useApp } from "@/lib/ctx";
 import { useActiveAccount, useSendTransaction } from "thirdweb/react";
-import { getContract, prepareContractCall, waitForReceipt } from "thirdweb";
+import { getContract, prepareContractCall, readContract, simulateTransaction, waitForReceipt } from "thirdweb";
 import { client, chain, USDC_ADDRESS } from "@/lib/config";
 import { useSocial } from "@/lib/social";
 import { fetchLinks } from "@/lib/loginLinks";
@@ -74,8 +74,59 @@ export default function ServicesPage(){
    void loadMine();
   }
  };
- const fundOrder=async(o:Order)=>{if(chain.id!==137)throw new Error("switch_polygon");if(!account)throw new Error("connect_buyer_wallet");if(!token||!profileAddr)throw new Error("auth");const links=await fetchLinks(token);const primary=String(links.paymentWallet||"").toLowerCase();if(!primary)throw new Error("buyer_payment_wallet_missing");if(account.address.toLowerCase()!==primary)throw new Error("switch_to_primary_payment_wallet");const auth=await call("/api/services/order/authorization",{orderId:o.id});const buyerWallet=String(auth.buyerWallet||"").toLowerCase(),sellerWallet=String(auth.sellerWallet||"").toLowerCase();if(primary!==buyerWallet)throw new Error("payment_wallet_profile_mismatch");if(account.address.toLowerCase()!==buyerWallet)throw new Error("switch_to_primary_payment_wallet");const units=BigInt(Math.round(o.amount*1_000_000));const workDeadline=Number(auth.workDeadline);const deadline=BigInt(workDeadline);const approval=await sendTransaction(prepareContractCall({contract:usdcContract,method:"function approve(address spender,uint256 amount) returns (bool)",params:[SERVICES_ESCROW,units]}));await waitForReceipt({client,chain,transactionHash:approval.transactionHash});const tx=await sendTransaction(prepareContractCall({contract:escrowContract,method:"function fundOrder(uint256 orderId,address seller,uint128 amount,uint64 workDeadline,bytes authorization)",params:[BigInt(o.chain_order_id),sellerWallet,units,deadline,(String(auth.authorization) as `0x${string}`)]}));await waitForReceipt({client,chain,transactionHash:tx.transactionHash});await call("/api/services/order/pay-usdc",{orderId:o.id,tx:tx.transactionHash,workDeadline});toast(ru?"Оплата подтверждена. Открываем чат с исполнителем":"Payment confirmed. Opening chat with the provider","ok");setTab("mine");void loadMine();const paidOrder={...o,status:"paid",fund_tx:tx.transactionHash,due_at:workDeadline*1000};await openChat(paidOrder);};
- const buyService=async(a:Listing)=>{try{if(!token||!me)throw new Error("auth");const r=await call("/api/services/buy",{listingId:a.id});const order:Order={id:r.orderId,listing_id:a.id,buyer:profileAddr,seller:a.owner.address,amount:r.amount,platform_fee:r.platformFee,currency:"USDC",status:"awaiting_payment",title:a.title,deadline_days:Math.ceil(r.deadlineHours/24),deadline_hours:r.deadlineHours,due_at:r.dueAt,created:Date.now(),chain_order_id:r.chainOrderId};await fundOrder(order);void load();}catch(e){const code=e instanceof Error?e.message:"";toast(code==="auth"?(ru?"Войдите в HiMeet для заказа услуги":"Sign in to order this service"):code==="wallet_not_connected"?(ru?"Подключите кошелёк покупателя":"Connect your buyer wallet"):code==="buyer_payment_wallet_missing"?(ru?"Сначала привяжите платёжный кошелёк в профиле HiMeet":"Link a payment wallet in your HiMeet profile first"):code==="switch_to_primary_payment_wallet"?(ru?"Платёжный кошелёк профиля уже привязан. Переключите Thirdweb на этот адрес, чтобы заказчик подписал оплату именно им.":"Your profile payment wallet is already linked. Switch Thirdweb to that address so the buyer signs the payment with it."):code==="payment_wallet_profile_mismatch"?(ru?"Адрес платёжного кошелька профиля не совпадает с адресом, разрешённым сервером. Обновите данные профиля и повторите оплату.":"The profile payment wallet does not match the wallet authorized by the server. Refresh your profile details and try again."):code==="switch_polygon"?(ru?"Переключите кошелёк в Polygon":"Switch wallet to Polygon"):(ru?"Не удалось оформить заказ. Проверьте кошелёк и USDC.":"Could not create the order. Check wallet and USDC."),"err");}};
+ const fundOrder=async(o:Order)=>{
+  if(chain.id!==137)throw new Error("payment_network: Переключите кошелёк в Polygon");
+  if(!account)throw new Error("payment_wallet: Подключите кошелёк заказчика");
+  if(!token||!profileAddr)throw new Error("payment_auth: Войдите в HiMeet");
+  const links=await fetchLinks(token);
+  const primary=String(links.paymentWallet||"").toLowerCase();
+  if(!primary)throw new Error("payment_wallet: Сначала привяжите платёжный кошелёк в профиле HiMeet");
+  if(account.address.toLowerCase()!==primary)throw new Error("payment_wallet: Переключите Thirdweb на платёжный кошелёк профиля");
+  const auth=await call("/api/services/order/authorization",{orderId:o.id});
+  const buyerWallet=String(auth.buyerWallet||"").toLowerCase();
+  const sellerWallet=String(auth.sellerWallet||"");
+  if(!sellerWallet||!/^0x[0-9a-fA-F]{40}$/.test(sellerWallet))throw new Error("payment_seller: Сервер вернул неверный адрес исполнителя");
+  if(primary!==buyerWallet||account.address.toLowerCase()!==buyerWallet)throw new Error("payment_wallet: Платёжный кошелёк не совпадает с заказчиком в серверной подписи");
+  const units=BigInt(Math.round(o.amount*1_000_000));
+  if(units<=0n)throw new Error("payment_amount: Неверная сумма заказа");
+  const workDeadline=Number(auth.workDeadline);
+  if(!Number.isSafeInteger(workDeadline)||workDeadline<=Math.floor(Date.now()/1000))throw new Error("payment_deadline: Сервер вернул неверный срок выполнения");
+  const deadline=BigInt(workDeadline);
+  let tokenAddress:string;let decimals:bigint;let balance:bigint;let allowance:bigint;
+  try{
+   tokenAddress=String(await readContract({contract:escrowContract,method:"function usdc() view returns (address)",params:[]}));
+   decimals=BigInt(await readContract({contract:usdcContract,method:"function decimals() view returns (uint8)",params:[]}));
+   balance=BigInt(await readContract({contract:usdcContract,method:"function balanceOf(address) view returns (uint256)",params:[account.address]}));
+   allowance=BigInt(await readContract({contract:usdcContract,method:"function allowance(address owner,address spender) view returns (uint256)",params:[account.address,SERVICES_ESCROW]}));
+  }catch(e){throw new Error("payment_read: Не удалось прочитать USDC/escrow в Polygon: "+(e instanceof Error?e.message:String(e)));}
+  if(tokenAddress.toLowerCase()!==USDC_ADDRESS.toLowerCase())throw new Error("payment_token: USDC в контракте не совпадает с USDC в настройках сайта");
+  if(decimals!==6n)throw new Error("payment_decimals: У USDC ожидалось 6 знаков после запятой, получено "+decimals.toString());
+  if(balance<units)throw new Error("payment_balance: Недостаточно USDC. Баланс "+(Number(balance)/1e6).toFixed(6)+", требуется "+(Number(units)/1e6).toFixed(6));
+  const fundTx=prepareContractCall({contract:escrowContract,method:"function fundOrder(uint256 orderId,address seller,uint128 amount,uint64 workDeadline,bytes authorization)",params:[BigInt(o.chain_order_id),sellerWallet,units,deadline,(String(auth.authorization) as `0x${string}`)]});
+  if(allowance<units){
+   try{
+    const approval=await sendTransaction(prepareContractCall({contract:usdcContract,method:"function approve(address spender,uint256 amount) returns (bool)",params:[SERVICES_ESCROW,units]}));
+    const approvalReceipt=await waitForReceipt({client,chain,transactionHash:approval.transactionHash});
+    if(approvalReceipt.status!=="success")throw new Error("approve_transaction_reverted");
+   }catch(e){throw new Error("payment_approve: Не удалось подтвердить разрешение USDC (approve): "+(e instanceof Error?e.message:String(e)));}
+   try{allowance=BigInt(await readContract({contract:usdcContract,method:"function allowance(address owner,address spender) view returns (uint256)",params:[account.address,SERVICES_ESCROW]}));}
+   catch(e){throw new Error("payment_allowance: Не удалось проверить allowance после approve: "+(e instanceof Error?e.message:String(e)));}
+   if(allowance<units)throw new Error("payment_allowance: Транзакция approve подтверждена, но разрешение USDC меньше суммы заказа");
+  }
+  try{await simulateTransaction({transaction:fundTx,from:account.address});}
+  catch(e){throw new Error("payment_preflight: Предварительная проверка fundOrder не пройдена: "+(e instanceof Error?e.message:String(e)));}
+  let tx:{transactionHash:`0x${string}`};
+  try{
+   tx=await sendTransaction(fundTx);
+   const receipt=await waitForReceipt({client,chain,transactionHash:tx.transactionHash});
+   if(receipt.status!=="success")throw new Error("fundOrder_transaction_reverted");
+  }catch(e){throw new Error("payment_fundOrder: Транзакция fundOrder не выполнена: "+(e instanceof Error?e.message:String(e)));}
+  try{await call("/api/services/order/pay-usdc",{orderId:o.id,tx:tx.transactionHash,workDeadline});}
+  catch(e){throw new Error("payment_record: USDC отправлены в escrow, но сервер не подтвердил запись транзакции. Хэш: "+tx.transactionHash+". "+(e instanceof Error?e.message:String(e)));}
+  toast(ru?"Оплата подтверждена. Открываем чат с исполнителем":"Payment confirmed. Opening chat with the provider","ok");
+  setTab("mine");void loadMine();const paidOrder={...o,status:"paid",fund_tx:tx.transactionHash,due_at:workDeadline*1000};await openChat(paidOrder);
+ };
+ const buyService=async(a:Listing)=>{try{if(!token||!me)throw new Error("auth");const r=await call("/api/services/buy",{listingId:a.id});const order:Order={id:r.orderId,listing_id:a.id,buyer:profileAddr,seller:a.owner.address,amount:r.amount,platform_fee:r.platformFee,currency:"USDC",status:"awaiting_payment",title:a.title,deadline_days:Math.ceil(r.deadlineHours/24),deadline_hours:r.deadlineHours,due_at:r.dueAt,created:Date.now(),chain_order_id:r.chainOrderId};await fundOrder(order);void load();}catch(e){const code=e instanceof Error?e.message:"";toast(code==="auth"?(ru?"Войдите в HiMeet для заказа услуги":"Sign in to order this service"):code==="wallet_not_connected"?(ru?"Подключите кошелёк покупателя":"Connect your buyer wallet"):code==="buyer_payment_wallet_missing"?(ru?"Сначала привяжите платёжный кошелёк в профиле HiMeet":"Link a payment wallet in your HiMeet profile first"):code==="switch_to_primary_payment_wallet"?(ru?"Платёжный кошелёк профиля уже привязан. Переключите Thirdweb на этот адрес, чтобы заказчик подписал оплату именно им.":"Your profile payment wallet is already linked. Switch Thirdweb to that address so the buyer signs the payment with it."):code==="payment_wallet_profile_mismatch"?(ru?"Адрес платёжного кошелька профиля не совпадает с адресом, разрешённым сервером. Обновите данные профиля и повторите оплату.":"The profile payment wallet does not match the wallet authorized by the server. Refresh your profile details and try again."):code==="switch_polygon"?(ru?"Переключите кошелёк в Polygon":"Switch wallet to Polygon"):(ru?"Ошибка оплаты: "+code:"Payment error: "+code),"err");}};
  const submitWork=async(o:Order)=>{if(!account||account.address.toLowerCase()!==(o.seller_wallet||"").toLowerCase())throw new Error("connect_primary_seller_wallet");if(chain.id!==137)throw new Error("switch_polygon");const tx=await sendTransaction(prepareContractCall({contract:escrowContract,method:"function submitWork(uint256 orderId)",params:[BigInt(o.chain_order_id)]}));await waitForReceipt({client,chain,transactionHash:tx.transactionHash});await call("/api/services/order/submit",{orderId:o.id,tx:tx.transactionHash});toast(ru?"Работа отправлена на проверку":"Work submitted for review","ok");void loadMine();};
  const releaseOrder=async(o:Order)=>{if(!account||account.address.toLowerCase()!==(o.buyer_wallet||"").toLowerCase())throw new Error("connect_primary_buyer_wallet");if(chain.id!==137)throw new Error("switch_polygon");if(!confirm(ru?"Подтвердить выполнение и выплатить исполнителю 90% USDC?":"Confirm completion and release 90% USDC to the provider?"))return;const tx=await sendTransaction(prepareContractCall({contract:escrowContract,method:"function confirmAndRelease(uint256 orderId)",params:[BigInt(o.chain_order_id)]}));await waitForReceipt({client,chain,transactionHash:tx.transactionHash});await call("/api/services/order/complete",{orderId:o.id,tx:tx.transactionHash});toast(ru?"Выплата исполнителю выполнена":"Provider payout completed","ok");void loadMine();};
  const openChat=async(o:Order)=>{if(o.status==="awaiting_payment"){toast(ru?"Чат откроется после подтверждения оплаты в Polygon":"Chat unlocks after Polygon payment is confirmed","err");return;}setActiveOrder(o);setMessages([]);setChatLoading(true);try{const r=await call("/api/services/chat?orderId="+o.id);setMessages(r.messages||[]);}catch{setActiveOrder(null);toast(ru?"Чат доступен только после оплаты заказа":"Chat is available only after the order is paid","err");}finally{setChatLoading(false);}};

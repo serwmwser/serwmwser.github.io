@@ -44,7 +44,9 @@ test("service offer acceptance retry returns the exact buyer/seller order", asyn
     listingId, message: "I would like to purchase this service.", price: 5
   });
   assert.equal(offer.status, 200);
-  const offerId = Number(db.prepare("SELECT id FROM service_offers WHERE listing_id=? AND from_addr=?").get(listingId, buyer).id);
+  const offerRow = db.prepare("SELECT id FROM service_offers WHERE listing_id=? AND from_addr=?").get(listingId, buyer) as { id: number } | undefined;
+  assert.ok(offerRow);
+  const offerId = Number(offerRow.id);
 
   const accepted = await post("/api/services/order", owner, { offerId });
   assert.equal(accepted.status, 200);

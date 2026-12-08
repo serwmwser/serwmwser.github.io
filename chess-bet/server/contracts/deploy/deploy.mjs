@@ -9,14 +9,12 @@ const ROOT = path.dirname(fileURLToPath(import.meta.url));
 const SOURCE_PATH = path.join(ROOT, "..", "HiMeetServicesEscrow.sol");
 const OUT_DIR = path.join(ROOT, "build");
 const EXPECTED_ORACLE_ADMIN = "0xa980409276d25Be98860eDfd000eBE9e7aC9Bff7";
-const NETWORKS = {
-  polygon: { chainId: 137, rpcEnv: "POLYGON_RPC_URL", usdc: "0x3c499c542cef5e3811e1192ce70d8cc03d5c3359" },
-  amoy: { chainId: 80002, rpcEnv: "AMOY_RPC_URL", usdc: "" }
-};
+const EXPECTED_TREASURY = "0x6404abdeb8a95817282b5f171d046211db549bd6";
+const POLYGON_USDC = "0x3c499c542cef5e3811e1192ce70d8cc03d5c3359";
 const args = new Set(process.argv.slice(2));
 const networkName = process.argv.includes("--network") ? process.argv[process.argv.indexOf("--network") + 1] : "polygon";
-const network = NETWORKS[networkName];
-if (!network) throw new Error("Укажите --network polygon или --network amoy");
+if (networkName !== "polygon") throw new Error("Эта процедура предназначена только для Polygon Mainnet (--network polygon).");
+const CHAIN_ID = 137;
 
 function compile() {
   const source = fs.readFileSync(SOURCE_PATH, "utf8");
@@ -54,6 +52,15 @@ function compile() {
   return artifact;
 }
 
+function readOracleKey() {
+  if (process.env.DEPLOYER_PRIVATE_KEY) return process.env.DEPLOYER_PRIVATE_KEY.trim();
+  const envFile = process.env.ORACLE_ENV_FILE || "/etc/chessbet.env";
+  if (!fs.existsSync(envFile)) throw new Error("Нет DEPLOYER_PRIVATE_KEY и недоступен файл " + envFile);
+  const line = fs.readFileSync(envFile, "utf8").split(/\r?\n/).find((x) => /^\s*ORACLE_PK\s*=/.test(x));
+  if (!line) throw new Error("ORACLE_PK не найден в " + envFile);
+  return line.slice(line.indexOf("=") + 1).trim().replace(/^["']|["']$/g, "");
+}
+
 async function assertFundOrderSelector(provider, address, iface) {
   const data = iface.encodeFunctionData("fundOrder", [0, ethers.ZeroAddress, 0, 0, "0x"]);
   try {
@@ -61,10 +68,10 @@ async function assertFundOrderSelector(provider, address, iface) {
   } catch (error) {
     const reason = error?.reason ?? error?.shortMessage ?? error?.message ?? "";
     if (String(reason).includes("ORDER_EXISTS")) {
-      console.log("FUND_ORDER_SELECTOR: OK (expected read-only revert ORDER_EXISTS)");
+      console.log("FUND_ORDER_SELECTOR: OK (read-only eth_call reverted at ORDER_EXISTS)");
       return;
     }
-    throw new Error("fundOrder selector/dispatch check failed: " + String(reason));
+    throw new Error("fundOrder dispatch check failed: " + String(reason));
   }
   throw new Error("fundOrder unexpectedly accepted invalid terms");
 }
@@ -73,110 +80,131 @@ async function main() {
   const artifact = compile();
   if (args.has("--compile-only")) return;
 
-  const rpc = process.env[network.rpcEnv];
-  if (!rpc) throw new Error("Не задан " + network.rpcEnv);
-  const provider = new ethers.JsonRpcProvider(rpc, network.chainId, { staticNetwork: ethers.Network.from(network.chainId) });
-  const actualNetwork = await provider.getNetwork();
-  if (Number(actualNetwork.chainId) !== network.chainId) throw new Error("Неверная сеть: " + actualNetwork.chainId);
+  const rpcUrl = process.env.POLYGON_RPC_URL || "https://polygon.drpc.org";
+  const provider = new ethers.JsonRpcProvider(rpcUrl, CHAIN_ID, { staticNetwork: ethers.Network.from(CHAIN_ID) });
+  try {
+    const net = await provider.getNetwork();
+    if (Number(net.chainId) !== CHAIN_ID) throw new Error("RPC вернул неверную сеть: " + net.chainId);
 
-  if (args.has("--check")) {
-    const address = process.env.ESCROW_ADDRESS;
-    if (!ethers.isAddress(address ?? "")) throw new Error("Для --check задайте ESCROW_ADDRESS");
+    if (args.has("--check")) {
+      const address = process.env.ESCROW_ADDRESS;
+      if (!ethers.isAddress(address ?? "")) throw new Error("Для --check задайте ESCROW_ADDRESS");
+      const code = await provider.getCode(address);
+      if (code === "0x") throw new Error("По адресу нет контракта");
+      const c = new ethers.Contract(address, artifact.abi, provider);
+      const [admin, usdc, treasury, fee] = await Promise.all([c.admin(), c.usdc(), c.treasury(), c.FEE_BPS()]);
+      if (admin.toLowerCase() !== EXPECTED_ORACLE_ADMIN.toLowerCase()) throw new Error("ADMIN mismatch: " + admin);
+      if (usdc.toLowerCase() !== POLYGON_USDC.toLowerCase()) throw new Error("USDC mismatch: " + usdc);
+      if (treasury.toLowerCase() !== EXPECTED_TREASURY.toLowerCase()) throw new Error("TREASURY mismatch: " + treasury);
+      if (Number(fee) !== 1000) throw new Error("FEE_BPS mismatch: " + fee);
+      await assertFundOrderSelector(provider, address, c.interface);
+      console.log("CHAIN:", CHAIN_ID);
+      console.log("ADDRESS:", ethers.getAddress(address));
+      console.log("RUNTIME HASH:", ethers.keccak256(code));
+      console.log("ADMIN:", admin);
+      console.log("USDC:", usdc);
+      console.log("TREASURY:", treasury);
+      console.log("FEE_BPS:", fee.toString());
+      console.log("CHECK OK");
+      return;
+    }
+
+    if (!args.has("--deploy")) {
+      console.log("Компиляция выполнена. Для deploy требуется --deploy.");
+      return;
+    }
+    if (process.env.DEPLOY_CONFIRM !== "DEPLOY_TO_POLYGON_WITHOUT_AMOY") {
+      throw new Error("Для осознанного mainnet deploy без Amoy задайте DEPLOY_CONFIRM=DEPLOY_TO_POLYGON_WITHOUT_AMOY");
+    }
+    if (process.env.SERVICES_TREASURY?.toLowerCase() !== EXPECTED_TREASURY.toLowerCase()) {
+      throw new Error("SERVICES_TREASURY должен точно совпадать с утверждённым treasury " + EXPECTED_TREASURY);
+    }
+
+    const privateKey = readOracleKey();
+    if (!/^0x[0-9a-fA-F]{64}$/.test(privateKey)) throw new Error("ORACLE_PK имеет неверный формат");
+    const signer = new ethers.Wallet(privateKey, provider);
+    const signerAddress = await signer.getAddress();
+    if (signerAddress.toLowerCase() !== EXPECTED_ORACLE_ADMIN.toLowerCase()) {
+      throw new Error("Ключ ORACLE_PK не соответствует ожидаемому admin: " + signerAddress);
+    }
+
+    const tokenCode = await provider.getCode(POLYGON_USDC);
+    if (tokenCode === "0x") throw new Error("Официальный Polygon USDC contract code отсутствует");
+    const balance = await provider.getBalance(signerAddress);
+    const feeData = await provider.getFeeData();
+    const feePerGas = feeData.maxFeePerGas ?? feeData.gasPrice;
+    if (!feePerGas) throw new Error("RPC не вернул gas price");
+    const factory = new ethers.ContractFactory(artifact.abi, artifact.bytecode, signer);
+    const deployTx = await factory.getDeployTransaction(POLYGON_USDC, EXPECTED_TREASURY);
+    const estimatedGas = await provider.estimateGas({ ...deployTx, from: signerAddress });
+    const gasLimit = (estimatedGas * 120n + 99n) / 100n;
+    const maxCost = gasLimit * feePerGas;
+    const reserve = ethers.parseEther("0.05");
+    console.log("MAINNET PREFLIGHT");
+    console.log("CHAIN ID:", CHAIN_ID);
+    console.log("DEPLOYER / ADMIN:", signerAddress);
+    console.log("POL BALANCE:", ethers.formatEther(balance));
+    console.log("ESTIMATED GAS:", estimatedGas.toString());
+    console.log("GAS LIMIT WITH 20% MARGIN:", gasLimit.toString());
+    console.log("MAX ESTIMATED GAS COST:", ethers.formatEther(maxCost), "POL");
+    console.log("REQUIRED INCLUDING 0.05 POL RESERVE:", ethers.formatEther(maxCost + reserve), "POL");
+    console.log("USDC:", POLYGON_USDC);
+    console.log("TREASURY:", EXPECTED_TREASURY);
+    console.log("SOURCE HASH:", artifact.sourceHash);
+    if (balance < maxCost + reserve) throw new Error("Недостаточно POL с учётом резерва. Транзакция НЕ отправлена.");
+    console.log("AMOY TEST GATE: explicitly skipped by user; no test payment or Amoy deployment is performed.");
+
+    const contract = await factory.deploy(POLYGON_USDC, EXPECTED_TREASURY, { gasLimit });
+    const tx = contract.deploymentTransaction();
+    console.log("DEPLOY TX:", tx?.hash);
+    const receipt = await tx.wait(2);
+    if (!receipt || receipt.status !== 1) throw new Error("Deployment transaction failed or receipt status != 1");
+    const address = await contract.getAddress();
     const code = await provider.getCode(address);
-    if (code === "0x") throw new Error("По адресу нет контракта");
-    const c = new ethers.Contract(address, artifact.abi, provider);
-    const [admin, usdc, treasury, fee] = await Promise.all([c.admin(), c.usdc(), c.treasury(), c.FEE_BPS()]);
-    if (admin.toLowerCase() !== EXPECTED_ORACLE_ADMIN.toLowerCase()) throw new Error("ADMIN не совпадает с действующим ORACLE_PK: " + admin);
-    if (process.env.SERVICES_TREASURY && treasury.toLowerCase() !== process.env.SERVICES_TREASURY.toLowerCase()) throw new Error("TREASURY mismatch");
-    if (process.env.SERVICES_USDC && usdc.toLowerCase() !== process.env.SERVICES_USDC.toLowerCase()) throw new Error("USDC mismatch");
-    await assertFundOrderSelector(provider, address, c.interface);
-    console.log("CHAIN:", Number(actualNetwork.chainId));
-    console.log("ADDRESS:", ethers.getAddress(address));
-    console.log("RUNTIME HASH:", ethers.keccak256(code));
+    if (code === "0x") throw new Error("После подтверждения по адресу отсутствует runtime code");
+    const instance = new ethers.Contract(address, artifact.abi, provider);
+    const [admin, usdc, treasury, fee] = await Promise.all([instance.admin(), instance.usdc(), instance.treasury(), instance.FEE_BPS()]);
+    if (admin.toLowerCase() !== EXPECTED_ORACLE_ADMIN.toLowerCase()) throw new Error("Post-deploy ADMIN mismatch");
+    if (usdc.toLowerCase() !== POLYGON_USDC.toLowerCase()) throw new Error("Post-deploy USDC mismatch");
+    if (treasury.toLowerCase() !== EXPECTED_TREASURY.toLowerCase()) throw new Error("Post-deploy TREASURY mismatch");
+    if (Number(fee) !== 1000) throw new Error("Post-deploy FEE_BPS mismatch");
+    await assertFundOrderSelector(provider, address, instance.interface);
+
+    const manifest = {
+      network: "polygon",
+      chainId: CHAIN_ID,
+      address,
+      transactionHash: tx.hash,
+      blockNumber: receipt.blockNumber,
+      deployerAdmin: admin,
+      usdc,
+      treasury,
+      feeBps: fee.toString(),
+      compiler: artifact.compiler,
+      settings: artifact.settings,
+      sourceHash: artifact.sourceHash,
+      runtimeCodeHash: ethers.keccak256(code),
+      gasUsed: receipt.gasUsed.toString()
+    };
+    fs.writeFileSync(path.join(OUT_DIR, "polygon-deployment.json"), JSON.stringify(manifest, null, 2) + "\n");
+    console.log("DEPLOY OK — NEW CONTRACT ONLY");
+    console.log("ADDRESS:", address);
+    console.log("TX:", tx.hash);
+    console.log("BLOCK:", receipt.blockNumber);
+    console.log("RUNTIME HASH:", manifest.runtimeCodeHash);
     console.log("ADMIN:", admin);
     console.log("USDC:", usdc);
     console.log("TREASURY:", treasury);
     console.log("FEE_BPS:", fee.toString());
-    if (network.usdc && usdc.toLowerCase() !== network.usdc.toLowerCase()) throw new Error("USDC address mismatch");
-    if (Number(fee) !== 1000) throw new Error("Ожидалась комиссия 1000 bps");
-    console.log("CHECK OK");
+    console.log("GAS USED:", receipt.gasUsed.toString());
+    console.log("MANIFEST:", path.join(OUT_DIR, "polygon-deployment.json"));
+    console.log("BACKEND CONFIG AND DATABASE WERE NOT CHANGED.");
+  } finally {
     await provider.destroy();
-    return;
   }
-
-  if (!args.has("--deploy")) {
-    console.log("Только компиляция выполнена. Для транзакции нужен --deploy и явное подтверждение.");
-    await provider.destroy();
-    return;
-  }
-  if (process.env.DEPLOY_CONFIRM !== "DEPLOY_TO_" + networkName.toUpperCase()) {
-    throw new Error("Для подтверждения задайте DEPLOY_CONFIRM=DEPLOY_TO_" + networkName.toUpperCase());
-  }
-  const privateKey = process.env.DEPLOYER_PRIVATE_KEY;
-  if (!privateKey) throw new Error("Не задан DEPLOYER_PRIVATE_KEY");
-  const signer = new ethers.Wallet(privateKey, provider);
-  const signerAddress = await signer.getAddress();
-  if (signerAddress.toLowerCase() !== EXPECTED_ORACLE_ADMIN.toLowerCase()) {
-    throw new Error("DEPLOYER должен совпадать с действующим ORACLE_PK admin " + EXPECTED_ORACLE_ADMIN + "; получен " + signerAddress);
-  }
-  const treasury = process.env.SERVICES_TREASURY;
-  const token = process.env.SERVICES_USDC || network.usdc;
-  if (!ethers.isAddress(treasury ?? "") || !ethers.isAddress(token ?? "")) throw new Error("Нужны корректные SERVICES_TREASURY и SERVICES_USDC");
-  if (network.usdc && token.toLowerCase() !== network.usdc.toLowerCase()) throw new Error("Polygon mainnet допускает только официальный USDC адрес из конфигурации");
-  const tokenCode = await provider.getCode(token);
-  if (tokenCode === "0x") throw new Error("SERVICES_USDC не является контрактом в выбранной сети");
-  if (networkName === "polygon") {
-    const amoyAddress = process.env.AMOY_VERIFIED_ADDRESS;
-    const amoyHash = process.env.AMOY_VERIFIED_SOURCE_HASH;
-    if (!ethers.isAddress(amoyAddress ?? "")) throw new Error("Перед mainnet нужен AMOY_VERIFIED_ADDRESS");
-    if (amoyHash?.toLowerCase() !== artifact.sourceHash.toLowerCase()) throw new Error("AMOY_VERIFIED_SOURCE_HASH должен совпадать с текущим Source keccak256");
-    const amoyRpc = process.env.AMOY_RPC_URL;
-    if (!amoyRpc) throw new Error("Для mainnet gate нужен AMOY_RPC_URL");
-    const amoyProvider = new ethers.JsonRpcProvider(amoyRpc, 80002, { staticNetwork: ethers.Network.from(80002) });
-    try {
-      const amoyCode = await amoyProvider.getCode(amoyAddress);
-      if (amoyCode === "0x") throw new Error("AMOY_VERIFIED_ADDRESS не содержит контракт");
-      const amoyContract = new ethers.Contract(amoyAddress, artifact.abi, amoyProvider);
-      const [amoyAdmin, amoyUsdc, amoyTreasury, amoyFee] = await Promise.all([amoyContract.admin(), amoyContract.usdc(), amoyContract.treasury(), amoyContract.FEE_BPS()]);
-      if (amoyAdmin.toLowerCase() !== EXPECTED_ORACLE_ADMIN.toLowerCase()) throw new Error("Amoy admin не совпадает с действующим oracle");
-      const expectedAmoyUsdc = process.env.AMOY_VERIFIED_USDC;
-      if (!ethers.isAddress(expectedAmoyUsdc ?? "") || amoyUsdc.toLowerCase() !== expectedAmoyUsdc.toLowerCase()) throw new Error("AMOY_VERIFIED_USDC не совпадает с usdc() проверенного Amoy контракта");
-      if (await amoyProvider.getCode(amoyUsdc) === "0x") throw new Error("Amoy usdc() не содержит код контракта");
-      if (amoyTreasury.toLowerCase() !== treasury.toLowerCase()) throw new Error("Amoy treasury не совпадает с mainnet treasury");
-      if (Number(amoyFee) !== 1000) throw new Error("Amoy FEE_BPS mismatch");
-      await assertFundOrderSelector(amoyProvider, amoyAddress, amoyContract.interface);
-      console.log("AMOY GATE: OK", amoyAddress);
-    } finally {
-      await amoyProvider.destroy();
-    }
-  }
-  console.log("Network:", networkName, Number(actualNetwork.chainId));
-  console.log("Deployer/admin:", signerAddress);
-  console.log("USDC:", ethers.getAddress(token));
-  console.log("Treasury:", ethers.getAddress(treasury));
-  console.log("Deployment is a NEW contract; no existing order/database is read or changed.");
-  const factory = new ethers.ContractFactory(artifact.abi, artifact.bytecode, signer);
-  const contract = await factory.deploy(token, treasury);
-  console.log("TX:", contract.deploymentTransaction()?.hash);
-  await contract.waitForDeployment();
-  const address = await contract.getAddress();
-  const code = await provider.getCode(address);
-  const instance = new ethers.Contract(address, artifact.abi, provider);
-  const [admin, actualUsdc, actualTreasury, fee] = await Promise.all([instance.admin(), instance.usdc(), instance.treasury(), instance.FEE_BPS()]);
-  if (admin.toLowerCase() !== (await signer.getAddress()).toLowerCase()) throw new Error("ADMIN mismatch");
-  if (actualUsdc.toLowerCase() !== token.toLowerCase()) throw new Error("USDC mismatch");
-  if (actualTreasury.toLowerCase() !== treasury.toLowerCase()) throw new Error("TREASURY mismatch");
-  if (Number(fee) !== 1000) throw new Error("FEE_BPS mismatch");
-  console.log("DEPLOY OK");
-  console.log("ADDRESS:", address);
-  console.log("TX:", contract.deploymentTransaction()?.hash);
-  console.log("RUNTIME HASH:", ethers.keccak256(code));
-  console.log("ADMIN:", admin);
-  console.log("USDC:", actualUsdc);
-  console.log("TREASURY:", actualTreasury);
-  console.log("FEE_BPS:", fee.toString());
-  console.log("IMPORTANT: backend env is NOT changed by this script.");
-  await provider.destroy();
 }
 
-main().catch((error) => { console.error("ERROR:", error.shortMessage ?? error.message); process.exitCode = 1; });
+main().catch((error) => {
+  console.error("ERROR:", error.shortMessage ?? error.message);
+  process.exitCode = 1;
+});

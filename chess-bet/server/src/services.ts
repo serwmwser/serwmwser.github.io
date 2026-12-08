@@ -288,7 +288,7 @@ export async function handleServices(req:http.IncomingMessage,res:http.ServerRes
     return {orderId,chainOrderId,amount,platformFee:fee,deadlineHours,dueAt:0,paymentStatus:"ready"};
    })();
    if((created as any).conflict)return fail("service_unavailable",409);
-   return out(200,{ok:true,...created,sellerReceives:usdcAmount(amountBase-feeUnits(amount)),currency:"USDC"});
+   return out(200,{ok:true,...created,sellerReceives:usdcAmount(BigInt(amountBase)-feeUnits(amount)),currency:"USDC"});
   }
   if(url.pathname==="/api/services/order"){
    const offerId=Math.floor(Number(m.offerId));
@@ -298,7 +298,7 @@ export async function handleServices(req:http.IncomingMessage,res:http.ServerRes
    if(row.status!=="sent"){
     if(row.status==="accepted"){
      const existing=db.prepare("SELECT id,chain_order_id,amount,platform_fee,currency,status,deadline_hours FROM service_orders WHERE listing_id=? ORDER BY id DESC LIMIT 1").get(row.listing_id) as any;
-     if(existing)return out(200,{ok:true,orderId:Number(existing.id),chainOrderId:String(existing.chain_order_id),buyer:row.listing_kind==="task"?row.owner:row.from_addr,seller:row.listing_kind==="task"?row.from_addr:row.owner,amount:Number(existing.amount),platformFee:Number(existing.platform_fee),sellerReceives:usdcAmount(usdcUnits(Number(existing.amount))-feeUnits(Number(existing.amount))),currency:existing.currency,deadlineHours:Number(existing.deadline_hours)||deadlineHours,dueAt:0,paymentStatus:existing.status==="awaiting_payment"?"ready":"already_paid",idempotent:true});
+     if(existing)return out(200,{ok:true,orderId:Number(existing.id),chainOrderId:String(existing.chain_order_id),buyer:row.listing_kind==="task"?row.owner:row.from_addr,seller:row.listing_kind==="task"?row.from_addr:row.owner,amount:Number(existing.amount),platformFee:Number(existing.platform_fee),sellerReceives:usdcAmount(BigInt(usdcUnits(Number(existing.amount)))-feeUnits(Number(existing.amount))),currency:existing.currency,deadlineHours:Number(existing.deadline_hours)||deadlineHours,dueAt:0,paymentStatus:existing.status==="awaiting_payment"?"ready":"already_paid",idempotent:true});
     }
     return fail("offer_state");
    }
@@ -325,7 +325,7 @@ export async function handleServices(req:http.IncomingMessage,res:http.ServerRes
    const created=create();
    if(!created)return fail("already_assigned",409);
    const {orderId,chainOrderId}=created;
-   return out(200,{ok:true,orderId,chainOrderId,buyer:row.listing_kind==="task"?row.owner:row.from_addr,seller:row.listing_kind==="task"?row.from_addr:row.owner,amount:Number((created as any).amount??amount),platformFee:Number((created as any).platformFee??fee),sellerReceives:usdcAmount(usdcUnits(Number((created as any).amount??amount))-feeUnits(Number((created as any).amount??amount))),currency:(created as any).currency??row.currency,deadlineHours:Number((created as any).deadlineHours??deadlineHours),dueAt:0,paymentStatus:(created as any).paymentStatus??"ready",idempotent:Boolean((created as any).idempotent)});
+   return out(200,{ok:true,orderId,chainOrderId,buyer:row.listing_kind==="task"?row.owner:row.from_addr,seller:row.listing_kind==="task"?row.from_addr:row.owner,amount:Number((created as any).amount??amount),platformFee:Number((created as any).platformFee??fee),sellerReceives:usdcAmount(BigInt(usdcUnits(Number((created as any).amount??amount)))-feeUnits(Number((created as any).amount??amount))),currency:(created as any).currency??row.currency,deadlineHours:Number((created as any).deadlineHours??deadlineHours),dueAt:0,paymentStatus:(created as any).paymentStatus??"ready",idempotent:Boolean((created as any).idempotent)});
   }
   return fail("not_found",404);
  }catch(e){return fail((e as Error).message==="too_big"?"too_big":"server_error",500);}

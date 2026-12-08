@@ -27,7 +27,7 @@ export function resolveParties(input: {
 
 export function parseUsdcUnits(value: unknown): bigint {
   const raw = String(value ?? "").trim();
-  if (!/^(?:0|[1-9]\\d*)(?:\\.\\d{1,6})?$/.test(raw)) throw new Error("invalid_usdc_amount");
+  if (!/^(?:0|[1-9]\d*)(?:\.\d{1,6})?$/.test(raw)) throw new Error("invalid_usdc_amount");
   const [whole, fraction = ""] = raw.split(".");
   const units = BigInt(whole) * 1_000_000n + BigInt((fraction + "000000").slice(0, 6));
   if (units <= 0n) throw new Error("invalid_usdc_amount");

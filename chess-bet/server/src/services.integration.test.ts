@@ -69,6 +69,18 @@ test("service offer acceptance retry returns the exact buyer/seller order", asyn
   assert.equal(typeof authorization.body.workDeadline, "number");
   assert.match(authorization.body.authorization, /^0x[0-9a-f]{130}$/);
 
+  // Google/Telegram-style profiles must resolve the separately signed payment wallets.
+  const linkedBuyerWallet = "0xdddddddddddddddddddddddddddddddddddddddd";
+  const linkedSellerWallet = "0xeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee";
+  db.exec("CREATE TABLE IF NOT EXISTS profile_payment_wallets(main TEXT PRIMARY KEY,wallet TEXT NOT NULL,updated INTEGER NOT NULL)");
+  db.prepare("DELETE FROM crypto_profiles WHERE addr IN (?,?)").run(buyer, owner);
+  db.prepare("INSERT INTO profile_payment_wallets(main,wallet,updated) VALUES(?,?,?)").run(buyer, linkedBuyerWallet, Date.now());
+  db.prepare("INSERT INTO profile_payment_wallets(main,wallet,updated) VALUES(?,?,?)").run(owner, linkedSellerWallet, Date.now());
+  const linkedAuthorization = await post("/api/services/order/authorization", buyer, { orderId: firstOrderId });
+  assert.equal(linkedAuthorization.status, 200);
+  assert.equal(linkedAuthorization.body.buyerWallet, linkedBuyerWallet);
+  assert.equal(linkedAuthorization.body.sellerWallet, linkedSellerWallet);
+
   // A later order for another buyer must not be returned by a retry of the first accepted offer.
   const second = db.prepare(`INSERT INTO service_orders
     (listing_id,buyer,seller,amount,platform_fee,currency,status,created,deadline_days,deadline_hours,due_at,chain_order_id)

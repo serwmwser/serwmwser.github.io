@@ -52,7 +52,22 @@ function compile() {
   return artifact;
 }
 
-async function assertFundOrderSelector(provider, address, iface) {\n  try {\n    await provider.call({ to: address, data: iface.encodeFunctionData("fundOrder", [0, ethers.ZeroAddress, 0, 0, "0x"]) });\n    throw new Error("fundOrder unexpectedly accepted invalid terms");\n  } catch (error) {\n    const reason = error?.reason ?? error?.shortMessage ?? error?.message ?? "";\n    if (!String(reason).includes("ORDER_EXISTS")) throw new Error("fundOrder selector/dispatch check failed: " + String(reason));\n    console.log("FUND_ORDER_SELECTOR: OK (expected read-only revert ORDER_EXISTS)");\n  }\n}\n\nasync function main() {
+async function assertFundOrderSelector(provider, address, iface) {
+  const data = iface.encodeFunctionData("fundOrder", [0, ethers.ZeroAddress, 0, 0, "0x"]);
+  try {
+    await provider.call({ to: address, data });
+  } catch (error) {
+    const reason = error?.reason ?? error?.shortMessage ?? error?.message ?? "";
+    if (String(reason).includes("ORDER_EXISTS")) {
+      console.log("FUND_ORDER_SELECTOR: OK (expected read-only revert ORDER_EXISTS)");
+      return;
+    }
+    throw new Error("fundOrder selector/dispatch check failed: " + String(reason));
+  }
+  throw new Error("fundOrder unexpectedly accepted invalid terms");
+}
+
+async function main() {
   const artifact = compile();
   if (args.has("--compile-only")) return;
 

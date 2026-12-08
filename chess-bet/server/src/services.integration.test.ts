@@ -12,7 +12,7 @@ test("service offer acceptance retry returns the exact buyer/seller order", asyn
   process.env.SOCIAL_DB = file;
   process.env.SOCIAL_KEY_FILE = path.join(dir, "keys", "social.key");
   mkdirSync(path.dirname(process.env.SOCIAL_KEY_FILE), { recursive: true });
-  const { handleServices, setServiceOrderAuthorizer } = await import("./services.js");
+  const { handleServices, setServiceOrderAuthorizer, setServiceEscrowVerifier } = await import("./services.js");
   setServiceOrderAuthorizer(async () => "0x" + "1".repeat(130));
   const db = new Database(file);
   const owner = "0xaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa";
@@ -80,6 +80,34 @@ test("service offer acceptance retry returns the exact buyer/seller order", asyn
   assert.equal(linkedAuthorization.status, 200);
   assert.equal(linkedAuthorization.body.buyerWallet, linkedBuyerWallet);
   assert.equal(linkedAuthorization.body.sellerWallet, linkedSellerWallet);
+
+  // Simulate the chain receipt/event verifier and exercise the server's final
+  // payment-confirmation transition without sending real USDC.
+  const fakeFundTx = "0x" + "a".repeat(64);
+  let verifiedFunding: any = null;
+  setServiceEscrowVerifier(async (input: any) => {
+    verifiedFunding = input;
+    return input.action === "fund"
+      && input.tx === fakeFundTx
+      && input.chainOrderId === String(db.prepare("SELECT chain_order_id FROM service_orders WHERE id=?").get(firstOrderId).chain_order_id)
+      && input.buyer === linkedBuyerWallet
+      && input.seller === linkedSellerWallet
+      && input.amountUnits === "5000000"
+      && input.deadline === linkedAuthorization.body.workDeadline;
+  });
+  const paid = await post("/api/services/order/pay-usdc", buyer, {
+    orderId: firstOrderId, tx: fakeFundTx,
+    workDeadline: linkedAuthorization.body.workDeadline
+  });
+  assert.equal(paid.status, 200);
+  assert.equal(paid.body.status, "paid");
+  assert.equal(verifiedFunding.buyer, linkedBuyerWallet);
+  assert.equal(verifiedFunding.seller, linkedSellerWallet);
+  const persistedPayment = db.prepare("SELECT status,buyer_wallet,seller_wallet,fund_tx FROM service_orders WHERE id=?").get(firstOrderId) as any;
+  assert.equal(persistedPayment.status, "paid");
+  assert.equal(persistedPayment.buyer_wallet, linkedBuyerWallet);
+  assert.equal(persistedPayment.seller_wallet, linkedSellerWallet);
+  assert.equal(persistedPayment.fund_tx, fakeFundTx);
 
   // A later order for another buyer must not be returned by a retry of the first accepted offer.
   const second = db.prepare(`INSERT INTO service_orders

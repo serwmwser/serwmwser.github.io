@@ -6,6 +6,7 @@ import fs from "node:fs";
 import path from "node:path";
 import type http from "node:http";
 import Database from "better-sqlite3";
+import { isCryptoProfile } from "./social.js";
 import { CATEGORIES, categoriesOr, isCategory, LANGUAGES, languageOr } from "./categories.js";
 import { FOUNDER_DAYS, FOUNDER_SLOTS, MAX_MEMBER_PRICE, MIN_MEMBER_PRICE, pricingReady, publicPricing, REQUIRE_PAYMENT, TRIAL_DAYS } from "./pricing.js";
 
@@ -317,6 +318,7 @@ export async function handleCommunities(req: http.IncomingMessage, res: http.Ser
     const vis = (v: unknown, def: string) => (v === undefined ? def : v === "closed" ? "closed" : "open");
 
     if (p === "/api/communities/create") {
+      if (!isCryptoProfile(viewer)) return bad("crypto_wallet_required", 403);
       if (!me) return bad("no_profile", 403); // сначала создайте профиль с ником
       let needTrial = false; // нужен тариф создателя: действующий (бесплатный период или оплата), либо впервые бесплатный период
       if (REQUIRE_PAYMENT && !isAdm(viewer) && !hasCreatorPlan(viewer)) {

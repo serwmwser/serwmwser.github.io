@@ -67,7 +67,7 @@ const safeUrl = (v:unknown) => { const s=clean(v,500); try { const u=new URL(s);
 type ServiceOrderAuthorize = (input:{chainOrderId:string;buyer:string;seller:string;amountUnits:string;deadline:number})=>Promise<string>;
 let serviceOrderAuthorize:ServiceOrderAuthorize=async()=>{throw new Error("services_authorizer_unavailable");};
 export function setServiceOrderAuthorizer(fn:ServiceOrderAuthorize){serviceOrderAuthorize=fn;}
-type ServiceEscrowAction = "fund" | "submit" | "release";
+type ServiceEscrowAction = "fund" | "submit" | "revision" | "resubmit" | "release";
 type ServiceEscrowCheck = (input:{action:ServiceEscrowAction;tx:string;chainOrderId:string;buyer:string;seller:string;amountUnits:string;deadline:number})=>Promise<boolean>;
 let serviceEscrowCheck:ServiceEscrowCheck=async()=>false;
 export function setServiceEscrowVerifier(fn:ServiceEscrowCheck){serviceEscrowCheck=fn;}

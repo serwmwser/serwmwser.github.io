@@ -3,6 +3,7 @@ import path from "node:path";
 import type http from "node:http";
 import Database from "better-sqlite3";
 import { createHash } from "node:crypto";
+import { mainOf } from "./social.js";
 
 const FILE = process.env.SOCIAL_DB || "./data/social.db";
 fs.mkdirSync(path.dirname(FILE), { recursive: true });
@@ -110,8 +111,10 @@ const chainIdForOrder=(id:number)=>"0x"+createHash("sha256").update("himeet-serv
 const usdcUnits=(amount:number)=>BigInt(Math.round(amount*1_000_000)).toString();
 const currencies = ["USDC"];
 // Profile IDs are social identities; payment addresses come only from the verified wallet-link table.
+const canonicalProfile = (profile:string):string => mainOf(String(profile||"").toLowerCase());
 const paymentWalletOf = (profile:string):string => {
- const row=db.prepare("SELECT wallet FROM profile_payment_wallets WHERE main=?").get(profile) as {wallet:string}|undefined;
+ const main=canonicalProfile(profile);
+ const row=db.prepare("SELECT wallet FROM profile_payment_wallets WHERE lower(main)=?").get(main) as {wallet:string}|undefined;
  return row?.wallet?.toLowerCase() || "";
 };
 function read(req: http.IncomingMessage): Promise<Record<string,unknown>> {
@@ -143,9 +146,9 @@ export async function handleServices(req:http.IncomingMessage,res:http.ServerRes
       AND service_orders.status='awaiting_payment' AND service_orders.fund_tx IS NULL
       AND COALESCE(l.owner,'')<>'' AND COALESCE(a.from_addr,'')<>''
    `).run();
-   const listings=db.prepare("SELECT * FROM service_listings WHERE owner=? ORDER BY created DESC LIMIT 100").all(viewer).map((r:any)=>({...r,photos:JSON.parse(r.photos||"[]"),resourceUrl:r.resource_url||"",videoUrl:r.video_url||""}));
-   const offers=db.prepare("SELECT o.*,l.title,l.deadline_hours AS listing_deadline_hours,u.name AS from_name,u.avatar AS from_avatar FROM service_offers o JOIN service_listings l ON l.id=o.listing_id LEFT JOIN users u ON u.addr=o.from_addr WHERE l.owner=? ORDER BY o.created DESC LIMIT 100").all(viewer);
-   const orders=db.prepare("SELECT o.*,l.title,l.category,l.kind AS listing_kind,l.body AS listing_body,l.price AS listing_price,l.currency AS listing_currency,l.photos AS listing_photos,l.attachment AS listing_attachment,l.resource_url AS listing_resource_url,l.video_url AS listing_video_url FROM service_orders o JOIN service_listings l ON l.id=o.listing_id WHERE o.buyer=? OR o.seller=? ORDER BY o.created DESC LIMIT 100").all(viewer,viewer).map((r:any)=>({...r,listing_photos:JSON.parse(r.listing_photos||"[]")}));
+   const listings=db.prepare("SELECT * FROM service_listings WHERE COALESCE((SELECT main FROM login_links WHERE alt=service_listings.owner),owner)=? ORDER BY created DESC LIMIT 100").all(viewer).map((r:any)=>({...r,photos:JSON.parse(r.photos||"[]"),resourceUrl:r.resource_url||"",videoUrl:r.video_url||""}));
+   const offers=db.prepare("SELECT o.*,l.title,l.deadline_hours AS listing_deadline_hours,u.name AS from_name,u.avatar AS from_avatar FROM service_offers o JOIN service_listings l ON l.id=o.listing_id LEFT JOIN users u ON u.addr=o.from_addr WHERE COALESCE((SELECT main FROM login_links WHERE alt=l.owner),l.owner)=? ORDER BY o.created DESC LIMIT 100").all(viewer);
+   const orders=db.prepare("SELECT o.*,l.title,l.category,l.kind AS listing_kind,l.body AS listing_body,l.price AS listing_price,l.currency AS listing_currency,l.photos AS listing_photos,l.attachment AS listing_attachment,l.resource_url AS listing_resource_url,l.video_url AS listing_video_url FROM service_orders o JOIN service_listings l ON l.id=o.listing_id WHERE COALESCE((SELECT main FROM login_links WHERE alt=o.buyer),o.buyer)=? OR COALESCE((SELECT main FROM login_links WHERE alt=o.seller),o.seller)=? ORDER BY o.created DESC LIMIT 100").all(viewer,viewer).map((r:any)=>({...r,listing_photos:JSON.parse(r.listing_photos||"[]")}));
    return out(200,{ok:true,listings,offers,orders});
   }
   if(req.method==="GET" && url.pathname==="/api/services/chat"){
@@ -208,7 +211,10 @@ export async function handleServices(req:http.IncomingMessage,res:http.ServerRes
       AND service_orders.fund_tx IS NULL AND service_orders.status='awaiting_payment'
    `).run(orderId);
    const o=db.prepare("SELECT buyer,seller,amount,status,chain_order_id,deadline_hours,work_deadline,fund_tx FROM service_orders WHERE id=?").get(orderId) as any;
-   if(!o||o.buyer!==viewer)return fail("buyer_only",403);
+   if(!o)return fail("buyer_only",403);
+   o.buyer=canonicalProfile(o.buyer);o.seller=canonicalProfile(o.seller);
+   if(o.status==="awaiting_payment"&&!o.fund_tx)db.prepare("UPDATE service_orders SET buyer=?,seller=? WHERE id=? AND status='awaiting_payment' AND fund_tx IS NULL").run(o.buyer,o.seller,orderId);
+   if(o.buyer!==viewer)return fail("buyer_only",403);
    if(o.status!=="awaiting_payment"||o.fund_tx||!o.chain_order_id)return fail("bad_order_state",409);
    const buyerWallet=paymentWalletOf(o.buyer),sellerWallet=paymentWalletOf(o.seller);
    if(!buyerWallet)return fail("buyer_payment_wallet_missing",409);
@@ -231,7 +237,10 @@ export async function handleServices(req:http.IncomingMessage,res:http.ServerRes
    const orderId=Math.floor(Number(m.orderId)),tx=clean(m.tx,100).toLowerCase(),workDeadline=Math.floor(Number(m.workDeadline));
    if(!/^0x[0-9a-f]{64}$/.test(tx))return fail("bad_tx");
    const o=db.prepare("SELECT buyer,seller,amount,status,due_at,chain_order_id,work_deadline,fund_tx FROM service_orders WHERE id=?").get(orderId) as any;
-   if(!o||o.buyer!==viewer)return fail("buyer_only",403);
+   if(!o)return fail("buyer_only",403);
+   o.buyer=canonicalProfile(o.buyer);o.seller=canonicalProfile(o.seller);
+   if(o.status==="awaiting_payment"&&!o.fund_tx)db.prepare("UPDATE service_orders SET buyer=?,seller=? WHERE id=? AND status='awaiting_payment' AND fund_tx IS NULL").run(o.buyer,o.seller,orderId);
+   if(o.buyer!==viewer)return fail("buyer_only",403);
    if(o.status!=="awaiting_payment"||o.fund_tx||!o.chain_order_id)return fail("bad_order_state",409);
    const buyerWallet=paymentWalletOf(o.buyer),sellerWallet=paymentWalletOf(o.seller);
    if(!buyerWallet)return fail("buyer_payment_wallet_missing",409);

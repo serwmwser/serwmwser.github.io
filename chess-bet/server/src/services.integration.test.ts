@@ -10,6 +10,7 @@ test("service offer acceptance retry returns the exact buyer/seller order", asyn
   const dir = mkdtempSync(path.join(tmpdir(), "himeet-services-"));
   const file = path.join(dir, "social.db");
   process.env.SOCIAL_DB = file;
+  process.env.SOCIAL_KEY_FILE = path.join(dir, "social.key");
   const { handleServices } = await import("./services.js");
   const db = new Database(file);
   const owner = "0xaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa";

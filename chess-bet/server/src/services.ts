@@ -27,7 +27,7 @@ CREATE TABLE IF NOT EXISTS service_orders (
  id INTEGER PRIMARY KEY AUTOINCREMENT, listing_id INTEGER NOT NULL, buyer TEXT NOT NULL,
  seller TEXT NOT NULL, buyer_wallet TEXT NOT NULL DEFAULT '', seller_wallet TEXT NOT NULL DEFAULT '', amount REAL NOT NULL, platform_fee REAL NOT NULL,
  currency TEXT NOT NULL, status TEXT NOT NULL DEFAULT 'awaiting_payment', created INTEGER NOT NULL,
- deadline_days INTEGER NOT NULL DEFAULT 7, due_at INTEGER NOT NULL DEFAULT 0,
+ deadline_days INTEGER NOT NULL DEFAULT 7, due_at INTEGER NOT NULL DEFAULT 0, work_deadline INTEGER NOT NULL DEFAULT 0,
  chain_order_id TEXT, fund_tx TEXT, submit_tx TEXT, release_tx TEXT
 );
 CREATE TABLE IF NOT EXISTS service_messages (
@@ -51,6 +51,7 @@ if (!orderColumns.some(x=>x.name==="seller_wallet")) db.exec("ALTER TABLE servic
 if (!orderColumns.some(x=>x.name==="deadline_days")) db.exec("ALTER TABLE service_orders ADD COLUMN deadline_days INTEGER NOT NULL DEFAULT 7");
 if (!orderColumns.some(x=>x.name==="deadline_hours")) db.exec("ALTER TABLE service_orders ADD COLUMN deadline_hours INTEGER NOT NULL DEFAULT 1");
 if (!orderColumns.some(x=>x.name==="due_at")) db.exec("ALTER TABLE service_orders ADD COLUMN due_at INTEGER NOT NULL DEFAULT 0");
+if (!orderColumns.some(x=>x.name==="work_deadline")) db.exec("ALTER TABLE service_orders ADD COLUMN work_deadline INTEGER NOT NULL DEFAULT 0");
 for (const name of ["chain_order_id","fund_tx","submit_tx","release_tx"]) if (!orderColumns.some(x=>x.name===name)) db.exec("ALTER TABLE service_orders ADD COLUMN "+name+" TEXT");
 // One-time repair for unpaid orders created with reversed buyer/seller roles. Funded orders are never rewritten.
 db.exec("CREATE TABLE IF NOT EXISTS service_migrations (key TEXT PRIMARY KEY, applied INTEGER NOT NULL)");
@@ -206,14 +207,20 @@ export async function handleServices(req:http.IncomingMessage,res:http.ServerRes
     WHERE service_orders.id=? AND service_orders.listing_id=l.id
       AND service_orders.fund_tx IS NULL AND service_orders.status='awaiting_payment'
    `).run(orderId);
-   const o=db.prepare("SELECT buyer,seller,amount,status,chain_order_id,deadline_hours,fund_tx FROM service_orders WHERE id=?").get(orderId) as any;
+   const o=db.prepare("SELECT buyer,seller,amount,status,chain_order_id,deadline_hours,work_deadline,fund_tx FROM service_orders WHERE id=?").get(orderId) as any;
    if(!o||o.buyer!==viewer)return fail("buyer_only",403);
    if(o.status!=="awaiting_payment"||o.fund_tx||!o.chain_order_id)return fail("bad_order_state",409);
    const buyerWallet=paymentWalletOf(o.buyer),sellerWallet=paymentWalletOf(o.seller);
    if(!buyerWallet)return fail("buyer_payment_wallet_missing",409);
    if(!sellerWallet)return fail("seller_payment_wallet_missing",409);
    if(buyerWallet===sellerWallet)return fail("same_payment_wallet",409);
-   const workDeadline=Math.floor(Date.now()/1000)+Math.max(1,Number(o.deadline_hours)||24)*3600;
+   // Deadline is fixed when authorization is first requested. Do not recalculate it
+   // after the wallet prompt/transaction: that made a valid payment fail after 10 minutes.
+   let workDeadline=Number(o.work_deadline)||0;
+   if(!workDeadline||workDeadline<=Math.floor(Date.now()/1000)){
+    workDeadline=Math.floor(Date.now()/1000)+Math.max(1,Number(o.deadline_hours)||24)*3600;
+    db.prepare("UPDATE service_orders SET work_deadline=? WHERE id=? AND status='awaiting_payment' AND fund_tx IS NULL").run(workDeadline,orderId);
+   }
    try{
     const authorization=await serviceOrderAuthorize({chainOrderId:o.chain_order_id,buyer:buyerWallet,seller:sellerWallet,amountUnits:usdcUnits(Number(o.amount)),deadline:workDeadline});
     if(!/^0x[0-9a-fA-F]{130}$/.test(authorization))return fail("authorization_unavailable",503);
@@ -223,16 +230,17 @@ export async function handleServices(req:http.IncomingMessage,res:http.ServerRes
   if(url.pathname==="/api/services/order/pay-usdc"){
    const orderId=Math.floor(Number(m.orderId)),tx=clean(m.tx,100).toLowerCase(),workDeadline=Math.floor(Number(m.workDeadline));
    if(!/^0x[0-9a-f]{64}$/.test(tx))return fail("bad_tx");
-   const o=db.prepare("SELECT buyer,seller,amount,status,due_at,chain_order_id,fund_tx FROM service_orders WHERE id=?").get(orderId) as any;
+   const o=db.prepare("SELECT buyer,seller,amount,status,due_at,chain_order_id,work_deadline,fund_tx FROM service_orders WHERE id=?").get(orderId) as any;
    if(!o||o.buyer!==viewer)return fail("buyer_only",403);
    if(o.status!=="awaiting_payment"||o.fund_tx||!o.chain_order_id)return fail("bad_order_state",409);
    const buyerWallet=paymentWalletOf(o.buyer),sellerWallet=paymentWalletOf(o.seller);
    if(!buyerWallet)return fail("buyer_payment_wallet_missing",409);
    if(!sellerWallet)return fail("seller_payment_wallet_missing",409);
    let verified=false;
-   const deadlineRow=db.prepare("SELECT deadline_hours FROM service_orders WHERE id=?").get(orderId) as {deadline_hours?:number}|undefined;
-   const expectedDeadline=Math.floor(Date.now()/1000)+Math.max(1,Number(deadlineRow?.deadline_hours)||24)*3600;
-   if(!Number.isSafeInteger(workDeadline)||workDeadline<expectedDeadline-600||workDeadline>expectedDeadline+600)return fail("bad_work_deadline");
+   // Compare with the deadline that was signed for this order, not a new
+   // deadline based on the later payment-confirmation time.
+   if(!Number.isSafeInteger(workDeadline)||workDeadline<=0)return fail("bad_work_deadline");
+   if(Number(o.work_deadline)>0&&workDeadline!==Number(o.work_deadline))return fail("bad_work_deadline");
    try{verified=await serviceEscrowCheck({action:"fund",tx,chainOrderId:o.chain_order_id,buyer:buyerWallet,seller:sellerWallet,amountUnits:usdcUnits(Number(o.amount)),deadline:workDeadline});}catch{}
    if(!verified)return fail("payment_unverified",409);
    try{db.transaction(()=>{

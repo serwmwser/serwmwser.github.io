@@ -8,6 +8,7 @@ import { ethers } from "ethers";
 const ROOT = path.dirname(fileURLToPath(import.meta.url));
 const SOURCE_PATH = path.join(ROOT, "..", "HiMeetServicesEscrow.sol");
 const OUT_DIR = path.join(ROOT, "build");
+const EXPECTED_ORACLE_ADMIN = "0xa980409276d25Be98860eDfd000eBE9e7aC9Bff7";
 const NETWORKS = {
   polygon: { chainId: 137, rpcEnv: "POLYGON_RPC_URL", usdc: "0x3c499c542cef5e3811e1192ce70d8cc03d5c3359" },
   amoy: { chainId: 80002, rpcEnv: "AMOY_RPC_URL", usdc: "" }
@@ -85,6 +86,9 @@ async function main() {
     if (code === "0x") throw new Error("По адресу нет контракта");
     const c = new ethers.Contract(address, artifact.abi, provider);
     const [admin, usdc, treasury, fee] = await Promise.all([c.admin(), c.usdc(), c.treasury(), c.FEE_BPS()]);
+    if (admin.toLowerCase() !== EXPECTED_ORACLE_ADMIN.toLowerCase()) throw new Error("ADMIN не совпадает с действующим ORACLE_PK: " + admin);
+    if (process.env.SERVICES_TREASURY && treasury.toLowerCase() !== process.env.SERVICES_TREASURY.toLowerCase()) throw new Error("TREASURY mismatch");
+    if (process.env.SERVICES_USDC && usdc.toLowerCase() !== process.env.SERVICES_USDC.toLowerCase()) throw new Error("USDC mismatch");
     await assertFundOrderSelector(provider, address, c.interface);
     console.log("CHAIN:", Number(actualNetwork.chainId));
     console.log("ADDRESS:", ethers.getAddress(address));
@@ -111,12 +115,41 @@ async function main() {
   const privateKey = process.env.DEPLOYER_PRIVATE_KEY;
   if (!privateKey) throw new Error("Не задан DEPLOYER_PRIVATE_KEY");
   const signer = new ethers.Wallet(privateKey, provider);
+  const signerAddress = await signer.getAddress();
+  if (signerAddress.toLowerCase() !== EXPECTED_ORACLE_ADMIN.toLowerCase()) {
+    throw new Error("DEPLOYER должен совпадать с действующим ORACLE_PK admin " + EXPECTED_ORACLE_ADMIN + "; получен " + signerAddress);
+  }
   const treasury = process.env.SERVICES_TREASURY;
   const token = process.env.SERVICES_USDC || network.usdc;
   if (!ethers.isAddress(treasury ?? "") || !ethers.isAddress(token ?? "")) throw new Error("Нужны корректные SERVICES_TREASURY и SERVICES_USDC");
   if (network.usdc && token.toLowerCase() !== network.usdc.toLowerCase()) throw new Error("Polygon mainnet допускает только официальный USDC адрес из конфигурации");
+  const tokenCode = await provider.getCode(token);
+  if (tokenCode === "0x") throw new Error("SERVICES_USDC не является контрактом в выбранной сети");
+  if (networkName === "polygon") {
+    const amoyAddress = process.env.AMOY_VERIFIED_ADDRESS;
+    const amoyHash = process.env.AMOY_VERIFIED_SOURCE_HASH;
+    if (!ethers.isAddress(amoyAddress ?? "")) throw new Error("Перед mainnet нужен AMOY_VERIFIED_ADDRESS");
+    if (amoyHash?.toLowerCase() !== artifact.sourceHash.toLowerCase()) throw new Error("AMOY_VERIFIED_SOURCE_HASH должен совпадать с текущим Source keccak256");
+    const amoyRpc = process.env.AMOY_RPC_URL;
+    if (!amoyRpc) throw new Error("Для mainnet gate нужен AMOY_RPC_URL");
+    const amoyProvider = new ethers.JsonRpcProvider(amoyRpc, 80002, { staticNetwork: ethers.Network.from(80002) });
+    try {
+      const amoyCode = await amoyProvider.getCode(amoyAddress);
+      if (amoyCode === "0x") throw new Error("AMOY_VERIFIED_ADDRESS не содержит контракт");
+      const amoyContract = new ethers.Contract(amoyAddress, artifact.abi, amoyProvider);
+      const [amoyAdmin, amoyUsdc, amoyTreasury, amoyFee] = await Promise.all([amoyContract.admin(), amoyContract.usdc(), amoyContract.treasury(), amoyContract.FEE_BPS()]);
+      if (amoyAdmin.toLowerCase() !== EXPECTED_ORACLE_ADMIN.toLowerCase()) throw new Error("Amoy admin не совпадает с действующим oracle");
+      if (amoyUsdc.toLowerCase() !== token.toLowerCase()) throw new Error("Amoy и Polygon должны использовать один и тот же утверждённый SERVICES_USDC адрес только если это действительно общий токен; задайте отдельный Amoy check и не запускайте mainnet gate автоматически");
+      if (amoyTreasury.toLowerCase() !== treasury.toLowerCase()) throw new Error("Amoy treasury не совпадает с mainnet treasury");
+      if (Number(amoyFee) !== 1000) throw new Error("Amoy FEE_BPS mismatch");
+      await assertFundOrderSelector(amoyProvider, amoyAddress, amoyContract.interface);
+      console.log("AMOY GATE: OK", amoyAddress);
+    } finally {
+      await amoyProvider.destroy();
+    }
+  }
   console.log("Network:", networkName, Number(actualNetwork.chainId));
-  console.log("Deployer/admin:", await signer.getAddress());
+  console.log("Deployer/admin:", signerAddress);
   console.log("USDC:", ethers.getAddress(token));
   console.log("Treasury:", ethers.getAddress(treasury));
   console.log("Deployment is a NEW contract; no existing order/database is read or changed.");

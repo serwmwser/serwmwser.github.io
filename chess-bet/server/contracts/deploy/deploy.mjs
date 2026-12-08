@@ -139,7 +139,9 @@ async function main() {
       const amoyContract = new ethers.Contract(amoyAddress, artifact.abi, amoyProvider);
       const [amoyAdmin, amoyUsdc, amoyTreasury, amoyFee] = await Promise.all([amoyContract.admin(), amoyContract.usdc(), amoyContract.treasury(), amoyContract.FEE_BPS()]);
       if (amoyAdmin.toLowerCase() !== EXPECTED_ORACLE_ADMIN.toLowerCase()) throw new Error("Amoy admin не совпадает с действующим oracle");
-      if (amoyUsdc.toLowerCase() !== token.toLowerCase()) throw new Error("Amoy и Polygon должны использовать один и тот же утверждённый SERVICES_USDC адрес только если это действительно общий токен; задайте отдельный Amoy check и не запускайте mainnet gate автоматически");
+      const expectedAmoyUsdc = process.env.AMOY_VERIFIED_USDC;
+      if (!ethers.isAddress(expectedAmoyUsdc ?? "") || amoyUsdc.toLowerCase() !== expectedAmoyUsdc.toLowerCase()) throw new Error("AMOY_VERIFIED_USDC не совпадает с usdc() проверенного Amoy контракта");
+      if (await amoyProvider.getCode(amoyUsdc) === "0x") throw new Error("Amoy usdc() не содержит код контракта");
       if (amoyTreasury.toLowerCase() !== treasury.toLowerCase()) throw new Error("Amoy treasury не совпадает с mainnet treasury");
       if (Number(amoyFee) !== 1000) throw new Error("Amoy FEE_BPS mismatch");
       await assertFundOrderSelector(amoyProvider, amoyAddress, amoyContract.interface);

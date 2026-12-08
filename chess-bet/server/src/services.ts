@@ -98,8 +98,9 @@ const resolveOrderParties = (listingId:number, storedBuyer:string, storedSeller:
 function read(req: http.IncomingMessage): Promise<Record<string,unknown>> {
  return new Promise((resolve,reject)=>{let s="";req.on("data",(c:Buffer)=>{s+=c.toString();if(s.length>12000){reject(new Error("too_big"));req.destroy();}});req.on("end",()=>{try{resolve(JSON.parse(s||"{}"));}catch{reject(new Error("bad_json"));}});req.on("error",reject);});
 }
-export async function handleServices(req:http.IncomingMessage,res:http.ServerResponse,url:URL,viewer:string):Promise<boolean>{
+export async function handleServices(req:http.IncomingMessage,res:http.ServerResponse,url:URL,actor:string):Promise<boolean>{
  if(!url.pathname.startsWith("/api/services/")) return false;
+ const actor=String(viewer||"").toLowerCase();
  const out=(code:number,data:unknown)=>{res.writeHead(code,{"Content-Type":"application/json; charset=utf-8","Cache-Control":"no-store"});res.end(JSON.stringify(data));return true;};
  const fail=(error:string,code=400)=>out(code,{ok:false,error});
  try{
@@ -112,26 +113,27 @@ export async function handleServices(req:http.IncomingMessage,res:http.ServerRes
    return out(200,{ok:true,items:rows.map(r=>({id:r.id,kind:r.kind,category:r.category,title:r.title,body:r.body,price:r.price,currency:r.currency,deadline_hours:Number(r.deadline_hours)||24,created:r.created,photos:JSON.parse(r.photos||"[]"),attachment:r.attachment||"",resourceUrl:r.resource_url||"",videoUrl:r.video_url||"",owner:{address:r.owner,name:r.name||"",avatar:r.avatar||""}}))});
   }
   if(req.method==="GET" && url.pathname==="/api/services/mine"){
-   if(!viewer)return fail("auth",401);
+   if(!actor)return fail("auth",401);
    // Read-only: effective roles are derived for the response only.
-   const listings=db.prepare("SELECT * FROM service_listings WHERE COALESCE((SELECT main FROM login_links WHERE alt=service_listings.owner),owner)=? ORDER BY created DESC LIMIT 100").all(viewer).map((r:any)=>({...r,photos:JSON.parse(r.photos||"[]"),resourceUrl:r.resource_url||"",videoUrl:r.video_url||""}));
-   const offers=db.prepare("SELECT o.*,l.title,l.deadline_hours AS listing_deadline_hours,u.name AS from_name,u.avatar AS from_avatar FROM service_offers o JOIN service_listings l ON l.id=o.listing_id LEFT JOIN users u ON u.addr=o.from_addr WHERE COALESCE((SELECT main FROM login_links WHERE alt=l.owner),l.owner)=? ORDER BY o.created DESC LIMIT 100").all(viewer);
-   const orders=db.prepare("SELECT o.*,l.title,l.category,l.kind AS listing_kind,l.body AS listing_body,l.price AS listing_price,l.currency AS listing_currency,l.photos AS listing_photos,l.attachment AS listing_attachment,l.resource_url AS listing_resource_url,l.video_url AS listing_video_url FROM service_orders o JOIN service_listings l ON l.id=o.listing_id WHERE lower(COALESCE((SELECT main FROM login_links WHERE lower(alt)=lower(o.buyer)),o.buyer))=? OR lower(COALESCE((SELECT main FROM login_links WHERE lower(alt)=lower(o.seller)),o.seller))=? ORDER BY o.created DESC LIMIT 100").all(viewer,viewer).map((r:any)=>({...r,...resolveOrderParties(Number(r.listing_id),r.buyer,r.seller),listing_photos:JSON.parse(r.listing_photos||"[]")}));
+   const listings=db.prepare("SELECT * FROM service_listings WHERE lower(COALESCE((SELECT main FROM login_links WHERE lower(alt)=lower(service_listings.owner)),owner))=? ORDER BY created DESC LIMIT 100").all(actor).map((r:any)=>({...r,photos:JSON.parse(r.photos||"[]"),resourceUrl:r.resource_url||"",videoUrl:r.video_url||""}));
+   const offers=db.prepare("SELECT o.*,l.title,l.deadline_hours AS listing_deadline_hours,u.name AS from_name,u.avatar AS from_avatar FROM service_offers o JOIN service_listings l ON l.id=o.listing_id LEFT JOIN users u ON lower(u.addr)=lower(o.from_addr) WHERE lower(COALESCE((SELECT main FROM login_links WHERE lower(alt)=lower(l.owner)),l.owner))=? ORDER BY o.created DESC LIMIT 100").all(actor);
+   const rawOrders=db.prepare("SELECT o.*,l.title,l.category,l.kind AS listing_kind,l.body AS listing_body,l.price AS listing_price,l.currency AS listing_currency,l.photos AS listing_photos,l.attachment AS listing_attachment,l.resource_url AS listing_resource_url,l.video_url AS listing_video_url FROM service_orders o JOIN service_listings l ON l.id=o.listing_id ORDER BY o.created DESC LIMIT 1000").all() as any[];
+   const orders=rawOrders.map((r:any)=>({...r,...resolveOrderParties(Number(r.listing_id),r.buyer,r.seller),listing_photos:JSON.parse(r.listing_photos||"[]")})).filter((r:any)=>r.buyer===actor||r.seller===actor).slice(0,100);
    return out(200,{ok:true,listings,offers,orders});
   }
   if(req.method==="GET" && url.pathname==="/api/services/chat"){
-   if(!viewer)return fail("auth",401);
+   if(!actor)return fail("auth",401);
    const orderId=Math.floor(Number(url.searchParams.get("orderId")));
    const order=db.prepare("SELECT listing_id,buyer,seller,status,fund_tx FROM service_orders WHERE id=?").get(orderId) as {listing_id:number;buyer:string;seller:string;status:string;fund_tx:string|null}|undefined;
    if(order){const parties=resolveOrderParties(order.listing_id,order.buyer,order.seller);order.buyer=parties.buyer;order.seller=parties.seller;}
-   if(!order||(order.buyer!==viewer&&order.seller!==viewer))return fail("forbidden",403);
+   if(!order||(order.buyer!==actor&&order.seller!==actor))return fail("forbidden",403);
    if(!order.fund_tx||order.status==="awaiting_payment")return fail("chat_locked_until_payment",403);
    const messages=db.prepare("SELECT id,sender,body,created FROM service_messages WHERE order_id=? ORDER BY id ASC LIMIT 300").all(orderId);
    return out(200,{ok:true,messages});
   }
   if(req.method!=="POST")return fail("method",405);
-  if(!viewer)return fail("auth",401);
-  const u=db.prepare("SELECT banned FROM users WHERE addr=?").get(viewer) as {banned:number}|undefined;
+  if(!actor)return fail("auth",401);
+  const u=db.prepare("SELECT banned FROM users WHERE addr=?").get(actor) as {banned:number}|undefined;
   if(!u||u.banned)return fail("forbidden",403);
   const m=await read(req), now=Date.now();
   if(url.pathname==="/api/services/save"){
@@ -152,20 +154,20 @@ export async function handleServices(req:http.IncomingMessage,res:http.ServerRes
    if(/https?:\/\/|www\.|\+?\d[\d\s().-]{8,}|\w@\w/i.test(title+" "+body))return fail("contacts_not_allowed");
    if(id){
     const r=db.prepare("SELECT owner FROM service_listings WHERE id=?").get(id) as {owner:string}|undefined;
-    if(!r||r.owner!==viewer)return fail("not_found",404);
+    if(!r||r.owner!==actor)return fail("not_found",404);
     db.prepare("UPDATE service_listings SET kind=?,category=?,title=?,body=?,price=?,currency=?,photos=?,attachment=?,resource_url=?,video_url=?,deadline_hours=?,updated=? WHERE id=?").run(kind,category,title,body,price,currency,JSON.stringify(photos),attachment,resourceUrl,videoUrl,deadlineHours,now,id);
     return out(200,{ok:true,id});
    }
-   const r=db.prepare("INSERT INTO service_listings(owner,kind,category,title,body,price,currency,photos,attachment,resource_url,video_url,deadline_hours,created,updated) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?)").run(viewer,kind,category,title,body,price,currency,JSON.stringify(photos),attachment,resourceUrl,videoUrl,deadlineHours,now,now);
+   const r=db.prepare("INSERT INTO service_listings(owner,kind,category,title,body,price,currency,photos,attachment,resource_url,video_url,deadline_hours,created,updated) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?)").run(actor,kind,category,title,body,price,currency,JSON.stringify(photos),attachment,resourceUrl,videoUrl,deadlineHours,now,now);
    return out(200,{ok:true,id:Number(r.lastInsertRowid)});
   }
   if(url.pathname==="/api/services/offer"){
    const id=Math.floor(Number(m.listingId)),message=clean(m.message,1200),price=Number(m.price);
    const listing=db.prepare("SELECT owner,status FROM service_listings WHERE id=?").get(id) as {owner:string,status:string}|undefined;
    if(!listing||listing.status!=="active")return fail("not_found",404);
-   if(listing.owner===viewer)return fail("self_offer");
+   if(listing.owner===actor)return fail("self_offer");
    if(message.length<10||!Number.isFinite(price)||price<=0)return fail("fields");
-   db.prepare("INSERT INTO service_offers(listing_id,from_addr,message,price,created) VALUES(?,?,?,?,?) ON CONFLICT(listing_id,from_addr) DO UPDATE SET message=excluded.message,price=excluded.price,created=excluded.created,status='sent'").run(id,viewer,message,price,now);
+   db.prepare("INSERT INTO service_offers(listing_id,from_addr,message,price,created) VALUES(?,?,?,?,?) ON CONFLICT(listing_id,from_addr) DO UPDATE SET message=excluded.message,price=excluded.price,created=excluded.created,status='sent'").run(id,actor,message,price,now);
    return out(200,{ok:true});
   }
   if(url.pathname==="/api/services/order/authorization"){
@@ -173,7 +175,7 @@ export async function handleServices(req:http.IncomingMessage,res:http.ServerRes
    const o=db.prepare("SELECT listing_id,buyer,seller,amount,status,chain_order_id,deadline_hours,work_deadline,fund_tx FROM service_orders WHERE id=?").get(orderId) as any;
    if(!o)return fail("buyer_only",403);
    ({buyer:o.buyer,seller:o.seller}=resolveOrderParties(Number(o.listing_id),o.buyer,o.seller));
-   if(o.buyer!==viewer)return fail("buyer_only",403);
+   if(o.buyer!==actor)return fail("buyer_only",403);
    if(o.status!=="awaiting_payment"||o.fund_tx||!o.chain_order_id)return fail("bad_order_state",409);
    const buyerWallet=paymentWalletOf(o.buyer),sellerWallet=paymentWalletOf(o.seller);
    if(!buyerWallet)return fail("buyer_payment_wallet_missing",409);
@@ -197,7 +199,7 @@ export async function handleServices(req:http.IncomingMessage,res:http.ServerRes
    const o=db.prepare("SELECT listing_id,buyer,seller,amount,status,due_at,chain_order_id,work_deadline,fund_tx FROM service_orders WHERE id=?").get(orderId) as any;
    if(!o)return fail("buyer_only",403);
    ({buyer:o.buyer,seller:o.seller}=resolveOrderParties(Number(o.listing_id),o.buyer,o.seller));
-   if(o.buyer!==viewer)return fail("buyer_only",403);
+   if(o.buyer!==actor)return fail("buyer_only",403);
    if(o.status!=="awaiting_payment"||o.fund_tx||!o.chain_order_id)return fail("bad_order_state",409);
    const buyerWallet=paymentWalletOf(o.buyer),sellerWallet=paymentWalletOf(o.seller);
    if(!buyerWallet)return fail("buyer_payment_wallet_missing",409);
@@ -220,13 +222,13 @@ export async function handleServices(req:http.IncomingMessage,res:http.ServerRes
    const orderId=Math.floor(Number(m.orderId));
    const o=db.prepare("SELECT listing_id,buyer,seller,buyer_wallet,seller_wallet,status,amount,due_at,chain_order_id,submit_tx,release_tx FROM service_orders WHERE id=?").get(orderId) as any;
    if(o){const parties=resolveOrderParties(Number(o.listing_id),o.buyer,o.seller);o.buyer=parties.buyer;o.seller=parties.seller;}
-   if(!o || (o.buyer!==viewer&&o.seller!==viewer))return fail("forbidden",403);
+   if(!o || (o.buyer!==actor&&o.seller!==actor))return fail("forbidden",403);
    if(url.pathname==="/api/services/order/start"){
-    if(o.seller!==viewer)return fail("seller_only",403);
+    if(o.seller!==actor)return fail("seller_only",403);
     if(o.status!=="paid")return fail("payment_required",409);
     db.prepare("UPDATE service_orders SET status='in_progress' WHERE id=? AND status='paid'").run(orderId);
    } else if(url.pathname==="/api/services/order/submit"){
-    if(o.seller!==viewer)return fail("seller_only",403);
+    if(o.seller!==actor)return fail("seller_only",403);
     if(o.status!=="in_progress"||o.submit_tx||!o.chain_order_id)return fail("bad_order_state",409);
     const tx=clean(m.tx,100).toLowerCase();if(!/^0x[0-9a-f]{64}$/.test(tx))return fail("bad_tx");
     let verified=false;try{verified=await serviceEscrowCheck({action:"submit",tx,chainOrderId:o.chain_order_id,buyer:o.buyer_wallet,seller:o.seller_wallet,amountUnits:usdcUnits(Number(o.amount)),deadline:Math.floor(Number(o.due_at)/1000)});}catch{}
@@ -234,7 +236,7 @@ export async function handleServices(req:http.IncomingMessage,res:http.ServerRes
     const r=db.prepare("UPDATE service_orders SET status='submitted',submit_tx=? WHERE id=? AND status='in_progress' AND submit_tx IS NULL").run(tx,orderId);
     if(!r.changes)return fail("order_race",409);
    } else {
-    if(o.buyer!==viewer)return fail("buyer_only",403);
+    if(o.buyer!==actor)return fail("buyer_only",403);
     if(o.status!=="submitted"||o.release_tx||!o.chain_order_id)return fail("bad_order_state",409);
     const tx=clean(m.tx,100).toLowerCase();if(!/^0x[0-9a-f]{64}$/.test(tx))return fail("bad_tx");
     let verified=false;try{verified=await serviceEscrowCheck({action:"release",tx,chainOrderId:o.chain_order_id,buyer:o.buyer_wallet,seller:o.seller_wallet,amountUnits:usdcUnits(Number(o.amount)),deadline:Math.floor(Number(o.due_at)/1000)});}catch{}
@@ -250,10 +252,10 @@ export async function handleServices(req:http.IncomingMessage,res:http.ServerRes
    const orderId=Math.floor(Number(m.orderId)),body=clean(m.body,2000);
    const order=db.prepare("SELECT listing_id,buyer,seller,status,fund_tx FROM service_orders WHERE id=?").get(orderId) as {listing_id:number;buyer:string;seller:string;status:string;fund_tx:string|null}|undefined;
    if(order){const parties=resolveOrderParties(order.listing_id,order.buyer,order.seller);order.buyer=parties.buyer;order.seller=parties.seller;}
-   if(!order||(order.buyer!==viewer&&order.seller!==viewer))return fail("forbidden",403);
+   if(!order||(order.buyer!==actor&&order.seller!==actor))return fail("forbidden",403);
    if(!order.fund_tx||order.status==="awaiting_payment")return fail("chat_locked_until_payment",403);
    if(body.length<1)return fail("empty_message");
-   const r=db.prepare("INSERT INTO service_messages(order_id,sender,body,created) VALUES(?,?,?,?)").run(orderId,viewer,body,now);
+   const r=db.prepare("INSERT INTO service_messages(order_id,sender,body,created) VALUES(?,?,?,?)").run(orderId,actor,body,now);
    return out(200,{ok:true,id:Number(r.lastInsertRowid),created:now});
   }
   if(url.pathname==="/api/services/buy"){
@@ -261,12 +263,12 @@ export async function handleServices(req:http.IncomingMessage,res:http.ServerRes
    const listing=db.prepare("SELECT id,owner,kind,title,price,currency,status,deadline_hours FROM service_listings WHERE id=?").get(listingId) as any;
    const deadlineHours=Number(listing?.deadline_hours)||24;
    if(!listing||listing.status!=="active"||listing.kind!=="service")return fail("service_unavailable",404);
-   if(listing.owner===viewer)return fail("self_purchase",403);
+   if(listing.owner===actor)return fail("self_purchase",403);
    const amount=Number(listing.price);
    if(!Number.isFinite(amount)||amount<=0||listing.currency!=="USDC")return fail("service_price_required",409);
    const fee=Math.round(amount*0.10*100)/100;
    const created=db.prepare("INSERT INTO service_orders(listing_id,buyer,seller,amount,platform_fee,currency,status,created,deadline_days,deadline_hours,due_at) VALUES(?,?,?,?,?,?,?,?,?,?,?)")
-    .run(listingId,viewer,listing.owner,amount,fee,"USDC","awaiting_payment",now,Math.ceil(deadlineHours/24),deadlineHours,0);
+    .run(listingId,actor,listing.owner,amount,fee,"USDC","awaiting_payment",now,Math.ceil(deadlineHours/24),deadlineHours,0);
    const orderId=Number(created.lastInsertRowid),chainOrderId=chainIdForOrder(orderId);
    db.prepare("UPDATE service_orders SET chain_order_id=? WHERE id=?").run(chainOrderId,orderId);
    return out(200,{ok:true,orderId,chainOrderId,amount,platformFee:fee,sellerReceives:Math.round((amount-fee)*100)/100,currency:"USDC",deadlineHours,dueAt:0,paymentStatus:"ready"});
@@ -275,7 +277,7 @@ export async function handleServices(req:http.IncomingMessage,res:http.ServerRes
    const offerId=Math.floor(Number(m.offerId));
    const row=db.prepare("SELECT o.*,l.owner,l.kind AS listing_kind,l.status AS listing_status,l.currency,l.deadline_hours FROM service_offers o JOIN service_listings l ON l.id=o.listing_id WHERE o.id=?").get(offerId) as any;
    const deadlineHours=Number(row?.deadline_hours)||24;
-   if(!row||row.owner!==viewer||row.listing_status!=="active")return fail("not_found",404);
+   if(!row||row.owner!==actor||row.listing_status!=="active")return fail("not_found",404);
    if(row.status!=="sent")return fail("offer_state");
    const amount=Number(row.price),fee=Math.round(amount*0.10*100)/100;
    if(!Number.isFinite(amount)||amount<=0||!currencies.includes(row.currency))return fail("bad_amount");

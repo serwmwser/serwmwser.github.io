@@ -124,7 +124,7 @@ test("service offer acceptance retry returns the exact buyer/seller order", asyn
   assert.equal(retry.body.orderId, firstOrderId);
   assert.equal(retry.body.buyer, buyer);
   assert.equal(retry.body.seller, owner);
-  assert.equal(retry.body.paymentStatus, "ready");
+  assert.equal(retry.body.paymentStatus, "already_paid");
 
   const wrongActor = await post("/api/services/order", buyer, { offerId });
   assert.equal(wrongActor.status, 404);

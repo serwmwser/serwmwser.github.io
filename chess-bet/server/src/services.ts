@@ -3,7 +3,7 @@ import path from "node:path";
 import type http from "node:http";
 import Database from "better-sqlite3";
 import { createHash } from "node:crypto";
-import { mainOf, isCryptoProfile } from "./social.js";
+import { mainOf } from "./social.js";
 
 const FILE = process.env.SOCIAL_DB || "./data/social.db";
 fs.mkdirSync(path.dirname(FILE), { recursive: true });
@@ -82,12 +82,20 @@ const currencies = ["USDC"];
 const canonicalProfile = (profile:string):string => { const addr=String(profile||"").toLowerCase(); const row=db.prepare("SELECT main FROM login_links WHERE lower(alt)=?").get(addr) as {main:string}|undefined; return String(row?.main||addr).toLowerCase(); };
 const paymentWalletOf = (profile:string):string => {
  const main=canonicalProfile(profile);
- // Google/Telegram profiles use the explicitly linked payment wallet.
- // A native verified crypto profile can pay directly from its own verified address.
+ // A wallet may have been linked before this login address was attached to
+ // the primary profile. Resolve the primary record first, then its legacy
+ // login aliases. A primary-profile wallet always takes precedence; otherwise
+ // accept a single unambiguous signed wallet across the aliases.
  try {
-  const row=db.prepare("SELECT wallet FROM profile_payment_wallets WHERE lower(main)=?").get(main) as {wallet:string}|undefined;
-  if(row?.wallet)return row.wallet.toLowerCase();
+  const rows=db.prepare(`SELECT main,wallet FROM profile_payment_wallets
+   WHERE lower(main)=? OR lower(main) IN (SELECT lower(alt) FROM login_links WHERE lower(main)=?)`).all(main,main) as Array<{main:string;wallet:string}>;
+  const primary=rows.find(row=>String(row.main).toLowerCase()===main && row.wallet);
+  if(primary)return primary.wallet.toLowerCase();
+  const wallets=[...new Set(rows.map(row=>String(row.wallet||"").toLowerCase()).filter(Boolean))];
+  if(wallets.length===1)return wallets[0];
+  if(wallets.length>1)return "";
  } catch { /* the optional wallet-link table may not exist in isolated service tests */ }
+ // Native verified crypto profiles can pay directly from their own address.
  const verified=db.prepare("SELECT addr FROM crypto_profiles WHERE lower(addr)=lower(?)").get(main) as {addr:string}|undefined;
  return verified?.addr?.toLowerCase() || "";
 };
@@ -163,7 +171,7 @@ export async function handleServices(req:http.IncomingMessage,res:http.ServerRes
   }
   if(req.method!=="POST")return fail("method",405);
   if(!actor)return fail("auth",401);
-  if(!isCryptoProfile(actor))return fail("crypto_wallet_required",403);
+  if(!paymentWalletOf(actor))return fail("crypto_wallet_required",403);
   const u=db.prepare("SELECT banned FROM users WHERE addr=?").get(actor) as {banned:number}|undefined;
   if(!u||u.banned)return fail("forbidden",403);
   const m=await read(req), now=Date.now();

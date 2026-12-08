@@ -5,7 +5,7 @@ import solc from "solc";
 import { ethers } from "ethers";
 
 const ROOT = path.dirname(new URL(import.meta.url).pathname);
-const SOURCE_PATH = path.join(ROOT, "HiMeetServicesEscrow.sol");
+const SOURCE_PATH = path.join(ROOT, "..", "HiMeetServicesEscrow.sol");
 const OUT_DIR = path.join(ROOT, "build");
 const NETWORKS = {
   polygon: { chainId: 137, rpcEnv: "POLYGON_RPC_URL", usdc: "0x3c499c542cef5e3811e1192ce70d8cc03d5c3359" },
@@ -52,7 +52,7 @@ function compile() {
   return artifact;
 }
 
-async function main() {
+async function assertFundOrderSelector(provider, address, iface) {\n  try {\n    await provider.call({ to: address, data: iface.encodeFunctionData("fundOrder", [0, ethers.ZeroAddress, 0, 0, "0x"]) });\n    throw new Error("fundOrder unexpectedly accepted invalid terms");\n  } catch (error) {\n    const reason = error?.reason ?? error?.shortMessage ?? error?.message ?? "";\n    if (!String(reason).includes("ORDER_EXISTS")) throw new Error("fundOrder selector/dispatch check failed: " + String(reason));\n    console.log("FUND_ORDER_SELECTOR: OK (expected read-only revert ORDER_EXISTS)");\n  }\n}\n\nasync function main() {
   const artifact = compile();
   if (args.has("--compile-only")) return;
 
@@ -69,6 +69,7 @@ async function main() {
     if (code === "0x") throw new Error("По адресу нет контракта");
     const c = new ethers.Contract(address, artifact.abi, provider);
     const [admin, usdc, treasury, fee] = await Promise.all([c.admin(), c.usdc(), c.treasury(), c.FEE_BPS()]);
+    await assertFundOrderSelector(provider, address, c.interface);
     console.log("CHAIN:", Number(actualNetwork.chainId));
     console.log("ADDRESS:", ethers.getAddress(address));
     console.log("RUNTIME HASH:", ethers.keccak256(code));

@@ -438,7 +438,19 @@ const SERVICES_ESCROW_EVENTS = {
   submit: servicesEscrowInterface.getEvent("WorkSubmitted")!.topicHash,
   release: servicesEscrowInterface.getEvent("OrderReleased")!.topicHash
 };
-const servicesAdminContract = new ethers.Contract(SERVICES_ESCROW_ADDRESS, ["function admin() view returns(address)"], provider);
+const servicesAdminContract = new ethers.Contract(SERVICES_ESCROW_ADDRESS, [
+  "function admin() view returns(address)",
+  "function usdc() view returns(address)",
+  "function treasury() view returns(address)"
+], provider);
+const servicesUsdcTransferTopic = ethers.id("Transfer(address,address,uint256)");
+const topicAddress = (topic: string) => ethers.getAddress("0x" + topic.slice(-40));
+const hasExactUsdcTransfer = (logs: readonly ethers.Log[], token: string, from: string, to: string, amount: bigint) =>
+  logs.some((log) => log.address.toLowerCase() === token.toLowerCase()
+    && log.topics.length === 3 && log.topics[0] === servicesUsdcTransferTopic
+    && topicAddress(log.topics[1]).toLowerCase() === from.toLowerCase()
+    && topicAddress(log.topics[2]).toLowerCase() === to.toLowerCase()
+    && BigInt(log.data) === amount);
 setServiceOrderAuthorizer(async (input) => {
   if (Number((await provider.getNetwork()).chainId) !== 137) throw new Error("services_polygon_only");
   const admin = ethers.getAddress(String(await servicesAdminContract.admin()));
@@ -465,20 +477,36 @@ setServiceEscrowVerifier(async (input) => {
   let parsed;
   try { parsed = servicesEscrowInterface.parseLog(matches[0]); } catch { return false; }
   if (!parsed || BigInt(parsed.args.orderId) !== BigInt(input.chainOrderId)) return false;
+  const [tokenRaw, treasuryRaw, block] = await Promise.all([
+    servicesAdminContract.usdc(),
+    servicesAdminContract.treasury(),
+    provider.getBlock(receipt.blockNumber)
+  ]);
+  if (!block) return false;
+  const token = ethers.getAddress(String(tokenRaw));
+  const treasury = ethers.getAddress(String(treasuryRaw));
   if (input.action === "fund") {
     const a = parsed.args;
     return sender === input.buyer.toLowerCase()
       && String(a.buyer).toLowerCase() === input.buyer.toLowerCase()
       && String(a.seller).toLowerCase() === input.seller.toLowerCase()
       && BigInt(a.amount) === BigInt(input.amountUnits)
-      && Number(a.workDeadline) === input.deadline;
+      && Number(a.workDeadline) === input.deadline
+      && block.timestamp < input.deadline
+      && hasExactUsdcTransfer(receipt.logs, token, input.buyer, SERVICES_ESCROW_ADDRESS, BigInt(input.amountUnits));
   }
-  if (input.action === "submit") return sender === input.seller.toLowerCase();
+  if (input.action === "submit") {
+    return sender === input.seller.toLowerCase()
+      && Number(parsed.args.submittedAt) === block.timestamp
+      && block.timestamp <= input.deadline;
+  }
   const fee = BigInt(input.amountUnits) / 10n;
   const net = BigInt(input.amountUnits) - fee;
   return sender === input.buyer.toLowerCase()
     && BigInt(parsed.args.sellerAmount) === net
-    && BigInt(parsed.args.platformFee) === fee;
+    && BigInt(parsed.args.platformFee) === fee
+    && hasExactUsdcTransfer(receipt.logs, token, SERVICES_ESCROW_ADDRESS, input.seller, net)
+    && hasExactUsdcTransfer(receipt.logs, token, SERVICES_ESCROW_ADDRESS, treasury, fee);
 });
 // кто пригласил человека на HiMeet: ожидающая запись у нас или реферер, уже закреплённый в контракте
 setReferrerResolver(async (addr) => {

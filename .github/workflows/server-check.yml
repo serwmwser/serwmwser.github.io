@@ -1,7 +1,7 @@
 name: Server typecheck
 on:
   push:
-    branches: [main]
+    branches: [main, services-exchange-rebuild]
     paths:
       - 'chess-bet/server/**'
       - '.github/workflows/server-check.yml'
@@ -25,4 +25,5 @@ jobs:
           cache: npm
           cache-dependency-path: chess-bet/server/package-lock.json
       - run: npm ci
+      - run: npm test
       - run: npm run typecheck

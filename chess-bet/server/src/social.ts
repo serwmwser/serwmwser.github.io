@@ -30,6 +30,7 @@ CREATE TABLE IF NOT EXISTS comments(
   created INTEGER NOT NULL, deleted INTEGER NOT NULL DEFAULT 0);
 CREATE INDEX IF NOT EXISTS comments_post ON comments(post, id);
 CREATE TABLE IF NOT EXISTS login_links(alt TEXT PRIMARY KEY, main TEXT NOT NULL, created INTEGER NOT NULL);
+CREATE TABLE IF NOT EXISTS crypto_profiles(addr TEXT PRIMARY KEY, verified_at INTEGER NOT NULL);
 CREATE INDEX IF NOT EXISTS login_links_main ON login_links(main);
 CREATE TABLE IF NOT EXISTS contacts(a TEXT NOT NULL, b TEXT NOT NULL, created INTEGER NOT NULL, PRIMARY KEY(a,b));
 CREATE INDEX IF NOT EXISTS contacts_a ON contacts(a, created);
@@ -39,6 +40,12 @@ CREATE INDEX IF NOT EXISTS contacts_a ON contacts(a, created);
 export function mainOf(addr: string): string {
   const r = db.prepare("SELECT main FROM login_links WHERE alt=?").get(addr) as { main: string } | undefined;
   return r ? r.main : addr;
+}
+
+/** True only for a profile that has completed the native EVM wallet-signature login. */
+export function isCryptoProfile(addr: string): boolean {
+  const main = mainOf(String(addr || "").toLowerCase());
+  return !!db.prepare("SELECT 1 FROM crypto_profiles WHERE addr=?").get(main);
 }
 
 try { db.exec("ALTER TABLE posts ADD COLUMN edited INTEGER NOT NULL DEFAULT 0"); } catch { /* колонка уже есть */ }
@@ -324,6 +331,8 @@ export async function handleSocial(req: http.IncomingMessage, res: http.ServerRe
       const banned = db.prepare("SELECT banned FROM users WHERE addr=?").get(addr) as { banned: number } | undefined;
       if (banned?.banned) return bad("banned", 403);
       const u = ensureUser(addr);
+      const cryptoProfile = mainOf(addr);
+      db.prepare("INSERT INTO crypto_profiles(addr,verified_at) VALUES(?,?) ON CONFLICT(addr) DO UPDATE SET verified_at=excluded.verified_at").run(cryptoProfile, Date.now());
       return out(200, { ok: true, token: makeToken(addr), user: profile(u, addr) });
     }
 

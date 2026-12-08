@@ -89,7 +89,7 @@ test("service offer acceptance retry returns the exact buyer/seller order", asyn
     verifiedFunding = input;
     return input.action === "fund"
       && input.tx === fakeFundTx
-      && input.chainOrderId === String(db.prepare("SELECT chain_order_id FROM service_orders WHERE id=?").get(firstOrderId).chain_order_id)
+      && input.chainOrderId === String((db.prepare("SELECT chain_order_id FROM service_orders WHERE id=?").get(firstOrderId) as { chain_order_id: string }).chain_order_id)
       && input.buyer === linkedBuyerWallet
       && input.seller === linkedSellerWallet
       && input.amountUnits === "5000000"

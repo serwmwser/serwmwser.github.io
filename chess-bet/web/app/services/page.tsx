@@ -133,7 +133,8 @@ export default function ServicesPage(){
  const submitWork=async(o:Order,evidence:{photos:string[];files:string[];url:string;comment:string})=>{
  if(!account||account.address.toLowerCase()!==(o.seller_wallet||"").toLowerCase())throw new Error("connect_primary_seller_wallet");
  if(chain.id!==137)throw new Error("switch_polygon");
- const body=SUBMISSION_PREFIX+JSON.stringify({photos:evidence.photos,files:evidence.files,url:evidence.url.trim(),comment:evidence.comment.trim()});
+ const resultUrl=evidence.url.trim();if(resultUrl){let parsedUrl:URL;try{parsedUrl=new URL(resultUrl);}catch{throw new Error("bad_submission_url");}if(parsedUrl.protocol!=="https:"&&parsedUrl.protocol!=="http:")throw new Error("bad_submission_url");}
+ const body=SUBMISSION_PREFIX+JSON.stringify({photos:evidence.photos,files:evidence.files,url:resultUrl,comment:evidence.comment.trim()});
  if(body.length>1900)throw new Error("submission_too_long");
  await call("/api/services/message",{orderId:o.id,body});
  const tx=await sendTransaction(prepareContractCall({contract:escrowContract,method:"function submitWork(uint256 orderId)",params:[BigInt(o.chain_order_id)]}));

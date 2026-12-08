@@ -73,7 +73,7 @@ test("service offer acceptance retry returns the exact buyer/seller order", asyn
   const linkedBuyerWallet = "0xdddddddddddddddddddddddddddddddddddddddd";
   const linkedSellerWallet = "0xeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee";
   db.exec("CREATE TABLE IF NOT EXISTS profile_payment_wallets(main TEXT PRIMARY KEY,wallet TEXT NOT NULL,updated INTEGER NOT NULL)");
-  db.prepare("DELETE FROM crypto_profiles WHERE addr IN (?,?)").run(buyer, owner);
+  // Keep the social profiles verified; linked wallets are an additional signed payment method.
   db.prepare("INSERT INTO profile_payment_wallets(main,wallet,updated) VALUES(?,?,?)").run(buyer, linkedBuyerWallet, Date.now());
   db.prepare("INSERT INTO profile_payment_wallets(main,wallet,updated) VALUES(?,?,?)").run(owner, linkedSellerWallet, Date.now());
   const linkedAuthorization = await post("/api/services/order/authorization", buyer, { orderId: firstOrderId });

@@ -12,7 +12,8 @@ test("service offer acceptance retry returns the exact buyer/seller order", asyn
   process.env.SOCIAL_DB = file;
   process.env.SOCIAL_KEY_FILE = path.join(dir, "keys", "social.key");
   mkdirSync(path.dirname(process.env.SOCIAL_KEY_FILE), { recursive: true });
-  const { handleServices } = await import("./services.js");
+  const { handleServices, setServiceOrderAuthorizer } = await import("./services.js");
+  setServiceOrderAuthorizer(async () => "0x" + "1".repeat(130));
   const db = new Database(file);
   const owner = "0xaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa";
   const buyer = "0xbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb";
@@ -59,6 +60,14 @@ test("service offer acceptance retry returns the exact buyer/seller order", asyn
   assert.equal(accepted.body.buyer, buyer);
   assert.equal(accepted.body.seller, owner);
   const firstOrderId = accepted.body.orderId;
+
+  // A native verified crypto profile must be usable as its own payment wallet.
+  const authorization = await post("/api/services/order/authorization", buyer, { orderId: firstOrderId });
+  assert.equal(authorization.status, 200);
+  assert.equal(authorization.body.buyerWallet, buyer);
+  assert.equal(authorization.body.sellerWallet, owner);
+  assert.equal(typeof authorization.body.workDeadline, "number");
+  assert.match(authorization.body.authorization, /^0x[0-9a-f]{130}$/);
 
   // A later order for another buyer must not be returned by a retry of the first accepted offer.
   const second = db.prepare(`INSERT INTO service_orders

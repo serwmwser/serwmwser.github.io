@@ -16,6 +16,7 @@ type Listing={id:number;kind:"service"|"task";category:string;title:string;body:
 type Offer={id:number;listing_id:number;from_addr:string;from_name?:string;from_avatar?:string;message:string;price:number;title:string;status:string;listing_deadline_hours:number};
 type Order={id:number;listing_id:number;buyer:string;seller:string;seller_wallet?:string;buyer_wallet?:string;amount:number;platform_fee:number;currency:string;status:string;title:string;deadline_days:number;deadline_hours:number;due_at:number;created:number;chain_order_id:`0x${string}`;fund_tx?:string;submit_tx?:string;release_tx?:string;listing_kind?:"service"|"task";listing_body?:string;listing_price?:number|null;listing_currency?:string;listing_photos?:string[];listing_attachment?:string;listing_resource_url?:string;listing_video_url?:string};
  type Message={id:number;sender:string;body:string;created:number};
+ const SUBMISSION_PREFIX="HIMEET_ORDER_SUBMISSION:";
 const SERVICES_ESCROW="0x7Ef989D8deeFAcbA95eF66d7bF60c0A49e481F98";
 const CATS=["Дизайн","Разработка","Тексты и переводы","Маркетинг","Видео и аудио","Консультации","Обучение","Администрирование","Другое"];
 export default function ServicesPage(){
@@ -30,6 +31,8 @@ export default function ServicesPage(){
  const [selected,setSelected]=useState<Listing|null>(null),[offer,setOffer]=useState({message:"",price:""});
  const [orderPreview,setOrderPreview]=useState<{id:number;amount:number;fee:number;net:number;currency:string;chainOrderId:string}|null>(null);
  const [activeOrder,setActiveOrder]=useState<Order|null>(null),[messages,setMessages]=useState<Message[]>([]),[messageText,setMessageText]=useState(""),[chatLoading,setChatLoading]=useState(false);
+ const [submissionOrder,setSubmissionOrder]=useState<Order|null>(null),[submission,setSubmission]=useState({photos:[] as string[],files:[] as string[],url:"",comment:""});
+ const [reviewOrder,setReviewOrder]=useState<Order|null>(null),[reviewData,setReviewData]=useState<{photos:string[];files:string[];url:string;comment:string}|null>(null),[reviewLoading,setReviewLoading]=useState(false);
  const [clockNow,setClockNow]=useState(Date.now());
  useEffect(()=>{const timer=window.setInterval(()=>setClockNow(Date.now()),1000);return()=>window.clearInterval(timer);},[]);
  const remaining=(due:number)=>{const ms=Math.max(0,due-clockNow),days=Math.floor(ms/86400000),hours=Math.floor(ms%86400000/3600000),mins=Math.floor(ms%3600000/60000),secs=Math.floor(ms%60000/1000);return days?(`${days}д ${hours}ч ${mins}м ${secs}с`):(`${hours}ч ${mins}м ${secs}с`);};
@@ -39,7 +42,7 @@ export default function ServicesPage(){
  const loadMine=useCallback(async()=>{if(!token||!profileAddr)return;const request=++mineRequest.current;setMineError("");try{const data=await call("/api/services/mine");if(request===mineRequest.current)setMine(data);}catch(e){if(request===mineRequest.current)setMineError(e instanceof Error?e.message:"load_failed");}},[call,token,profileAddr]);
  useEffect(()=>{void load();},[load]);
  useEffect(()=>{if(tab!=="mine"||!token||!profileAddr)return;void loadMine();const refresh=()=>{if(document.visibilityState==="visible")void loadMine();};window.addEventListener("focus",refresh);document.addEventListener("visibilitychange",refresh);const timer=window.setInterval(refresh,10000);return()=>{mineRequest.current++;window.removeEventListener("focus",refresh);document.removeEventListener("visibilitychange",refresh);window.clearInterval(timer);};},[tab,token,profileAddr,loadMine]);
- const uploadFile=async(file:File,kind:"photo"|"pdf")=>{
+ const uploadFile=async(file:File,kind:"photo"|"file")=>{
  const [wallet,tok]=(token||"").split("|");
  const endpoint=kind==="photo"?"/api/upload":"/api/upload-file";
  const r=await fetch(API_URL+endpoint,{method:"POST",headers:{...(tok?{authorization:"Bearer "+tok,"x-wallet":wallet}:{})},body:file});

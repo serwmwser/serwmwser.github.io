@@ -77,9 +77,11 @@ test("service offer acceptance retry returns the exact buyer/seller order", asyn
   // Legacy login alias: the payment wallet was signed before this login
   // address was linked to the primary profile. Resolution must still find it.
   const buyerAlias = "0xffffffffffffffffffffffffffffffffffffffff";
+  const sellerAlias = "0x9999999999999999999999999999999999999999";
   db.prepare("INSERT INTO login_links(alt,main,created) VALUES(?,?,?)").run(buyerAlias, buyer, Date.now());
+  db.prepare("INSERT INTO login_links(alt,main,created) VALUES(?,?,?)").run(sellerAlias, owner, Date.now());
   db.prepare("INSERT INTO profile_payment_wallets(main,wallet,updated) VALUES(?,?,?)").run(buyerAlias, linkedBuyerWallet, Date.now());
-  db.prepare("INSERT INTO profile_payment_wallets(main,wallet,updated) VALUES(?,?,?)").run(owner, linkedSellerWallet, Date.now());
+  db.prepare("INSERT INTO profile_payment_wallets(main,wallet,updated) VALUES(?,?,?)").run(sellerAlias, linkedSellerWallet, Date.now());
   const linkedAuthorization = await post("/api/services/order/authorization", buyer, { orderId: firstOrderId });
   assert.equal(linkedAuthorization.status, 200);
   assert.equal(linkedAuthorization.body.buyerWallet, linkedBuyerWallet);

@@ -298,10 +298,10 @@ export async function handleServices(req:http.IncomingMessage,res:http.ServerRes
    if(!Number.isFinite(amount)||amount<=0||listing.currency!=="USDC")return fail("service_price_required",409);
    const fee=Math.round(amount*0.10*100)/100;
    const created=db.prepare("INSERT INTO service_orders(listing_id,buyer,seller,amount,platform_fee,currency,status,created,deadline_days,deadline_hours,due_at) VALUES(?,?,?,?,?,?,?,?,?,?,?)")
-    .run(listingId,viewer,listing.owner,amount,fee,"USDC","awaiting_payment",now,Math.ceil(deadlineHours/24),deadlineHours,now+deadlineHours*3600000);
+    .run(listingId,viewer,listing.owner,amount,fee,"USDC","awaiting_payment",now,Math.ceil(deadlineHours/24),deadlineHours,0);
    const orderId=Number(created.lastInsertRowid),chainOrderId=chainIdForOrder(orderId);
    db.prepare("UPDATE service_orders SET chain_order_id=? WHERE id=?").run(chainOrderId,orderId);
-   return out(200,{ok:true,orderId,chainOrderId,amount,platformFee:fee,sellerReceives:Math.round((amount-fee)*100)/100,currency:"USDC",deadlineHours,dueAt:now+deadlineHours*3600000,paymentStatus:"ready"});
+   return out(200,{ok:true,orderId,chainOrderId,amount,platformFee:fee,sellerReceives:Math.round((amount-fee)*100)/100,currency:"USDC",deadlineHours,dueAt:0,paymentStatus:"ready"});
   }
   if(url.pathname==="/api/services/order"){
    const offerId=Math.floor(Number(m.offerId));
@@ -315,7 +315,7 @@ export async function handleServices(req:http.IncomingMessage,res:http.ServerRes
     const current=db.prepare("SELECT status FROM service_listings WHERE id=?").get(row.listing_id) as {status:string}|undefined;
     const pending=db.prepare("SELECT status FROM service_offers WHERE id=?").get(offerId) as {status:string}|undefined;
     if(!current||current.status!=="active"||!pending||pending.status!=="sent")return null;
-    const r=db.prepare("INSERT INTO service_orders(listing_id,buyer,seller,amount,platform_fee,currency,status,created,deadline_days,deadline_hours,due_at) VALUES(?,?,?,?,?,?,?,?,?,?,?)").run(row.listing_id,row.listing_kind==="task"?row.owner:row.from_addr,row.listing_kind==="task"?row.from_addr:row.owner,amount,fee,row.currency,"awaiting_payment",now,Math.ceil(deadlineHours/24),deadlineHours,now+deadlineHours*3600000);
+    const r=db.prepare("INSERT INTO service_orders(listing_id,buyer,seller,amount,platform_fee,currency,status,created,deadline_days,deadline_hours,due_at) VALUES(?,?,?,?,?,?,?,?,?,?,?)").run(row.listing_id,row.listing_kind==="task"?row.owner:row.from_addr,row.listing_kind==="task"?row.from_addr:row.owner,amount,fee,row.currency,"awaiting_payment",now,Math.ceil(deadlineHours/24),deadlineHours,0);
     db.prepare("UPDATE service_listings SET status='in_progress',updated=? WHERE id=?").run(now,row.listing_id);
     db.prepare("UPDATE service_offers SET status=CASE WHEN id=? THEN 'accepted' ELSE 'closed' END WHERE listing_id=? AND status='sent'").run(offerId,row.listing_id);
     return Number(r.lastInsertRowid);
@@ -324,7 +324,7 @@ export async function handleServices(req:http.IncomingMessage,res:http.ServerRes
    if(!orderId)return fail("already_assigned",409);
    const chainOrderId=chainIdForOrder(orderId);
    db.prepare("UPDATE service_orders SET chain_order_id=? WHERE id=?").run(chainOrderId,orderId);
-   return out(200,{ok:true,orderId,chainOrderId,buyer:row.listing_kind==="task"?row.owner:row.from_addr,seller:row.listing_kind==="task"?row.from_addr:row.owner,amount,platformFee:fee,sellerReceives:Math.round((amount-fee)*100)/100,currency:row.currency,deadlineHours,dueAt:now+deadlineHours*3600000,paymentStatus:"ready"});
+   return out(200,{ok:true,orderId,chainOrderId,buyer:row.listing_kind==="task"?row.owner:row.from_addr,seller:row.listing_kind==="task"?row.from_addr:row.owner,amount,platformFee:fee,sellerReceives:Math.round((amount-fee)*100)/100,currency:row.currency,deadlineHours,dueAt:0,paymentStatus:"ready"});
   }
   return fail("not_found",404);
  }catch(e){return fail((e as Error).message==="too_big"?"too_big":"server_error",500);}

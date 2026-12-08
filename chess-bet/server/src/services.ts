@@ -74,7 +74,7 @@ type ServiceEscrowCheck = (input:{action:ServiceEscrowAction;tx:string;chainOrde
 let serviceEscrowCheck:ServiceEscrowCheck=async()=>false;
 export function setServiceEscrowVerifier(fn:ServiceEscrowCheck){serviceEscrowCheck=fn;}
 const chainIdForOrder=(id:number)=>"0x"+createHash("sha256").update("himeet-services-order:"+id).digest("hex");
-const usdcUnits=(amount:number)=>{const scaled=Math.round(amount*1_000_000);if(!Number.isSafeInteger(scaled)||scaled<=0)throw new Error("invalid_usdc_amount");return BigInt(scaled);};
+const usdcUnits=(amount:number):string=>{const scaled=Math.round(amount*1_000_000);if(!Number.isSafeInteger(scaled)||scaled<=0)throw new Error("invalid_usdc_amount");return BigInt(scaled).toString();};
 const feeUnits=(amount:number)=>usdcUnits(amount)/10n;
 const usdcAmount=(units:bigint)=>Number(units)/1_000_000;
 const currencies = ["USDC"];

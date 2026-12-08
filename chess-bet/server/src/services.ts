@@ -294,7 +294,7 @@ export async function handleServices(req:http.IncomingMessage,res:http.ServerRes
    const offerId=Math.floor(Number(m.offerId));
    const row=db.prepare("SELECT o.*,l.owner,l.kind AS listing_kind,l.status AS listing_status,l.currency,l.deadline_hours FROM service_offers o JOIN service_listings l ON l.id=o.listing_id WHERE o.id=?").get(offerId) as any;
    const deadlineHours=Number(row?.deadline_hours)||24;
-   if(!row||row.owner!==actor||row.listing_status!=="active")return fail("not_found",404);
+   if(!row||row.owner!==actor||(row.listing_status!=="active"&&row.status!=="accepted"))return fail("not_found",404);
    if(row.status!=="sent"){
     if(row.status==="accepted"){
      const existing=db.prepare("SELECT id,chain_order_id,amount,platform_fee,currency,status,deadline_hours FROM service_orders WHERE listing_id=? ORDER BY id DESC LIMIT 1").get(row.listing_id) as any;

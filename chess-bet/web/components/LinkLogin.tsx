@@ -1,6 +1,8 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
 import { createWallet } from "thirdweb/wallets";
+import { useConnectModal } from "thirdweb/react";
+import { wallets } from "./Header";
 import { chain, client } from "@/lib/config";
 import { useApp } from "@/lib/ctx";
 import { useSocial } from "@/lib/social";
@@ -14,6 +16,7 @@ const short = (a: string) => a.slice(0, 6) + "…" + a.slice(-4);
  *  и после его входа этот блок (он остаётся на странице профиля) завершает привязку. */
 export default function LinkLogin() {
   const { lang, dark, toast } = useApp();
+  const { connect } = useConnectModal();
   const ru = lang === "ru";
   const { addr, token } = useSocial();
   const [info, setInfo] = useState<LinkInfo | null>(null);

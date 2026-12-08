@@ -20,6 +20,10 @@ test("service offer acceptance retry returns the exact buyer/seller order", asyn
   for (const [addr, name] of [[owner, "owner-test"], [buyer, "buyer-test"], [otherBuyer, "other-test"]]) {
     db.prepare("INSERT INTO users(addr,name,created) VALUES(?,?,?)").run(addr, name, Date.now());
   }
+  // Test actors represent profiles that completed wallet-signature verification.
+  for (const addr of [owner, buyer, otherBuyer]) {
+    db.prepare("INSERT INTO crypto_profiles(addr,verified_at) VALUES(?,?)").run(addr, Date.now());
+  }
 
   async function post(url: string, actor: string, body: Record<string, unknown>) {
     const req = Readable.from([Buffer.from(JSON.stringify(body))]) as any;

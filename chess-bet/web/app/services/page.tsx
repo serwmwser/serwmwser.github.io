@@ -16,7 +16,7 @@ type Listing={id:number;kind:"service"|"task";category:string;title:string;body:
 type Offer={id:number;listing_id:number;from_addr:string;from_name?:string;from_avatar?:string;message:string;price:number;title:string;status:string;listing_deadline_hours:number};
 type Order={id:number;listing_id:number;buyer:string;seller:string;seller_wallet?:string;buyer_wallet?:string;amount:number;platform_fee:number;currency:string;status:string;title:string;deadline_days:number;deadline_hours:number;due_at:number;created:number;chain_order_id:`0x${string}`;fund_tx?:string;submit_tx?:string;release_tx?:string;listing_kind?:"service"|"task";listing_body?:string;listing_price?:number|null;listing_currency?:string;listing_photos?:string[];listing_attachment?:string;listing_resource_url?:string;listing_video_url?:string};
  type Message={id:number;sender:string;body:string;created:number};
-const SERVICES_ESCROW="0xce1d9531b4e1e26631bc8ecb4a321ba4ed073be2";
+const SERVICES_ESCROW="0x7Ef989D8deeFAcbA95eF66d7bF60c0A49e481F98";
 const CATS=["Дизайн","Разработка","Тексты и переводы","Маркетинг","Видео и аудио","Консультации","Обучение","Администрирование","Другое"];
 export default function ServicesPage(){
  const {lang,toast}=useApp();const ru=lang==="ru";const {token,me}=useSocial();const profileAddr=(me?.addr||"").toLowerCase();const [ownerFilter,setOwnerFilter]=useState("");useEffect(()=>{setOwnerFilter((new URLSearchParams(window.location.search).get("owner")||"").toLowerCase());},[]);

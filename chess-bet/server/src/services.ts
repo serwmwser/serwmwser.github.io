@@ -119,10 +119,10 @@ export async function handleServices(req:http.IncomingMessage,res:http.ServerRes
    if(!actor)return fail("auth",401);
    // Read-only: effective roles are derived for the response only.
    const listings=db.prepare("SELECT * FROM service_listings WHERE lower(COALESCE((SELECT main FROM login_links WHERE lower(alt)=lower(service_listings.owner)),owner))=? ORDER BY created DESC LIMIT 100").all(actor).map((r:any)=>({...r,photos:JSON.parse(r.photos||"[]"),resourceUrl:r.resource_url||"",videoUrl:r.video_url||""}));
-   const allOffers=db.prepare("SELECT o.*,l.title,l.kind AS listing_kind,l.owner AS listing_owner,l.deadline_hours AS listing_deadline_hours,owner_user.name AS listing_owner_name,owner_user.avatar AS listing_owner_avatar,author_user.name AS from_name,author_user.avatar AS from_avatar FROM service_offers o JOIN service_listings l ON l.id=o.listing_id LEFT JOIN users author_user ON lower(author_user.addr)=lower(o.from_addr) LEFT JOIN users owner_user ON lower(owner_user.addr)=lower(l.owner) WHERE lower(COALESCE((SELECT main FROM login_links WHERE lower(alt)=lower(l.owner)),l.owner))=? OR lower(COALESCE((SELECT main FROM login_links WHERE lower(alt)=lower(o.from_addr)),o.from_addr))=? ORDER BY o.created DESC LIMIT 2000").all(actor,actor) as any[];
+   const allOffers=db.prepare("SELECT o.*,l.title,l.kind AS listing_kind,l.owner AS listing_owner,l.deadline_hours AS listing_deadline_hours,owner_user.name AS listing_owner_name,owner_user.avatar AS listing_owner_avatar,author_user.name AS from_name,author_user.avatar AS from_avatar FROM service_offers o JOIN service_listings l ON l.id=o.listing_id LEFT JOIN users author_user ON lower(author_user.addr)=lower(o.from_addr) LEFT JOIN users owner_user ON lower(owner_user.addr)=lower(l.owner) WHERE lower(COALESCE((SELECT main FROM login_links WHERE lower(alt)=lower(l.owner)),l.owner))=? OR lower(COALESCE((SELECT main FROM login_links WHERE lower(alt)=lower(o.from_addr)),o.from_addr))=? ORDER BY o.created DESC").all(actor,actor) as any[];
    const offers=allOffers.filter(o=>canonicalProfile(String(o.listing_owner))===actor).slice(0,100);
    const sentOffers=allOffers.filter(o=>canonicalProfile(String(o.from_addr))===actor).slice(0,100);
-   const rawOrders=db.prepare("SELECT o.*,l.title,l.category,l.kind AS listing_kind,l.body AS listing_body,l.price AS listing_price,l.currency AS listing_currency,l.photos AS listing_photos,l.attachment AS listing_attachment,l.resource_url AS listing_resource_url,l.video_url AS listing_video_url FROM service_orders o JOIN service_listings l ON l.id=o.listing_id ORDER BY o.created DESC LIMIT 1000").all() as any[];
+   const rawOrders=db.prepare("SELECT o.*,l.title,l.category,l.kind AS listing_kind,l.body AS listing_body,l.price AS listing_price,l.currency AS listing_currency,l.photos AS listing_photos,l.attachment AS listing_attachment,l.resource_url AS listing_resource_url,l.video_url AS listing_video_url FROM service_orders o JOIN service_listings l ON l.id=o.listing_id ORDER BY o.created DESC").all() as any[];
    const orders=rawOrders.map((r:any)=>({...r,...resolveOrderParties(Number(r.listing_id),r.buyer,r.seller),listing_photos:JSON.parse(r.listing_photos||"[]")})).filter((r:any)=>r.buyer===actor||r.seller===actor).slice(0,100);
    return out(200,{ok:true,listings,offers,incomingOffers:offers,sentOffers,orders});
   }
@@ -295,14 +295,26 @@ export async function handleServices(req:http.IncomingMessage,res:http.ServerRes
    const row=db.prepare("SELECT o.*,l.owner,l.kind AS listing_kind,l.status AS listing_status,l.currency,l.deadline_hours FROM service_offers o JOIN service_listings l ON l.id=o.listing_id WHERE o.id=?").get(offerId) as any;
    const deadlineHours=Number(row?.deadline_hours)||24;
    if(!row||row.owner!==actor||row.listing_status!=="active")return fail("not_found",404);
-   if(row.status!=="sent")return fail("offer_state");
+   if(row.status!=="sent"){
+    if(row.status==="accepted"){
+     const existing=db.prepare("SELECT id,chain_order_id,amount,platform_fee,currency,status,deadline_hours FROM service_orders WHERE listing_id=? ORDER BY id DESC LIMIT 1").get(row.listing_id) as any;
+     if(existing)return out(200,{ok:true,orderId:Number(existing.id),chainOrderId:String(existing.chain_order_id),buyer:row.listing_kind==="task"?row.owner:row.from_addr,seller:row.listing_kind==="task"?row.from_addr:row.owner,amount:Number(existing.amount),platformFee:Number(existing.platform_fee),sellerReceives:usdcAmount(usdcUnits(Number(existing.amount))-feeUnits(Number(existing.amount))),currency:existing.currency,deadlineHours:Number(existing.deadline_hours)||deadlineHours,dueAt:0,paymentStatus:existing.status==="awaiting_payment"?"ready":"already_paid",idempotent:true});
+    }
+    return fail("offer_state");
+   }
    const amount=Number(row.price);
    if(!Number.isFinite(amount)||amount<=0||!currencies.includes(row.currency))return fail("bad_amount");
    const amountBase=usdcUnits(amount),fee=usdcAmount(feeUnits(amount));
    const create=db.transaction(()=>{
     const current=db.prepare("SELECT status FROM service_listings WHERE id=?").get(row.listing_id) as {status:string}|undefined;
     const pending=db.prepare("SELECT status FROM service_offers WHERE id=?").get(offerId) as {status:string}|undefined;
-    if(!current||current.status!=="active"||!pending||pending.status!=="sent")return null;
+    if(!current||!pending)return null;
+    if(pending.status==="accepted"){
+     const existing=db.prepare("SELECT id,chain_order_id,amount,platform_fee,currency,status,deadline_hours FROM service_orders WHERE listing_id=? ORDER BY id DESC LIMIT 1").get(row.listing_id) as any;
+     if(existing)return {orderId:Number(existing.id),chainOrderId:String(existing.chain_order_id),amount:Number(existing.amount),platformFee:Number(existing.platform_fee),currency:existing.currency,deadlineHours:Number(existing.deadline_hours)||deadlineHours,dueAt:0,paymentStatus:existing.status==="awaiting_payment"?"ready":"already_paid",idempotent:true};
+     return null;
+    }
+    if(current.status!=="active"||pending.status!=="sent")return null;
     const r=db.prepare("INSERT INTO service_orders(listing_id,buyer,seller,amount,platform_fee,currency,status,created,deadline_days,deadline_hours,due_at) VALUES(?,?,?,?,?,?,?,?,?,?,?)").run(row.listing_id,row.listing_kind==="task"?row.owner:row.from_addr,row.listing_kind==="task"?row.from_addr:row.owner,amount,fee,row.currency,"awaiting_payment",now,Math.ceil(deadlineHours/24),deadlineHours,0);
     const orderId=Number(r.lastInsertRowid),chainOrderId=chainIdForOrder(orderId);
     db.prepare("UPDATE service_orders SET chain_order_id=? WHERE id=?").run(chainOrderId,orderId);
@@ -313,7 +325,7 @@ export async function handleServices(req:http.IncomingMessage,res:http.ServerRes
    const created=create();
    if(!created)return fail("already_assigned",409);
    const {orderId,chainOrderId}=created;
-   return out(200,{ok:true,orderId,chainOrderId,buyer:row.listing_kind==="task"?row.owner:row.from_addr,seller:row.listing_kind==="task"?row.from_addr:row.owner,amount,platformFee:fee,sellerReceives:usdcAmount(amountBase-feeUnits(amount)),currency:row.currency,deadlineHours,dueAt:0,paymentStatus:"ready"});
+   return out(200,{ok:true,orderId,chainOrderId,buyer:row.listing_kind==="task"?row.owner:row.from_addr,seller:row.listing_kind==="task"?row.from_addr:row.owner,amount:Number((created as any).amount??amount),platformFee:Number((created as any).platformFee??fee),sellerReceives:usdcAmount(usdcUnits(Number((created as any).amount??amount))-feeUnits(Number((created as any).amount??amount))),currency:(created as any).currency??row.currency,deadlineHours:Number((created as any).deadlineHours??deadlineHours),dueAt:0,paymentStatus:(created as any).paymentStatus??"ready",idempotent:Boolean((created as any).idempotent)});
   }
   return fail("not_found",404);
  }catch(e){return fail((e as Error).message==="too_big"?"too_big":"server_error",500);}

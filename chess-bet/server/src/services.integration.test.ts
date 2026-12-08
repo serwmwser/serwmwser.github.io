@@ -1,0 +1,75 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { mkdtempSync } from "node:fs";
+import { tmpdir } from "node:os";
+import path from "node:path";
+import { Readable } from "node:stream";
+import Database from "better-sqlite3";
+
+test("service offer acceptance retry returns the exact buyer/seller order", async () => {
+  const dir = mkdtempSync(path.join(tmpdir(), "himeet-services-"));
+  const file = path.join(dir, "social.db");
+  process.env.SOCIAL_DB = file;
+  const { handleServices } = await import("./services.js");
+  const db = new Database(file);
+  const owner = "0xaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa";
+  const buyer = "0xbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb";
+  const otherBuyer = "0xcccccccccccccccccccccccccccccccccccccccc";
+  for (const [addr, name] of [[owner, "owner-test"], [buyer, "buyer-test"], [otherBuyer, "other-test"]]) {
+    db.prepare("INSERT INTO users(addr,name,created) VALUES(?,?,?)").run(addr, name, Date.now());
+  }
+
+  async function post(url: string, actor: string, body: Record<string, unknown>) {
+    const req = Readable.from([Buffer.from(JSON.stringify(body))]) as any;
+    req.method = "POST";
+    const response: any = {
+      statusCode: 0,
+      payload: undefined,
+      writeHead(code: number) { this.statusCode = code; },
+      end(value: string) { this.payload = JSON.parse(value); }
+    };
+    await handleServices(req, response, new URL("https://api.himeet.online" + url), actor);
+    return { status: response.statusCode, body: response.payload };
+  }
+
+  const listing = await post("/api/services/save", owner, {
+    kind: "service", category: "Development", title: "Integration test service",
+    body: "A sufficiently long service description for integration testing.",
+    price: 5, currency: "USDC", deadline_hours: 24
+  });
+  assert.equal(listing.status, 200);
+  const listingId = listing.body.id;
+
+  const offer = await post("/api/services/offer", buyer, {
+    listingId, message: "I would like to purchase this service.", price: 5
+  });
+  assert.equal(offer.status, 200);
+  const offerId = Number(db.prepare("SELECT id FROM service_offers WHERE listing_id=? AND from_addr=?").get(listingId, buyer).id);
+
+  const accepted = await post("/api/services/order", owner, { offerId });
+  assert.equal(accepted.status, 200);
+  assert.equal(accepted.body.buyer, buyer);
+  assert.equal(accepted.body.seller, owner);
+  const firstOrderId = accepted.body.orderId;
+
+  // A later order for another buyer must not be returned by a retry of the first accepted offer.
+  const second = db.prepare(`INSERT INTO service_orders
+    (listing_id,buyer,seller,amount,platform_fee,currency,status,created,deadline_days,deadline_hours,due_at,chain_order_id)
+    VALUES(?,?,?,?,?,?,?,?,?,?,?,?)`).run(
+      listingId, otherBuyer, owner, 7, 0.7, "USDC", "awaiting_payment",
+      Date.now() + 1, 1, 24, 0, "0x" + "2".repeat(64)
+    );
+  assert.ok(Number(second.lastInsertRowid) > firstOrderId);
+
+  const retry = await post("/api/services/order", owner, { offerId });
+  assert.equal(retry.status, 200);
+  assert.equal(retry.body.idempotent, true);
+  assert.equal(retry.body.orderId, firstOrderId);
+  assert.equal(retry.body.buyer, buyer);
+  assert.equal(retry.body.seller, owner);
+  assert.equal(retry.body.paymentStatus, "ready");
+
+  const wrongActor = await post("/api/services/order", buyer, { offerId });
+  assert.equal(wrongActor.status, 404);
+  db.close();
+});

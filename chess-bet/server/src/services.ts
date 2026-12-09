@@ -29,7 +29,7 @@ CREATE TABLE IF NOT EXISTS service_orders (
  seller TEXT NOT NULL, buyer_wallet TEXT NOT NULL DEFAULT '', seller_wallet TEXT NOT NULL DEFAULT '', amount REAL NOT NULL, platform_fee REAL NOT NULL,
  currency TEXT NOT NULL, status TEXT NOT NULL DEFAULT 'awaiting_payment', created INTEGER NOT NULL,
  deadline_days INTEGER NOT NULL DEFAULT 7, due_at INTEGER NOT NULL DEFAULT 0, work_deadline INTEGER NOT NULL DEFAULT 0,
- chain_order_id TEXT, fund_tx TEXT, submit_tx TEXT, release_tx TEXT
+ chain_order_id TEXT, fund_tx TEXT, submit_tx TEXT, dispute_tx TEXT, release_tx TEXT
 );
 CREATE TABLE IF NOT EXISTS service_messages (
  id INTEGER PRIMARY KEY AUTOINCREMENT, order_id INTEGER NOT NULL, sender TEXT NOT NULL,
@@ -52,12 +52,13 @@ if (!orderColumns.some(x=>x.name==="deadline_days")) db.exec("ALTER TABLE servic
 if (!orderColumns.some(x=>x.name==="deadline_hours")) db.exec("ALTER TABLE service_orders ADD COLUMN deadline_hours INTEGER NOT NULL DEFAULT 1");
 if (!orderColumns.some(x=>x.name==="due_at")) db.exec("ALTER TABLE service_orders ADD COLUMN due_at INTEGER NOT NULL DEFAULT 0");
 if (!orderColumns.some(x=>x.name==="work_deadline")) db.exec("ALTER TABLE service_orders ADD COLUMN work_deadline INTEGER NOT NULL DEFAULT 0");
-for (const name of ["chain_order_id","fund_tx","submit_tx","release_tx"]) if (!orderColumns.some(x=>x.name===name)) db.exec("ALTER TABLE service_orders ADD COLUMN "+name+" TEXT");
+for (const name of ["chain_order_id","fund_tx","submit_tx","dispute_tx","release_tx"]) if (!orderColumns.some(x=>x.name===name)) db.exec("ALTER TABLE service_orders ADD COLUMN "+name+" TEXT");
 
 // Marketplace role resolution is read-only.
 db.exec("CREATE UNIQUE INDEX IF NOT EXISTS service_orders_chain_id ON service_orders(chain_order_id) WHERE chain_order_id IS NOT NULL");
 db.exec("CREATE UNIQUE INDEX IF NOT EXISTS service_orders_fund_tx ON service_orders(fund_tx) WHERE fund_tx IS NOT NULL");
 db.exec("CREATE UNIQUE INDEX IF NOT EXISTS service_orders_submit_tx ON service_orders(submit_tx) WHERE submit_tx IS NOT NULL");
+db.exec("CREATE UNIQUE INDEX IF NOT EXISTS service_orders_dispute_tx ON service_orders(dispute_tx) WHERE dispute_tx IS NOT NULL");
 db.exec("CREATE UNIQUE INDEX IF NOT EXISTS service_orders_release_tx ON service_orders(release_tx) WHERE release_tx IS NOT NULL");
 
 
@@ -68,10 +69,14 @@ const safeUrl = (v:unknown) => { const s=clean(v,500); try { const u=new URL(s);
 type ServiceOrderAuthorize = (input:{chainOrderId:string;buyer:string;seller:string;amountUnits:string;deadline:number})=>Promise<string>;
 let serviceOrderAuthorize:ServiceOrderAuthorize=async()=>{throw new Error("services_authorizer_unavailable");};
 export function setServiceOrderAuthorizer(fn:ServiceOrderAuthorize){serviceOrderAuthorize=fn;}
-type ServiceEscrowAction = "fund" | "submit" | "release";
+type ServiceEscrowAction = "fund" | "submit" | "release" | "dispute";
 type ServiceEscrowCheck = (input:{action:ServiceEscrowAction;tx:string;chainOrderId:string;buyer:string;seller:string;amountUnits:string;deadline:number})=>Promise<boolean>;
 let serviceEscrowCheck:ServiceEscrowCheck=async()=>false;
 export function setServiceEscrowVerifier(fn:ServiceEscrowCheck){serviceEscrowCheck=fn;}
+type ServiceDisputeResolver = (input:{chainOrderId:string;amountUnits:string;buyer:string;seller:string;disputeTx:string})=>Promise<string>;
+let serviceDisputeResolver:ServiceDisputeResolver=async()=>{throw new Error("services_dispute_resolver_unavailable");};
+export function setServiceDisputeResolver(fn:ServiceDisputeResolver){serviceDisputeResolver=fn;}
+const disputePayoutLocks=new Set<number>();
 const chainIdForOrder=(id:number)=>"0x"+createHash("sha256").update("himeet-services-order:"+id).digest("hex");
 const usdcUnits=(amount:number)=>BigInt(Math.round(amount*1_000_000)).toString();
 const currencies = ["USDC"];
@@ -254,6 +259,54 @@ export async function handleServices(req:http.IncomingMessage,res:http.ServerRes
    }
    const updated=db.prepare("SELECT status FROM service_orders WHERE id=?").get(orderId) as {status:string};
    return out(200,{ok:true,status:updated.status});
+  }
+  if(url.pathname==="/api/services/order/dispute"){
+   const orderId=Math.floor(Number(m.orderId)),tx=clean(m.tx,100).toLowerCase();
+   if(!/^0x[0-9a-f]{64}$/.test(tx))return fail("bad_tx");
+   const o=db.prepare("SELECT listing_id,buyer,seller,buyer_wallet,seller_wallet,amount,status,due_at,chain_order_id,submit_tx,dispute_tx FROM service_orders WHERE id=?").get(orderId) as any;
+   if(!o)return fail("not_found",404);
+   ({buyer:o.buyer,seller:o.seller}=resolveOrderParties(Number(o.listing_id),o.buyer,o.seller));
+   if(o.seller!==actor)return fail("seller_only",403);
+   if(o.status!=="in_progress"||o.submit_tx||o.dispute_tx||!o.chain_order_id)return fail("bad_order_state",409);
+   if(!Number(o.due_at)||Date.now()<=Number(o.due_at))return fail("work_deadline_not_expired",409);
+   const evidence=db.prepare("SELECT id FROM service_messages WHERE order_id=? AND lower(sender)=? AND body LIKE 'HIMEET_ORDER_SUBMISSION:%' ORDER BY id DESC LIMIT 1").get(orderId,actor);
+   if(!evidence)return fail("submission_evidence_required",409);
+   let verified=false;
+   try{verified=await serviceEscrowCheck({action:"dispute",tx,chainOrderId:o.chain_order_id,buyer:o.buyer_wallet,seller:o.seller_wallet,amountUnits:usdcUnits(Number(o.amount)),deadline:Math.floor(Number(o.due_at)/1000)});}catch{}
+   if(!verified)return fail("dispute_unverified",409);
+   const r=db.prepare("UPDATE service_orders SET status='disputed',dispute_tx=? WHERE id=? AND status='in_progress' AND dispute_tx IS NULL").run(tx,orderId);
+   if(!r.changes)return fail("order_race",409);
+   return out(200,{ok:true,status:"disputed",tx});
+  }
+  if(url.pathname==="/api/services/order/dispute/confirm"){
+   const orderId=Math.floor(Number(m.orderId));
+   const o=db.prepare("SELECT listing_id,buyer,seller,buyer_wallet,seller_wallet,amount,status,chain_order_id,dispute_tx,release_tx FROM service_orders WHERE id=?").get(orderId) as any;
+   if(!o)return fail("not_found",404);
+   ({buyer:o.buyer,seller:o.seller}=resolveOrderParties(Number(o.listing_id),o.buyer,o.seller));
+   if(o.buyer!==actor)return fail("buyer_only",403);
+   if(o.status==="completed"&&o.release_tx)return out(200,{ok:true,status:"completed",tx:o.release_tx,alreadyCompleted:true});
+   if(!["disputed","dispute_payout_pending"].includes(o.status)||!o.dispute_tx||!o.chain_order_id)return fail("bad_order_state",409);
+   const evidence=db.prepare("SELECT id FROM service_messages WHERE order_id=? AND lower(sender)=? AND body LIKE 'HIMEET_ORDER_SUBMISSION:%' ORDER BY id DESC LIMIT 1").get(orderId,o.seller);
+   if(!evidence)return fail("submission_evidence_required",409);
+   if(disputePayoutLocks.has(orderId))return fail("payout_already_processing",409);
+   const claimed=db.prepare("UPDATE service_orders SET status='dispute_payout_pending' WHERE id=? AND status='disputed'").run(orderId);
+   if(!claimed.changes)return fail("payout_already_processing",409);
+   disputePayoutLocks.add(orderId);
+   try{
+    const tx=await serviceDisputeResolver({chainOrderId:o.chain_order_id,amountUnits:usdcUnits(Number(o.amount)),buyer:o.buyer_wallet,seller:o.seller_wallet,disputeTx:o.dispute_tx});
+    if(!/^0x[0-9a-f]{64}$/.test(tx))throw new Error("dispute_payout_unverified");
+    const updated=db.prepare("UPDATE service_orders SET status='completed',release_tx=? WHERE id=? AND status='dispute_payout_pending' AND release_tx IS NULL").run(tx,orderId);
+    if(!updated.changes){
+     const current=db.prepare("SELECT status,release_tx FROM service_orders WHERE id=?").get(orderId) as any;
+     if(current?.status!=="completed"||!current.release_tx)throw new Error("dispute_payout_record_conflict");
+    }
+    db.prepare("UPDATE service_listings SET status='completed',updated=? WHERE id=(SELECT listing_id FROM service_orders WHERE id=?)").run(now,orderId);
+    return out(200,{ok:true,status:"completed",tx});
+   }catch(e){
+    // Keep the pending state: a transaction may already have reached Polygon.
+    // The resolver is idempotent and reconciles an already-completed on-chain payout.
+    return fail((e as Error).message==="services_admin_signer_mismatch"?"services_admin_signer_mismatch":"dispute_payout_pending",409);
+   }finally{disputePayoutLocks.delete(orderId);}
   }
   if(url.pathname==="/api/services/message"){
    const orderId=Math.floor(Number(m.orderId)),body=clean(m.body,2000);

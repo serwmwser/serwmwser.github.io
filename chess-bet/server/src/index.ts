@@ -26,7 +26,7 @@ import { handleTch, tchOnCall, tchOnGame } from "./tch.js";
 // после каждого разговора начисляем баллы TCH (правила и лимиты в tch.ts)
 setCallHook((c) => { const r = tchOnCall(c); if (!r.ok && r.reason !== "short") console.log("tch: без начисления", c.id, r.reason); });
 import { handleAds, setPayVerifier, setRefSource } from "./ads.js";
-import { handleServices, setServiceEscrowVerifier, setServiceOrderAuthorizer } from "./services.js";
+import { handleServices, setServiceEscrowVerifier, setServiceOrderAuthorizer, setServiceDisputeResolver } from "./services.js";
 import { handleTranslate } from "./translate.js";
 import { handleGuest, setGuestNotify } from "./guest.js";
 import { handleRefs, recordRef } from "./refs.js";
@@ -430,15 +430,23 @@ const SERVICES_ESCROW_ADDRESS = ethers.getAddress(process.env.SERVICES_ESCROW_AD
 const SERVICES_ESCROW_ABI = [
   "event OrderFunded(uint256 indexed orderId,address indexed buyer,address indexed seller,uint256 amount,uint64 workDeadline)",
   "event WorkSubmitted(uint256 indexed orderId,uint64 submittedAt)",
-  "event OrderReleased(uint256 indexed orderId,uint256 sellerAmount,uint256 platformFee)"
+  "event OrderReleased(uint256 indexed orderId,uint256 sellerAmount,uint256 platformFee)",
+  "event DisputeRaised(uint256 indexed orderId,address indexed raisedBy)",
+  "event DisputeResolved(uint256 indexed orderId,uint16 buyerShareBps,uint256 buyerAmount,uint256 sellerAmount,uint256 platformFee)",
+  "function orders(uint256) view returns(address buyer,address seller,uint128 amount,uint64 fundedAt,uint64 workDeadline,uint64 submittedAt,uint8 state,address arbitrator)",
+  "function resolveDispute(uint256 orderId,uint16 buyerShareBps)"
 ];
 const servicesEscrowInterface = new ethers.Interface(SERVICES_ESCROW_ABI);
 const SERVICES_ESCROW_EVENTS = {
   fund: servicesEscrowInterface.getEvent("OrderFunded")!.topicHash,
   submit: servicesEscrowInterface.getEvent("WorkSubmitted")!.topicHash,
-  release: servicesEscrowInterface.getEvent("OrderReleased")!.topicHash
+  release: servicesEscrowInterface.getEvent("OrderReleased")!.topicHash,
+  dispute: servicesEscrowInterface.getEvent("DisputeRaised")!.topicHash,
+  disputeResolved: servicesEscrowInterface.getEvent("DisputeResolved")!.topicHash
 };
 const servicesAdminContract = new ethers.Contract(SERVICES_ESCROW_ADDRESS, ["function admin() view returns(address)"], provider);
+const servicesEscrowRead = new ethers.Contract(SERVICES_ESCROW_ADDRESS, SERVICES_ESCROW_ABI, provider);
+const servicesEscrowAdmin = new ethers.Contract(SERVICES_ESCROW_ADDRESS, SERVICES_ESCROW_ABI, wallet);
 setServiceOrderAuthorizer(async (input) => {
   if (Number((await provider.getNetwork()).chainId) !== 137) throw new Error("services_polygon_only");
   const admin = ethers.getAddress(String(await servicesAdminContract.admin()));
@@ -474,11 +482,67 @@ setServiceEscrowVerifier(async (input) => {
       && Number(a.workDeadline) === input.deadline;
   }
   if (input.action === "submit") return sender === input.seller.toLowerCase();
+  if (input.action === "dispute") {
+    if (sender !== input.seller.toLowerCase()) return false;
+    const parsedDispute = servicesEscrowInterface.parseLog(matches[0]);
+    if (!parsedDispute || String(parsedDispute.args.raisedBy).toLowerCase() !== input.seller.toLowerCase()) return false;
+    const order = await servicesEscrowRead.orders(BigInt(input.chainOrderId));
+    return String(order.buyer).toLowerCase() === input.buyer.toLowerCase()
+      && String(order.seller).toLowerCase() === input.seller.toLowerCase()
+      && BigInt(order.amount) === BigInt(input.amountUnits)
+      && Number(order.workDeadline) === input.deadline
+      && Number(order.state) === 3;
+  }
   const fee = BigInt(input.amountUnits) / 10n;
   const net = BigInt(input.amountUnits) - fee;
   return sender === input.buyer.toLowerCase()
     && BigInt(parsed.args.sellerAmount) === net
     && BigInt(parsed.args.platformFee) === fee;
+});
+setServiceDisputeResolver(async (input) => {
+  if (Number((await provider.getNetwork()).chainId) !== 137) throw new Error("services_polygon_only");
+  const admin = ethers.getAddress(String(await servicesAdminContract.admin()));
+  if (wallet.address.toLowerCase() !== admin.toLowerCase()) throw new Error("services_admin_signer_mismatch");
+  const orderId = BigInt(input.chainOrderId);
+  const order = await servicesEscrowRead.orders(orderId);
+  if (String(order.buyer).toLowerCase() !== input.buyer.toLowerCase()
+    || String(order.seller).toLowerCase() !== input.seller.toLowerCase()
+    || BigInt(order.amount) !== BigInt(input.amountUnits)) throw new Error("services_dispute_order_mismatch");
+  // A retry after a successful chain transaction must reconcile, never pay twice.
+  if (Number(order.state) === 4) {
+    const disputeReceipt = await provider.getTransactionReceipt(input.disputeTx);
+    if (!disputeReceipt || disputeReceipt.status !== 1) throw new Error("services_dispute_tx_not_confirmed");
+    const prior = await provider.getLogs({address: SERVICES_ESCROW_ADDRESS, topics:[SERVICES_ESCROW_EVENTS.disputeResolved, ethers.zeroPadValue(ethers.toBeHex(orderId),32)], fromBlock:disputeReceipt.blockNumber, toBlock:"latest"});
+    for (const log of prior) {
+      const parsed = servicesEscrowInterface.parseLog(log);
+      if (parsed && BigInt(parsed.args.orderId) === orderId && Number(parsed.args.buyerShareBps) === 0
+        && BigInt(parsed.args.sellerAmount) === BigInt(input.amountUnits) - BigInt(input.amountUnits)/10n
+        && BigInt(parsed.args.platformFee) === BigInt(input.amountUnits)/10n) return log.transactionHash;
+    }
+    throw new Error("services_dispute_already_resolved_differently");
+  }
+  if (Number(order.state) !== 3) throw new Error("services_order_not_disputed");
+  const disputeReceipt = await provider.getTransactionReceipt(input.disputeTx);
+  if (!disputeReceipt || disputeReceipt.status !== 1 || disputeReceipt.to?.toLowerCase() !== SERVICES_ESCROW_ADDRESS.toLowerCase()
+    || !disputeReceipt.logs.some(log => log.address.toLowerCase() === SERVICES_ESCROW_ADDRESS.toLowerCase()
+      && log.topics[0] === SERVICES_ESCROW_EVENTS.dispute)) throw new Error("services_dispute_tx_not_confirmed");
+  const currentAdmin = ethers.getAddress(String(await servicesAdminContract.admin()));
+  if (wallet.address.toLowerCase() !== currentAdmin.toLowerCase()) throw new Error("services_admin_signer_mismatch");
+  const tx = await servicesEscrowAdmin.resolveDispute(orderId, 0);
+  const receipt = await tx.wait();
+  if (!receipt || receipt.status !== 1) throw new Error("services_dispute_payout_reverted");
+  const payout = receipt.logs.filter((log:any) => log.address.toLowerCase() === SERVICES_ESCROW_ADDRESS.toLowerCase()
+    && log.topics[0] === SERVICES_ESCROW_EVENTS.disputeResolved);
+  if (payout.length !== 1) throw new Error("services_dispute_payout_event_missing");
+  const parsed = servicesEscrowInterface.parseLog(payout[0]);
+  const fee = BigInt(input.amountUnits)/10n;
+  const sellerNet = BigInt(input.amountUnits)-fee;
+  if (!parsed || BigInt(parsed.args.orderId)!==orderId || Number(parsed.args.buyerShareBps)!==0
+    || BigInt(parsed.args.buyerAmount)!==0n || BigInt(parsed.args.sellerAmount)!==sellerNet
+    || BigInt(parsed.args.platformFee)!==fee) throw new Error("services_dispute_payout_mismatch");
+  const after = await servicesEscrowRead.orders(orderId);
+  if (Number(after.state)!==4) throw new Error("services_dispute_state_not_released");
+  return receipt.hash;
 });
 // кто пригласил человека на HiMeet: ожидающая запись у нас или реферер, уже закреплённый в контракте
 setReferrerResolver(async (addr) => {

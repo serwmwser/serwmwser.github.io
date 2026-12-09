@@ -73,6 +73,9 @@ type ServiceEscrowAction = "fund" | "submit" | "release" | "dispute";
 type ServiceEscrowCheck = (input:{action:ServiceEscrowAction;tx:string;chainOrderId:string;buyer:string;seller:string;amountUnits:string;deadline:number})=>Promise<boolean>;
 let serviceEscrowCheck:ServiceEscrowCheck=async()=>false;
 export function setServiceEscrowVerifier(fn:ServiceEscrowCheck){serviceEscrowCheck=fn;}
+type ServiceDisputeLookup=(input:{chainOrderId:string;deadline:number})=>Promise<string|null>;
+let serviceDisputeLookup:ServiceDisputeLookup=async()=>null;
+export function setServiceDisputeLookup(fn:ServiceDisputeLookup){serviceDisputeLookup=fn;}
 type ServiceDisputeResolver = (input:{chainOrderId:string;amountUnits:string;buyer:string;seller:string;disputeTx:string})=>Promise<string>;
 let serviceDisputeResolver:ServiceDisputeResolver=async()=>{throw new Error("services_dispute_resolver_unavailable");};
 export function setServiceDisputeResolver(fn:ServiceDisputeResolver){serviceDisputeResolver=fn;}
@@ -261,22 +264,35 @@ export async function handleServices(req:http.IncomingMessage,res:http.ServerRes
    return out(200,{ok:true,status:updated.status});
   }
   if(url.pathname==="/api/services/order/dispute"){
-   const orderId=Math.floor(Number(m.orderId)),tx=clean(m.tx,100).toLowerCase();
-   if(!/^0x[0-9a-f]{64}$/.test(tx))return fail("bad_tx");
+   const orderId=Math.floor(Number(m.orderId));
+   let tx=clean(m.tx,100).toLowerCase();
+   if(tx&&!/^0x[0-9a-f]{64}$/.test(tx))return fail("bad_tx");
    const o=db.prepare("SELECT listing_id,buyer,seller,buyer_wallet,seller_wallet,amount,status,due_at,chain_order_id,submit_tx,dispute_tx FROM service_orders WHERE id=?").get(orderId) as any;
    if(!o)return fail("not_found",404);
    ({buyer:o.buyer,seller:o.seller}=resolveOrderParties(Number(o.listing_id),o.buyer,o.seller));
    if(o.seller!==actor)return fail("seller_only",403);
-   if(o.status!=="in_progress"||o.submit_tx||o.dispute_tx||!o.chain_order_id)return fail("bad_order_state",409);
+   if(o.submit_tx||!o.chain_order_id)return fail("bad_order_state",409);
+   if(o.status==="disputed"&&o.dispute_tx){
+    if(tx&&tx!==String(o.dispute_tx).toLowerCase())return fail("dispute_tx_conflict",409);
+    return out(200,{ok:true,status:"disputed",tx:o.dispute_tx,alreadySynced:true});
+   }
+   if(o.status!=="in_progress"||o.dispute_tx)return fail("bad_order_state",409);
    if(!Number(o.due_at)||Date.now()<=Number(o.due_at))return fail("work_deadline_not_expired",409);
    const evidence=db.prepare("SELECT id FROM service_messages WHERE order_id=? AND lower(sender)=? AND body LIKE 'HIMEET_ORDER_SUBMISSION:%' ORDER BY id DESC LIMIT 1").get(orderId,actor);
    if(!evidence)return fail("submission_evidence_required",409);
+   if(!tx){
+    try{tx=String(await serviceDisputeLookup({chainOrderId:o.chain_order_id,deadline:Math.floor(Number(o.due_at)/1000)})||"").toLowerCase();}catch{}
+   }
+   if(!/^0x[0-9a-f]{64}$/.test(tx))return fail("dispute_tx_not_found",409);
    let verified=false;
    try{verified=await serviceEscrowCheck({action:"dispute",tx,chainOrderId:o.chain_order_id,buyer:o.buyer_wallet,seller:o.seller_wallet,amountUnits:usdcUnits(Number(o.amount)),deadline:Math.floor(Number(o.due_at)/1000)});}catch{}
    if(!verified)return fail("dispute_unverified",409);
    const r=db.prepare("UPDATE service_orders SET status='disputed',dispute_tx=? WHERE id=? AND status='in_progress' AND dispute_tx IS NULL").run(tx,orderId);
-   if(!r.changes)return fail("order_race",409);
-   return out(200,{ok:true,status:"disputed",tx});
+   if(!r.changes){
+    const current=db.prepare("SELECT status,dispute_tx FROM service_orders WHERE id=?").get(orderId) as any;
+    if(current?.status!=="disputed"||String(current.dispute_tx||"").toLowerCase()!==tx)return fail("order_race",409);
+   }
+   return out(200,{ok:true,status:"disputed",tx,reconciled:!m.tx});
   }
   if(url.pathname==="/api/services/order/dispute/confirm"){
    const orderId=Math.floor(Number(m.orderId));

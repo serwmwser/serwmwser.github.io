@@ -510,7 +510,9 @@ setServiceDisputeResolver(async (input) => {
     || BigInt(order.amount) !== BigInt(input.amountUnits)) throw new Error("services_dispute_order_mismatch");
   // A retry after a successful chain transaction must reconcile, never pay twice.
   if (Number(order.state) === 4) {
-    const prior = await provider.getLogs({address: SERVICES_ESCROW_ADDRESS, topics:[SERVICES_ESCROW_EVENTS.disputeResolved, ethers.zeroPadValue(ethers.toBeHex(orderId),32)], fromBlock:0, toBlock:"latest"});
+    const disputeReceipt = await provider.getTransactionReceipt(input.disputeTx);
+    if (!disputeReceipt || disputeReceipt.status !== 1) throw new Error("services_dispute_tx_not_confirmed");
+    const prior = await provider.getLogs({address: SERVICES_ESCROW_ADDRESS, topics:[SERVICES_ESCROW_EVENTS.disputeResolved, ethers.zeroPadValue(ethers.toBeHex(orderId),32)], fromBlock:disputeReceipt.blockNumber, toBlock:"latest"});
     for (const log of prior) {
       const parsed = servicesEscrowInterface.parseLog(log);
       if (parsed && BigInt(parsed.args.orderId) === orderId && Number(parsed.args.buyerShareBps) === 0

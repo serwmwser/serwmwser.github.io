@@ -353,6 +353,7 @@ export async function handleServices(req:http.IncomingMessage,res:http.ServerRes
    if(order){const parties=resolveOrderParties(order.listing_id,order.buyer,order.seller);order.buyer=parties.buyer;order.seller=parties.seller;}
    if(!order||(order.buyer!==actor&&order.seller!==actor))return fail("forbidden",403);
    if(!order.fund_tx||order.status==="awaiting_payment")return fail("chat_locked_until_payment",403);
+   if(order.status==="completed")return fail("chat_archived",409);
    if(body.length<1)return fail("empty_message");
    const r=db.prepare("INSERT INTO service_messages(order_id,sender,body,created) VALUES(?,?,?,?)").run(orderId,actor,body,now);
    return out(200,{ok:true,id:Number(r.lastInsertRowid),created:now});

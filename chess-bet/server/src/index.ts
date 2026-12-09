@@ -26,7 +26,7 @@ import { handleTch, tchOnCall, tchOnGame } from "./tch.js";
 // после каждого разговора начисляем баллы TCH (правила и лимиты в tch.ts)
 setCallHook((c) => { const r = tchOnCall(c); if (!r.ok && r.reason !== "short") console.log("tch: без начисления", c.id, r.reason); });
 import { handleAds, setPayVerifier, setRefSource } from "./ads.js";
-import { handleServices, setServiceEscrowVerifier, setServiceOrderAuthorizer, setServiceDisputeResolver } from "./services.js";
+import { handleServices, setServiceEscrowVerifier, setServiceOrderAuthorizer, setServiceDisputeResolver, setServiceDisputeFinder } from "./services.js";
 import { handleTranslate } from "./translate.js";
 import { handleGuest, setGuestNotify } from "./guest.js";
 import { handleRefs, recordRef } from "./refs.js";
@@ -457,6 +457,31 @@ setServiceOrderAuthorizer(async (input) => {
   );
   const digest = ethers.keccak256(encoded);
   return wallet.signMessage(ethers.getBytes(digest));
+});
+setServiceDisputeFinder(async (input) => {
+ if(Number((await provider.getNetwork()).chainId)!==137)throw new Error("services_polygon_only");
+ const orderId=BigInt(input.chainOrderId),order=await servicesEscrowRead.orders(orderId);
+ if(Number(order.state)!==3)return null;
+ const latest=await provider.getBlock("latest");if(!latest)throw new Error("services_polygon_head_unavailable");
+ const elapsed=Math.max(0,latest.timestamp-input.afterTimestamp);
+ const lookback=Math.min(30*24*60*60,elapsed+6*60*60);
+ const fromBlock=Math.max(0,latest.number-Math.ceil(lookback/2));
+ const topic=ethers.zeroPadValue(ethers.toBeHex(orderId),32);
+ for(let from=fromBlock;from<=latest.number;){
+  const to=Math.min(latest.number,from+1999);let logs:any[]|undefined,lastError:unknown;
+  for(let attempt=0;attempt<3;attempt++){
+   try{logs=await provider.getLogs({address:SERVICES_ESCROW_ADDRESS,topics:[SERVICES_ESCROW_EVENTS.dispute,topic],fromBlock:from,toBlock:to});lastError=null;break;}
+   catch(e){lastError=e;if(attempt<2)await new Promise(resolve=>setTimeout(resolve,250*(attempt+1)));}
+  }
+  if(lastError)throw lastError;
+  for(const log of logs||[]){
+   const parsed=servicesEscrowInterface.parseLog(log);if(!parsed||BigInt(parsed.args.orderId)!==orderId)continue;
+   const tx=await provider.getTransaction(log.transactionHash);
+   if(tx?.from&&String(parsed.args.raisedBy).toLowerCase()===tx.from.toLowerCase()&&tx.from.toLowerCase()===String(order.seller).toLowerCase())return log.transactionHash;
+  }
+  from=to+1;
+ }
+ return null;
 });
 setServiceEscrowVerifier(async (input) => {
   if (Number((await provider.getNetwork()).chainId) !== 137) return false;

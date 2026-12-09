@@ -186,9 +186,20 @@ export default function ServicesPage(){
 };
 const openReview=async(o:Order)=>{
  setReviewOrder(o);setReviewData(null);setReviewLoading(true);
- try{const r=await call("/api/services/chat?orderId="+o.id);const found=[...(r.messages||[])].reverse().find((m:Message)=>m.body.startsWith(SUBMISSION_PREFIX));
- if(found){const parsed=JSON.parse(found.body.slice(SUBMISSION_PREFIX.length));setReviewData({photos:Array.isArray(parsed.photos)?parsed.photos:[],files:Array.isArray(parsed.files)?parsed.files:[],url:typeof parsed.url==="string"?parsed.url:"",comment:typeof parsed.comment==="string"?parsed.comment:""});}
- else setReviewData({photos:[],files:[],url:"",comment:""});
+ try{
+  const r=await call("/api/services/chat?orderId="+o.id);
+  const submissions=(r.messages||[]).filter((m:Message)=>m.body.startsWith(SUBMISSION_PREFIX));
+  const parsed=submissions.map((m:Message)=>{try{return JSON.parse(m.body.slice(SUBMISSION_PREFIX.length));}catch{return null;}}).filter(Boolean);
+  // Evidence can be uploaded across several messages. Preserve every attachment
+  // so the buyer sees all photos and files, not only the last upload.
+  const unique=(values:unknown[])=>Array.from(new Set(values.filter((v):v is string=>typeof v==="string"&&!!v)));
+  const latest=(key:"url"|"comment")=>[...parsed].reverse().find((p:any)=>typeof p[key]==="string"&&p[key].trim())?.[key]||"";
+  setReviewData({
+   photos:unique(parsed.flatMap((p:any)=>Array.isArray(p.photos)?p.photos:[])),
+   files:unique(parsed.flatMap((p:any)=>Array.isArray(p.files)?p.files:[])),
+   url:latest("url"),
+   comment:latest("comment")
+  });
  }catch{toast(ru?"Не удалось загрузить результаты работы":"Could not load submitted work","err");setReviewOrder(null);}finally{setReviewLoading(false);}
 };
 const addSubmissionPhotos=async(files:FileList|null)=>{

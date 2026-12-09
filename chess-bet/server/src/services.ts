@@ -73,6 +73,10 @@ type ServiceEscrowAction = "fund" | "submit" | "release" | "dispute";
 type ServiceEscrowCheck = (input:{action:ServiceEscrowAction;tx:string;chainOrderId:string;buyer:string;seller:string;amountUnits:string;deadline:number})=>Promise<boolean>;
 let serviceEscrowCheck:ServiceEscrowCheck=async()=>false;
 export function setServiceEscrowVerifier(fn:ServiceEscrowCheck){serviceEscrowCheck=fn;}
+type ServiceDisputeFinder = (input:{chainOrderId:string;afterTimestamp:number})=>Promise<string|null>;
+let serviceDisputeFinder:ServiceDisputeFinder=async()=>null;
+export function setServiceDisputeFinder(fn:ServiceDisputeFinder){serviceDisputeFinder=fn;}
+const disputeSyncLocks=new Set<number>();
 type ServiceDisputeResolver = (input:{chainOrderId:string;amountUnits:string;buyer:string;seller:string;disputeTx:string})=>Promise<string>;
 let serviceDisputeResolver:ServiceDisputeResolver=async()=>{throw new Error("services_dispute_resolver_unavailable");};
 export function setServiceDisputeResolver(fn:ServiceDisputeResolver){serviceDisputeResolver=fn;}
@@ -130,7 +134,25 @@ export async function handleServices(req:http.IncomingMessage,res:http.ServerRes
    const listings=db.prepare("SELECT * FROM service_listings WHERE lower(COALESCE((SELECT main FROM login_links WHERE lower(alt)=lower(service_listings.owner)),owner))=? ORDER BY created DESC LIMIT 100").all(actor).map((r:any)=>({...r,photos:JSON.parse(r.photos||"[]"),resourceUrl:r.resource_url||"",videoUrl:r.video_url||""}));
    const offers=db.prepare("SELECT o.*,l.title,l.deadline_hours AS listing_deadline_hours,u.name AS from_name,u.avatar AS from_avatar FROM service_offers o JOIN service_listings l ON l.id=o.listing_id LEFT JOIN users u ON lower(u.addr)=lower(o.from_addr) WHERE lower(COALESCE((SELECT main FROM login_links WHERE lower(alt)=lower(l.owner)),l.owner))=? ORDER BY o.created DESC LIMIT 100").all(actor);
    const rawOrders=db.prepare("SELECT o.*,l.title,l.category,l.kind AS listing_kind,l.body AS listing_body,l.price AS listing_price,l.currency AS listing_currency,l.photos AS listing_photos,l.attachment AS listing_attachment,l.resource_url AS listing_resource_url,l.video_url AS listing_video_url FROM service_orders o JOIN service_listings l ON l.id=o.listing_id ORDER BY o.created DESC LIMIT 1000").all() as any[];
-   const orders=rawOrders.map((r:any)=>({...r,...resolveOrderParties(Number(r.listing_id),r.buyer,r.seller),listing_photos:JSON.parse(r.listing_photos||"[]")})).filter((r:any)=>r.buyer===actor||r.seller===actor).slice(0,100);
+   // Reconcile on-chain disputes whose browser follow-up request was lost.
+   const candidates=rawOrders.filter((r:any)=>r.status==="in_progress"&&!r.submit_tx&&!r.dispute_tx&&r.chain_order_id&&Number(r.due_at)>0&&Date.now()>Number(r.due_at))
+    .filter((r:any)=>{const parties=resolveOrderParties(Number(r.listing_id),r.buyer,r.seller);return parties.buyer===actor||parties.seller===actor;}).slice(0,10);
+   for(const candidate of candidates){
+    const id=Number(candidate.id);if(disputeSyncLocks.has(id))continue;disputeSyncLocks.add(id);
+    try{
+     const evidence=db.prepare("SELECT id FROM service_messages WHERE order_id=? AND lower(sender)=lower(?) AND body LIKE 'HIMEET_ORDER_SUBMISSION:%' ORDER BY id DESC LIMIT 1").get(id,candidate.seller);
+     if(!evidence)continue;
+     const tx=await serviceDisputeFinder({chainOrderId:String(candidate.chain_order_id),afterTimestamp:Math.floor(Number(candidate.due_at)/1000)-7200});
+     if(!tx)continue;
+     const verified=await serviceEscrowCheck({action:"dispute",tx,chainOrderId:String(candidate.chain_order_id),buyer:String(candidate.buyer_wallet),seller:String(candidate.seller_wallet),amountUnits:usdcUnits(Number(candidate.amount)),deadline:Math.floor(Number(candidate.due_at)/1000)});
+     if(!verified)continue;
+     db.prepare("UPDATE service_orders SET status='disputed',dispute_tx=? WHERE id=? AND status='in_progress' AND dispute_tx IS NULL AND submit_tx IS NULL").run(tx,id);
+    }catch{
+     // Leave the row untouched. The next /mine request retries after RPC recovery.
+    }finally{disputeSyncLocks.delete(id);}
+   }
+   const refreshed=db.prepare("SELECT o.*,l.title,l.category,l.kind AS listing_kind,l.body AS listing_body,l.price AS listing_price,l.currency AS listing_currency,l.photos AS listing_photos,l.attachment AS listing_attachment,l.resource_url AS listing_resource_url,l.video_url AS listing_video_url FROM service_orders o JOIN service_listings l ON l.id=o.listing_id ORDER BY o.created DESC LIMIT 1000").all() as any[];
+   const orders=refreshed.map((r:any)=>({...r,...resolveOrderParties(Number(r.listing_id),r.buyer,r.seller),listing_photos:JSON.parse(r.listing_photos||"[]")})).filter((r:any)=>r.buyer===actor||r.seller===actor).slice(0,100);
    return out(200,{ok:true,listings,offers,orders});
   }
   if(req.method==="GET" && url.pathname==="/api/services/chat"){

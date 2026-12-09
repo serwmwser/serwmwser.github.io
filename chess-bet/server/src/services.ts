@@ -289,8 +289,12 @@ export async function handleServices(req:http.IncomingMessage,res:http.ServerRes
    const evidence=db.prepare("SELECT id FROM service_messages WHERE order_id=? AND lower(sender)=? AND body LIKE 'HIMEET_ORDER_SUBMISSION:%' ORDER BY id DESC LIMIT 1").get(orderId,o.seller);
    if(!evidence)return fail("submission_evidence_required",409);
    if(disputePayoutLocks.has(orderId))return fail("payout_already_processing",409);
-   const claimed=db.prepare("UPDATE service_orders SET status='dispute_payout_pending' WHERE id=? AND status='disputed'").run(orderId);
-   if(!claimed.changes)return fail("payout_already_processing",409);
+   // First confirmation atomically claims the payout. If a previous request
+   // left the order pending after a timeout/restart, allow reconciliation retry.
+   if(o.status==="disputed"){
+    const claimed=db.prepare("UPDATE service_orders SET status='dispute_payout_pending' WHERE id=? AND status='disputed'").run(orderId);
+    if(!claimed.changes)return fail("payout_already_processing",409);
+   }
    disputePayoutLocks.add(orderId);
    try{
     const tx=await serviceDisputeResolver({chainOrderId:o.chain_order_id,amountUnits:usdcUnits(Number(o.amount)),buyer:o.buyer_wallet,seller:o.seller_wallet,disputeTx:o.dispute_tx});

@@ -145,7 +145,17 @@ export default function ServicesPage(){
   if(expired){
    stage="Предварительная проверка открытия спора в Polygon";
    const disputeTx=prepareContractCall({contract:escrowContract,method:"function raiseDispute(uint256 orderId)",params:[BigInt(o.chain_order_id)]});
-   try{await simulateTransaction({transaction:disputeTx,from:account.address});}catch(e){throw new Error("Не удалось проверить открытие спора через RPC Polygon: "+(e instanceof Error?e.message:String(e)));}
+   try{await simulateTransaction({transaction:disputeTx,from:account.address});}catch(e){
+    try{
+     stage="Сверка уже открытого спора с Polygon";
+     await call("/api/services/order/dispute",{orderId:o.id});
+     setSubmissionOrder(null);setSubmission({photos:[],files:[],url:"",comment:""});setSubmissionError("");
+     toast(ru?"Материалы переданы заказчику. Уже открытый спор синхронизирован.":"Evidence is available to the client. Existing dispute synchronized.","ok");void loadMine();
+     return;
+    }catch(syncError){
+     throw new Error("Не удалось открыть новый спор или синхронизировать уже существующий. Polygon: "+(e instanceof Error?e.message:String(e))+". Сверка: "+(syncError instanceof Error?syncError.message:String(syncError)));
+    }
+   }
    stage="Отправка транзакции открытия спора в Polygon";
    let tx:{transactionHash:`0x${string}`};
    try{tx=await sendTransaction(disputeTx);}catch(e){throw new Error("Кошелёк не отправил транзакцию открытия спора. Проверьте подключение к Polygon и повторите: "+(e instanceof Error?e.message:String(e)));}

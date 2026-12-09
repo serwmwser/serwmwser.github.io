@@ -26,7 +26,7 @@ import { handleTch, tchOnCall, tchOnGame } from "./tch.js";
 // после каждого разговора начисляем баллы TCH (правила и лимиты в tch.ts)
 setCallHook((c) => { const r = tchOnCall(c); if (!r.ok && r.reason !== "short") console.log("tch: без начисления", c.id, r.reason); });
 import { handleAds, setPayVerifier, setRefSource } from "./ads.js";
-import { handleServices, setServiceEscrowVerifier, setServiceOrderAuthorizer, setServiceDisputeResolver } from "./services.js";
+import { handleServices, setServiceEscrowVerifier, setServiceOrderAuthorizer, setServiceDisputeResolver, setServiceDisputeLookup } from "./services.js";
 import { handleTranslate } from "./translate.js";
 import { handleGuest, setGuestNotify } from "./guest.js";
 import { handleRefs, recordRef } from "./refs.js";
@@ -457,6 +457,42 @@ setServiceOrderAuthorizer(async (input) => {
   );
   const digest = ethers.keccak256(encoded);
   return wallet.signMessage(ethers.getBytes(digest));
+});
+setServiceDisputeLookup(async (input) => {
+  const orderId = BigInt(input.chainOrderId);
+  const onchain = await servicesEscrowRead.orders(orderId);
+  if (Number(onchain.state) !== 3) return null;
+  const topic0 = SERVICES_ESCROW_EVENTS.dispute;
+  const topic1 = ethers.zeroPadValue(ethers.toBeHex(orderId), 32);
+  const targetTime = Math.max(0, input.deadline - 120);
+  const maxLookbackBlocks = 2_000_000;
+  for (const rpcUrl of rpcUrls) {
+    const rpc = mkRpc(rpcUrl);
+    try {
+      const latest = await rpc.getBlockNumber();
+      let low = Math.max(0, latest - maxLookbackBlocks);
+      let high = latest;
+      while (low < high) {
+        const mid = Math.floor((low + high) / 2);
+        const block = await rpc.getBlock(mid);
+        if (!block) throw new Error("polygon_block_unavailable");
+        if (block.timestamp < targetTime) low = mid + 1;
+        else high = mid;
+      }
+      const fromBlock = Math.max(0, low - 2);
+      for (let from = fromBlock; from <= latest; from += 5000) {
+        const to = Math.min(latest, from + 4999);
+        const logs = await rpc.getLogs({address: SERVICES_ESCROW_ADDRESS,topics:[topic0,topic1],fromBlock:from,toBlock:to});
+        if (logs.length > 1) throw new Error("multiple_dispute_events_for_order");
+        if (logs.length === 1) return logs[0].transactionHash;
+      }
+    } catch (error) {
+      console.warn("services dispute reconciliation RPC failed:", new URL(rpcUrl).hostname, (error as Error).message);
+    } finally {
+      await rpc.destroy();
+    }
+  }
+  return null;
 });
 setServiceEscrowVerifier(async (input) => {
   if (Number((await provider.getNetwork()).chainId) !== 137) return false;

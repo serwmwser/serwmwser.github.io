@@ -97,7 +97,7 @@ export default function Landing({ onStart }: { onStart: () => void }) {
             </div>
 
             <h1 className="mt-6 max-w-2xl text-4xl font-black leading-[1.08] tracking-tight sm:text-5xl lg:text-6xl">
-              {ru ? "Создайте сообщество. Зарабатывайте на своих знаниях." : "Build your community. Earn from what you know."}
+              {ru ? "Платные сообщества и биржа услуг на любом языке" : "Paid communities and a services marketplace, in every language"}
             </h1>
 
             <p className="mt-6 max-w-xl text-base leading-relaxed text-white/85 sm:text-lg">

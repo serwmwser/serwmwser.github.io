@@ -102,8 +102,8 @@ export default function Landing({ onStart }: { onStart: () => void }) {
 
             <p className="mt-6 max-w-xl text-base leading-relaxed text-white/85 sm:text-lg">
               {ru
-                ? "Запустите собственный клуб, объединяйте людей со всего мира, устанавливайте цену подписки и принимайте оплату за доступ к вашему контенту."
-                : "Launch your own club, bring people together from around the world, set a membership price and accept payments for access to your content."}
+                ? "Продавайте курсы, подписки и услуги клиентам по всему миру: встроенный автоперевод позволяет им читать и писать вам на своём языке."
+                : "HiMeet lets experts sell courses, memberships and services to people worldwide. Built-in auto-translation means your clients read and write in their own language."}
             </p>
 
             <div className="mt-8 flex flex-wrap gap-3">

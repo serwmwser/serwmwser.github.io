@@ -11,6 +11,7 @@ import { useSocial } from "@/lib/social";
 import { fetchLinks } from "@/lib/loginLinks";
 import { API_URL } from "@/lib/config";
 import MessageTranslation from "@/components/MessageTranslation";
+import SellWithBoostBadge from "../../components/SellWithBoostBadge";
 
 type Listing={id:number;kind:"service"|"task";category:string;title:string;body:string;price:number|null;currency:string;deadline_hours:number;created:number;photos?:string[];attachment?:string;resourceUrl?:string;videoUrl?:string;owner:{address:string;name:string;avatar:string}};
 type Offer={id:number;listing_id:number;from_addr:string;from_name?:string;from_avatar?:string;message:string;price:number;title:string;status:string;listing_deadline_hours:number};

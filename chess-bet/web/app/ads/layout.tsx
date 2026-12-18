@@ -2,8 +2,8 @@ import type { Metadata } from "next";
 import { EN } from "./content";
 
 const SITE = "https://himeet.online";
-const SEO_TITLE = "International Classifieds: Buy, Sell & Rent | HiMeet";
-const SEO_DESC = "Buy, sell, rent, find jobs and services in the HiMeet international classifieds. Search by country and city, with translated chats.";
+const SEO_TITLE = "Classifieds & Services Marketplace: Buy, Sell, Hire | HiMeet";
+const SEO_DESC = "Buy, sell, rent, find jobs and hire services in the HiMeet international marketplace. Search by country and city, with translated chats.";
 
 export const metadata: Metadata = {
   title: { absolute: SEO_TITLE },

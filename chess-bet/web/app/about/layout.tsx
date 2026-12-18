@@ -2,8 +2,8 @@ import type { Metadata } from "next";
 import { CONTACT_EMAIL } from "./content";
 
 const SITE = "https://himeet.online";
-const TITLE = "About HiMeet: Social Network & Features";
-const DESC = "HiMeet connects people worldwide through social profiles, translated chat, communities, classifieds, dating, games, crypto and NFT creation.";
+const TITLE = "About HiMeet: Paid Communities, Services & Translated Chat";
+const DESC = "HiMeet connects experts and clients worldwide: paid communities, a services marketplace, translated chat and classifieds.";
 
 export const metadata: Metadata = {
   title: TITLE,

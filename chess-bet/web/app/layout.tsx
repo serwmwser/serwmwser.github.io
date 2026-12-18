@@ -60,7 +60,7 @@ export const viewport: Viewport = { themeColor: "#fff4f8", width: "device-width"
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="en" className={`dark ${inter.variable}`} suppressHydrationWarning>
+    <html lang="en" translate="no" className={`dark ${inter.variable}`} suppressHydrationWarning>
       <head>
         <meta name="p:domain_verify" content="b1e803f65b4dc0d395f213b8020cf18d" />
         <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON_LD }} />

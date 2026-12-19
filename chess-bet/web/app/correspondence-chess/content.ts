@@ -77,7 +77,7 @@ export const EN: SeoText = {
  "cta": "Play correspondence chess",
  "title": "Free correspondence chess online: one move per hour or per day",
  "intro": "Play at your own pace: from one hour to three days per move. When your opponent moves, we message you in Telegram or send a push notification. Games are free, with no stakes.",
- "seoTitle": "Free correspondence chess online: a move per day, with notifications | HiMeet",
+ "seoTitle": "Free Correspondence Chess Online: One Move a Day",
  "seoDesc": "Free correspondence chess: from 1 hour to 3 days per move, Telegram and phone notifications, draws and resignation, several games at once. No stakes.",
  "blocks": [
   [

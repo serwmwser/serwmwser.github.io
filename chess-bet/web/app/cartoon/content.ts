@@ -80,7 +80,7 @@ export const EN: SeoText = {
  "cta": "Play cartoon chess",
  "title": "Cartoon chess online: funny pieces, bright boards and voices",
  "intro": "Chess that is fun to play: pieces that look like characters, bright colourful boards and voices that react to your moves. Playing against the bot is free, in your browser and on your phone.",
- "seoTitle": "Cartoon chess online free: character pieces and bright boards | HiMeet",
+ "seoTitle": "Free Cartoon Chess Online: Character Pieces",
  "seoDesc": "Free cartoon chess online: funny pieces, 6 bright boards, piece voices and games against a bot. A cartoon arena for token games (18+) is available too.",
  "blocks": [
   [

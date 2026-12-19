@@ -165,9 +165,9 @@ export default function Landing({ onStart }: { onStart: () => void }) {
                   </p>
                 </div>
 
-                <h3 className="mt-5 text-xl font-extrabold">
+                <h2 className="mt-5 text-xl font-extrabold">
                   {ru ? "Клуб по вашим интересам" : "A club around your passion"}
-                </h3>
+                </h2>
 
                 <p className="mt-2 text-sm leading-relaxed text-slate-500">
                   {ru

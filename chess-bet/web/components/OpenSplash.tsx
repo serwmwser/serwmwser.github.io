@@ -18,6 +18,7 @@ export default function OpenSplash() {
   return (
     <div aria-hidden="true" className="cb-os" onClick={() => setShow(false)}>
       <style>{`
+        @media not (display-mode:standalone){.cb-os{display:none!important}}
         .cb-os{position:fixed;inset:0;z-index:9999;background:#f4f7ff;animation:cbosOut .5s ease 1.9s forwards}
         .cb-os img{width:100%;height:100%;object-fit:contain;object-position:center;display:block}
         .cb-os i{position:absolute;left:18%;right:18%;bottom:max(28px,env(safe-area-inset-bottom));height:5px;border-radius:5px;background:rgba(30,42,74,.12);overflow:hidden}

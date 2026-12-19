@@ -13,12 +13,14 @@ export default function FounderBanner({ className = "" }: { className?: string }
   const { lang } = useApp();
   const ru = lang === "ru";
   const [pr, setPr] = useState<Pricing | null>(null);
+  const [failed, setFailed] = useState(false);
   useEffect(() => {
     let alive = true;
-    getPricing("").then((p) => { if (alive) setPr(p); }).catch(() => { /* без плашки */ });
+    getPricing("").then((p) => { if (alive) setPr(p); }).catch(() => { if (alive) setFailed(true); });
     return () => { alive = false; };
   }, []);
-  if (!pr || !pr.ready) return null;
+  if (failed || (pr && !pr.ready)) return null;
+  if (!pr) return <div aria-hidden="true" className={`min-h-[9.5rem] rounded-2xl sm:min-h-[5.5rem] ${className}`} />;
   const months = Math.max(1, Math.round(pr.founderDays / 30));
   const first = pr.founderLeft > 0;
   const head = first

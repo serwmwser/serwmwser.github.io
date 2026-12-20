@@ -2397,3 +2397,72 @@ input:not([type=checkbox]):not([type=radio]),select,textarea{max-width:100%;min-
 
 /* Кнопки на узких экранах: текст переносится и не выходит за край */
 .btn { white-space: normal; text-align: center; line-height: 1.2; min-width: 0; overflow-wrap: anywhere; }
+
+
+/* patch135-mobile-messenger-overflow: keep contact cards and action buttons inside narrow viewports */
+.hm-messenger-page-grid,
+.hm-messenger-page-grid > *,
+.hm-messenger-list,
+.hm-messenger-contacts,
+.hm-contact-row,
+.hm-contact-main,
+.hm-contact-main > div,
+.hm-contact-actions,
+.hm-messenger-search-results,
+.hm-messenger-search-person,
+.hm-messenger-search-actions,
+.hm-messenger-chat-row,
+.hm-messenger-chat-copy,
+.hm-messenger-peer-actions {
+  min-width: 0;
+  max-width: 100%;
+  box-sizing: border-box;
+}
+.hm-contact-row { align-items: flex-start; }
+.hm-contact-actions { flex: 0 1 auto; }
+.hm-contact-actions > *,
+.hm-messenger-search-actions > *,
+.hm-messenger-peer-actions > * {
+  min-width: 0;
+  max-width: 100%;
+  box-sizing: border-box;
+}
+@media (max-width: 640px) {
+  .hm-contact-row { display:flex; flex-direction:column; align-items:stretch; width:100%; gap:9px; }
+  .hm-contact-main { width:100%; flex:0 1 auto; align-items:flex-start; }
+  .hm-contact-main > div { flex:1 1 0; overflow-wrap:anywhere; }
+  .hm-contact-actions {
+    display:flex !important;
+    flex:0 1 auto;
+    flex-wrap:wrap !important;
+    align-items:center;
+    width:100%;
+    gap:7px;
+  }
+  .hm-contact-actions > button,
+  .hm-contact-actions > a,
+  .hm-contact-actions .hm-call-actions,
+  .hm-contact-actions .hm-search-call {
+    flex:0 1 auto;
+  }
+  .hm-contact-actions .hm-call-actions,
+  .hm-contact-actions .hm-search-call {
+    flex-wrap:wrap !important;
+    max-width:100% !important;
+  }
+  .hm-messenger-search-person { flex-wrap:wrap; width:100%; }
+  .hm-messenger-search-actions { width:100%; padding-left:54px; }
+  .hm-messenger-chat-row { width:100%; }
+  .hm-messenger-peer-actions { width:100%; flex-wrap:wrap; }
+}
+@media (max-width: 380px) {
+  .hm-contact-actions > button,
+  .hm-contact-actions .hm-call-button,
+  .hm-messenger-search-actions > a,
+  .hm-messenger-search-actions > button,
+  .hm-messenger-peer-actions > a,
+  .hm-messenger-peer-actions > button {
+    white-space:normal !important;
+    overflow-wrap:anywhere;
+  }
+}

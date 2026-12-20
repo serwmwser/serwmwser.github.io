@@ -113,6 +113,7 @@ export default function MailPanel({ token, myName, initialTo }: { token: string;
         <button type="button" className="btn btn-ghost !px-3 !py-2" onClick={() => setView("list")}>← {ru ? "Назад" : "Back"}</button>
         <section className="card space-y-2">
           <h2 className="font-bold">{ru ? "Новое письмо" : "New message"}</h2>
+          <div className="w-full text-sm"><b>{ru ? "От: " : "From: "}</b>{myName ? mailAddr(myName) : "—"}</div>
           <input value={to} onChange={(e) => setTo(e.target.value)} placeholder={ru ? "Кому: ник или ник@himeet" : "To: name or name@himeet"} aria-label={ru ? "Кому" : "To"} maxLength={40} className="w-full rounded-xl border px-3 py-2 bg-transparent outline-none text-sm" />
           <input value={subject} onChange={(e) => setSubject(e.target.value)} placeholder={ru ? "Тема" : "Subject"} aria-label={ru ? "Тема" : "Subject"} maxLength={120} className="w-full rounded-xl border px-3 py-2 bg-transparent outline-none text-sm" />
           <textarea value={body} onChange={(e) => setBody(e.target.value)} placeholder={ru ? "Текст письма" : "Message"} aria-label={ru ? "Текст письма" : "Message"} maxLength={9500} rows={9} className="w-full rounded-xl border px-3 py-2 bg-transparent outline-none text-sm" />
@@ -140,9 +141,9 @@ export default function MailPanel({ token, myName, initialTo }: { token: string;
   return (
     <div className="space-y-3">
       <section className="card flex flex-wrap items-center gap-2">
-        <div className="min-w-0 flex-1 text-sm">
+        <div className="w-full min-w-0 text-sm sm:w-auto sm:flex-1">
           <div className="opacity-70">{ru ? "Ваш адрес HiMeet Mail" : "Your HiMeet Mail address"}</div>
-          <b className="break-all">{myName ? mailAddr(myName) : "—"}</b>
+          <b className="break-words">{myName ? mailAddr(myName) : "—"}</b>
         </div>
         {myName && <button type="button" className="btn btn-ghost !py-2 !px-3 text-sm" onClick={() => { void navigator.clipboard?.writeText(mailAddr(myName)).then(() => toast(ru ? "Адрес скопирован" : "Address copied", "ok")).catch(() => {}); }}>{ru ? "Копировать" : "Copy"}</button>}
         <button type="button" className="btn btn-primary !py-2" onClick={() => compose()}>✉️ {ru ? "Написать" : "Write"}</button>
@@ -163,7 +164,7 @@ export default function MailPanel({ token, myName, initialTo }: { token: string;
               <Avatar name={other.name} src={other.avatar} size={40} />
               <div className="min-w-0 flex-1">
                 <div className="flex items-center gap-2">
-                  <span className={"truncate " + (unread ? "font-bold" : "")}>{m.mine ? (ru ? "Кому: " : "To: ") : ""}@{other.name}</span>
+                  <span className={"truncate " + (unread ? "font-bold" : "")}>{m.mine ? (ru ? "Кому: " : "To: ") : (ru ? "От: " : "From: ")}@{other.name}</span>
                   {m.star && <span style={{ color: "#f5b301" }}>★</span>}
                   <span className="ms-auto text-[11px] opacity-60 shrink-0">{fmt(m.created)}</span>
                 </div>

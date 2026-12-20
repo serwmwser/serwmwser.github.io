@@ -3,6 +3,7 @@ import { Inter } from "next/font/google";
 import "./globals.css";
 import { Providers } from "@/lib/ctx";
 import OpenSplash from "@/components/OpenSplash";
+import Snow from "@/components/Snow";
 import YandexMetrika from "@/components/YandexMetrika";
 import TelegramInit from "@/components/TelegramInit";
 import Analytics from "@/components/Analytics";
@@ -72,6 +73,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         <Providers><GlobalPageTranslate>{children}</GlobalPageTranslate><AutoLogin /><WelcomeInvite /><CallWindow /><SoftNav /><Analytics /><YandexAds /></Providers>
         <YandexMetrika />
         <OpenSplash />
+        <Snow />
         <TelegramInit />
         <script
           dangerouslySetInnerHTML={{

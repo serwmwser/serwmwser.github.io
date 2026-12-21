@@ -4,7 +4,7 @@
 // для других языков он переводится через сервер переводов (с общим кэшем), результат запоминается в браузере.
 // Переводятся только текстовые узлы и атрибуты (placeholder, aria-label, title), разметка и React не затрагиваются.
 import { useCallback, useEffect, useState, type RefObject } from "react";
-import { guestTranslate } from "./guest-api";
+import { API_URL } from "./config";
 
 /** Языки, которые умеет переводчик на сервере (без en и ru: это языки самой страницы) */
 const SUPPORTED = new Set(["es", "de", "fr", "it", "pt", "pl", "uk", "tr", "ar", "zh", "ja", "ko", "hi", "id", "vi", "nl", "cs", "ro", "bg", "el", "he", "th", "sv", "hu", "kk", "uz"]);
@@ -97,9 +97,18 @@ export function startPageTranslate(target: string, getRoot: () => HTMLElement | 
 
   async function fetchBatch(keys: string[], depth = 0): Promise<void> {
     if (!keys.length || Date.now() < dead) return;
-    const r = await guestTranslate(keys.join("\n"), target, g);
-    if (!r) { dead = Date.now() + 5 * 60_000; return; } // ошибка или лимит: оставляем как есть и пробуем позже
-    const lines = r.text.split("\n").map((x) => x.trim());
+    let translated = "";
+    try {
+      const response = await fetch(`${API_URL}/api/page-translate`, {
+        method: "POST", cache: "no-store",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ text: keys.join("\\n"), to: target, g }),
+      });
+      const result = await response.json() as { ok?: boolean; text?: string };
+      if (!response.ok || !result.ok || typeof result.text !== "string") throw new Error("page_translate_failed");
+      translated = result.text;
+    } catch { dead = Date.now() + 60_000; return; }
+    const lines = translated.split("\\n").map((x) => x.trim());
     if (lines.length === keys.length) {
       keys.forEach((k, i) => { if (lines[i]) cache[k] = lines[i]; });
     } else if (keys.length > 1 && depth < 2) {

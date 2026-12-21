@@ -234,7 +234,8 @@ export function usePageTranslate(rootRef: RefObject<HTMLElement>, appLang: strin
     setTarget(t);
     let off = false;
     try { off = localStorage.getItem(offKey(t || appLang)) === "1"; } catch { /* без хранилища */ }
-    setOn(!!t && !off);
+    // При явном выборе румынского в настройках сайта всегда включаем перевод страниц.
+    setOn(!!t && (t === "ro" || !off));
   }, [appLang]);
 
   useEffect(() => {

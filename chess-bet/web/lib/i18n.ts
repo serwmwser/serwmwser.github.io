@@ -17,8 +17,8 @@ export type ExtraKey = (typeof EXTRA_KEYS)[number];
 export type Key = (typeof KEYS)[number] | ExtraKey;
 
 export const LANGS = {
-  en: "English", de: "Deutsch", fr: "Français", es: "Español", pt: "Português",
-  zh: "中文", ja: "日本語", ko: "한국어", hi: "हिन्दी", ar: "العربية", tr: "Türkçe", ru: "Русский", ro: "Română (Moldova)", uz: "Oʻzbekcha",
+  en: "English", ro: "Română (Moldova)", uz: "Oʻzbekcha (Uzbek)", de: "Deutsch", fr: "Français", es: "Español", pt: "Português",
+  zh: "中文", ja: "日本語", ko: "한국어", hi: "हिन्दी", ar: "العربية", tr: "Türkçe", ru: "Русский",
 } as const;
 export type Lang = keyof typeof LANGS;
 

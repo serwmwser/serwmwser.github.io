@@ -7,7 +7,7 @@ import type { Lang } from "@/lib/i18n";
 
 type K = "title" | "intro" | "buyPol" | "buyUsdc" | "polNote" | "usdcNote" | "steps" | "warn" | "addr" | "copy" | "copied" | "partner";
 
-const D: Record<Lang, Record<K, string>> = {
+const D: Partial<Record<Lang, Record<K, string>>> = {
   ru: {
     title: "Пополнить баланс", intro: "В игре все ставки и выигрыши идут в USDC в сети Polygon. USDC нужен, чтобы создать игру или присоединиться к ней. Немного POL нужно для комиссии сети.",
     buyPol: "Купить POL на бирже", buyUsdc: "Купить USDC на бирже", polNote: "POL: оплата комиссий сети. Для начала хватит 1–2 POL.", usdcNote: "USDC: ваши ставки. Минимальная ставка 0.5 USDC.",

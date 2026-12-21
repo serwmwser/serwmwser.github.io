@@ -11,7 +11,7 @@ const SUPPORTED = new Set(["es", "de", "fr", "it", "pt", "pl", "uk", "tr", "ar",
 const RTL = new Set(["ar", "he"]);
 const OFF_KEY = "hm_pt_off";
 const ATTRS = ["placeholder", "aria-label", "title"] as const;
-const SKIP = "[data-notr],[translate=no],script,style,code,pre,textarea,svg,noscript";
+const SKIP = "[data-notr],[translate=no]:not(html),script,style,code,pre,textarea,svg,noscript";
 const BATCH = 900;      // символов в одном запросе к переводчику (лимит сервера 1000)
 const MAX_NODE = 400;   // слишком длинные тексты не переводим (это чаще пользовательский текст)
 const CACHE_MAX = 400;

@@ -10,7 +10,7 @@ import { TrustBlock } from "./PausePage";
 
 type T = { net: string; h1: string; sub: string; cta: string; ctaBot: string; sl: string[]; lb: string[]; how: string; st: string[]; tr: string[]; resp: string };
 
-const D: Record<Lang, T> = {
+const D: Partial<Record<Lang, T>> & { en: T } = {
   ru: {
     net: "Сеть Polygon · USDC · минимальные комиссии", h1: "Шахматы на USDC", sub: "Сыграйте с соперником со всего мира. Победитель получает 90% банка прямо на свой кошелёк.",
     cta: "Играть на USDC", ctaBot: "Тренировка с ботом — бесплатно",

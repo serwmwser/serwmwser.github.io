@@ -89,7 +89,7 @@ async function mymemory(text: string, to: string): Promise<R> {
 
 /** Локальный LibreTranslate. Используется только автопереводом страниц при заданном LIBRETRANSLATE_URL. */
 async function libreTranslate(text: string, to: string): Promise<R> {
-  const base = (process.env.LIBRETRANSLATE_URL || "").replace(/\\/+$/, "");
+  const base = (process.env.LIBRETRANSLATE_URL || "").replace(/\/+$/, "");
   if (!base) throw new Error("libretranslate_not_configured");
   const r = await fetch(`${base}/translate`, {
     method: "POST", signal: timeout(),

@@ -14,7 +14,7 @@ db.pragma("busy_timeout = 3000");
 db.exec(`CREATE TABLE IF NOT EXISTS translations(h TEXT PRIMARY KEY, lang TEXT NOT NULL, src TEXT NOT NULL DEFAULT '', text TEXT NOT NULL, created INTEGER NOT NULL);`);
 
 const MAX_TEXT = 1000;
-const LANGS = new Set(["en", "ru", "es", "de", "fr", "it", "pt", "pl", "uk", "tr", "ar", "zh", "ja", "ko", "hi", "id", "vi", "nl", "cs", "ro", "bg", "el", "he", "th", "sv", "hu", "kk"]);
+const LANGS = new Set(["en", "ru", "es", "de", "fr", "it", "pt", "pl", "uk", "tr", "ar", "zh", "ja", "ko", "hi", "id", "vi", "nl", "cs", "ro", "bg", "el", "he", "th", "sv", "hu", "kk", "uz"]);
 const DEEPL_TARGET: Record<string, string> = { en: "EN-US", pt: "PT-BR", zh: "ZH-HANS" };
 const HOUR = 3600000, DAY = 86400000;
 

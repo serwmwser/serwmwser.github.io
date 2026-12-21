@@ -161,11 +161,11 @@ export async function handleTranslate(req: http.IncomingMessage, res: http.Serve
   }
 }
 
-/** Перевод для гостя (без входа): общий кэш с обычным переводом; лимит на гостя 20 в час и 60 в сутки.
- *  Ключ лимита (id гостя или IP) задаёт вызывающий код. */
-export async function translateForGuest(
-  textIn: string, toIn: string, limitKey: string,
-): Promise<{ ok: true; text: string; from: string; same?: boolean } | { ok: false; error: string; code: number }> {
+type GuestTranslationResult =
+  | { ok: true; text: string; from: string; same?: boolean }
+  | { ok: false; error: string; code: number };
+
+async function translateWithLimit(textIn: string, toIn: string, limitKey: string, prefix: string, hourly: number, daily: number): Promise<GuestTranslationResult> {
   const text = String(textIn ?? "").replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F]/g, "").trim().slice(0, MAX_TEXT);
   const to = String(toIn ?? "").toLowerCase().slice(0, 2);
   if (!text) return { ok: false, error: "empty", code: 400 };
@@ -173,11 +173,42 @@ export async function translateForGuest(
   const h = crypto.createHash("sha256").update(to + "\n" + text).digest("hex").slice(0, 40);
   const hit = db.prepare("SELECT src, text FROM translations WHERE h=?").get(h) as { src: string; text: string } | undefined;
   if (hit) return { ok: true, text: hit.text, from: hit.src };
-  if (limited("trg_h:" + limitKey, 20, HOUR) || limited("trg_d:" + limitKey, 60, DAY)) return { ok: false, error: "slow_down", code: 429 };
+  if (limited(prefix + "h:" + limitKey, hourly, HOUR) || limited(prefix + "d:" + limitKey, daily, DAY)) return { ok: false, error: "slow_down", code: 429 };
   let r: R;
   try { r = await translate(text, to); }
-  catch (e) { console.error("translate(guest)", (e as Error).message); return { ok: false, error: "unavailable", code: 503 }; }
+  catch (e) { console.error("translate(" + prefix + ")", (e as Error).message); return { ok: false, error: "unavailable", code: 503 }; }
   if (r.from && r.from === to) return { ok: true, text, from: r.from, same: true };
   db.prepare("INSERT OR REPLACE INTO translations(h,lang,src,text,created) VALUES(?,?,?,?,?)").run(h, to, r.from, r.text, Date.now());
   return { ok: true, text: r.text, from: r.from };
+}
+
+/** Лимиты гостевого чата остаются прежними: 20 переводов в час и 60 в сутки. */
+export function translateForGuest(textIn: string, toIn: string, limitKey: string): Promise<GuestTranslationResult> {
+  return translateWithLimit(textIn, toIn, limitKey, "trg_", 20, 60);
+}
+
+/** Автоперевод интерфейса сайта: отдельный лимит, не затрагивающий гостевой чат. */
+export function translateForPage(textIn: string, toIn: string, pageKey: string): Promise<GuestTranslationResult> {
+  return translateWithLimit(textIn, toIn, pageKey, "trp_", 120, 600);
+}
+
+/** POST /api/page-translate — отдельный endpoint только для пакетного перевода страниц. */
+export async function handlePageTranslate(req: http.IncomingMessage, res: http.ServerResponse, url: URL): Promise<boolean> {
+  if (url.pathname !== "/api/page-translate") return false;
+  const out = (code: number, o: unknown) => { res.writeHead(code, { "Content-Type": "application/json; charset=utf-8", "Cache-Control": "no-store" }); res.end(JSON.stringify(o)); return true; };
+  const bad = (e: string, code = 400) => out(code, { ok: false, error: e });
+  if (req.method !== "POST") return bad("method", 405);
+  try {
+    const m = await readBody(req);
+    const pageKey = String(m.g ?? "");
+    if (!/^[A-Za-z0-9_-]{8,64}$/.test(pageKey)) return bad("guest");
+    const r = await translateForPage(String(m.text ?? ""), String(m.to ?? ""), pageKey);
+    return r.ok ? out(200, { ok: true, text: r.text, from: r.from, same: !!r.same }) : bad(r.error, r.code);
+  } catch (e) {
+    const msg = (e as Error).message;
+    if (msg === "too_big") return bad("too_big", 413);
+    if (msg === "bad_json") return bad("bad_json");
+    console.error("page translate", e);
+    return bad("server", 500);
+  }
 }

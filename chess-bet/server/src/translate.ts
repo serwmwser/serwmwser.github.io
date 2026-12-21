@@ -104,9 +104,10 @@ async function gtxFallback(text: string, to: string): Promise<R> {
 }
 
 let mmBlockedUntil = 0; // MyMemory исчерпал суточный лимит: до этого времени не обращаемся к нему, чтобы не ждать впустую
+let pageGtxBlockedUntil = 0; // GTX 429: пауза только для автоперевода страниц
 const nextUtcMidnight = () => { const d = new Date(); return Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate() + 1); };
 
-async function translate(text: string, to: string): Promise<R> {
+async function translate(text: string, to: string, pageMode = false): Promise<R> {
   const order: (() => Promise<R>)[] = [];
   if (process.env.DEEPL_KEY) order.push(() => deepl(text, to));
   if (process.env.GOOGLE_TRANSLATE_KEY) order.push(() => google(text, to));
@@ -114,7 +115,18 @@ async function translate(text: string, to: string): Promise<R> {
     try { return await mymemory(text, to); }
     catch (e) { if ((e as Error).message === "mymemory_limit") { mmBlockedUntil = nextUtcMidnight(); console.error("translate: MyMemory исчерпал суточный лимит, отключён до конца суток (UTC)"); } throw e; }
   });
-  if (process.env.TRANSLATE_FALLBACK !== "off") order.push(() => gtxFallback(text, to));
+  if (process.env.TRANSLATE_FALLBACK !== "off" && (!pageMode || Date.now() >= pageGtxBlockedUntil)) {
+    order.push(async () => {
+      try { return await gtxFallback(text, to); }
+      catch (e) {
+        if (pageMode && (e as Error).message === "gtx_429") {
+          pageGtxBlockedUntil = Date.now() + 10 * 60 * 1000;
+          console.error("translate(page): GTX rate limited; paused for 10 minutes");
+        }
+        throw e;
+      }
+    });
+  }
   let last: unknown = new Error("no_provider");
   for (const f of order) { try { return await f(); } catch (e) { last = e; } }
   throw last;
@@ -175,7 +187,7 @@ async function translateWithLimit(textIn: string, toIn: string, limitKey: string
   if (hit) return { ok: true, text: hit.text, from: hit.src };
   if (limited(prefix + "h:" + limitKey, hourly, HOUR) || limited(prefix + "d:" + limitKey, daily, DAY)) return { ok: false, error: "slow_down", code: 429 };
   let r: R;
-  try { r = await translate(text, to); }
+  try { r = await translate(text, to, prefix === "trp_"); }
   catch (e) { console.error("translate(" + prefix + ")", (e as Error).message); return { ok: false, error: "unavailable", code: 503 }; }
   if (r.from && r.from === to) return { ok: true, text, from: r.from, same: true };
   db.prepare("INSERT OR REPLACE INTO translations(h,lang,src,text,created) VALUES(?,?,?,?,?)").run(h, to, r.from, r.text, Date.now());
@@ -188,8 +200,21 @@ export function translateForGuest(textIn: string, toIn: string, limitKey: string
 }
 
 /** Автоперевод интерфейса сайта: отдельный лимит, не затрагивающий гостевой чат. */
-export function translateForPage(textIn: string, toIn: string, pageKey: string): Promise<GuestTranslationResult> {
-  return translateWithLimit(textIn, toIn, pageKey, "trp_", 120, 600);
+function decodePageEntities(input: string): string {
+  const named: Record<string, string> = { amp: "&", lt: "<", gt: ">", quot: '"', apos: "'", nbsp: "\u00a0" };
+  return input.replace(/&(#(?:x[0-9a-f]+|[0-9]+)|amp|lt|gt|quot|apos|nbsp);/gi, (entity, code: string) => {
+    if (code[0] !== "#") return named[code.toLowerCase()] ?? entity;
+    const hex = code[1]?.toLowerCase() === "x";
+    const value = Number.parseInt(code.slice(hex ? 2 : 1), hex ? 16 : 10);
+    if (!Number.isInteger(value) || value < 0 || value > 0x10ffff || (value >= 0xd800 && value <= 0xdfff)) return entity;
+    try { return String.fromCodePoint(value); } catch { return entity; }
+  });
+}
+
+/** Автоперевод интерфейса сайта: отдельный лимит и декодирование HTML-сущностей; гостевой чат не меняется. */
+export async function translateForPage(textIn: string, toIn: string, pageKey: string): Promise<GuestTranslationResult> {
+  const result = await translateWithLimit(textIn, toIn, pageKey, "trp_", 120, 600);
+  return result.ok ? { ...result, text: decodePageEntities(result.text) } : result;
 }
 
 /** POST /api/page-translate — отдельный endpoint только для пакетного перевода страниц. */

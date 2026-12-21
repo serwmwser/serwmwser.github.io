@@ -102,7 +102,7 @@ export function startPageTranslate(target: string, getRoot: () => HTMLElement | 
       const response = await fetch(`${API_URL}/api/page-translate`, {
         method: "POST", cache: "no-store",
         headers: { "content-type": "application/json" },
-        body: JSON.stringify({ text: keys.join("\n⟪HMPT_SPLIT⟫\n), to: target, g }),
+        body: JSON.stringify({ text: keys.join("\n⟪HMPT_SPLIT⟫\n"), to: target, g }),
       });
       const result = await response.json() as { ok?: boolean; text?: string };
       if (!response.ok || !result.ok || typeof result.text !== "string") throw new Error("page_translate_failed");

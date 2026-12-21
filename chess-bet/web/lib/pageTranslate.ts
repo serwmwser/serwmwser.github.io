@@ -9,7 +9,7 @@ import { guestTranslate } from "./guest-api";
 /** Языки, которые умеет переводчик на сервере (без en и ru: это языки самой страницы) */
 const SUPPORTED = new Set(["es", "de", "fr", "it", "pt", "pl", "uk", "tr", "ar", "zh", "ja", "ko", "hi", "id", "vi", "nl", "cs", "ro", "bg", "el", "he", "th", "sv", "hu", "kk", "uz"]);
 const RTL = new Set(["ar", "he"]);
-const OFF_KEY = "hm_pt_off";
+const offKey = (target: string) => "hm_pt_off_" + target;
 const ATTRS = ["placeholder", "aria-label", "title"] as const;
 const SKIP = "[data-notr],[translate=no]:not(html),script,style,code,pre,textarea,svg,noscript";
 const BATCH = 900;      // символов в одном запросе к переводчику (лимит сервера 1000)
@@ -200,7 +200,7 @@ export function usePageTranslate(rootRef: RefObject<HTMLElement>, appLang: strin
     const t = pageTarget(appLang);
     setTarget(t);
     let off = false;
-    try { off = localStorage.getItem(OFF_KEY) === "1"; } catch { /* без хранилища */ }
+    try { off = localStorage.getItem(offKey(t || appLang)) === "1"; } catch { /* без хранилища */ }
     setOn(!!t && !off);
   }, [appLang]);
 
@@ -210,7 +210,7 @@ export function usePageTranslate(rootRef: RefObject<HTMLElement>, appLang: strin
   }, [target, on, rootRef]);
 
   const toggle = useCallback(() => {
-    setOn((v) => { try { localStorage.setItem(OFF_KEY, v ? "1" : "0"); } catch { /* без хранилища */ } return !v; });
+    setOn((v) => { try { localStorage.setItem(offKey(target || appLang), v ? "1" : "0"); } catch { /* без хранилища */ } return !v; });
   }, []);
 
   return { target, on, busy, toggle, name: target ? langName(target) : "" };

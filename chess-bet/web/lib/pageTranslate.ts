@@ -33,13 +33,13 @@ export function langName(code: string): string {
   try { return new Intl.DisplayNames([code], { type: "language" }).of(code) || code; } catch { return code; }
 }
 
-const loadCache = (t: string): Record<string, string> => { try { return JSON.parse(localStorage.getItem("hm_pt_" + t) || "{}"); } catch { return {}; } };
+const loadCache = (t: string): Record<string, string> => { try { return JSON.parse(localStorage.getItem("hm_pt_v2_" + t) || "{}"); } catch { return {}; } };
 const saveCache = (t: string, c: Record<string, string>) => {
   try {
     const keys = Object.keys(c);
     const out: Record<string, string> = {};
     for (const k of keys.slice(-CACHE_MAX)) out[k] = c[k];
-    localStorage.setItem("hm_pt_" + t, JSON.stringify(out));
+    localStorage.setItem("hm_pt_v2_" + t, JSON.stringify(out));
   } catch { /* хранилище недоступно: перевод просто не запомнится */ }
 };
 const pageId = (): string => {
@@ -102,13 +102,13 @@ export function startPageTranslate(target: string, getRoot: () => HTMLElement | 
       const response = await fetch(`${API_URL}/api/page-translate`, {
         method: "POST", cache: "no-store",
         headers: { "content-type": "application/json" },
-        body: JSON.stringify({ text: keys.join("\\n"), to: target, g }),
+        body: JSON.stringify({ text: keys.join("\n⟪HMPT_SPLIT⟫\n), to: target, g }),
       });
       const result = await response.json() as { ok?: boolean; text?: string };
       if (!response.ok || !result.ok || typeof result.text !== "string") throw new Error("page_translate_failed");
       translated = result.text;
     } catch { dead = Date.now() + 60_000; return; }
-    const lines = translated.split("\\n").map((x) => x.trim());
+    const lines = translated.split(/\s*⟪HMPT_SPLIT⟫\s*/).map((x) => x.trim());
     if (lines.length === keys.length) {
       keys.forEach((k, i) => { if (lines[i]) cache[k] = lines[i]; });
     } else if (keys.length > 1 && depth < 2) {

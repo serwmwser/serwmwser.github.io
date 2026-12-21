@@ -108,15 +108,15 @@ let pageGtxBlockedUntil = 0; // GTX 429: пауза только для авто
 const nextUtcMidnight = () => { const d = new Date(); return Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate() + 1); };
 
 async function translate(text: string, to: string, pageMode = false): Promise<R> {
-  const order: (() => Promise<R>)[] = [];
-  if (process.env.DEEPL_KEY) order.push(() => deepl(text, to));
-  if (process.env.GOOGLE_TRANSLATE_KEY) order.push(() => google(text, to));
-  if (Date.now() >= mmBlockedUntil) order.push(async () => {
+  const order: { name: string; run: () => Promise<R> }[] = [];
+  if (process.env.DEEPL_KEY) order.push({ name: "DeepL", run: () => deepl(text, to) });
+  if (process.env.GOOGLE_TRANSLATE_KEY) order.push({ name: "Google API", run: () => google(text, to) });
+  if (Date.now() >= mmBlockedUntil) order.push({ name: "MyMemory", run: async () => {
     try { return await mymemory(text, to); }
     catch (e) { if ((e as Error).message === "mymemory_limit") { mmBlockedUntil = nextUtcMidnight(); console.error("translate: MyMemory исчерпал суточный лимит, отключён до конца суток (UTC)"); } throw e; }
-  });
+  } });
   if (process.env.TRANSLATE_FALLBACK !== "off" && (!pageMode || Date.now() >= pageGtxBlockedUntil)) {
-    order.push(async () => {
+    order.push({ name: "Google GTX", run: async () => {
       try { return await gtxFallback(text, to); }
       catch (e) {
         if (pageMode && (e as Error).message === "gtx_429") {
@@ -125,10 +125,19 @@ async function translate(text: string, to: string, pageMode = false): Promise<R>
         }
         throw e;
       }
-    });
+    } });
+  } else if (pageMode && process.env.TRANSLATE_FALLBACK !== "off") {
+    console.error("translate(page): Google GTX skipped during 10-minute cooldown");
   }
   let last: unknown = new Error("no_provider");
-  for (const f of order) { try { return await f(); } catch (e) { last = e; } }
+  for (const provider of order) {
+    try { return await provider.run(); }
+    catch (e) {
+      last = e;
+      console.error("translate(page provider)", provider.name, (e as Error).message || String(e));
+    }
+  }
+  if (!order.length) console.error("translate(page): no providers configured or available");
   throw last;
 }
 

@@ -46,6 +46,21 @@ async function deepl(text: string, to: string): Promise<R> {
   return { text: t.text, from: (t.detected_source_language || "").toLowerCase() };
 }
 
+/** Отдельный Google Cloud Translation для узбекского автоперевода страниц. */
+async function googleUzbekPage(text: string): Promise<R> {
+  const key = process.env.UZBEK_TRANSLATE_API_KEY || "";
+  if (!key) throw new Error("uzbek_translate_api_key_missing");
+  const r = await fetch(`https://translation.googleapis.com/language/translate/v2?key=${encodeURIComponent(key)}`, {
+    method: "POST", signal: timeout(), headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ q: text, target: "uz", format: "text" }),
+  });
+  if (!r.ok) throw new Error("uzbek_google_" + r.status);
+  const j = (await r.json()) as { data?: { translations?: { translatedText: string; detectedSourceLanguage?: string }[] } };
+  const t = j.data?.translations?.[0];
+  if (!t) throw new Error("uzbek_google_empty");
+  return { text: t.translatedText, from: (t.detectedSourceLanguage || "").toLowerCase() };
+}
+
 async function google(text: string, to: string): Promise<R> {
   const r = await fetch(`https://translation.googleapis.com/language/translate/v2?key=${encodeURIComponent(process.env.GOOGLE_TRANSLATE_KEY || "")}`, {
     method: "POST", signal: timeout(), headers: { "Content-Type": "application/json" },
@@ -124,6 +139,9 @@ let pageGtxBlockedUntil = 0; // GTX 429: пауза только для авто
 const nextUtcMidnight = () => { const d = new Date(); return Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate() + 1); };
 
 async function translate(text: string, to: string, pageMode = false): Promise<R> {
+  // Узбекский автоперевод страниц использует только отдельный Google Cloud API key.
+  // Не переключаемся на LibreTranslate, DeepL, общий Google, MyMemory или GTX.
+  if (pageMode && to === "uz") return googleUzbekPage(text);
   const order: { name: string; run: () => Promise<R> }[] = [];
   // Новый провайдер включается исключительно для автоперевода страниц; чатовые маршруты не меняются.
   if (pageMode && process.env.LIBRETRANSLATE_URL) {
@@ -211,7 +229,9 @@ async function translateWithLimit(textIn: string, toIn: string, limitKey: string
   const to = String(toIn ?? "").toLowerCase().slice(0, 2);
   if (!text) return { ok: false, error: "empty", code: 400 };
   if (!LANGS.has(to)) return { ok: false, error: "lang", code: 400 };
-  const h = crypto.createHash("sha256").update(to + "\n" + text).digest("hex").slice(0, 40);
+  // Отдельный кэш узбекских страниц: не переиспользуем результаты гостевого чата/старых провайдеров.
+  const cacheLang = prefix === "trp_" && to === "uz" ? "uz_page_google_v1" : to;
+  const h = crypto.createHash("sha256").update(cacheLang + "\n" + text).digest("hex").slice(0, 40);
   const hit = db.prepare("SELECT src, text FROM translations WHERE h=?").get(h) as { src: string; text: string } | undefined;
   if (hit) return { ok: true, text: hit.text, from: hit.src };
   if (limited(prefix + "h:" + limitKey, hourly, HOUR) || limited(prefix + "d:" + limitKey, daily, DAY)) return { ok: false, error: "slow_down", code: 429 };

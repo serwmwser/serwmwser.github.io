@@ -87,6 +87,22 @@ async function mymemory(text: string, to: string): Promise<R> {
   return { text: parts.join(" "), from };
 }
 
+/** Локальный LibreTranslate. Используется только автопереводом страниц при заданном LIBRETRANSLATE_URL. */
+async function libreTranslate(text: string, to: string): Promise<R> {
+  const base = (process.env.LIBRETRANSLATE_URL || "").replace(/\\/+$/, "");
+  if (!base) throw new Error("libretranslate_not_configured");
+  const r = await fetch(`${base}/translate`, {
+    method: "POST", signal: timeout(),
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ q: text, source: "auto", target: to, format: "text" }),
+  });
+  if (!r.ok) throw new Error("libretranslate_" + r.status);
+  const j = (await r.json()) as { translatedText?: string; detectedLanguage?: { language?: string } };
+  const translated = j.translatedText;
+  if (typeof translated !== "string" || !translated.trim()) throw new Error("libretranslate_empty");
+  return { text: translated, from: (j.detectedLanguage?.language || "").toLowerCase().slice(0, 2) };
+}
+
 /** Запасной способ без ключа (Google). Отключить: TRANSLATE_FALLBACK=off */
 async function gtxFallback(text: string, to: string): Promise<R> {
   const r = await fetch(`https://translate.googleapis.com/translate_a/single?client=gtx&sl=auto&tl=${encodeURIComponent(to)}&dt=t`, {
@@ -109,6 +125,10 @@ const nextUtcMidnight = () => { const d = new Date(); return Date.UTC(d.getUTCFu
 
 async function translate(text: string, to: string, pageMode = false): Promise<R> {
   const order: { name: string; run: () => Promise<R> }[] = [];
+  // Новый провайдер включается исключительно для автоперевода страниц; чатовые маршруты не меняются.
+  if (pageMode && process.env.LIBRETRANSLATE_URL) {
+    order.push({ name: "LibreTranslate", run: () => libreTranslate(text, to) });
+  }
   if (process.env.DEEPL_KEY) order.push({ name: "DeepL", run: () => deepl(text, to) });
   if (process.env.GOOGLE_TRANSLATE_KEY) order.push({ name: "Google API", run: () => google(text, to) });
   if (Date.now() >= mmBlockedUntil) order.push({ name: "MyMemory", run: async () => {

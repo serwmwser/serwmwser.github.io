@@ -168,6 +168,30 @@ const D: Record<Lang, Record<TxKey, string>> = {
     how5: "تعادل أو إلغاء أو لعبة عالقة: تُرد الرهانات كاملة دون رسوم. ادعُ صديقًا عبر الرابط أدناه.",
     how6: "الغاز: كل معاملة (إنشاء لعبة، انضمام، استلام الأرباح) تُدفع برسوم شبكة بعملة POL. احتفظ مسبقًا باحتياطي صغير من POL في محفظتك: بدونه لا يمكنك بدء لعبة ولا استلام أرباحك.",
   },
+  ro: {
+    waitTitle: "Se așteaptă adversarul", waitSub: "Jocul a fost creat. De îndată ce adversarul se alătură, partida începe automat. Puteți închide pagina și reveni mai târziu.",
+    startTitle: "Partida a început!", startWhite: "Jucați cu albele. Este rândul dumneavoastră!", startBlack: "Jucați cu negrele. Așteptați mutarea adversarului.",
+    winTitle: "Victorie!", winSub: "O partidă excelentă! Apăsați pe „Ridică” mai jos, iar câștigul va ajunge în portofelul dumneavoastră.",
+    loseTitle: "De data aceasta nu", loseSub: "Este doar o partidă. Fiecare înfrângere vă învață ceva, iar revanșa vă așteaptă în lobby. Data viitoare veți câștiga!",
+    howTitle: "Cum se joacă", how1: "Autentificați-vă sau conectați un portofel. Pentru a juca, aveți nevoie de USDC (pentru mize) și puțin POL (pentru taxele rețelei). Dacă nu aveți, alimentați soldul prin cumpărare: butoanele se află în cardul de alimentare de mai jos.",
+    how2: "În lobby alegeți miza (0.5-500 USDC) și timpul, apoi apăsați „Creează joc”. În portofel trebuie să confirmați cel puțin 2–3 tranzacții consecutive: aprobarea cheltuirii USDC, apoi crearea jocului (uneori este necesară încă o confirmare). Nu închideți portofelul până nu confirmați toți pașii, altfel jocul nu va fi creat. Alăturarea la jocul altcuiva funcționează la fel: mai multe confirmări consecutive (aprobarea USDC și intrarea în joc).",
+    how3: "Când adversarul se alătură, partida începe automat. Timpul este comun pentru întreaga partidă și curge numai la mutarea dumneavoastră.",
+    how4: "Ați câștigat? Apăsați „Ridică câștigul” pe ecranul jocului sau în „Jocurile mele”. Primiți 90% din pot. Comisionul de 10% menține aplicația fără reclame.",
+    how5: "Remiză, anulare sau joc blocat: mizele sunt returnate integral, fără comision. Puteți invita un prieten folosind linkul de mai jos.",
+    how6: "Gas: fiecare tranzacție (crearea jocului, alăturarea, încasarea câștigului) este plătită cu o taxă de rețea în POL. Păstrați din timp o mică rezervă de POL în portofel: fără aceasta nu puteți începe un joc și nici încasa câștigul.",
+  },
+  uz: {
+    waitTitle: "Raqib kutilmoqda", waitSub: "O‘yin yaratildi. Raqib qo‘shilishi bilan partiya avtomatik boshlanadi. Sahifani yopib, keyinroq qaytishingiz mumkin.",
+    startTitle: "O‘yin boshlandi!", startWhite: "Siz oq donalarda o‘ynayapsiz. Yurish sizniki!", startBlack: "Siz qora donalarda o‘ynayapsiz. Raqib yurishini kuting.",
+    winTitle: "G‘alaba!", winSub: "Ajoyib partiya! Quyidagi «Yutuqni olish» tugmasini bosing, yutug‘ingiz hamyoningizga keladi.",
+    loseTitle: "Bu safar omad kulib boqmadi", loseSub: "Bu shunchaki bir partiya. Har bir mag‘lubiyat saboq beradi, revansh esa lobbiда kutmoqda. Keyingi safar albatta yutasiz!",
+    howTitle: "Qanday o‘ynash kerak", how1: "Hisobga kiring yoki hamyonni ulang. O‘ynash uchun balansingizda USDC (tikish uchun) va ozgina POL (tarmoq komissiyasi uchun) bo‘lishi kerak. Agar tokenlar bo‘lmasa, quyidagi «Balansni to‘ldirish» kartasidagi tugmalar orqali xarid qilib balansni to‘ldiring.",
+    how2: "Lobbida tikish miqdorini (0.5-500 USDC) va vaqtni tanlang, so‘ng «O‘yin yaratish» tugmasini bosing. Hamyonda ketma-ket kamida 2–3 ta tranzaksiyani tasdiqlashingiz kerak: avval USDC sarflashga ruxsat, keyin o‘yinni yaratish (ba’zan yana bitta tasdiq talab qilinadi). Barcha bosqichlarni tasdiqlamaguncha hamyonni yopmang, aks holda o‘yin yaratilmaydi. Boshqa birovning o‘yiniga qo‘shilish ham xuddi shunday: ketma-ket bir nechta tasdiq (USDC ruxsati va o‘yinga kirish).",
+    how3: "Raqib qo‘shilgach, partiya avtomatik boshlanadi. Vaqt butun partiya uchun umumiy bo‘lib, faqat sizning navbatingizda yuradi.",
+    how4: "Yutdingizmi? O‘yin ekranida yoki «O‘yinlarim» bo‘limida «Yutuqni olish» tugmasini bosing. Bankning 90 foizini olasiz. 10 foizlik komissiya ilovani reklamasiz saqlashga yordam beradi.",
+    how5: "Durang, bekor qilish yoki to‘xtab qolgan o‘yin: tikishlar komissiyasiz to‘liq qaytariladi. Quyidagi havola orqali do‘stingizni taklif qilishingiz mumkin.",
+    how6: "Gas: har bir tranzaksiya (o‘yin yaratish, qo‘shilish, yutuqni olish) POL dagi tarmoq komissiyasi bilan to‘lanadi. Hamyoningizda oldindan ozgina POL zaxirasini saqlang: usiz o‘yinni boshlash ham, yutuqni olish ham mumkin emas.",
+  },
 };
 
 export function useTx() {

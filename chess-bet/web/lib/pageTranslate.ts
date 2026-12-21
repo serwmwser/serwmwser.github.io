@@ -7,14 +7,14 @@ import { useCallback, useEffect, useState, type RefObject } from "react";
 import { API_URL } from "./config";
 
 /** Языки, которые умеет переводчик на сервере (без en и ru: это языки самой страницы) */
-const SUPPORTED = new Set(["es", "de", "fr", "it", "pt", "pl", "uk", "tr", "ar", "zh", "ja", "ko", "hi", "id", "vi", "nl", "cs", "ro", "bg", "el", "he", "th", "sv", "hu", "kk", "uz"]);
+const SUPPORTED = new Set(["es", "de", "fr", "it", "pt", "pl", "uk", "tr", "ar", "zh", "ja", "ko", "hi", "id", "vi", "nl", "cs", "ro", "bg", "el", "he", "th", "sv", "hu", "kk"]);
 const RTL = new Set(["ar", "he"]);
 const offKey = (target: string) => "hm_pt_off_" + target;
 const ATTRS = ["placeholder", "aria-label", "title"] as const;
 const SKIP = "[data-notr],[translate=no]:not(html),script,style,code,pre,textarea,svg,noscript";
 const BATCH = 900;      // символов в одном запросе к переводчику (лимит сервера 1000)
-const MAX_NODE = 400;   // слишком длинные тексты не переводим (это чаще пользовательский текст)
-const CACHE_MAX = 400;
+const MAX_NODE = 12000;   // слишком длинные тексты не переводим (это чаще пользовательский текст)
+const CACHE_MAX = 1200;
 
 /** На какой язык переводить страницу (null: не нужно). appLang: язык интерфейса сайта (ru или en/другой, где текст английский). */
 export function pageTarget(appLang: string, langs?: readonly string[]): string | null {
@@ -51,6 +51,19 @@ const pageId = (): string => {
 };
 
 const norm = (s: string) => s.replace(/\s+/g, " ").trim();
+/** Делит длинные публикации на части по границе слов, сохраняя исходные пробелы. */
+function splitText(s: string, max = 700): string[] {
+  const out: string[] = [];
+  let rest = s;
+  while (rest.length > max) {
+    let cut = rest.lastIndexOf(" ", max);
+    cut = cut < Math.floor(max * 0.55) ? max : cut + 1;
+    out.push(rest.slice(0, cut));
+    rest = rest.slice(cut);
+  }
+  if (rest) out.push(rest);
+  return out;
+}
 /** Числа заменяем метками {1}, {2}: счётчики вроде «осталось 17» не плодят новые переводы */
 const mask = (s: string) => {
   const nums: string[] = [];
@@ -119,13 +132,17 @@ export function startPageTranslate(target: string, getRoot: () => HTMLElement | 
   }
 
   const trans = (src: string): string | null => {
-    const n = norm(src);
-    if (!n) return null;
-    const { key, nums } = mask(n);
-    const t = cache[key];
-    if (!t || !okMask(t, nums)) return null;
-    const lead = src.match(/^\s*/)?.[0] ?? "", trail = src.match(/\s*$/)?.[0] ?? "";
-    return lead + unmask(t, nums) + trail;
+    const out: string[] = [];
+    for (const chunk of splitText(src)) {
+      const n = norm(chunk);
+      if (!n) { out.push(chunk); continue; }
+      const { key, nums } = mask(n);
+      const t = cache[key];
+      if (!t || !okMask(t, nums)) return null;
+      const lead = chunk.match(/^\\s*/)?.[0] ?? "", trail = chunk.match(/\\s*$/)?.[0] ?? "";
+      out.push(lead + unmask(t, nums) + trail);
+    }
+    return out.join("");
   };
 
   function apply() {
@@ -155,7 +172,14 @@ export function startPageTranslate(target: string, getRoot: () => HTMLElement | 
 
   function missing(): string[] {
     const need = new Set<string>();
-    const add = (src: string) => { const n = norm(src); if (!n || !hasLetters(n)) return; const { key, nums } = mask(n); if (!cache[key] || !okMask(cache[key], nums)) need.add(key); };
+    const add = (src: string) => {
+      for (const chunk of splitText(src)) {
+        const n = norm(chunk);
+        if (!n || !hasLetters(n)) continue;
+        const { key, nums } = mask(n);
+        if (!cache[key] || !okMask(cache[key], nums)) need.add(key);
+      }
+    };
     for (const n of textNodes()) { const cur = n.nodeValue ?? ""; if (shown.get(n) !== cur) add(cur); }
     for (const e of attrEls()) for (const a of ATTRS) { const cur = e.getAttribute(a); if (cur && ashown.get(e)?.[a] !== cur) add(cur); }
     return [...need];

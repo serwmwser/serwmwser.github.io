@@ -4,7 +4,7 @@ import { useApp } from "@/lib/ctx";
 
 const FLAGS: Record<Lang, string> = {
   en:"🇬🇧", de:"🇩🇪", fr:"🇫🇷", es:"🇪🇸", pt:"🇵🇹", zh:"🇨🇳",
-  ja:"🇯🇵", ko:"🇰🇷", hi:"🇮🇳", ar:"🇸🇦", tr:"🇹🇷", ru:"🇷🇺",
+  ja:"🇯🇵", ko:"🇰🇷", hi:"🇮🇳", ar:"🇸🇦", tr:"🇹🇷", ru:"🇷🇺", ro:"🇲🇩", uz:"🇺🇿",
 };
 
 export default function LanguagePicker() {

@@ -7,7 +7,7 @@ import { useCallback, useEffect, useState, type RefObject } from "react";
 import { guestTranslate } from "./guest-api";
 
 /** Языки, которые умеет переводчик на сервере (без en и ru: это языки самой страницы) */
-const SUPPORTED = new Set(["es", "de", "fr", "it", "pt", "pl", "uk", "tr", "ar", "zh", "ja", "ko", "hi", "id", "vi", "nl", "cs", "ro", "bg", "el", "he", "th", "sv", "hu", "kk"]);
+const SUPPORTED = new Set(["es", "de", "fr", "it", "pt", "pl", "uk", "tr", "ar", "zh", "ja", "ko", "hi", "id", "vi", "nl", "cs", "ro", "bg", "el", "he", "th", "sv", "hu", "kk", "uz"]);
 const RTL = new Set(["ar", "he"]);
 const OFF_KEY = "hm_pt_off";
 const ATTRS = ["placeholder", "aria-label", "title"] as const;

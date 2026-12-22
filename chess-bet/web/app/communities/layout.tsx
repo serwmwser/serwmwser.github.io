@@ -3,7 +3,7 @@ import type { Metadata } from "next";
 const SITE = "https://himeet.online";
 const PATH = "/communities/";
 const TITLE = "Create Online Communities and Earn from Memberships | HiMeet";
-const DESC = "Find or create an international community on HiMeet. Build an audience, offer free or paid membership, accept subscriptions in RUB or USDC and connect with members worldwide through translated chat.";
+const DESC = "Create a global HiMeet community, offer free or paid memberships, accept RUB or USDC subscriptions and chat with members worldwide.";
 
 export const metadata: Metadata = {
   title: { absolute: TITLE },

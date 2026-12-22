@@ -13,38 +13,46 @@ const clean = (v: unknown, n: number) => String(v ?? "").replace(/[\u0000-\u001f
 const decode = (s: string) => s.replace(/&amp;/g, "&").replace(/&quot;/g, '"').replace(/&#39;|&apos;/g, "'").replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&#(\d+);/g, (_, n) => String.fromCodePoint(Number(n))).replace(/<[^>]*>/g, "").trim();
 const ipHits = new Map<string, { at: number; count: number }>();
 
-function externalSearchUrl(query: string, lang: string) {
-  const url = new URL("https://html.duckduckgo.com/html/");
-  url.searchParams.set("q", query);
-  const regions: Record<string,string> = { en:"us-en", ru:"ru-ru", de:"de-de", fr:"fr-fr", es:"es-es", pt:"br-pt", zh:"cn-zh", ja:"jp-jp", ko:"kr-kr", hi:"in-en", ar:"xa-ar", tr:"tr-tr", pl:"pl-pl", uk:"ua-uk", uz:"uz-uz", ro:"ro-ro", nl:"nl-nl" };
-  url.searchParams.set("kl", regions[lang] || "wt-wt");
-  return url;
-}
-
 async function searchWeb(query: string, lang: string): Promise<Result[]> {
-  const response = await fetch(externalSearchUrl(query, lang), {
-    headers: { "user-agent": "Mozilla/5.0 (compatible; HiMeetSearch/1.0)", accept: "text/html" },
+  const endpoint = new URL("/search", process.env.SEARXNG_URL || "http://127.0.0.1:8888");
+  endpoint.searchParams.set("q", query);
+  endpoint.searchParams.set("format", "json");
+  endpoint.searchParams.set("categories", "general");
+
+  const languages: Record<string, string> = {
+    en:"en-US", ru:"ru-RU", de:"de-DE", fr:"fr-FR", es:"es-ES",
+    pt:"pt-PT", zh:"zh-CN", ja:"ja-JP", ko:"ko-KR", hi:"hi-IN",
+    ar:"ar-SA", tr:"tr-TR", pl:"pl-PL", uk:"uk-UA", uz:"uz-UZ",
+    ro:"ro-RO", nl:"nl-NL"
+  };
+  if (languages[lang]) endpoint.searchParams.set("language", languages[lang]);
+
+  const response = await fetch(endpoint, {
+    headers: { "accept": "application/json", "user-agent": "HiMeetSearch/1.0" },
     signal: AbortSignal.timeout(9000),
   });
   if (!response.ok) throw new Error("web_search_unavailable");
-  const html = await response.text();
-  const anchors = [...html.matchAll(/<a[^>]*class="result__a"[^>]*href="([^"]+)"[^>]*>([\s\S]*?)<\/a>/gi)];
-  if (!anchors.length) throw new Error("web_search_no_results_or_blocked");
+
+  const payload = await response.json() as {
+    results?: Array<{ title?: unknown; content?: unknown; url?: unknown }>
+  };
+  if (!Array.isArray(payload.results)) throw new Error("web_search_invalid_response");
+
   const results: Result[] = [];
-  for (const match of anchors.slice(0, 10)) {
-    let href = decode(match[1]);
+  for (const item of payload.results.slice(0, 10)) {
     try {
-      const parsed = new URL(href, "https://duckduckgo.com");
-      const redirect = parsed.searchParams.get("uddg");
-      if (redirect) href = decodeURIComponent(redirect);
-      const target = new URL(href);
+      const target = new URL(String(item.url || ""));
       if (!["http:", "https:"].includes(target.protocol)) continue;
-      const title = clean(decode(match[2]), 180);
+      const title = clean(decode(String(item.title || "")), 180);
       if (!title) continue;
-      const start = Math.max(0, (match.index || 0) - 100);
-      const region = html.slice(start, (match.index || 0) + match[0].length + 1800);
-      const snippetMatch = region.match(/class="result__snippet"[^>]*>([\s\S]*?)<\/[^>]+>/i);
-      results.push({ id: "web-" + results.length, type: "web", title, description: clean(decode(snippetMatch?.[1] || ""), 360), url: target.toString(), source: target.hostname });
+      results.push({
+        id: "web-" + results.length,
+        type: "web",
+        title,
+        description: clean(decode(String(item.content || "")), 360),
+        url: target.toString(),
+        source: target.hostname
+      });
     } catch { /* пропускаем некорректные ссылки */ }
   }
   return results;

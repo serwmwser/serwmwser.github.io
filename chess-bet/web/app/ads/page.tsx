@@ -259,6 +259,7 @@ export default function AdsPage() {
           <Link href="/communities/" className="underline">{ru ? "Сообщества по интересам" : "Interest-based communities"}</Link>
           <Link href="/dating/" className="underline">{ru ? "Международные знакомства 18+" : "International dating 18+"}</Link>
           <Link href="/chat-with-translation/" className="underline">{ru ? "Чат с переводом" : "Chat with translation"}</Link>
+          <Link href="/messenger/" className="underline">{ru ? "Мессенджер HiMeet" : "HiMeet Messenger"}</Link>
           <Link href="/find-friends/" className="underline">{ru ? "Найти друзей" : "Find friends"}</Link>
         </div>
       </nav>

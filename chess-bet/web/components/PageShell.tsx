@@ -6,6 +6,7 @@ import Header from "./Header";
 import SiteFooter from "./SiteFooter";
 import SiteNav from "./SiteNav";
 import UnifiedProfileDock from "./UnifiedProfileDock";
+import { useApp } from "@/lib/ctx";
 
 const SECTION_SEO: Record<string, { ru: string; en: string; links: [string, string, string][] }> = {
   "/dating": {
@@ -66,19 +67,20 @@ const SECTION_SEO: Record<string, { ru: string; en: string; links: [string, stri
 };
 
 function SectionSeoLinks({ pathname }: { pathname: string }) {
+  const { lang } = useApp();
+  const ru = lang === "ru";
   const section = SECTION_SEO[(pathname.endsWith("/") ? pathname.slice(0, -1) : pathname)];
   if (!section) return null;
   return (
     <section className="card space-y-3" aria-label="Explore related HiMeet sections">
-      <h2 className="text-lg font-bold">HiMeet · {pathname.slice(1).replace(/-/g, " ")}</h2>
-      <p className="text-sm opacity-85">{section.ru}</p>
-      <p className="text-sm opacity-85">{section.en}</p>
+      <h2 className="text-lg font-bold">{ru ? "Другие возможности HiMeet" : "Explore more on HiMeet"}</h2>
+      <p className="text-sm opacity-85">{ru ? section.ru : section.en}</p>
       <nav className="flex flex-wrap gap-x-4 gap-y-2 text-sm" aria-label="Related HiMeet sections">
         {section.links.map(([href, ru, en]) => (
-          <Link key={href} href={href} className="underline font-semibold">{ru} / {en}</Link>
+          <Link key={href} href={href} className="underline font-semibold">{ru ? ru : en}</Link>
         ))}
       </nav>
-      <p className="text-xs opacity-65">TCH rewards depend on eligible activity, applicable limits and platform rules. Earnings are not guaranteed.</p>
+      <p className="text-xs opacity-65">{ru ? "Награды TCH начисляются только за предусмотренную правилами активность с учётом лимитов. Доход не гарантируется." : "TCH rewards depend on eligible activity, applicable limits and platform rules. Earnings are not guaranteed."}</p>
     </section>
   );
 }

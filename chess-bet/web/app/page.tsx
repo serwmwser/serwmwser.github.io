@@ -13,7 +13,8 @@ export default function Home() {
     const telegramHash = /tgWebApp(Data|Version|Platform|ThemeParams|StartParam)=/.test(window.location.hash);
     let entered = false;
     try { entered = sessionStorage.getItem("hm_gate") === "1"; } catch { /* storage may be unavailable */ }
-    if (query.get("landing") !== "1" && (window.location.search || (window.location.hash && !telegramHash) || entered)) {
+    const isWorldServicesAnchor = window.location.hash === "#hm-world-services";
+    if (query.get("landing") !== "1" && !isWorldServicesAnchor && (window.location.search || (window.location.hash && !telegramHash) || entered)) {
       window.location.replace("/play/" + window.location.search + window.location.hash);
     }
   }, []);

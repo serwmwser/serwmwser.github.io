@@ -5,7 +5,7 @@ const SITE = "https://himeet.online";
 const PATH = "/sell-digital-goods/";
 
 const SEO_TITLE = "Sell Digital Products & eBooks Online | HiMeet";
-const SEO_DESC = "Sell eBooks, PDF books, guides and downloads on HiMeet. Reach an international audience and earn from completed customer sales.
+const SEO_DESC = "Sell eBooks, PDF books, guides and downloads on HiMeet. Reach an international audience and earn from completed customer sales.";
 
 export const metadata: Metadata = {
   title: { absolute: SEO_TITLE },

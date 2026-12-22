@@ -1,21 +1,34 @@
-import Link from "next/link";
+"use client";
+
+import { useEffect } from "react";
 import Header from "@/components/Header";
 import SiteNav from "@/components/SiteNav";
 import SiteFooter from "@/components/SiteFooter";
 import WorldPortalHome from "@/components/WorldPortalHome";
+import Link from "next/link";
 
 export default function Home() {
+  useEffect(() => {
+    const query = new URLSearchParams(window.location.search);
+    const telegramHash = /tgWebApp(Data|Version|Platform|ThemeParams|StartParam)=/.test(window.location.hash);
+    let entered = false;
+    try { entered = sessionStorage.getItem("hm_gate") === "1"; } catch { /* storage may be unavailable */ }
+    if (query.get("landing") !== "1" && (window.location.search || (window.location.hash && !telegramHash) || entered)) {
+      window.location.replace("/play/" + window.location.search + window.location.hash);
+    }
+  }, []);
+
   return (
     <>
       <Header />
       <SiteNav />
       <WorldPortalHome />
       <div className="mx-auto max-w-6xl px-3 pb-6 sm:px-5">
-        <div className="rounded-2xl border border-violet-200/70 bg-white/90 p-4 text-center shadow-sm dark:border-white/10 dark:bg-slate-900/80">
+        <section className="rounded-2xl border border-violet-200/70 bg-white/90 p-5 text-center shadow-sm dark:border-white/10 dark:bg-slate-900/80">
           <h2 className="font-extrabold text-slate-900 dark:text-white">HiMeet App</h2>
           <p className="mt-1 text-sm text-slate-600 dark:text-slate-300">Откройте полное приложение: шахматы, профиль, заработок и игровые функции.</p>
           <Link href="/play/" className="btn btn-primary mt-3">Открыть приложение →</Link>
-        </div>
+        </section>
         <SiteFooter />
       </div>
     </>

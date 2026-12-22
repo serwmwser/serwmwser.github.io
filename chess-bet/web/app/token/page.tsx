@@ -38,6 +38,12 @@ export default function TokenPage({ forcedLang }: { forcedLang?: string } = {}) 
 
       <div className="rounded-xl bg-amber-400/15 px-3 py-2 text-sm font-semibold text-amber-600 dark:text-amber-400">{c.status}</div>
 
+      <section className="card space-y-2">
+        <h2 className="text-lg font-bold">{ru ? "Как заработать криптовалюту без трейдинга" : "How to Earn Crypto Without Trading"}</h2>
+        <p className="text-sm opacity-85">{ru ? "Пять способов: платные сообщества, цифровые товары, услуги, партнёрская программа и программы токен-наград." : "Explore five approaches: paid communities, digital products, services, partner programmes and token reward programmes."}</p>
+        <Link href="/earn-crypto-without-trading/" className="underline font-semibold">{ru ? "5 способов заработать криптовалюту без торговли" : "5 Ways to Earn Crypto Without Trading"}</Link>
+      </section>
+
       <section className="card space-y-3">
         <h2 className="text-lg font-bold">{c.factsH}</h2>
         <dl className="space-y-2 text-sm">

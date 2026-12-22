@@ -32,7 +32,12 @@ export default function WhitepaperPage() {
         <Link href={ROUTES.home} className="underline">HiMeet</Link> › <span>{ru ? "Белые книги" : "Whitepapers"}</span>
       </nav>
 
-      <figure className="overflow-hidden rounded-2xl border border-sky-200/70 bg-sky-50 shadow-sm">\n        <img src={(process.env.NEXT_PUBLIC_BASE_PATH || "") + "/himeet-world-ecosystem.svg"} alt={ru ? "HiMeet World — международная цифровая Web3-экосистема и её сервисы" : "HiMeet World — the international digital Web3 ecosystem and its services"} width="1440" height="820" loading="lazy" decoding="async" className="block h-auto w-full" />\n        <figcaption className="px-4 py-3 text-center text-sm font-medium text-sky-950">{ru ? "HiMeet World — единая точка входа в цифровую экосистему HiMeet." : "HiMeet World — one entry point to the HiMeet digital ecosystem."}</figcaption>\n      </figure>\n\n      <div role="tablist" className="flex flex-wrap gap-2">
+      <figure className="overflow-hidden rounded-2xl border border-sky-200/70 bg-sky-50 shadow-sm">
+        <img src={(process.env.NEXT_PUBLIC_BASE_PATH || "") + "/himeet-world-ecosystem.svg"} alt={ru ? "HiMeet World — международная цифровая Web3-экосистема и её сервисы" : "HiMeet World — the international digital Web3 ecosystem and its services"} width="1440" height="820" loading="lazy" decoding="async" className="block h-auto w-full" />
+        <figcaption className="px-4 py-3 text-center text-sm font-medium text-sky-950">{ru ? "HiMeet World — единая точка входа в цифровую экосистему HiMeet." : "HiMeet World — one entry point to the HiMeet digital ecosystem."}</figcaption>
+      </figure>
+
+      <div role="tablist" className="flex flex-wrap gap-2">
         {DOCS.map((d) => (
           <button
             key={d.id}

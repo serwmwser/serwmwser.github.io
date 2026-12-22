@@ -7,7 +7,7 @@ import { useApp } from "@/lib/ctx";
 
 
 type NewsItem = { id: string; title: string; description: string; url: string; source: string; publishedAt: string };
-type NewsResponse = { ok: boolean; items: NewsItem[]; sourceUpdatedAt: number | null; stale: boolean };
+type NewsResponse = { ok: boolean; items: NewsItem[]; sourceUpdatedAt: number | null; stale: boolean; partial?: boolean };
 
 type PortalCard = {
   icon: string;
@@ -31,7 +31,6 @@ const SERVICES: PortalCard[] = [
 ];
 
 const FUTURE: [string, string, string, string][] = [
-  ["🗞️", "Мировые новости", "World news", "News по странам и темам, с первоисточниками и переводом."],
   ["🔎", "Единый умный поиск", "Unified smart search", "Поиск внутри HiMeet и по открытому интернету."],
   ["🧭", "HiMeet Browser", "HiMeet Browser", "Безопасный просмотр внешних сайтов и перевод доступного содержимого."],
   ["🌍", "Страны мира", "Countries", "Страницы стран с публичной информацией, авторами и сообществами."],
@@ -44,7 +43,8 @@ export default function WorldPortalHome() {
   const [newsError, setNewsError] = useState(false);
   useEffect(() => {
     let active = true;
-    fetch(`${API_URL}/api/world-news?lang=${encodeURIComponent(lang || "en")}`, { cache: "no-store" })
+    setNewsError(false);
+    fetch(`${API_URL.replace(/\/+$/, "")}/api/world-news?lang=${encodeURIComponent(lang || "en")}`, { cache: "no-store" })
       .then(async (response) => { if (!response.ok) throw new Error("news unavailable"); return response.json() as Promise<NewsResponse>; })
       .then((data) => { if (active && data.ok) setNews(data); else if (active) setNewsError(true); })
       .catch(() => { if (active) setNewsError(true); });
@@ -112,7 +112,7 @@ export default function WorldPortalHome() {
           </div>
           <span className="text-xs text-slate-500 dark:text-slate-400">{news?.sourceUpdatedAt ? (ru ? "Обновлено: " : "Updated: ") + new Date(news.sourceUpdatedAt).toLocaleString(lang || "en") : (ru ? "Получаем новости…" : "Loading news…")}</span>
         </div>
-        {news?.stale && <p className="mb-3 rounded-lg bg-amber-50 px-3 py-2 text-xs text-amber-800 dark:bg-amber-400/10 dark:text-amber-200">{ru ? "Показываем последние сохранённые данные: обновление источника ожидается." : "Showing the last saved feed while the source refreshes."}</p>}
+        {(news?.stale || news?.partial) && <p className="mb-3 rounded-lg bg-amber-50 px-3 py-2 text-xs text-amber-800 dark:bg-amber-400/10 dark:text-amber-200">{news.stale ? (ru ? "Показываем последние сохранённые данные: обновление источника ожидается." : "Showing the last saved feed while the source refreshes.") : (ru ? "Некоторые источники временно недоступны; показаны доступные и сохранённые новости." : "Some sources are temporarily unavailable; available and cached stories are shown.")}</p>}
         {news?.items?.length ? <div className="grid gap-3 md:grid-cols-2">
           {news.items.slice(0, 8).map((item) => <article key={item.id} className="rounded-xl border border-slate-200 p-3 dark:border-white/10">
             <h3 className="font-bold leading-5 text-slate-900 dark:text-white"><a href={item.url} target="_blank" rel="noopener noreferrer" className="hover:text-violet-700 dark:hover:text-violet-300">{item.title}</a></h3>

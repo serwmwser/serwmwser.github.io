@@ -4,13 +4,13 @@ import { EN } from "./content";
 const SITE = "https://himeet.online";
 const PATH = "/sell-digital-goods/";
 
-const SEO_TITLE = "Sell Digital Goods and Services Online | HiMeet";
-const SEO_DESC = "Sell PDF books, guides and services in your own community on HiMeet. Buyers pay without registering and download the file right away. 20% platform fee.";
+const SEO_TITLE = "Sell Digital Products, eBooks and Downloads Online | HiMeet";
+const SEO_DESC = "Sell digital goods on HiMeet: PDF books, eBooks, guides and downloadable content. Connect products with your international audience and communities, and build an additional income stream inside a Web3 social super app. Earnings depend on your sales.";
 
 export const metadata: Metadata = {
   title: { absolute: SEO_TITLE },
   description: SEO_DESC,
-  keywords: ["sell digital products online", "sell PDF ebooks", "sell consultations online", "digital goods marketplace", "продажа цифровых товаров", "продавать pdf книги онлайн", "продажа услуг онлайн", "заработок на цифровых товарах"],
+  keywords: ["sell digital products online", "sell PDF ebooks", "sell consultations online", "digital goods marketplace", "sell digital downloads", "Web3 digital marketplace", "creator monetization", "продажа цифровых товаров", "продавать pdf книги онлайн", "продажа услуг онлайн", "заработок на цифровых товарах", "продажа электронных книг", "продавать цифровые продукты онлайн"],
   alternates: { canonical: PATH },
   openGraph: { type: "website", url: SITE + PATH, title: SEO_TITLE, description: SEO_DESC, images: ["/og.png"] },
   twitter: { card: "summary_large_image", title: EN.seoTitle, description: EN.seoDesc, images: ["/og.png"] },

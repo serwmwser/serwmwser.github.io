@@ -52,13 +52,13 @@ export default function LocalNavigatorCategoryPageClient({ category }: { categor
       </Link>
       <article className="mt-5 min-w-0 max-w-full rounded-3xl border border-violet-200/70 bg-white/90 p-4 shadow-xl shadow-violet-950/5 dark:border-white/10 dark:bg-slate-900/80 sm:p-8">
         <div className="text-xs font-bold uppercase tracking-[.15em] text-violet-600 dark:text-violet-300">HiMeet World · Local Navigator</div>
-        <h1 className="mt-3 min-w-0 max-w-full break-words text-2xl font-black leading-tight text-slate-950 dark:text-white [overflow-wrap:anywhere] sm:text-4xl">
+        <h1 className="mt-3 min-w-0 max-w-full break-words text-xl font-black leading-tight text-slate-950 dark:text-white [overflow-wrap:anywhere] sm:text-4xl">
           <span aria-hidden="true">{item.icon} </span>{ru ? item.ru : item.en}
         </h1>
-        <p className="mt-4 min-w-0 max-w-full whitespace-pre-line break-words text-base leading-7 text-slate-700 dark:text-slate-200 [overflow-wrap:anywhere]">
+        <p className="mt-4 min-w-0 max-w-full whitespace-pre-line break-words text-sm leading-6 text-slate-700 dark:text-slate-200 [overflow-wrap:anywhere] sm:text-base sm:leading-7">
           {ru ? item.ruDesc : item.enDesc}
         </p>
-        <p className="mt-3 min-w-0 max-w-full break-words text-sm text-slate-500 dark:text-slate-400 [overflow-wrap:anywhere]">
+        <p className="mt-3 min-w-0 max-w-full break-words text-xs text-slate-500 dark:text-slate-400 [overflow-wrap:anywhere] sm:text-sm">
           {placeName || (location ? coordinates : (ru ? "Местоположение не определено" : "Location not available"))}
         </p>
         {location?.source === "ip" && (

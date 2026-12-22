@@ -140,6 +140,7 @@ export async function handleWorldNews(req: http.IncomingMessage, res: http.Serve
   const requested = (url.searchParams.get("lang") || "en").toLowerCase().slice(0, 2);
   const city = (url.searchParams.get("city") || "").trim().slice(0, 80);
   const country = (url.searchParams.get("country") || "").trim().toUpperCase().slice(0, 2);
+  const countryName = (url.searchParams.get("countryName") || "").trim().slice(0, 80);
   let selected = cache.items.slice(0, 10);
   let scope: "local" | "world" = "world";
   if (city && country && /^[A-Z]{2}$/.test(country)) {
@@ -165,7 +166,7 @@ export async function handleWorldNews(req: http.IncomingMessage, res: http.Serve
     ok: true,
     items,
     scope,
-    location: scope === "local" ? { city, country } : null,
+    location: scope === "local" ? { city, country, countryName: countryName || country } : null,
     sourceUpdatedAt: cache.updatedAt || null,
     stale: !cache.updatedAt || Date.now() - cache.updatedAt >= TTL || cache.warning === "stale",
     partial: cache.warning === "partial",

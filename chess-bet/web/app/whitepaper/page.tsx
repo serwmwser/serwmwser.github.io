@@ -26,13 +26,13 @@ export default function WhitepaperPage() {
   return (
     <PageShell
       title={ru ? "Белые книги" : "Whitepapers"}
-      intro={ru ? "Белая книга приложения HiMeet и белая книга токена TCH. Тексты на английском; их можно перевести переводчиком браузера." : "The HiMeet app whitepaper and the TCH token whitepaper."}
+      intro={ru ? "HiMeet — международная цифровая Web3-экосистема с интерактивным мировым порталом HiMeet World, объединяющая социальную сеть, коммуникации, сообщества, коммерцию, цифровые активы и локальные информационные сервисы. Ниже — белая книга платформы и токена TCH." : "HiMeet is an international digital Web3 ecosystem with the interactive global portal HiMeet World, bringing together social networking, communications, communities, commerce, digital assets and local information services. Read the platform and TCH token whitepapers below."}
     >
       <nav aria-label="Breadcrumb" className="text-xs opacity-70">
         <Link href={ROUTES.home} className="underline">HiMeet</Link> › <span>{ru ? "Белые книги" : "Whitepapers"}</span>
       </nav>
 
-      <div role="tablist" className="flex flex-wrap gap-2">
+      <figure className="overflow-hidden rounded-2xl border border-sky-200/70 bg-sky-50 shadow-sm">\n        <img src={(process.env.NEXT_PUBLIC_BASE_PATH || "") + "/himeet-world-ecosystem.svg"} alt={ru ? "HiMeet World — международная цифровая Web3-экосистема и её сервисы" : "HiMeet World — the international digital Web3 ecosystem and its services"} width="1440" height="820" loading="lazy" decoding="async" className="block h-auto w-full" />\n        <figcaption className="px-4 py-3 text-center text-sm font-medium text-sky-950">{ru ? "HiMeet World — единая точка входа в цифровую экосистему HiMeet." : "HiMeet World — one entry point to the HiMeet digital ecosystem."}</figcaption>\n      </figure>\n\n      <div role="tablist" className="flex flex-wrap gap-2">
         {DOCS.map((d) => (
           <button
             key={d.id}

@@ -29,23 +29,8 @@ async function resolveLocation(latitude: number, longitude: number): Promise<HiM
       value.countryCode = String(data.countryCode || "").toUpperCase();
     }
   } catch { /* keep GPS coordinates when reverse geocoding is unavailable */ }
-  if (!value.city || !value.countryCode) {
-    try {
-      const fallbackResponse = await fetch("https://ipwho.is/", {
-        signal: AbortSignal.timeout(6000),
-        cache: "no-store",
-      });
-      if (fallbackResponse.ok) {
-        const fallback = await fallbackResponse.json();
-        if (fallback.success !== false) {
-          if (!value.city) value.city = fallback.city || "";
-          if (!value.region) value.region = fallback.region || "";
-          if (!value.country) value.country = fallback.country || "";
-          if (!value.countryCode) value.countryCode = String(fallback.country_code || "").toUpperCase();
-        }
-      }
-    } catch { /* precise coordinates remain usable without place labels */ }
-  }
+  // Do not mix precise GPS coordinates with city labels inferred from IP.
+  // If reverse geocoding is unavailable, keep the GPS position without a guessed city.
   value.updatedAt = Date.now();
   publishLocation(value);
   return value;

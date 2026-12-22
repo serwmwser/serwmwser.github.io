@@ -15,7 +15,7 @@ const PLACES: Place[] = [
   { key: "sights", icon: "🏛️", ru: "Достопримечательности", en: "Attractions", query: "tourist attraction" },
 ];
 
-type LocationValue = { latitude: number; longitude: number; city?: string; country?: string };
+type LocationValue = { latitude: number; longitude: number; city?: string; country?: string; source?: "gps" | "ip" };
 
 export default function LocalNavigator({ lang }: { lang: string }) {
   const ru = lang === "ru";
@@ -44,7 +44,9 @@ export default function LocalNavigator({ lang }: { lang: string }) {
         <div>
           <p className="text-[10px] font-bold uppercase tracking-[.16em] text-violet-700 dark:text-violet-300">HiMeet Local</p>
           <h2 id="hm-local-navigator" className="text-base font-black text-slate-900 dark:text-white">{ru ? "Навигатор рядом" : "Explore nearby"}</h2>
-          <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">{location ? [location.city, location.country].filter(Boolean).join(", ") : (ru ? "Нужно разрешить геолокацию" : "Location permission needed")}</p>
+          <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">{location ? ([location.city, location.country].filter(Boolean).join(", ") || (location.source === "gps" ? (ru ? "Координаты GPS определены" : "GPS coordinates detected") : (ru ? "Местоположение определено" : "Location detected"))) : (ru ? "Нужно разрешить геолокацию" : "Location permission needed")}</p>
+          {location?.source === "ip" && <p className="mt-1 text-[11px] text-amber-700 dark:text-amber-300">{ru ? "Приблизительно по IP — проверьте разрешение GPS." : "Approximate IP location — check GPS permission."}</p>}
+          <a href="/settings/" className="mt-2 inline-flex text-xs font-semibold text-violet-700 underline dark:text-violet-300">{ru ? "Уточнить местоположение" : "Improve location accuracy"}</a>
         </div>
         <span className="text-2xl" aria-hidden="true">🧭</span>
       </div>

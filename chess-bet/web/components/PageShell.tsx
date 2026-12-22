@@ -54,6 +54,11 @@ const SECTION_SEO: Record<string, { ru: string; en: string; links: [string, stri
     en: "Join free HiMeet chess tournaments, earn points and unlock game achievements. Tournament rewards and TCH token features are described separately and do not represent guaranteed income.",
     links: [["/chess/", "Играть в шахматы", "Play chess"], ["/nft/", "NFT Studio", "NFT Studio"], ["/token/", "Токен TCH", "TCH token"], ["/communities/", "Сообщества", "Communities"]],
   },
+  "/ads": {
+    ru: "Размещайте объявления, находите товары, услуги и предложения в разных странах. Используйте фильтры по категории и местоположению, а для общения с авторами — личные сообщения HiMeet.",
+    en: "Publish classifieds and discover products, services and offers across countries. Filter by category and location, then contact advertisers through HiMeet private messaging.",
+    links: [["/services/", "Маркетплейс услуг", "Services marketplace"], ["/communities/", "Сообщества", "Communities"], ["/chat-with-translation/", "Чат с переводом", "Translated chat"], ["/token/", "Токен TCH", "TCH token"]],
+  },
   "/services": {
     ru: "Находите исполнителей или предлагайте собственные услуги на маркетплейсе HiMeet. Изучите правила безопасных сделок, а также другие инструменты платформы для авторов и сообществ.",
     en: "Find freelancers or offer your own services in the HiMeet marketplace. Review secure transaction rules and explore other platform tools for creators and communities.",

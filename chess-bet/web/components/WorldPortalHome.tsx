@@ -255,10 +255,13 @@ export default function WorldPortalHome() {
               ? "Новости, поиск, общение, сообщества и цифровые возможности — в одном международном пространстве."
               : "News, search, communication, communities and digital opportunities in one international space."}
           </p>
-          <Link href="/search/" className="mx-auto mt-6 flex min-h-14 max-w-2xl items-center justify-between gap-3 rounded-2xl border border-violet-200/80 bg-white p-3 text-left shadow-lg shadow-violet-950/5 transition hover:border-violet-400 dark:border-violet-300/20 dark:bg-slate-950/70 sm:px-5">
-            <span className="flex min-w-0 items-center gap-3 text-sm text-slate-600 dark:text-slate-200"><span aria-hidden="true" className="text-xl">⌕</span><span className="truncate">{ru ? "Искать людей, публикации, сообщества и сайты" : "Search people, posts, communities and websites"}</span></span>
-            <span className="shrink-0 rounded-xl bg-violet-600 px-5 py-3 text-sm font-bold text-white">{ru ? "Найти" : "Search"}</span>
-          </Link>
+          <form action="/search/" method="get" className="mx-auto mt-6 flex min-h-14 max-w-2xl items-center gap-2 rounded-2xl border border-violet-200/80 bg-white p-2 text-left shadow-lg shadow-violet-950/5 transition focus-within:border-violet-400 dark:border-violet-300/20 dark:bg-slate-950/70 sm:px-3">
+            <label className="flex min-w-0 flex-1 items-center gap-3 px-2 text-sm text-slate-600 dark:text-slate-200">
+              <span aria-hidden="true" className="text-xl">⌕</span>
+              <input name="q" type="search" minLength={2} maxLength={80} required autoComplete="off" placeholder={ru ? "Искать людей, публикации, сообщества и сайты" : "Search people, posts, communities and websites"} aria-label={ru ? "Поиск HiMeet" : "Search HiMeet"} className="w-full min-w-0 bg-transparent py-2 text-base text-slate-900 outline-none placeholder:text-slate-500 dark:text-white" />
+            </label>
+            <button type="submit" className="shrink-0 rounded-xl bg-violet-600 px-5 py-3 text-sm font-bold text-white transition hover:bg-violet-700">{ru ? "Найти" : "Search"}</button>
+          </form>
           <div className="mt-4 flex flex-wrap justify-center gap-2 text-xs font-semibold text-slate-600 dark:text-slate-300">
             <span className="rounded-full bg-white/70 px-3 py-1.5 dark:bg-white/10">🌍 {ru ? "Международная платформа" : "Global platform"}</span>
             <span className="rounded-full bg-white/70 px-3 py-1.5 dark:bg-white/10">🌐 {ru ? "Перевод общения" : "Translated communication"}</span>

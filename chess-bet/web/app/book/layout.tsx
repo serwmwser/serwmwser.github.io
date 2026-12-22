@@ -2,12 +2,13 @@ import type { Metadata } from "next";
 
 const SITE = "https://himeet.online";
 const PATH = "/book/";
-const TITLE = "30-Day Healthy Eating Plan: 120 Recipes | HiMeet";
-const DESC = "Get a 30-day healthy eating plan: 5 meal plans, 120 recipes with nutrition info, and ready-to-use grocery lists. Available in English and Russian.";
+const TITLE = "30-Day Healthy Eating Plan: 5 Meal Plans & 120 Recipes | HiMeet";
+const DESC = "Explore 5 practical 30-day meal plans and 120 healthy recipes with calories, nutrition information, step-by-step instructions, and weekly grocery lists. A digital guide in English and Russian.";
 
 export const metadata: Metadata = {
   title: { absolute: TITLE },
   description: DESC,
+  keywords: ["30-day healthy eating plan", "healthy meal plans", "120 healthy recipes", "weekly grocery lists", "meal planning", "план питания на 30 дней", "120 рецептов", "здоровое питание"],
   alternates: { canonical: PATH },
   openGraph: { type: "website", url: SITE + PATH, title: TITLE, description: DESC, images: ["/book/en-cover.jpg"] },
   twitter: { card: "summary_large_image", title: TITLE, description: DESC, images: ["/book/en-cover.jpg"] },

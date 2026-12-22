@@ -5,7 +5,7 @@ const SITE = "https://himeet.online";
 const PATH = "/paid-communities/";
 
 const SEO_TITLE = "Create a Paid Community and Earn RUB or USDC | HiMeet";
-const SEO_DESC = "Launch a paid international community on HiMeet, grow your audience and receive membership subscriptions in RUB or USDC. Offer free trials, manage access and chat with members using automatic translation. Income is not guaranteed.";
+const SEO_DESC = "Launch a paid HiMeet community, grow your audience and accept RUB or USDC subscriptions with translated member chat.";
 
 export const metadata: Metadata = {
   title: { absolute: SEO_TITLE },

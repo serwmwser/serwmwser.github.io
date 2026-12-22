@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { CONTACT_EMAIL } from "./content";
 
 const SITE = "https://himeet.online";
-const TITLE = "About HiMeet: Paid Communities & Services Marketplace";
+const TITLE = "About HiMeet: Web3 Community & Marketplace";
 const DESC = "HiMeet connects experts and clients worldwide: paid communities, a services marketplace, translated chat and classifieds.";
 
 export const metadata: Metadata = {

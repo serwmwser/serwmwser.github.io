@@ -138,10 +138,34 @@ export async function handleWorldNews(req: http.IncomingMessage, res: http.Serve
     else void refresh();
   }
   const requested = (url.searchParams.get("lang") || "en").toLowerCase().slice(0, 2);
-  const items = await translateItems(cache.items.slice(0, 20), requested);
+  const city = (url.searchParams.get("city") || "").trim().slice(0, 80);
+  const country = (url.searchParams.get("country") || "").trim().toUpperCase().slice(0, 2);
+  let selected = cache.items.slice(0, 10);
+  let scope: "local" | "world" = "world";
+  if (city && country && /^[A-Z]{2}$/.test(country)) {
+    try {
+      const regionLanguage: Record<string, string> = { NL: "nl", BE: "nl", DE: "de", FR: "fr", ES: "es", IT: "it", PT: "pt", GB: "en", US: "en", CA: "en", RU: "ru", UA: "uk", PL: "pl", TR: "tr", IN: "en", JP: "ja", KR: "ko", CN: "zh" };
+      const feedLanguage = regionLanguage[country] || requested;
+      const feedUrl = new URL("https://news.google.com/rss/search");
+      feedUrl.searchParams.set("q", city + " " + country);
+      feedUrl.searchParams.set("hl", feedLanguage);
+      feedUrl.searchParams.set("gl", country);
+      feedUrl.searchParams.set("ceid", country + ":" + feedLanguage);
+      const response = await fetch(feedUrl, { signal: AbortSignal.timeout(7000), headers: { "User-Agent": "HiMeetWorld/1.0 (+https://himeet.online)" } });
+      if (response.ok) {
+        const localItems = parseFeed(await response.text(), "Local news")
+          .sort((a, b) => (Date.parse(b.publishedAt) || 0) - (Date.parse(a.publishedAt) || 0))
+          .slice(0, 10);
+        if (localItems.length) { selected = localItems; scope = "local"; }
+      }
+    } catch (error) { console.error("local-news:", (error as Error).message); }
+  }
+  const items = await translateItems(selected.slice(0, 10), requested);
   return send(200, {
     ok: true,
     items,
+    scope,
+    location: scope === "local" ? { city, country } : null,
     sourceUpdatedAt: cache.updatedAt || null,
     stale: !cache.updatedAt || Date.now() - cache.updatedAt >= TTL || cache.warning === "stale",
     partial: cache.warning === "partial",

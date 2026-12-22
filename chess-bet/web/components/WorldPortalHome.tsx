@@ -240,8 +240,6 @@ export default function WorldPortalHome() {
     const timer = window.setInterval(() => { void loadCrypto(); }, 60 * 1000);
     return () => { active = false; window.clearInterval(timer); };
   }, []);
-  return () => { active = false; window.clearInterval(timer); };
-  }, []);
   return (
     <div className="hm-world mx-auto w-full max-w-6xl space-y-6 px-3 pb-8 pt-5 sm:px-5">
       <section className="hm-world-hero overflow-hidden rounded-[28px] p-5 sm:p-8">

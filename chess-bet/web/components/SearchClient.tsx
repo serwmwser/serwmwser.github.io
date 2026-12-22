@@ -1,6 +1,7 @@
 "use client";
 import { useState, type FormEvent } from "react";
 import { API_URL } from "@/lib/config";
+import Link from "next/link";
 import { useApp } from "@/lib/ctx";
 
 type Item = { id:string; type:string; title:string; description:string; url:string; source:string };
@@ -38,6 +39,10 @@ export default function SearchClient() {
  }
  const groupOrder=["communities","profiles","posts","ads","services"]; const groups=data?groupOrder.map(key=>[key,data.internal?.[key]||[]] as [string,Item[]]).filter(([,items])=>items.length):[];
  return <main className="mx-auto w-full max-w-5xl px-3 py-7 sm:px-5">
+  <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
+   <Link href="/" className="inline-flex min-h-11 items-center gap-2 rounded-xl border border-violet-200 bg-white px-4 py-2 text-sm font-bold text-violet-700 shadow-sm hover:bg-violet-50 dark:border-white/10 dark:bg-slate-900 dark:text-violet-300 dark:hover:bg-white/5">← {ru?"Вернуться в HiMeet":"Back to HiMeet"}</Link>
+   <Link href="/play/" className="inline-flex min-h-11 items-center rounded-xl bg-violet-600 px-4 py-2 text-sm font-bold text-white hover:bg-violet-700">{ru?"Открыть приложение":"Open app"} →</Link>
+  </div>
   <header className="mb-6"><p className="text-sm font-bold text-violet-600">HiMeet World</p><h1 className="mt-1 text-3xl font-black">{ru?"Единый поиск":"Unified search"}</h1>
    <p className="mt-2 text-sm text-slate-600 dark:text-slate-300">{ru?"Ищите публичные профили, публикации, сообщества, объявления, услуги и открытые сайты.":"Find public profiles, posts, communities, classifieds, services and open websites."}</p></header>
   <form onSubmit={search} className="flex w-full min-w-0 flex-row items-center gap-2 rounded-2xl border border-violet-200 bg-white p-2 shadow-sm dark:border-white/10 dark:bg-slate-900">

@@ -11,6 +11,15 @@ export default function EarnCryptoWithoutTradingPage() {
         <Link href="/" className="underline">Home</Link> › <span>Earn Crypto Without Trading</span>
       </nav>
 
+      <section className="card space-y-3">
+        <h2 className="text-xl font-bold">HiMeet TCH Token on Polygon</h2>
+        <p>Start with the <Link href="/token/" className="underline font-semibold">official TCH token page</Link> for the full token description, tokenomics, allocation, smart-contract addresses, roadmap and risks.</p>
+        <p>TCH (ChessTalk Token) is HiMeet’s in-app token issued on Polygon as an ERC-20 token with 18 decimals. Its fixed total supply is 888,888,888 TCH, created at issuance with no further mint function. The token contract and related reward and lock contracts can be checked on PolygonScan from the official token page.</p>
+        <p><strong>Current status:</strong> TCH is not listed on an exchange or DEX. According to the platform’s token information, activity rewards are credited in user profiles for qualifying call time between profiles, free games against real opponents and feed posts, subject to daily limits and anti-abuse checks. Wallet withdrawals are being enabled step by step.</p>
+        <p><strong>Planned, not yet available:</strong> payments in TCH, staking, tournament entry fees and exchange liquidity. These are roadmap items, not currently available earning or payment features.</p>
+        <p>Token rewards are not guaranteed income and TCH has no guaranteed market price. Read the <Link href="/whitepaper/" className="underline">HiMeet whitepaper</Link> and the risks on the <Link href="/token/" className="underline">TCH token page</Link> before participating.</p>
+      </section>
+
       <p>Many people search for ways to earn cryptocurrency without day trading, reading charts or speculating on token prices. One alternative is to use digital platforms to build an audience, offer useful products and services, or participate in clearly defined reward programmes. Here are five approaches available in the wider Web3 economy, including features offered on this platform.</p>
 
       <section className="card space-y-2">

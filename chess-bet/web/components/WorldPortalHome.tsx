@@ -137,7 +137,7 @@ export default function WorldPortalHome() {
       .then((data) => { if (active && data.ok) setNews(data); else if (active) setNewsError(true); })
       .catch(() => { if (active) setNewsError(true); });
     return () => { active = false; };
-  }, [lang, newsLocation?.city, newsLocation?.country, newsLocation?.countryCode]);
+  }, [lang, newsLocation?.city, newsLocation?.region, newsLocation?.country, newsLocation?.countryCode]);
   useEffect(() => {
     let active = true;
     const countryCode = newsLocation?.countryCode?.toUpperCase();

@@ -7,72 +7,93 @@ export const CONTACT = "chessgrokearn@gmail.com";
 
 export const APP: Doc = {
   id: "app",
-  tab: "HiMeet",
-  title: "HiMeet (Rook Club): Whitepaper",
-  version: "Version 0.2 · 1 December 2026 · https://himeet.online",
-  note: "This document describes the project as it works today and what is planned. It is not investment advice and does not promise any income.",
+  tab: "HiMeet World",
+  title: "HiMeet World: International Web3 Ecosystem — Whitepaper",
+  version: "Version 1.0 · 23 December 2026 · https://himeet.online",
+  note: "This whitepaper describes the platform's structure, current capabilities and development direction. Planned features and dates are not guarantees. Digital assets and financial services involve risk.",
   sections: [
-    { h: "1. Summary", p: [
-      "HiMeet is an international digital Web3 ecosystem with the interactive global portal HiMeet World, bringing together a social network, communications, communities, commerce, digital assets and local information services. The ecosystem includes profiles and feeds, messenger and calls with translation, communities, dating and friendships, classifieds and services, chess and tournaments, Crypto Community, NFT Studio, TCH token utilities and digital goods. HiMeet World connects global and local news, weather, navigation and useful services in one accessible portal.",
-      "Stakes are held by an open smart contract, not by the website. The winner of a staked game receives 90% of the pot and the fee is 10%.",
+    { h: "1. Executive summary", p: [
+      "HiMeet is an international digital Web3 ecosystem with the interactive global portal HiMeet World. It brings together social networking, communications, communities, commerce, digital assets and local information services in one multilingual environment.",
+      "The ecosystem is designed around one idea: people should be able to discover what is happening in the world and around them, communicate across language barriers, build communities, exchange goods and services, create digital assets and participate in shared online activities without moving between unrelated platforms.",
+      "HiMeet is not only a messenger or a chess project. Chess, tournaments and NFTs are individual parts of a wider platform."
     ] },
-    { h: "2. The problem", ul: [
-      "Chess players who want more than a casual game have few places where the result carries a stake and the money is held by a neutral party.",
-      "Communities, classifieds and dating live in separate apps, and cross-border classifieds suffer from language barriers.",
+    { h: "2. Vision and principles", ul: [
+      "International by design: a multilingual interface and communication tools intended to connect people across countries.",
+      "One connected ecosystem: the World portal, social network, messenger, communities, marketplace and Web3 services are connected through a common account experience.",
+      "Global and local relevance: worldwide information is combined with location-aware news, weather, maps and nearby places where location access is available.",
+      "Creator and community participation: members can publish, create communities, offer services and build audiences.",
+      "Transparent Web3 interactions: blockchain-based operations are identified separately from ordinary platform features, with fees and risks disclosed.",
+      "Progressive delivery: the roadmap is conditional; a stage is complete only when implemented and verified."
     ] },
-    { h: "3. What the platform offers", ul: [
-      "Rook Club: a social feed, profiles, messages and voice messages.",
-      "Classifieds: the first ad is free, with built-in chat translation between languages.",
-      "Dating (18+): profiles and chat.",
-      "Chess: free games against a bot or a friend, and games for USDC stakes.",
-      "Puzzles and tournaments: free mate-in-1, mate-in-2 and mate-in-3 puzzles with XP, and free hourly arenas with points, badges and cups.",
-      "Chess NFTs: a move from your own finished game can become an ERC-721 NFT on Polygon.",
-      "NFT Studio: an NFT can be created from any picture or GIF of yours (ERC-721 on Polygon): 1 USDC plus the network fee, 5% creator royalties where marketplaces honour them. You must have the right to use the file; reports and hiding of NFTs on the site are planned.",
-      "Calls: voice and video calls between profiles, from a profile or from the messenger. If the other person is not on the site, they get a push or Telegram notification.",
-      "Communities: a club catalogue with filters (price, type, language), community pages with description and gallery, and creating your own community. A new creator gets a trial period (14 days; the first 50 communities get 3 months). The platform fee on member payments is 10% on the Start plan and 3% on the Pro plan, and payouts to owners are made weekly. Owners can create partner (affiliate) tariffs paid from their own share.",
-      "TCH tokens: tokens are credited in your profile for calls, free games against real opponents and posts, with daily limits, and can be withdrawn to a wallet from 1 TCH (see the TCH whitepaper).",
-      "Referral programme Eternal Gambit: invite friends with your personal link and receive a share of the fee from their paid games: 10%, 20% once you have 21 friends and 30% from 101 friends. A friend counts after their first paid game; income is not guaranteed.",
-      "Languages: the interface is available in English and Russian; more languages are planned.",
+    { h: "3. HiMeet World — the global portal", p: [
+      "HiMeet World is the entry point to the ecosystem. Its visual concept connects the globe and international network with the platform's main areas: social networking, communities and services, commerce and earnings, local navigation, Crypto Community and digital assets."
+    ], ul: [
+      "World and local news: a curated feed that can use the visitor's selected or detected location. The portal limits the displayed news list to ten items.",
+      "Weather: local conditions based on the saved location, using public weather data.",
+      "Location: the visitor can allow browser geolocation or use an approximate location. GPS is more precise; IP-based location may be inaccurate, especially when using a VPN.",
+      "Local Navigator: a dedicated page with a map, nearby-place searches and route links. Accuracy and available places depend on the mapping provider and location permissions.",
+      "Advertising placements: designated areas on the home page are prepared for future advertising campaigns. Campaign management, targeting and reporting are separate development tasks."
     ] },
-    { h: "4. How a staked game works", ul: [
-      "Sign in or connect a wallet.",
-      "Hold USDC and a little POL (for network fees) on the Polygon network.",
-      "Create a game with a stake, or join one in the lobby. Both stakes go into the smart contract.",
-      "The game server applies the rules of chess and reports the result to the contract.",
-      "The winner presses Claim and receives 90% of the pot. A draw or a cancelled game is refunded in full.",
+    { h: "4. Social network and communications", ul: [
+      "Member profiles, personal pages, posts and a social feed.",
+      "Search and discovery of people and content.",
+      "Messenger with text and media communication, plus translation features intended to reduce language barriers.",
+      "Voice and video calls between profiles.",
+      "Friendship and dating discovery for adults, with profile controls and user safety tools.",
+      "Blocking, reporting and moderation functions help members control unwanted interactions."
     ] },
-    { h: "5. Smart contracts", p: [
-      "ChessEscrow (stakes): 0xaf8714656261dc770A41857706FF4b2f495e92e9. GameNFT (chess NFTs): 0xD929546324c0d675C16C8005F2df59D79AEFf87B. Both are on Polygon and their source code is verified on Polygonscan.",
-      "The maximum stake is limited by the contract. The contracts have not had a paid third-party audit. Game results are reported to the contract by a server-side oracle key, so players trust the game server to report results honestly.",
+    { h: "5. Communities and creator economy", ul: [
+      "A directory of communities with discovery filters and dedicated community pages.",
+      "Members can create and manage communities, publish information and build an audience.",
+      "Community owners can offer paid membership plans. Supported payment methods include local-currency payment flows where available and USDC on Polygon, subject to the relevant integration and region.",
+      "Community platform fees depend on the selected plan. Current published terms should be checked in the product before a transaction.",
+      "The platform's direction is to support creators, community owners and partners through subscriptions, referrals and paid offerings; income is not guaranteed."
     ] },
-    { h: "6. Money and fees", ul: [
-      "Currency and network: USDC on Polygon; POL pays network fees.",
-      "Chess stakes: 10% fee on the pot, the winner gets 90%.",
-      "Classifieds: the first ad is free; extra ads 1 USDC per 30 days; renewal 1 USDC; top placement 3 USDC for 7 days.",
-      "Chess NFT: 1 USDC plus the network fee; 5% creator royalties where marketplaces honour them.",
-      "NFT Studio: 1 USDC plus the network fee for each NFT created from your own file; 5% creator royalties; the fee goes to the same platform wallet as the chess fee.",
-      "Communities: members pay the community owner; the platform keeps 10% (Start plan) or 3% (Pro plan).",
-      "Signing in, the feed, dating, puzzles, tournaments and free chess are free.",
+    { h: "6. Commerce, classifieds and services", ul: [
+      "Classifieds and listings allow members to present goods, offers and opportunities to an international audience.",
+      "The services marketplace connects clients and providers through listings, offers, orders and order communication.",
+      "The services marketplace uses Polygon USDC escrow for supported orders: funds are locked by a smart contract and released according to the order workflow. Users should review the displayed terms, deadlines and dispute rules before funding.",
+      "Translation and multilingual presentation help buyers and sellers communicate across borders.",
+      "Advertising and promoted placements are intended to give businesses and creators additional ways to reach relevant audiences; availability depends on the launched campaign tools."
     ] },
-    { h: "7. Safety and fair play", ul: [
-      "Age 18+ only. Responsible play information is on the site.",
-      "Wallet sign-in: the site never asks for a password and never sees your private keys.",
-      "Moderation tools for posts, ads and profiles; blocking and reporting.",
-      "Rules of chess are enforced by the game server, including clocks and draw rules.",
+    { h: "7. Games, chess and tournaments", ul: [
+      "Online chess is one of the ecosystem's activity areas, with play against bots and other members.",
+      "Supported chess modes include free play and USDC-staked games on Polygon. In staked games, the escrow contract holds the stakes; the published fee and payout rules apply.",
+      "Game records, analysis, challenges, puzzles and tournaments form part of the chess experience as each feature becomes available.",
+      "Members should check local laws and age restrictions before using any feature involving stakes or prizes."
     ] },
-    { h: "8. Planned features", ul: [
-      "Payments in TCH with burning, and staking (see the TCH whitepaper).",
-      "Reports and hiding of NFTs in the NFT Studio.",
-      "Group chats and more interface languages.",
+    { h: "8. Web3, Crypto Community, NFT Studio and TCH", ul: [
+      "Crypto Community is the ecosystem area for members interested in blockchain and digital assets.",
+      "NFT Studio is designed to let members create digital collectibles from their own eligible images or GIFs. Users are responsible for having the rights to the content they submit.",
+      "Chess-related NFTs and other supported digital collectibles can use Polygon smart contracts. Marketplace availability and royalties depend on the relevant marketplace.",
+      "TCH is the platform token with its own separate whitepaper. Its issuance, distribution, reward rules, vesting, token utility and risks are described there; this document does not replace that disclosure.",
+      "A wallet may be needed for blockchain transactions. Members should verify the network, token and destination address before signing."
     ] },
-    { h: "9. Risks", ul: [
-      "You can lose your stake. Blockchain transactions cannot be undone.",
-      "Smart contracts may contain errors; the contracts have not been independently audited.",
-      "Results depend on a game server and its oracle key.",
-      "Rules for cryptocurrencies and games differ by country; you are responsible for following the laws of yours. The service may be unavailable in some countries.",
-      "Play only with money you can afford to lose.",
+    { h: "9. Accounts, payments and fees", ul: [
+      "HiMeet supports account access methods provided by the current application. Linking a financial wallet is a separate action from choosing a social sign-in method.",
+      "Payment methods vary by product: supported community flows can include RUB payment methods and USDC; supported blockchain marketplace and chess flows use USDC on Polygon.",
+      "Network transactions may require POL for gas. Blockchain transfers are generally irreversible.",
+      "Fees, commissions, limits, supported countries and payment providers are shown in the relevant product flow and may change. The user should rely on the current checkout disclosure rather than an old example in this whitepaper."
     ] },
-    { h: "10. Contact", p: [CONTACT] },
+    { h: "10. Trust, safety and privacy", ul: [
+      "Members should share only the personal information needed to use a feature and review the platform's privacy information and permissions.",
+      "Location access is optional. The portal can use a manually selected or approximate location where available; precise GPS requires browser permission.",
+      "Moderation, reporting and blocking are important parts of the social environment. No online service can guarantee that every user or listing is trustworthy.",
+      "Smart contracts can contain bugs and transactions may be irreversible. A contract's published source code or automated tests are not the same as an independent professional security audit.",
+      "Users must comply with the laws and age requirements applicable in their country. Some features may be unavailable in certain jurisdictions."
+    ] },
+    { h: "11. Development roadmap", p: [
+      "The roadmap is organized around the ecosystem shown in the HiMeet World illustration: first establish the connected portal and core services, then strengthen commerce, creator tools, Web3 utilities, safety and international reach.",
+      "The separate roadmap on the site lists the current delivery stages. Dates are indicative and depend on engineering, testing, providers, legal review and available resources. A planned item must not be interpreted as a currently available feature."
+    ] },
+    { h: "12. Risks and limitations", ul: [
+      "The platform is under active development; availability and feature coverage can differ by country, device and account.",
+      "Third-party services for maps, news, weather, payments, messaging and marketplaces may change their terms or availability.",
+      "Digital assets can lose some or all of their value. No token price, income, business result or investment return is promised.",
+      "Escrow and smart-contract systems reduce some counterparty risks but do not remove technical, operational, legal or user risks.",
+      "The roadmap may be revised, delayed or cancelled. The live application and its current terms take precedence over estimates in this document."
+    ] },
+    { h: "13. Contact", p: [CONTACT, "Website: https://himeet.online"] }
   ],
 };
 

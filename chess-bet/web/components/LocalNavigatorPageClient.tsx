@@ -34,7 +34,7 @@ export default function LocalNavigatorPageClient(){
    <section className="m-5 mt-0 rounded-2xl border border-violet-200/70 bg-violet-50/70 p-5 dark:border-violet-300/15 dark:bg-violet-400/10 sm:m-8 sm:mt-0">
     <h2 className="font-extrabold text-slate-900 dark:text-white">{ru?"Обсудим это в HiMeet?":"Join the conversation on HiMeet"}</h2>
     <p className="mt-1 text-sm leading-6 text-slate-600 dark:text-slate-300">{ru?"Общайтесь с людьми рядом и по всему миру, находите сообщества и открывайте цифровые возможности.":"Connect with people nearby and worldwide, discover communities and explore digital opportunities."}</p>
-    <a href="/#hm-world-services" className="btn btn-primary mt-3">{ru?"Присоединиться к HiMeet":"Join HiMeet"} →</a>
+    <a href="https://himeet.online/#hm-world-services" className="btn btn-primary mt-3">{ru?"Присоединиться к HiMeet":"Join HiMeet"} →</a>
    </section>
   </article>
  </main>

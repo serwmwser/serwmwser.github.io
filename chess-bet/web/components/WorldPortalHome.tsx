@@ -316,7 +316,7 @@ export default function WorldPortalHome() {
           {news?.items?.length ? <ol className="divide-y divide-slate-200 dark:divide-white/10">
             {news.items.slice(0, 10).map((item, index) => <li key={item.id} className="group flex min-w-0 items-start gap-3 py-3 first:pt-1">
               <span className="mt-0.5 w-6 shrink-0 text-xs font-black tabular-nums text-violet-500">{String(index + 1).padStart(2, "0")}</span>
-              <h3 className="min-w-0 flex-1 text-sm font-bold leading-6 text-slate-800 dark:text-slate-100"><Link href={`/news/?id=${encodeURIComponent(item.id)}`} className="decoration-violet-400 decoration-2 underline-offset-4 group-hover:text-violet-700 group-hover:underline dark:group-hover:text-violet-300">{item.title}</Link></h3>
+              <h3 className="min-w-0 flex-1 text-sm font-bold leading-6 text-slate-800 dark:text-slate-100"><Link href={`/news/?${new URLSearchParams({ id: item.id, ...(news?.scope === "local" && news.location ? { city: news.location.city, country: news.location.country, countryName: news.location.countryName || news.location.country } : {}) }).toString()}`} className="decoration-violet-400 decoration-2 underline-offset-4 group-hover:text-violet-700 group-hover:underline dark:group-hover:text-violet-300">{item.title}</Link></h3>
               <span aria-hidden="true" className="pt-1 text-violet-500 opacity-0 transition group-hover:opacity-100">↗</span>
             </li>)}
           </ol> : <p className="rounded-xl bg-slate-50 p-4 text-sm text-slate-600 dark:bg-white/5 dark:text-slate-300">{newsError ? (ru ? "Новости временно недоступны. Попробуйте позже." : "News are temporarily unavailable.") : (ru ? "Загружаем свежие заголовки…" : "Loading latest headlines…")}</p>}

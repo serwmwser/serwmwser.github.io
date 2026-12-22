@@ -16,20 +16,42 @@ export default function NewsArticleClient() {
 
   useEffect(() => {
     let active = true;
-    const id = new URLSearchParams(window.location.search).get("id");
+    const params = new URLSearchParams(window.location.search);
+    const id = params.get("id");
     if (!id) { setStatus("missing"); return; }
-    fetch(`${API_URL.replace(/\/+$/, "")}/api/world-news?lang=${encodeURIComponent(lang || "en")}`, { cache: "no-store" })
-      .then(async (response) => {
+    const query = new URLSearchParams({ lang: lang || "en" });
+    const city = params.get("city")?.trim();
+    const country = params.get("country")?.trim();
+    const countryName = params.get("countryName")?.trim();
+    if (city && country) {
+      query.set("city", city);
+      query.set("country", country);
+      if (countryName) query.set("countryName", countryName);
+    }
+    const load = async () => {
+      try {
+        const response = await fetch(`${API_URL.replace(/\/+$/, "")}/api/world-news?${query.toString()}`, { cache: "no-store" });
         if (!response.ok) throw new Error("News unavailable");
-        return response.json() as Promise<NewsResponse>;
-      })
-      .then((data) => {
+        const data = await response.json() as NewsResponse;
         if (!active) return;
         const found = data.items?.find((story) => story.id === id);
-        if (found) { setItem(found); setStatus("loading"); }
-        else setStatus("missing");
-      })
-      .catch(() => { if (active) setStatus("error"); });
+        if (found) { setItem(found); setStatus("loading"); return; }
+        // Local feeds are refreshed independently of the global RSS cache.
+        // If a local result has expired, retry the global feed before showing "not found".
+        if (city && country) {
+          const fallback = await fetch(`${API_URL.replace(/\/+$/, "")}/api/world-news?${new URLSearchParams({ lang: lang || "en" }).toString()}`, { cache: "no-store" });
+          if (!fallback.ok) throw new Error("News unavailable");
+          const fallbackData = await fallback.json() as NewsResponse;
+          if (!active) return;
+          const globalMatch = fallbackData.items?.find((story) => story.id === id);
+          if (globalMatch) { setItem(globalMatch); setStatus("loading"); return; }
+        }
+        setStatus("missing");
+      } catch {
+        if (active) setStatus("error");
+      }
+    };
+    void load();
     return () => { active = false; };
   }, [lang]);
 

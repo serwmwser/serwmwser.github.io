@@ -18,8 +18,8 @@ const inter = Inter({ subsets: ["latin", "cyrillic"], variable: "--font-inter" }
 const BASE = process.env.NEXT_PUBLIC_BASE_PATH || "";
 
 const SITE = "https://himeet.online";
-const TITLE = "HiMeet: International Web3 Social Super App";
-const DESC = "HiMeet is an international Web3 social super app combining a global social network, translated messenger and calls, dating, communities, digital goods, services, partner earnings, Polygon crypto features and TCH token rewards.";
+const TITLE = "HiMeet – International Web3 Social Super App | SocialFi, Communities & Digital Marketplace";
+const DESC = "Discover HiMeet, an international Web3 social platform for messaging, calls, dating, global communities, digital products, services marketplace and creator monetization, with Polygon-based features and TCH rewards for eligible activity.";
 
 const JSON_LD = JSON.stringify({
   "@context": "https://schema.org",
@@ -43,7 +43,7 @@ export const metadata: Metadata = {
   title: { default: TITLE, template: "%s | HiMeet" },
   description: DESC,
   applicationName: "HiMeet",
-  keywords: ["HiMeet", "HiMeet app", "international Web3 social app", "Web3 social super app", "21st century social network", "global social platform", "crypto social network", "blockchain social network", "social network with token rewards", "earn TCH tokens", "TCH token Polygon", "TCH rewards for calls", "international messenger with translation", "voice calls", "international dating app", "paid online communities", "create a paid community", "sell digital products online", "sell ebooks online", "services marketplace", "USDC escrow marketplace", "USDC partner commissions", "Polygon NFT Studio", "international classifieds", "online chess", "HiMeet Web3", "международная Web3 платформа", "международная социальная сеть", "Web3 суперапп", "социальная сеть с заработком", "заработок токенов TCH", "начисление TCH за звонки", "криптовалюта Polygon", "платные сообщества", "продажа цифровых товаров", "маркетплейс услуг", "заработок USDC", "партнерская программа", "мессенджер с переводом", "международные знакомства", "NFT студия"],
+  keywords: ["HiMeet", "HiMeet app", "international Web3 social platform", "Web3 social super app", "SocialFi platform", "Web3 social network", "global social networking app", "crypto social network", "blockchain social platform", "social app with crypto rewards", "TCH token rewards", "TCH rewards for eligible calls", "Polygon social app", "creator monetization platform", "paid communities platform", "create and monetize a community", "digital products marketplace", "sell digital products online", "digital downloads marketplace", "sell ebooks online", "online services marketplace", "USDC services marketplace", "international freelance marketplace", "global messenger with translation", "international dating app", "international classifieds marketplace", "Polygon NFT Studio", "Web3 app 2027", "международная Web3 платформа", "международная социальная сеть", "Web3 суперапп", "SocialFi платформа", "социальная сеть с криптовознаграждениями", "платформа для платных сообществ", "монетизация сообществ", "маркетплейс цифровых товаров", "продажа цифровых продуктов", "маркетплейс услуг", "международный мессенджер с переводом", "международные знакомства", "токен TCH", "вознаграждения TCH", "Polygon", "USDC", "NFT студия"],
   alternates: { canonical: "/" },
   authors: [{ name: "HiMeet" }],
   creator: "HiMeet",

@@ -214,6 +214,20 @@ export default function CommunitiesPage() {
           </div>
         </section>
 
+        <section className="card space-y-3" aria-label={ru ? "Заработок и возможности HiMeet" : "Earning and HiMeet features"}>
+          <h2 className="text-lg font-bold">{ru ? "Развивайте сообщество и открывайте возможности HiMeet" : "Grow your community and explore HiMeet"}</h2>
+          <p className="text-sm opacity-85">{ru
+            ? "Создатели могут развивать бесплатные и платные сообщества в международной Web3-платформе. HiMeet также объединяет мессенджер с переводом, услуги, цифровые товары и токен TCH. Вознаграждения TCH доступны только за предусмотренные правилами активности; доход не гарантируется."
+            : "Creators can grow free and paid communities on an international Web3 platform. HiMeet also brings together translated messaging, services, digital products and the TCH token. TCH rewards apply only to activities eligible under platform rules; earnings are not guaranteed."}</p>
+          <nav className="flex flex-wrap gap-x-4 gap-y-2 text-sm" aria-label={ru ? "Связанные разделы" : "Related sections"}>
+            <Link href="/token/" className="underline font-semibold">{ru ? "Токен TCH" : "TCH token"}</Link>
+            <Link href="/earn-crypto-without-trading/" className="underline font-semibold">Earn — {ru ? "5 способов заработка" : "5 ways to earn"}</Link>
+            <Link href="/services/" className="underline">{ru ? "Маркетплейс услуг" : "Services marketplace"}</Link>
+            <Link href="/crypto/" className="underline">Crypto Community</Link>
+            <Link href="/nft/" className="underline">NFT Studio</Link>
+          </nav>
+        </section>
+
         </div><UnifiedProfileDock /></div>
         <SiteFooter />
       </main>

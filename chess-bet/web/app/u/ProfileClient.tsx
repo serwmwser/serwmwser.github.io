@@ -38,6 +38,36 @@ function Profile() {
   const ru = lang === "ru";
   const router = useRouter();
   const sp = useSearchParams();
+
+  // Static export cannot generate server metadata from query parameters.
+  // Set public-profile SEO metadata after hydration; all account/private tabs stay noindex.
+  useEffect(() => {
+    const params = new URLSearchParams(window.location.search);
+    const name = (params.get("name") || "").trim();
+    const publicProfile =
+      /^[a-z0-9_-]{2,40}$/i.test(name) &&
+      Array.from(params.keys()).every((key) => key === "name");
+
+    document.title = publicProfile ? `@${name} — Public Profile | HiMeet` : "HiMeet Profile";
+
+    let robots = document.querySelector<HTMLMetaElement>('meta[name="robots"]');
+    if (!robots) {
+      robots = document.createElement("meta");
+      robots.name = "robots";
+      document.head.appendChild(robots);
+    }
+    robots.content = publicProfile ? "index,follow" : "noindex,follow";
+
+    let canonical = document.querySelector<HTMLLinkElement>('link[rel="canonical"]');
+    if (!canonical) {
+      canonical = document.createElement("link");
+      canonical.rel = "canonical";
+      document.head.appendChild(canonical);
+    }
+    canonical.href = publicProfile
+      ? `https://himeet.online/u/?name=${encodeURIComponent(name)}`
+      : "https://himeet.online/u/";
+  }, []);
   const s = useSocial();
   const mailUnread = useMailUnread(s.token);
   const asked = (sp.get("name") || "").toLowerCase();

@@ -11,6 +11,8 @@ import HomeAdSlot from "@/components/HomeAdSlot";
 
 type NewsItem = { id: string; title: string; description: string; url: string; source: string; publishedAt: string };
 type NewsResponse = { ok: boolean; items: NewsItem[]; scope?: "local" | "world"; location?: { city: string; country: string; countryName?: string } | null; sourceUpdatedAt: number | null; stale: boolean; partial?: boolean };
+type PortalLocation = { latitude: number; longitude: number; city?: string; region?: string; country?: string; countryCode?: string; source?: "gps" | "ip" };
+type RadioStation = { stationuuid: string; name: string; url_resolved: string; homepage?: string; country?: string; state?: string; countrycode?: string; lastcheckok?: number };
 
 type PortalCard = {
   icon: string;
@@ -33,6 +35,13 @@ const SERVICES: PortalCard[] = [
   { icon: "🪙", title: ["TCH и возможности", "TCH & opportunities"], description: ["Узнайте о токене и действующих способах участия в экосистеме.", "Learn about the token and current ways to participate in the ecosystem."], href: "/token/", label: ["Подробнее", "Learn more"] },
 ];
 
+const CRYPTO_ASSETS = [
+  { symbol: "BTC", name: "Bitcoin" },
+  { symbol: "ETH", name: "Ethereum" },
+  { symbol: "SOL", name: "Solana" },
+  { symbol: "USDC", name: "USD Coin" },
+] as const;
+
 const FUTURE: [string, string, string, string][] = [
   ["🔎", "Единый умный поиск", "Unified smart search", "Поиск внутри HiMeet и по открытому интернету."],
   ["🧭", "HiMeet Browser", "HiMeet Browser", "Безопасный просмотр внешних сайтов и перевод доступного содержимого."],
@@ -44,9 +53,16 @@ export default function WorldPortalHome() {
   const ru = lang === "ru";
   const [news, setNews] = useState<NewsResponse | null>(null);
   const [newsError, setNewsError] = useState(false);
-  const [newsLocation, setNewsLocation] = useState<{ city?: string; country?: string; countryCode?: string } | null>(null);
+  const [newsLocation, setNewsLocation] = useState<PortalLocation | null>(null);
   const [weather, setWeather] = useState<{ temperature: number; code: number; city: string } | null>(null);
-  const [rates, setRates] = useState<{ USD?: number; GBP?: number; CHF?: number } | null>(null);
+  const [rates, setRates] = useState<Record<string, number> | null>(null);
+  const [ratesDate, setRatesDate] = useState<string | null>(null);
+  const [cryptoPrices, setCryptoPrices] = useState<Record<string, number> | null>(null);
+  const [cryptoUpdatedAt, setCryptoUpdatedAt] = useState<number | null>(null);
+  const [cryptoError, setCryptoError] = useState(false);
+  const [radioStations, setRadioStations] = useState<RadioStation[]>([]);
+  const [radioLoading, setRadioLoading] = useState(false);
+  const [radioError, setRadioError] = useState(false);
   const [weatherError, setWeatherError] = useState(false);
   useEffect(() => {
     let active = true;
@@ -68,16 +84,25 @@ export default function WorldPortalHome() {
       if (location) loadWeather(location.latitude, location.longitude, location.city, location.country);
     };
     window.addEventListener(HIMEET_LOCATION_EVENT, onLocation);
-    fetch("https://api.frankfurter.app/latest?from=EUR&to=USD,GBP,CHF")
-      .then((r) => { if (!r.ok) throw new Error("rates unavailable"); return r.json(); })
-      .then((data) => { if (active) setRates(data.rates); })
-      .catch(() => { if (active) setRates(null); });
-    return () => { active = false; window.removeEventListener(HIMEET_LOCATION_EVENT, onLocation); };
+    const loadRates = () => {
+      fetch("https://api.frankfurter.dev/v2/rates?base=EUR&quotes=USD,GBP,CHF,PLN,CNY,JPY", { cache: "no-store" })
+        .then((r) => { if (!r.ok) throw new Error("rates unavailable"); return r.json(); })
+        .then((data: { quote: string; rate: number; date: string }[]) => {
+          if (!active || !Array.isArray(data)) return;
+          const values = Object.fromEntries(data.map((row) => [row.quote, Number(row.rate)]).filter((row) => Number.isFinite(row[1])));
+          setRates(values);
+          setRatesDate(data[0]?.date || null);
+        })
+        .catch(() => { if (active) setRates(null); });
+    };
+    loadRates();
+    const ratesTimer = window.setInterval(loadRates, 15 * 60 * 1000);
+    return () => { active = false; window.clearInterval(ratesTimer); window.removeEventListener(HIMEET_LOCATION_EVENT, onLocation); };
   }, []);
   useEffect(() => {
     setNewsLocation(getSavedHiMeetLocation());
     const updateLocation = (event: Event) => {
-      const value = (event as CustomEvent<{ city?: string; country?: string; countryCode?: string }>).detail;
+      const value = (event as CustomEvent<PortalLocation>).detail;
       setNewsLocation(value || null);
     };
     window.addEventListener(HIMEET_LOCATION_EVENT, updateLocation);
@@ -97,7 +122,86 @@ export default function WorldPortalHome() {
       .then((data) => { if (active && data.ok) setNews(data); else if (active) setNewsError(true); })
       .catch(() => { if (active) setNewsError(true); });
     return () => { active = false; };
-  }, [lang, newsLocation?.city, newsLocation?.country]);
+  }, [lang, newsLocation?.city, newsLocation?.country, newsLocation?.countryCode]);
+  useEffect(() => {
+    let active = true;
+    const countryCode = newsLocation?.countryCode?.toUpperCase();
+    const region = newsLocation?.region?.trim();
+    if (!countryCode) {
+      setRadioStations([]);
+      setRadioLoading(false);
+      return () => { active = false; };
+    }
+    setRadioLoading(true);
+    setRadioError(false);
+    const loadStations = async () => {
+      try {
+        const fetchStations = async (state?: string) => {
+          const params = new URLSearchParams({
+            countrycode: countryCode,
+            limit: "25",
+            hidebroken: "true",
+            order: "clickcount",
+            reverse: "true",
+          });
+          if (state) params.set("state", state);
+          const response = await fetch(`https://de1.api.radio-browser.info/json/stations/search?${params.toString()}`, {
+            signal: AbortSignal.timeout(9000),
+            cache: "no-store",
+          });
+          if (!response.ok) throw new Error("radio unavailable");
+          return await response.json() as RadioStation[];
+        };
+        let stations = region ? await fetchStations(region) : [];
+        if (!stations.length) stations = await fetchStations();
+        const playable = stations
+          .filter((station) => station.stationuuid && station.name && /^https?:\\/\\//i.test(station.url_resolved || "") && Number(station.lastcheckok) === 1)
+          .slice(0, 5);
+        if (active) {
+          setRadioStations(playable);
+          setRadioError(playable.length === 0);
+          setRadioLoading(false);
+        }
+      } catch {
+        if (active) {
+          setRadioStations([]);
+          setRadioError(true);
+          setRadioLoading(false);
+        }
+      }
+    };
+    void loadStations();
+    return () => { active = false; };
+  }, [newsLocation?.countryCode, newsLocation?.region]);
+  useEffect(() => {
+    let active = true;
+    const loadCrypto = async () => {
+      const values: Record<string, number> = {};
+      await Promise.all(CRYPTO_ASSETS.map(async (asset) => {
+        try {
+          const response = await fetch(`https://api.coinbase.com/v2/prices/${asset.symbol}-USD/spot`, {
+            cache: "no-store",
+            signal: AbortSignal.timeout(9000),
+          });
+          if (!response.ok) throw new Error("crypto price unavailable");
+          const payload = await response.json();
+          const amount = Number(payload?.data?.amount);
+          if (Number.isFinite(amount) && amount > 0) values[asset.symbol] = amount;
+        } catch { /* Keep other available crypto quotes. */ }
+      }));
+      if (!active) return;
+      if (Object.keys(values).length) {
+        setCryptoPrices(values);
+        setCryptoUpdatedAt(Date.now());
+        setCryptoError(false);
+      } else {
+        setCryptoError(true);
+      }
+    };
+    void loadCrypto();
+    const timer = window.setInterval(() => { void loadCrypto(); }, 60 * 1000);
+    return () => { active = false; window.clearInterval(timer); };
+  }, []);
   return (
     <div className="hm-world mx-auto w-full max-w-6xl space-y-6 px-3 pb-8 pt-5 sm:px-5">
       <section className="hm-world-hero overflow-hidden rounded-[28px] p-5 sm:p-8">
@@ -152,12 +256,21 @@ export default function WorldPortalHome() {
           </a>
           <div className="rounded-2xl border border-violet-200/60 bg-white/90 p-4 shadow-sm dark:border-white/10 dark:bg-slate-900/80">
             <h3 className="mb-3 text-sm font-extrabold text-slate-900 dark:text-white">📻 {ru ? "Слушать радио" : "Listen to radio"}</h3>
-            <div className="space-y-2 text-sm">
-              <a className="flex items-center justify-between gap-2 rounded-xl bg-slate-50 px-3 py-2 font-semibold text-slate-700 hover:bg-violet-50 dark:bg-white/5 dark:text-slate-200" href="https://www.nporadio1.nl/" target="_blank" rel="noreferrer">NPO Radio 1 <span>↗</span></a>
-              <a className="flex items-center justify-between gap-2 rounded-xl bg-slate-50 px-3 py-2 font-semibold text-slate-700 hover:bg-violet-50 dark:bg-white/5 dark:text-slate-200" href="https://www.nporadio2.nl/" target="_blank" rel="noreferrer">NPO Radio 2 <span>↗</span></a>
-              <a className="flex items-center justify-between gap-2 rounded-xl bg-slate-50 px-3 py-2 font-semibold text-slate-700 hover:bg-violet-50 dark:bg-white/5 dark:text-slate-200" href="https://www.l1.nl/" target="_blank" rel="noreferrer">L1 Radio <span>↗</span></a>
-            </div>
-            <p className="mt-2 text-[11px] text-slate-500 dark:text-slate-400">{ru ? "Откроется эфир на сайте радиостанции." : "Opens the live stream on the station website."}</p>
+            {radioLoading ? <p className="text-xs text-slate-500">{ru ? "Ищем местные радиостанции…" : "Finding local radio stations…"}</p> : radioStations.length ? (
+              <div className="space-y-3">
+                {radioStations.map((station) => (
+                  <div key={station.stationuuid} className="rounded-xl bg-slate-50 p-3 dark:bg-white/5">
+                    <a href={station.homepage || station.url_resolved} target="_blank" rel="noreferrer" className="mb-2 flex items-center justify-between gap-2 text-sm font-bold text-slate-800 hover:text-violet-700 dark:text-slate-100">
+                      <span className="min-w-0 truncate">{station.name}</span><span aria-hidden="true">↗</span>
+                    </a>
+                    <audio controls preload="none" src={station.url_resolved} className="h-9 w-full" aria-label={station.name} />
+                  </div>
+                ))}
+              </div>
+            ) : <p className="text-xs text-slate-500">{radioError
+              ? (ru ? "Не удалось загрузить местное радио. Попробуйте позже." : "Local radio is temporarily unavailable.")
+              : (ru ? "Разрешите местоположение, чтобы найти радио рядом." : "Allow location access to find nearby radio.")}</p>}
+            <p className="mt-2 text-[11px] text-slate-500 dark:text-slate-400">{ru ? "Станции подобраны по региону и стране." : "Stations are selected by region and country."}</p>
           </div>
           <HomeAdSlot placement="left-top" lang={lang} />
         </aside>
@@ -197,13 +310,36 @@ export default function WorldPortalHome() {
               <span className="text-lg">💱</span>
             </div>
             <p className="mb-3 text-[11px] text-slate-500 dark:text-slate-400">{ru ? "За 1 EUR" : "Per 1 EUR"}</p>
-            <div className="space-y-3">
-              {(["USD", "GBP", "CHF"] as const).map((currency) => <div key={currency} className="flex items-center justify-between gap-2 border-b border-slate-100 pb-2 last:border-0 dark:border-white/10">
+            <div className="grid grid-cols-2 gap-x-5 gap-y-3">
+              {(["USD", "GBP", "CHF", "PLN", "CNY", "JPY"] as const).map((currency) => <div key={currency} className="flex items-center justify-between gap-2 border-b border-slate-100 pb-2 dark:border-white/10">
                 <span className="text-sm font-bold text-slate-700 dark:text-slate-200">{currency}</span>
-                <span className="mono text-sm font-bold text-slate-900 dark:text-white">{rates?.[currency] ? rates[currency]!.toFixed(3) : "—"}</span>
+                <span className="mono text-sm font-bold text-slate-900 dark:text-white">{rates?.[currency] ? rates[currency].toFixed(3) : "—"}</span>
               </div>)}
             </div>
-            <p className="mt-2 text-[10px] text-slate-500 dark:text-slate-400">{ru ? "Источник: Frankfurter · ЕЦБ" : "Source: Frankfurter · ECB"}</p>
+            <p className="mt-2 text-[10px] text-slate-500 dark:text-slate-400">{ratesDate
+              ? (ru ? "Данные на " : "Reference date: ") + ratesDate
+              : (ru ? "Загрузка курсов…" : "Loading exchange rates…")} · Frankfurter</p>
+          </section>
+          <section className="rounded-2xl border border-slate-200 bg-white/90 p-4 shadow-sm dark:border-white/10 dark:bg-slate-900/80">
+            <div className="mb-3 flex items-center justify-between gap-2">
+              <h2 className="text-sm font-extrabold text-slate-900 dark:text-white">{ru ? "Криптовалюты" : "Crypto prices"}</h2>
+              <span className="text-lg">₿</span>
+            </div>
+            <div className="space-y-3">
+              {CRYPTO_ASSETS.map((asset) => <div key={asset.symbol} className="flex items-center justify-between gap-2 border-b border-slate-100 pb-2 last:border-0 dark:border-white/10">
+                <span className="text-sm font-bold text-slate-700 dark:text-slate-200">{asset.name} <span className="text-xs text-slate-500">{asset.symbol}</span></span>
+                <span className="mono text-sm font-bold tabular-nums text-slate-900 dark:text-white">
+                  {cryptoPrices?.[asset.symbol] ? cryptoPrices[asset.symbol].toLocaleString(lang || "en", { style: "currency", currency: "USD", maximumFractionDigits: 2 }) : "—"}
+                </span>
+              </div>)}
+            </div>
+            <p className="mt-2 text-[10px] text-slate-500 dark:text-slate-400">
+              {cryptoUpdatedAt
+                ? (ru ? "Обновлено " : "Updated ") + new Date(cryptoUpdatedAt).toLocaleTimeString(lang || "en", { hour: "2-digit", minute: "2-digit" })
+                : (cryptoError ? (ru ? "Котировки временно недоступны" : "Crypto quotes unavailable") : (ru ? "Загрузка котировок…" : "Loading crypto quotes…"))}
+              {" · Coinbase · "}{ru ? "автообновление раз в минуту" : "refreshes every minute"}
+            </p>
+          </section>
           </section>
           <HomeAdSlot placement="right-sidebar" lang={lang} />
           <a href="https://www.ecb.europa.eu/stats/policy_and_exchange_rates/euro_reference_exchange_rates/html/index.en.html" target="_blank" rel="noreferrer" className="block rounded-2xl border border-violet-200/60 bg-violet-50/80 p-4 text-sm font-bold text-violet-900 transition hover:bg-violet-100 dark:border-violet-300/15 dark:bg-violet-400/10 dark:text-violet-100">{ru ? "Другие финансовые новости и курсы →" : "More financial data →"}</a>

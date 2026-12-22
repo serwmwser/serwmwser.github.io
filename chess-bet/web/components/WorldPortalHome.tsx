@@ -5,6 +5,8 @@ import { useEffect, useState } from "react";
 import { API_URL } from "@/lib/config";
 import { useApp } from "@/lib/ctx";
 import { getSavedHiMeetLocation, HIMEET_LOCATION_EVENT } from "@/components/LocationManager";
+import LocalNavigator from "@/components/LocalNavigator";
+import HomeAdSlot from "@/components/HomeAdSlot";
 
 
 type NewsItem = { id: string; title: string; description: string; url: string; source: string; publishedAt: string };
@@ -157,6 +159,7 @@ export default function WorldPortalHome() {
             </div>
             <p className="mt-2 text-[11px] text-slate-500 dark:text-slate-400">{ru ? "Откроется эфир на сайте радиостанции." : "Opens the live stream on the station website."}</p>
           </div>
+          <HomeAdSlot placement="left-top" lang={lang} />
         </aside>
 
         <section aria-labelledby="hm-world-news" className="hm-world-news-panel min-w-0 rounded-2xl border border-slate-200 bg-white/90 p-4 shadow-sm dark:border-white/10 dark:bg-slate-900/80 sm:p-5">
@@ -176,6 +179,7 @@ export default function WorldPortalHome() {
           </ol> : <p className="rounded-xl bg-slate-50 p-4 text-sm text-slate-600 dark:bg-white/5 dark:text-slate-300">{newsError ? (ru ? "Новости временно недоступны. Попробуйте позже." : "News are temporarily unavailable.") : (ru ? "Загружаем свежие заголовки…" : "Loading latest headlines…")}</p>}
           {news?.scope === "local" && news.location && <p className="mb-2 text-[11px] text-slate-500 dark:text-slate-400">{ru ? "По вашему местоположению: " : "Based on your location: "}{news.location.city}, {news.location.countryName || news.location.country}</p>}
           {(news?.stale || news?.partial) && <p className="mt-3 text-[11px] text-amber-700 dark:text-amber-300">{ru ? "Некоторые источники обновляются с задержкой." : "Some sources are updating with a delay."}</p>}
+          <div className="mt-4"><HomeAdSlot placement="center-feed" lang={lang} /></div>
         </section>
 
         <aside className="min-w-0 space-y-4" aria-label={ru ? "Погода и курсы валют" : "Weather and exchange rates"}>
@@ -201,8 +205,13 @@ export default function WorldPortalHome() {
             </div>
             <p className="mt-2 text-[10px] text-slate-500 dark:text-slate-400">{ru ? "Источник: Frankfurter · ЕЦБ" : "Source: Frankfurter · ECB"}</p>
           </section>
+          <HomeAdSlot placement="right-sidebar" lang={lang} />
           <a href="https://www.ecb.europa.eu/stats/policy_and_exchange_rates/euro_reference_exchange_rates/html/index.en.html" target="_blank" rel="noreferrer" className="block rounded-2xl border border-violet-200/60 bg-violet-50/80 p-4 text-sm font-bold text-violet-900 transition hover:bg-violet-100 dark:border-violet-300/15 dark:bg-violet-400/10 dark:text-violet-100">{ru ? "Другие финансовые новости и курсы →" : "More financial data →"}</a>
         </aside>
+      </section>
+
+      <section aria-label={ru ? "Навигатор по местности" : "Local area navigator"}>
+        <LocalNavigator lang={lang} />
       </section>
 
       <section aria-labelledby="hm-world-services">

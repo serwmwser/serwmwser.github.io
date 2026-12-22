@@ -184,6 +184,9 @@ export default function DatingPage() {
           <Link href="/communities/" className="underline">{ru ? "Сообщества" : "Communities"}</Link>
           <Link href="/chat-with-translation/" className="underline">{ru ? "Чат с переводом" : "Translated chat"}</Link>
           <Link href="/ads/" className="underline">{ru ? "Международные объявления" : "International classifieds"}</Link>
+          <Link href="/token/" className="underline">{ru ? "Токен TCH и награды" : "TCH token and rewards"}</Link>
+          <Link href="/whitepaper/" className="underline">{ru ? "Белая книга HiMeet и TCH" : "HiMeet and TCH whitepapers"}</Link>
+          <Link href="/roadmap/" className="underline">{ru ? "Карта развития приложения" : "App roadmap"}</Link>
         </div>
       </nav>
       </div>

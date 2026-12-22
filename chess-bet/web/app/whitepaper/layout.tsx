@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 
 const SITE = "https://himeet.online";
 const TITLE = "HiMeet Web3 Super App & TCH Token Whitepapers";
-const DESC = "Read the HiMeet Web3 social super app and TCH token whitepapers. Explore the platform model, creator monetization, eligible TCH rewards, Polygon tokenomics, roadmap, current utility, planned features and project risks.";
+const DESC = "Read the HiMeet Web3 and TCH whitepapers: platform model, creator earnings, Polygon tokenomics, rewards, roadmap and risks.";
 
 export const metadata: Metadata = {
   title: { absolute: TITLE + " | HiMeet" },

@@ -9,6 +9,7 @@ import { BASE, ROUTES } from "@/lib/urls";
 import { getPricing, type Pricing } from "@/lib/communities";
 import PromoStrip from "./PromoStrip";
 import FounderBanner from "./FounderBanner";
+import WorldPortalHome from "./WorldPortalHome";
 
 type L = [string, string]; // [ru, en]
 const COMMUNITIES = `${BASE}/communities/`;
@@ -77,6 +78,8 @@ export default function Landing({ onStart }: { onStart: () => void }) {
         </select>
         <button type="button" className="btn btn-ghost !py-2" onClick={onStart}>{ru ? "Войти" : "Sign in"}</button>
       </header>
+
+      <WorldPortalHome />
 
       {/* Выгода для создателей: самая первая строка */}
       <FounderBanner className="mx-4 mb-4 mt-4 max-w-6xl lg:mx-auto" />

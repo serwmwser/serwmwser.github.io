@@ -2777,3 +2777,109 @@ input:not([type=checkbox]):not([type=radio]),select,textarea{max-width:100%;min-
   .hm-world .hm-world-service, .hm-world .hm-world-news-card { transition: none; }
   .hm-world .hm-world-news-card:hover { transform: none; }
 }
+
+
+/* HiMeet World unified application design system — phase 1
+   Shared visual tokens and base controls. Domain-specific/game styles remain scoped. */
+:root {
+  --hmw-brand: #6954e8;
+  --hmw-brand-strong: #5638d5;
+  --hmw-blue: #2879e8;
+  --hmw-ink: #172044;
+  --hmw-muted: #64708b;
+  --hmw-border: rgba(119,132,190,.22);
+  --hmw-surface: rgba(255,255,255,.94);
+  --hmw-surface-soft: rgba(247,248,255,.92);
+  --hmw-focus: rgba(105,84,232,.24);
+}
+.dark {
+  --hmw-ink: #f3f5ff;
+  --hmw-muted: #b7c1dc;
+  --hmw-border: rgba(168,180,255,.16);
+  --hmw-surface: rgba(27,36,68,.94);
+  --hmw-surface-soft: rgba(19,31,57,.96);
+  --hmw-focus: rgba(167,139,250,.28);
+}
+:root:not(.dark) body {
+  color: var(--hmw-ink);
+  background-color: #f7f8fd;
+  background-image:
+    radial-gradient(850px 460px at 0% 0%, rgba(116,164,255,.14), transparent 66%),
+    radial-gradient(760px 440px at 100% 8%, rgba(202,132,255,.13), transparent 66%),
+    linear-gradient(180deg,#fbfcff 0%,#f5f7fc 100%);
+}
+.dark body {
+  color: var(--hmw-ink);
+  background-color: #10172d;
+  background-image:
+    radial-gradient(850px 500px at 90% -10%, rgba(67,113,225,.20), transparent 66%),
+    radial-gradient(760px 460px at -10% 18%, rgba(145,76,220,.15), transparent 66%),
+    linear-gradient(180deg,#111a33 0%,#10172d 100%);
+}
+.card {
+  border: 1px solid var(--hmw-border);
+  border-radius: 20px;
+  background: var(--hmw-surface);
+  box-shadow: 0 10px 30px -24px rgba(35,47,105,.38);
+}
+.dark .card {
+  border-color: var(--hmw-border);
+  background: var(--hmw-surface);
+  box-shadow: 0 12px 34px -24px rgba(0,0,0,.62);
+}
+.btn {
+  min-height: 40px;
+  border-radius: 13px;
+  font-weight: 750;
+  letter-spacing: -.01em;
+  transition: background-color .18s ease,border-color .18s ease,box-shadow .18s ease,transform .18s ease;
+}
+.btn-primary, .chip-on {
+  color: #fff;
+  border: 1px solid transparent;
+  background-image: linear-gradient(105deg,var(--hmw-brand) 0%,#7657e8 52%,var(--hmw-blue) 100%);
+  box-shadow: 0 7px 18px -12px rgba(86,56,213,.72);
+}
+.btn-primary:hover, .chip-on:hover { filter: brightness(1.05); }
+.btn-ghost {
+  color: var(--hmw-ink);
+  border: 1px solid var(--hmw-border);
+  background: var(--hmw-surface-soft);
+}
+.dark .btn-ghost {
+  color: var(--hmw-ink);
+  border-color: var(--hmw-border);
+  background: rgba(255,255,255,.07);
+}
+.chip {
+  border: 1px solid var(--hmw-border);
+  background: var(--hmw-surface-soft);
+  color: var(--hmw-ink);
+}
+.dark .chip { background: rgba(255,255,255,.07); color: var(--hmw-ink); }
+input:not([type="checkbox"]):not([type="radio"]):not([type="range"]),
+textarea, select {
+  border-radius: 12px;
+}
+input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not(.hm-control),
+textarea:not(.hm-control), select:not(.hm-control) {
+  border-color: var(--hmw-border);
+}
+input:focus-visible, textarea:focus-visible, select:focus-visible, button:focus-visible, a:focus-visible {
+  outline-color: var(--hmw-brand);
+}
+:root:not(.dark) input:not([type="checkbox"]):not([type="radio"]):not([type="range"]),
+:root:not(.dark) textarea, :root:not(.dark) select {
+  accent-color: var(--hmw-brand);
+}
+.dark input:not([type="checkbox"]):not([type="radio"]):not([type="range"]),
+.dark textarea, .dark select {
+  color-scheme: dark;
+}
+@media (max-width:640px) {
+  .card { border-radius: 17px; }
+  .btn { min-height: 42px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .btn { transition: none; }
+}

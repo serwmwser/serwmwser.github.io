@@ -4,100 +4,108 @@ import { useApp } from "@/lib/ctx";
 type Stage = { when: string; title: string; items: string[]; done?: boolean };
 
 const RU: Stage[] = [
-  { when: "Уже готово", title: "Основа", done: true, items: [
-    "Шахматы онлайн со ставками в USDC в сети Polygon. Деньги хранит смарт-контракт, комиссия 10%",
-    "Игра с ботом и мульт-арена со ставками 25.5–500 USDC",
-    "Повтор и анализ партий, паузы, установка на телефон",
-    "NFT любого хода партии: 1 USDC, роялти 5%, продажа на OpenSea",
-    "Бесплатная партия с другом по ссылке, без кошелька и ставок",
-    "Реферальная программа «Вечный гамбит»",
-    "Наборы мультяшных фигур: «Рыцари» и яркие доски",
-    "Звонки и видеозвонки между профилями, в том числе из мессенджера; если собеседника нет на сайте, ему приходит уведомление",
-    "Сообщества: каталог клубов с фильтрами, страницы сообществ, создание своего сообщества с пробным периодом, партнёрские тарифы",
-    "Студия NFT: NFT из любой своей картинки или GIF, 1 USDC за создание, роялти 5%",
-    "Токен TCH выпущен в Polygon (8 ноября 2026). Баллы TCH за звонки, бесплатные партии и посты, реферальный бонус 10/20/30%; вывод на кошелёк от 1 TCH включается поэтапно",
+  { when: "Основа · 2026", title: "Международная экосистема HiMeet", done: true, items: [
+    "Единая платформа HiMeet: профили, лента, поиск и международные коммуникации",
+    "Мессенджер и голосовые/видеозвонки между профилями",
+    "Многоязычная основа интерфейса и инструменты перевода общения",
+    "Сообщества: каталог, страницы сообществ, создание и платные планы",
+    "Объявления, знакомства и социальные функции",
+    "Сервисы и marketplace: предложения, заказы, общение и поддерживаемые USDC-платежи через Polygon escrow",
+    "Шахматы, игры и турниры как одно из направлений экосистемы",
+    "NFT Studio, Crypto Community и токен TCH с отдельными правилами и документацией"
   ] },
-  { when: "IV кв. 2026", title: "Запуск NFT и укрепление основы", items: [
-    "Страница «Мои NFT» и подсказки по продаже на OpenSea",
-    "Собственный домен и пересборка Android-приложения без строки браузера",
-    "Новая иконка и оформление приложения",
-    "Проверка исходников NFT-контракта на Polygonscan",
-    "Сохранение партий с ботом, раздел «Мои партии»",
-    "Чат сообщества, вопросы и ответы",
-    "Вывод токенов TCH на кошелёк: первая проверка в реальной сети",
-    "Модерация студии NFT: жалобы и скрытие NFT на сайте",
+  { when: "HiMeet World · 2026", title: "Мировой портал и локальная информация", items: [
+    "Главная страница HiMeet World с единым доступом к сервисам экосистемы",
+    "Мировые и локальные новости с ограничением ленты максимум десятью материалами",
+    "Погода по сохранённому местоположению",
+    "Определение местоположения через разрешение GPS или приблизительно по IP; управление местоположением в настройках",
+    "Подготовленные рекламные места на главной странице",
+    "Локальный навигатор: базовая карта, поиск категорий мест и переход к построению маршрута — отдельная страница интегрирована; проверка доступности публикации продолжается"
   ] },
-  { when: "I кв. 2027", title: "Рост и соревнования", items: [
-    "Рейтинг игроков (Эло) и таблица лидеров по сезонам",
-    "Турниры с призовым фондом в USDC",
-    "Друзья и вызов по ссылке",
-    "Уведомления о ходе соперника и начале турнира",
-    "Больше языков интерфейса",
-    "Витрина NFT: лучшие картинки партий",
-    "Награды TCH за головоломки",
+  { when: "I кв. 2027", title: "Завершение и связность сервисов", items: [
+    "Довести страницу навигатора: проверить возврат в HiMeet, мобильную и настольную версии и сценарии разрешения геолокации",
+    "Связать новости, локальные места и страницы HiMeet с социальными обсуждениями и сообществами",
+    "Улучшить поиск людей, публикаций, объявлений, услуг и информации из HiMeet World",
+    "Завершить мобильную адаптацию ключевых страниц и единые переходы между разделами",
+    "Добавить административное управление рекламными кампаниями, размещениями и сроками показов",
+    "Улучшить инструменты жалоб, модерации и защиты пользователей"
   ] },
-  { when: "II кв. 2027", title: "Безопасность и право", items: [
-    "Групповые чаты в мессенджере",
-    "Платный независимый аудит смарт-контрактов",
-    "Юридическая консультация по токену",
-    "Голосование сообщества по главным параметрам токеномики TCH",
+  { when: "II кв. 2027", title: "Коммерция и инструменты создателей", items: [
+    "Развивать marketplace услуг: статусы заказов, архив, вложения, споры и надёжная синхронизация платежей",
+    "Развивать сообщества: аналитика владельцев, партнёрские тарифы и управление подписками",
+    "Расширять рекламные форматы и инструменты для рекламодателей",
+    "Развивать цифровые товары, NFT Studio и витрины авторов",
+    "Улучшать международные платежные сценарии RUB и USDC там, где они поддерживаются",
+    "Расширять языки интерфейса и качество перевода"
   ] },
-  { when: "III кв. 2027", title: "Торговля и платежи TCH (по условиям)", items: [
-    "Условия: пройденный аудит, юридическая проверка и сообщество не менее 50 000 человек. Пул TCH/USDC на DEX возможен не раньше чем через 3 месяца после выпуска токена",
-    "Планируется: оплата платных опций и взносов в турниры в TCH с частичным сжиганием, стейкинг",
-    "Листинг на бирже только после запуска и только там, где это допустимо по закону",
-    "Если условие не выполнено, этап переносится: он наступает не по дате, а по готовности",
+  { when: "III кв. 2027", title: "Масштабирование и Web3", items: [
+    "Расширять Crypto Community и инструменты взаимодействия участников",
+    "Развивать полезные сценарии TCH строго в рамках опубликованной токеномики и отдельной белой книги",
+    "Проводить независимые проверки безопасности критичных смарт-контрактов по мере готовности и финансирования",
+    "Улучшать международную инфраструктуру, производительность, мониторинг и устойчивость сервисов",
+    "Развивать партнёрства и интеграции с внешними сервисами"
   ] },
+  { when: "Далее · по готовности", title: "Открытая международная платформа", items: [
+    "Новые локальные информационные сервисы и полезные городские данные",
+    "Расширение географии навигации и локальных предложений",
+    "Новые инструменты для сообществ, авторов, продавцов и рекламодателей",
+    "Новые интеграции Web3 и цифровых активов после технической, юридической и безопасностной оценки",
+    "Масштабирование по фактическому спросу и результатам тестирования"
+  ] }
 ];
 
 const EN: Stage[] = [
-  { when: "Done", title: "Foundation", done: true, items: [
-    "Online chess with USDC stakes on Polygon. Funds are held by a smart contract, 10% fee",
-    "Bot games and the cartoon arena with 25.5–500 USDC stakes",
-    "Game replay and analysis, pauses, install on your phone",
-    "NFT of any move of a game: 1 USDC, 5% royalty, sell on OpenSea",
-    "Free game with a friend by link, no wallet or stakes",
-    "Referral program: Eternal Gambit",
-    "Cartoon piece sets: “Knights” and bright boards",
-    "Voice and video calls between profiles, including from the messenger; if the other person is not on the site, they get a notification",
-    "Communities: a club catalogue with filters, community pages, creating your own community with a trial period, partner tariffs",
-    "NFT Studio: an NFT from any picture or GIF of yours, 1 USDC to create, 5% royalty",
-    "The TCH token was issued on Polygon (8 November 2026). TCH tokens for calls, free games and posts, a 10/20/30% referral bonus; withdrawal to a wallet from 1 TCH is being enabled step by step",
+  { when: "Foundation · 2026", title: "The HiMeet international ecosystem", done: true, items: [
+    "One HiMeet platform: profiles, feed, search and international communication",
+    "Messenger and voice/video calls between profiles",
+    "Multilingual interface foundation and translation tools for communication",
+    "Communities: directory, community pages, creation and paid plans",
+    "Classifieds, dating and social features",
+    "Services marketplace: offers, orders, messaging and supported Polygon USDC escrow payments",
+    "Chess, games and tournaments as one area of the wider ecosystem",
+    "NFT Studio, Crypto Community and TCH token with separate rules and documentation"
   ] },
-  { when: "Q4 2026", title: "NFT launch and strengthening the base", items: [
-    "My NFTs page and tips for selling on OpenSea",
-    "Own domain and a rebuilt Android app without the browser bar",
-    "New app icon and look",
-    "NFT contract source code verified on Polygonscan",
-    "Saved bot games, a My games section",
-    "Community chat, questions and answers",
-    "Withdrawing TCH tokens to a wallet: first test on the real network",
-    "NFT Studio moderation: reports and hiding NFTs on the site",
+  { when: "HiMeet World · 2026", title: "Global portal and local information", done: true, items: [
+    "HiMeet World home page as a unified entry point to ecosystem services",
+    "Global and local news feed limited to a maximum of ten items",
+    "Weather based on the saved location",
+    "Location through browser GPS permission or approximate IP lookup, with location settings",
+    "Prepared advertising placements on the home page",
+    "Local Navigator: basic map, nearby category search and route links — the dedicated page is integrated; publication availability is still being verified"
   ] },
-  { when: "Q1 2027", title: "Growth and competition", items: [
-    "Player rating (Elo) and seasonal leaderboards",
-    "Tournaments with a USDC prize pool",
-    "Friends and challenge by link",
-    "Notifications about your opponent's move and tournament start",
-    "More interface languages",
-    "NFT showcase: the best pictures of games",
-    "TCH rewards for puzzles",
+  { when: "Q1 2027", title: "Service completion and connected journeys", items: [
+    "Complete Navigator verification: return to HiMeet, mobile and desktop layouts, and location-permission flows",
+    "Connect news, nearby places and HiMeet pages with social discussions and communities",
+    "Improve search across people, posts, classifieds, services and HiMeet World information",
+    "Finish mobile adaptation of key pages and consistent navigation between sections",
+    "Add admin tools for advertising campaigns, placements and scheduling",
+    "Improve reporting, moderation and user-protection tools"
   ] },
-  { when: "Q2 2027", title: "Security and legal", items: [
-    "Group chats in the messenger",
-    "Paid independent audit of the smart contracts",
-    "Legal consultation on the token",
-    "A community vote on the main TCH tokenomics parameters",
+  { when: "Q2 2027", title: "Commerce and creator tools", items: [
+    "Develop the services marketplace: order states, archive, attachments, disputes and reliable payment synchronization",
+    "Develop communities: owner analytics, partner plans and subscription management",
+    "Expand advertising formats and advertiser tools",
+    "Develop digital goods, NFT Studio and creator showcases",
+    "Improve international RUB and USDC payment journeys where supported",
+    "Expand interface languages and translation quality"
   ] },
-  { when: "Q3 2027", title: "TCH trading and payments (conditional)", items: [
-    "Conditions: a passed audit, a legal review and a community of at least 50,000 people. A TCH/USDC pool on a DEX is possible no earlier than 3 months after the token was issued",
-    "Planned: paying for paid options and tournament fees in TCH with part of it burned, staking",
-    "Exchange listing only after launch and only where the law allows",
-    "If a condition is not met, the stage is postponed: it comes when it is ready, not by a date",
+  { when: "Q3 2027", title: "Scaling and Web3", items: [
+    "Expand Crypto Community and member interaction tools",
+    "Develop useful TCH scenarios strictly within the published tokenomics and separate whitepaper",
+    "Commission independent security reviews of critical smart contracts as readiness and funding allow",
+    "Improve international infrastructure, performance, monitoring and service resilience",
+    "Develop partnerships and integrations with external services"
   ] },
+  { when: "Beyond · readiness-based", title: "An open international platform", items: [
+    "Additional local information services and useful city data",
+    "Expand navigation coverage and local offers",
+    "New tools for communities, creators, sellers and advertisers",
+    "New Web3 and digital-asset integrations after technical, legal and security review",
+    "Scale according to real demand and testing results"
+  ] }
 ];
 
-/** Дорожная карта приложения до III квартала 2027 для сообщества игроков */
+/** HiMeet World ecosystem roadmap. Dates are indicative and delivery is readiness-based. */
 export default function Roadmap({ open }: { open?: boolean } = {}) {
   const { lang } = useApp();
   const ru = lang === "ru";
@@ -108,6 +116,10 @@ export default function Roadmap({ open }: { open?: boolean } = {}) {
         <span>🗺 {ru ? "Дорожная карта" : "Roadmap"}</span>
         <span className="opacity-50 transition group-open:rotate-180" aria-hidden>▾</span>
       </summary>
+      <figure className="mt-4 overflow-hidden rounded-2xl border border-sky-200/70 bg-sky-50 shadow-sm">
+        <img src={(process.env.NEXT_PUBLIC_BASE_PATH || "") + "/himeet-world-ecosystem.svg"} alt={ru ? "Визуальная концепция экосистемы HiMeet World" : "HiMeet World ecosystem visual overview"} width="1440" height="820" loading="lazy" decoding="async" className="block h-auto w-full" />
+        <figcaption className="px-3 py-2 text-center text-xs font-medium text-sky-950">{ru ? "HiMeet — международная цифровая Web3-экосистема с интерактивным мировым порталом HiMeet World." : "HiMeet — an international digital Web3 ecosystem with the interactive global portal HiMeet World."}</figcaption>
+      </figure>
       <p className="mt-2 text-xs opacity-70">
         {ru ? "Сроки ориентировочные: этап выходит, когда готов и проверен." : "Dates are approximate: a stage ships when it is ready and tested."}
       </p>

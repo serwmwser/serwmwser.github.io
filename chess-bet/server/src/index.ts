@@ -28,6 +28,7 @@ setCallHook((c) => { const r = tchOnCall(c); if (!r.ok && r.reason !== "short") 
 import { handleAds, setPayVerifier, setRefSource } from "./ads.js";
 import { handleServices, setServiceEscrowVerifier, setServiceOrderAuthorizer, setServiceDisputeResolver, setServiceDisputeLookup } from "./services.js";
 import { handleTranslate, handlePageTranslate } from "./translate.js";
+import { handleWorldNews, startWorldNewsRefresh } from "./worldNews.js";
 import { handleGuest, setGuestNotify } from "./guest.js";
 import { handleRefs, recordRef } from "./refs.js";
 import { handleFunnel } from "./funnel.js";
@@ -770,6 +771,7 @@ const server = http.createServer((req, res) => {
   if (url.pathname.startsWith("/api/guest/")) { handleGuest(req, res, url, viewerOf(req)).catch(() => { if (!res.headersSent) res.writeHead(500); res.end(); }); return; }
   if (url.pathname === "/api/translate") { handleTranslate(req, res, url, viewerOf(req)).catch(() => { if (!res.headersSent) res.writeHead(500); res.end(); }); return; }
   if (url.pathname === "/api/page-translate") { handlePageTranslate(req, res, url).catch(() => { if (!res.headersSent) res.writeHead(500); res.end(); }); return; }
+  if (url.pathname === "/api/world-news") { handleWorldNews(req, res, url).catch(() => { if (!res.headersSent) res.writeHead(500); res.end(); }); return; }
   if (url.pathname.startsWith("/api/puzzles/")) { handlePuzzles(req, res, url, viewerOf(req)).catch(() => { if (!res.headersSent) res.writeHead(500); res.end(); }); return; }
   if (url.pathname.startsWith("/api/dating/")) { handleDating(req, res, url, viewerOf(req)).catch(() => { if (!res.headersSent) res.writeHead(500); res.end(); }); return; }
   if (url.pathname.startsWith("/api/push/")) { handlePush(req, res, url, viewerOf(req)).catch(() => { if (!res.headersSent) res.writeHead(500); res.end(); }); return; }
@@ -1134,6 +1136,7 @@ async function main() {
   });
   ev("GameCancelled", (id: bigint) => { open.delete(Number(id)); });
   setInterval(() => void sync().catch((e) => console.error("sync:", e.message)), Math.max(1000, Number(SYNC_MS) || 60_000));
+  startWorldNewsRefresh();
   startTg();
   startMemberPay(); // доводит до конца платежи ЮKassa, по которым покупатель не вернулся на сайт
   setFinishHook((i) => { recordGame(i); onGameFinished(i); tchOnGame(i); }); // окончание бесплатной партии: задания, очки, турниры

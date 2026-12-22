@@ -2,6 +2,8 @@
 
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useApp } from "@/lib/ctx";
+import { startPageTranslate } from "@/lib/pageTranslate";
+import { useRef } from "react";
 
 type Article = {
   url: string;
@@ -39,6 +41,12 @@ function readList(key: string): string[] {
   try { const v = JSON.parse(localStorage.getItem(key) || "[]"); return Array.isArray(v) ? v.filter((x) => typeof x === "string") : []; }
   catch { return []; }
 }
+function readFavorites(): Article[] {
+  try {
+    const value = JSON.parse(localStorage.getItem(FAV_KEY) || "[]") as unknown[];
+    return value.filter((x): x is Article => !!x && typeof x === "object" && typeof (x as Article).url === "string" && typeof (x as Article).title === "string");
+  } catch { return []; }
+}
 function formatDate(value: string | undefined, locale: string) {
   if (!value) return "";
   const m = /^(\d{4})(\d{2})(\d{2})T(\d{2})(\d{2})(\d{2})/.exec(value);
@@ -52,6 +60,7 @@ function host(url: string) {
 
 export default function NewsClient() {
   const { lang } = useApp();
+  const titlesRef = useRef<HTMLDivElement>(null);
   const ru = lang === "ru";
   const locale = lang === "zh" ? "zh-CN" : lang === "ja" ? "ja-JP" : lang === "ko" ? "ko-KR" : lang === "ar" ? "ar" : lang;
   const [topic, setTopic] = useState("world");
@@ -59,7 +68,7 @@ export default function NewsClient() {
   const [query, setQuery] = useState("");
   const [submitted, setSubmitted] = useState("");
   const [articles, setArticles] = useState<Article[]>([]);
-  const [favorites, setFavorites] = useState<string[]>([]);
+  const [favorites, setFavorites] = useState<Article[]>([]);
   const [history, setHistory] = useState<string[]>([]);
   const [showFavorites, setShowFavorites] = useState(false);
   const [loading, setLoading] = useState(true);
@@ -67,7 +76,7 @@ export default function NewsClient() {
   const [updated, setUpdated] = useState("");
 
   useEffect(() => {
-    setFavorites(readList(FAV_KEY));
+    setFavorites(readFavorites());
     setHistory(readList(HISTORY_KEY));
   }, []);
 
@@ -99,9 +108,15 @@ export default function NewsClient() {
 
   useEffect(() => { void load(); }, [load]);
 
+  // For English and Russian UI, translate external headlines only; other languages use the existing global page translator.
+  useEffect(() => {
+    if (lang !== "en" && lang !== "ru") return;
+    return startPageTranslate(lang, () => titlesRef.current);
+  }, [lang, articles]);
+
   function toggleFavorite(url: string) {
     setFavorites((old) => {
-      const next = old.includes(url) ? old.filter((x) => x !== url) : [url, ...old].slice(0, 300);
+      const next = old.some((x) => x.url === url) ? old.filter((x) => x.url !== url) : [articles.find((x) => x.url === url), ...old].filter((x): x is Article => !!x).slice(0, 300);
       try { localStorage.setItem(FAV_KEY, JSON.stringify(next)); } catch {}
       return next;
     });
@@ -121,7 +136,8 @@ export default function NewsClient() {
     } catch { /* sharing was cancelled or unavailable */ }
   }
 
-  const visible = showFavorites ? articles.filter((x) => favorites.includes(x.url)) : articles;
+  const visible = showFavorites ? favorites : articles;
+  const favoriteUrls = new Set(favorites.map((x) => x.url));
 
   return (
     <main className="mx-auto min-h-screen max-w-6xl px-3 py-6 sm:px-5">
@@ -165,7 +181,7 @@ export default function NewsClient() {
       {!loading && error && <div role="alert" className="rounded-2xl border border-amber-300 bg-amber-50 p-5 text-sm text-amber-900">{error}</div>}
       {!loading && !error && visible.length === 0 && <div className="rounded-2xl border border-slate-200 p-8 text-center text-sm text-slate-500 dark:border-slate-800">{ru ? "Новостей пока нет. Измените тему или запрос." : "No stories found. Try another topic or search."}</div>}
 
-      <div className="grid gap-3 md:grid-cols-2">
+      <div ref={titlesRef} className="grid gap-3 md:grid-cols-2">
         {visible.map((article) => (
           <article key={article.url} className="flex min-w-0 flex-col rounded-2xl border border-slate-200 bg-white p-4 shadow-sm transition hover:shadow-md dark:border-slate-800 dark:bg-slate-900">
             <div className="mb-2 flex flex-wrap items-center gap-2 text-[11px] text-slate-500">
@@ -174,11 +190,11 @@ export default function NewsClient() {
               {article.seendate && <time dateTime={article.seendate}>{formatDate(article.seendate, locale)}</time>}
               {history.includes(article.url) && <span className="text-emerald-700 dark:text-emerald-300">{ru ? "Вы открывали" : "Read"}</span>}
             </div>
-            <h3 className="mb-4 flex-1 text-base font-bold leading-6 text-slate-900 dark:text-white">{article.title}</h3>
+            <div className="mb-4 flex-1"><h3 className="text-base font-bold leading-6 text-slate-900 dark:text-white">{article.title}</h3><details className="mt-2 text-xs text-slate-500"><summary className="cursor-pointer">{ru ? "Оригинальный заголовок" : "Original headline"}</summary><p data-notr className="mt-1">{article.title}</p></details></div>
             <div className="flex flex-wrap items-center justify-between gap-2 border-t border-slate-100 pt-3 dark:border-slate-800">
               <a href={article.url} target="_blank" rel="noopener noreferrer" onClick={() => markRead(article.url)} className="text-sm font-bold text-violet-700 hover:underline dark:text-violet-300">{ru ? "Открыть оригинал ↗" : "Read original ↗"}</a>
               <div className="flex items-center gap-3">
-                <button type="button" aria-label={ru ? "Сохранить новость" : "Save story"} aria-pressed={favorites.includes(article.url)} onClick={() => toggleFavorite(article.url)} className="text-sm font-semibold text-slate-600 hover:text-violet-700 dark:text-slate-300">{favorites.includes(article.url) ? "★" : "☆"} {ru ? "Сохранить" : "Save"}</button>
+                <button type="button" aria-label={ru ? "Сохранить новость" : "Save story"} aria-pressed={favoriteUrls.has(article.url)} onClick={() => toggleFavorite(article.url)} className="text-sm font-semibold text-slate-600 hover:text-violet-700 dark:text-slate-300">{favoriteUrls.has(article.url) ? "★" : "☆"} {ru ? "Сохранить" : "Save"}</button>
                 <button type="button" onClick={() => void share(article)} className="text-sm font-semibold text-slate-600 hover:text-violet-700 dark:text-slate-300">{ru ? "Поделиться" : "Share"}</button>
               </div>
             </div>

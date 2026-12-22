@@ -1,5 +1,5 @@
 "use client";
-import { useState, type FormEvent } from "react";
+import { useEffect, useState, type FormEvent } from "react";
 import { API_URL } from "@/lib/config";
 import Link from "next/link";
 import { useApp } from "@/lib/ctx";
@@ -15,8 +15,8 @@ export default function SearchClient() {
  const [q,setQ]=useState(""); const [mode,setMode]=useState<"all"|"web">("all");
  const [data,setData]=useState<Payload|null>(null); const [busy,setBusy]=useState(false); const [error,setError]=useState("");
  const [translations,setTranslations]=useState<Record<string,string>>({}); const [translating,setTranslating]=useState<string>("");
- async function search(e?:FormEvent) {
-  e?.preventDefault(); const term=q.trim(); if(term.length<2)return;
+ async function search(e?:FormEvent, query?:string) {
+  e?.preventDefault(); const term=(query ?? q).trim(); if(term.length<2)return;
   setBusy(true);setError("");setData(null);setTranslations({});
   try { const p=new URLSearchParams({q:term,mode,lang:lang||"en"});
    const r=await fetch(API_URL.replace(/\/+$/,"")+"/api/search?"+p.toString(),{cache:"no-store"});
@@ -24,6 +24,13 @@ export default function SearchClient() {
   } catch {setError(ru?"Поиск сейчас недоступен. Попробуйте ещё раз.":"Search is temporarily unavailable. Please try again.");}
   finally{setBusy(false);}
  }
+ useEffect(() => {
+  const initialQuery = new URLSearchParams(window.location.search).get("q")?.trim() || "";
+  if (initialQuery.length >= 2) {
+   setQ(initialQuery);
+   void search(undefined, initialQuery);
+  }
+ }, []);
  async function translate(item:Item) {
   if(translations[item.id]) {setTranslations(v=>{const n={...v};delete n[item.id];return n;});return;}
   setTranslating(item.id);

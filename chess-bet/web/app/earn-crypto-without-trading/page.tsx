@@ -4,8 +4,8 @@ import PageShell from "@/components/PageShell";
 export default function EarnCryptoWithoutTradingPage() {
   return (
     <PageShell
-      title="5 Ways to Earn Crypto Without Trading"
-      intro="You do not have to trade cryptocurrency to explore Web3 earning opportunities. Depending on your skills, audience and eligibility, you can create value, sell products, provide services or take part in reward programmes."
+      title="HiMeet TCH Token on Polygon"
+      intro="TCH (ChessTalk Token) is HiMeet’s in-app ERC-20 token on Polygon. Explore its fixed supply, tokenomics, smart contracts, reward rules and roadmap. Then read five ways to earn crypto without trading."
     >
       <nav aria-label="Breadcrumb" className="text-xs opacity-70">
         <Link href="/" className="underline">Home</Link> › <span>Earn Crypto Without Trading</span>
@@ -19,6 +19,8 @@ export default function EarnCryptoWithoutTradingPage() {
         <p><strong>Planned, not yet available:</strong> payments in TCH, staking, tournament entry fees and exchange liquidity. These are roadmap items, not currently available earning or payment features.</p>
         <p>Token rewards are not guaranteed income and TCH has no guaranteed market price. Read the <Link href="/whitepaper/" className="underline">HiMeet whitepaper</Link> and the risks on the <Link href="/token/" className="underline">TCH token page</Link> before participating.</p>
       </section>
+
+      <h2 className="text-2xl font-bold">5 Ways to Earn Crypto Without Trading</h2>
 
       <p>Many people search for ways to earn cryptocurrency without day trading, reading charts or speculating on token prices. One alternative is to use digital platforms to build an audience, offer useful products and services, or participate in clearly defined reward programmes. Here are five approaches available in the wider Web3 economy, including features offered on this platform.</p>
 

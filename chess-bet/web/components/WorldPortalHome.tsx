@@ -57,6 +57,7 @@ export default function WorldPortalHome() {
   const [weather, setWeather] = useState<{ temperature: number; code: number; city: string } | null>(null);
   const [rates, setRates] = useState<Record<string, number> | null>(null);
   const [ratesDate, setRatesDate] = useState<string | null>(null);
+  const [ratesError, setRatesError] = useState(false);
   const [cryptoPrices, setCryptoPrices] = useState<Record<string, number> | null>(null);
   const [cryptoUpdatedAt, setCryptoUpdatedAt] = useState<number | null>(null);
   const [cryptoError, setCryptoError] = useState(false);
@@ -88,16 +89,25 @@ export default function WorldPortalHome() {
       fetch("https://api.frankfurter.dev/v2/rates?base=EUR&quotes=USD,GBP,CHF,PLN,CNY,JPY", { cache: "no-store" })
         .then((r) => { if (!r.ok) throw new Error("rates unavailable"); return r.json(); })
         .then((data: { quote: string; rate: number; date: string }[]) => {
-          if (!active || !Array.isArray(data)) return;
+          if (!active) return;
+          if (!Array.isArray(data) || !data.length) throw new Error("rates response is empty");
           const values: Record<string, number> = {};
           for (const row of data) {
             const rate = Number(row.rate);
             if (Number.isFinite(rate)) values[row.quote] = rate;
           }
+          if (!Object.keys(values).length) throw new Error("no exchange rates returned");
           setRates(values);
           setRatesDate(data[0]?.date || null);
+          setRatesError(false);
         })
-        .catch(() => { if (active) setRates(null); });
+        .catch(() => {
+          if (active) {
+            setRates(null);
+            setRatesDate(null);
+            setRatesError(true);
+          }
+        });
     };
     loadRates();
     const ratesTimer = window.setInterval(loadRates, 15 * 60 * 1000);
@@ -314,7 +324,9 @@ export default function WorldPortalHome() {
             </div>
             <p className="mt-2 text-[10px] text-slate-500 dark:text-slate-400">{ratesDate
               ? (ru ? "Данные на " : "Reference date: ") + ratesDate
-              : (ru ? "Загрузка курсов…" : "Loading exchange rates…")} · Frankfurter</p>
+              : ratesError
+                ? (ru ? "Курсы временно недоступны" : "Exchange rates temporarily unavailable")
+                : (ru ? "Загрузка курсов…" : "Loading exchange rates…")} · Frankfurter</p>
           </section>
           <section className="rounded-2xl border border-slate-200 bg-white/90 p-4 shadow-sm dark:border-white/10 dark:bg-slate-900/80">
             <div className="mb-3 flex items-center justify-between gap-2">

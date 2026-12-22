@@ -128,7 +128,7 @@ export function LocationSettings({ lang }: { lang: string }) {
       </div>
       <button type="button" onClick={detect} disabled={busy} className="btn btn-primary">{busy ? (ru ? "Определяем…" : "Detecting…") : (ru ? "Определить местоположение" : "Detect my location")}</button>
       {error && <p role="status" className="mt-2 text-sm text-rose-600">{error}</p>}
-      <p className="mt-2 text-xs opacity-60">{ru ? "Приблизительное определение по IP может быть неточным. Точное местоположение доступно только после разрешения геолокации браузера." : "IP-based location is approximate and may be inaccurate. Precise location is available only when browser geolocation is allowed."}</p>
+      <p className="mt-2 text-xs opacity-60">{ru ? "Определение по IP приблизительное: публичный IP передаётся сервису ipwho.is для поиска региона. Точное местоположение доступно только после разрешения геолокации браузера." : "IP-based detection is approximate: your public IP is sent to ipwho.is to estimate your region. Precise location is available only when browser geolocation is allowed."}</p>
     </section>
   );
 }

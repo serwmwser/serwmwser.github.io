@@ -42,7 +42,7 @@ export default function WorldPortalHome() {
   const ru = lang === "ru";
   const [news, setNews] = useState<NewsResponse | null>(null);
   const [newsError, setNewsError] = useState(false);
-  const [newsLocation, setNewsLocation] = useState<{ city?: string; country?: string } | null>(null);
+  const [newsLocation, setNewsLocation] = useState<{ city?: string; country?: string; countryCode?: string } | null>(null);
   const [weather, setWeather] = useState<{ temperature: number; code: number; city: string } | null>(null);
   const [rates, setRates] = useState<{ USD?: number; GBP?: number; CHF?: number } | null>(null);
   const [weatherError, setWeatherError] = useState(false);
@@ -75,7 +75,7 @@ export default function WorldPortalHome() {
   useEffect(() => {
     setNewsLocation(getSavedHiMeetLocation());
     const updateLocation = (event: Event) => {
-      const value = (event as CustomEvent<{ city?: string; country?: string }>).detail;
+      const value = (event as CustomEvent<{ city?: string; country?: string; countryCode?: string }>).detail;
       setNewsLocation(value || null);
     };
     window.addEventListener(HIMEET_LOCATION_EVENT, updateLocation);
@@ -88,6 +88,7 @@ export default function WorldPortalHome() {
     if (newsLocation?.city && newsLocation?.countryCode) {
       params.set("city", newsLocation.city);
       params.set("country", newsLocation.countryCode);
+      if (newsLocation.country) params.set("countryName", newsLocation.country);
     }
     fetch(`${API_URL.replace(/\/+$/, "")}/api/world-news?${params.toString()}`, { cache: "no-store" })
       .then(async (response) => { if (!response.ok) throw new Error("news unavailable"); return response.json() as Promise<NewsResponse>; })

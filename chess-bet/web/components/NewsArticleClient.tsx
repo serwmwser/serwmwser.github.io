@@ -45,7 +45,7 @@ export default function NewsArticleClient() {
           <div className="mt-8 rounded-2xl border border-violet-200/70 bg-violet-50/70 p-4 dark:border-violet-300/15 dark:bg-violet-400/10">
             <h2 className="font-extrabold text-slate-900 dark:text-white">{ru ? "Обсудим это в HiMeet?" : "Join the conversation on HiMeet"}</h2>
             <p className="mt-1 text-sm leading-6 text-slate-600 dark:text-slate-300">{ru ? "Знакомьтесь, общайтесь и обсуждайте события с людьми из разных стран." : "Meet people, chat and discuss current events with people around the world."}</p>
-            <Link href="/play/" className="btn btn-primary mt-3">{ru ? "Присоединиться к HiMeet" : "Join HiMeet"} →</Link>
+            <Link href="/#hm-world-services" className="btn btn-primary mt-3">{ru ? "Присоединиться к HiMeet" : "Join HiMeet"} →</Link>
           </div>
           <a href={item.url} target="_blank" rel="noopener noreferrer" className="mt-6 inline-flex min-h-11 items-center justify-center rounded-xl border border-slate-300 px-4 py-2 text-sm font-bold text-slate-700 hover:bg-slate-50 dark:border-white/20 dark:text-slate-200 dark:hover:bg-white/5">{ru ? "Читать оригинал на сайте источника ↗" : "Read the original at the source ↗"}</a>
         </> : <div className="py-12 text-center">

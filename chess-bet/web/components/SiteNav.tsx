@@ -16,7 +16,7 @@ const ITEMS: Item[] = [
   { href: ROUTES.ads, ru: "Объявления", en: "Classifieds", icon: "🛍" },
   { href: "/services/", ru: "Биржа услуг", en: "Services", icon: "💼" },
   { href: ROUTES.dating, ru: "Знакомства", en: "Dating", icon: "💞" },
-  { href: ROUTES.home + "#games", ru: "Играть", en: "Play", icon: "♞", also: [ROUTES.chess, ROUTES.crypto, ROUTES.puzzles, ROUTES.tournaments, ROUTES.cartoon, ROUTES.cartoon3d] },
+  { href: "/play/#games", ru: "Играть", en: "Play", icon: "♞", also: [ROUTES.chess, ROUTES.crypto, ROUTES.puzzles, ROUTES.tournaments, ROUTES.cartoon, ROUTES.cartoon3d] },
   { href: ROUTES.nft, ru: "NFT студия", en: "NFT Studio", icon: "🎨" },
   { href: ROUTES.token, ru: "Заработать", en: "Earn", icon: "💰", also: [ROUTES.affiliates, ROUTES.roadmap, ROUTES.whitepaper] },
 ];

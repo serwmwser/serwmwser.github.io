@@ -93,11 +93,11 @@ export default function Landing({ onStart }: { onStart: () => void }) {
           <div className="max-w-2xl">
             <div className="inline-flex items-center gap-2 rounded-full border border-white/20 bg-white/10 px-3 py-2 text-[11px] font-bold tracking-wider text-white/90">
               <span>✦</span>
-              {ru ? "ПЛАТНЫЕ И БЕСПЛАТНЫЕ СООБЩЕСТВА" : "PAID AND FREE COMMUNITIES"}
+              {ru ? "МЕЖДУНАРОДНАЯ WEB3 SOCIAL ПЛАТФОРМА" : "INTERNATIONAL WEB3 SOCIAL PLATFORM"}
             </div>
 
             <h1 className="mt-6 max-w-2xl text-4xl font-black leading-[1.08] tracking-tight sm:text-5xl lg:text-6xl">
-              {ru ? "Платные сообщества и биржа услуг на любом языке" : "Paid communities and a services marketplace, in every language"}
+              {ru ? "Международная Web3-платформа: общайтесь, знакомьтесь и зарабатывайте" : "The Web3 social super app to connect, create and earn"}
             </h1>
 
             <p className="mt-6 max-w-xl text-base leading-relaxed text-white/85 sm:text-lg">
@@ -233,8 +233,8 @@ export default function Landing({ onStart }: { onStart: () => void }) {
 
       {/* Что такое HiMeet */}
       <section className="mx-auto max-w-3xl px-4 py-8 text-center space-y-3">
-        <h2 className="text-2xl font-extrabold sm:text-3xl">{ru ? "Что такое HiMeet?" : "What is HiMeet?"}</h2>
-        <p className="text-sm sm:text-base opacity-85">{ru ? "HiMeet это мессенджер с автопереводом, звонками и голосовыми сообщениями, в котором под одним профилем собраны сообщества, объявления, знакомства и игры. Сильная сторона: один профиль для общения на любом языке и клубов, где автор зарабатывает. Автор из России может продавать платный клуб иностранной аудитории, и его поймут. Создатели получают собственную страницу, приём платежей, магазин товаров и партнёрскую программу." : "HiMeet is a messenger with auto-translation, calls and voice messages that brings communities, classifieds, dating and games under one profile. Its strength: one profile for chatting in any language and for clubs where the author earns. An author from Russia can sell a paid club to a foreign audience and be understood. Creators get their own page, payments, a product shop and a partner programme."}</p>
+        <h2 className="text-2xl font-extrabold sm:text-3xl">{ru ? "HiMeet — международная Web3-платформа для общения и заработка создателей" : "HiMeet — an international Web3 platform for social connection and creator monetization"}</h2>
+        <p className="text-sm sm:text-base opacity-85">{ru ? "HiMeet — международная Web3 Social Super App, объединяющая социальную сеть, мессенджер с автопереводом, звонки, знакомства, сообщества, объявления, маркетплейс цифровых товаров и услуг, игры и криптовалютные функции на Polygon. Создатели могут запускать платные сообщества, продавать цифровые продукты и услуги и развивать партнёрскую аудиторию. За определённые действия, включая подходящие звонки между профилями, начисляются вознаграждения TCH с установленными ограничениями. Платформа объединяет общение, возможности монетизации и Web3-инструменты в одном профиле." : "HiMeet is an international Web3 social super app combining a social network, auto-translated messenger, calls, dating, communities, classifieds, a digital products and services marketplace, games and Polygon crypto features. Creators can launch paid communities, sell digital products and services, and grow an affiliate audience. TCH rewards are credited for eligible activity, including qualifying calls between profiles, subject to limits. HiMeet brings social connection, creator monetization and Web3 tools together in one profile."}</p>
       </section>
 
       {/* Разделы */}

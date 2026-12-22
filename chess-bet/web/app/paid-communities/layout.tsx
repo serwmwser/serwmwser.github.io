@@ -4,13 +4,13 @@ import { EN } from "./content";
 const SITE = "https://himeet.online";
 const PATH = "/paid-communities/";
 
-const SEO_TITLE = "Paid Communities and Private Clubs | HiMeet";
-const SEO_DESC = "Create a paid community on HiMeet: subscriptions in rubles or USDC, free trial, chat with automatic translation for members from different countries.";
+const SEO_TITLE = "Create a Paid Community and Earn RUB or USDC | HiMeet";
+const SEO_DESC = "Launch a paid international community on HiMeet, grow your audience and receive membership subscriptions in RUB or USDC. Offer free trials, manage access and chat with members using automatic translation. Income is not guaranteed.";
 
 export const metadata: Metadata = {
   title: { absolute: SEO_TITLE },
   description: SEO_DESC,
-  keywords: ["paid community", "membership community platform", "private club subscription", "Skool alternative", "создать платное сообщество", "закрытый клуб по подписке", "платная подписка сообщество", "заработок на сообществе"],
+  keywords: ["paid community", "membership community platform", "monetize a community", "community subscription payments USDC", "creator earnings platform", "private club subscription", "Skool alternative", "создать платное сообщество", "закрытый клуб по подписке", "платная подписка сообщество", "заработок на сообществе", "принимать подписки USDC", "монетизация сообщества"],
   alternates: { canonical: PATH },
   openGraph: { type: "website", url: SITE + PATH, title: SEO_TITLE, description: SEO_DESC, images: ["/og.png"] },
   twitter: { card: "summary_large_image", title: EN.seoTitle, description: EN.seoDesc, images: ["/og.png"] },

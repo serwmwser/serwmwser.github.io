@@ -41,6 +41,34 @@ export default function WorldPortalHome() {
   const ru = lang === "ru";
   const [news, setNews] = useState<NewsResponse | null>(null);
   const [newsError, setNewsError] = useState(false);
+  const [weather, setWeather] = useState<{ temperature: number; code: number; city: string } | null>(null);
+  const [rates, setRates] = useState<{ USD?: number; GBP?: number; CHF?: number } | null>(null);
+  const [weatherError, setWeatherError] = useState(false);
+  useEffect(() => {
+    let active = true;
+    const loadWeather = (latitude: number, longitude: number) => {
+      fetch(`https://api.open-meteo.com/v1/forecast?latitude=${latitude}&longitude=${longitude}&current=temperature_2m,weather_code&timezone=auto`)
+        .then((r) => { if (!r.ok) throw new Error("weather unavailable"); return r.json(); })
+        .then((data) => {
+          if (!active) return;
+          const place = data.timezone?.split("/")?.pop()?.replace(/_/g, " ") || "Local";
+          setWeather({ temperature: Math.round(data.current.temperature_2m), code: data.current.weather_code, city: place });
+        })
+        .catch(() => { if (active) setWeatherError(true); });
+    };
+    if (typeof navigator !== "undefined" && navigator.geolocation) {
+      navigator.geolocation.getCurrentPosition(
+        (position) => loadWeather(position.coords.latitude, position.coords.longitude),
+        () => loadWeather(50.9, 6.0),
+        { timeout: 5000, maximumAge: 900000 }
+      );
+    } else loadWeather(50.9, 6.0);
+    fetch("https://api.frankfurter.app/latest?from=EUR&to=USD,GBP,CHF")
+      .then((r) => { if (!r.ok) throw new Error("rates unavailable"); return r.json(); })
+      .then((data) => { if (active) setRates(data.rates); })
+      .catch(() => { if (active) setRates(null); });
+    return () => { active = false; };
+  }, []);
   useEffect(() => {
     let active = true;
     setNewsError(false);
@@ -82,22 +110,80 @@ export default function WorldPortalHome() {
         </div>
       </section>
 
-      <section aria-labelledby="hm-world-news" className="hm-world-news-panel rounded-2xl border border-slate-200 bg-white/90 p-4 shadow-sm dark:border-white/10 dark:bg-slate-900/80 sm:p-5">
-        <div className="mb-3 flex flex-wrap items-end justify-between gap-2">
-          <div>
-            <p className="text-xs font-bold uppercase tracking-[.16em] text-violet-600 dark:text-violet-300">HiMeet World</p>
-            <h2 id="hm-world-news" className="text-xl font-black text-slate-900 dark:text-white">{ru ? "Новости мира" : "World news"}</h2>
+      <section aria-label={ru ? "Новости, баннеры и полезная информация" : "News and live information"} className="grid min-w-0 items-start gap-4 lg:grid-cols-[minmax(190px,0.82fr)_minmax(0,1.7fr)_minmax(210px,0.9fr)]">
+        <aside className="min-w-0 space-y-4" aria-label={ru ? "Интересное" : "Discover"}>
+          <a href="https://himeet.online/#hm-world-services" className="group relative block min-h-44 overflow-hidden rounded-2xl border border-violet-200/50 bg-slate-900 shadow-lg">
+            <img src="https://images.unsplash.com/photo-1529156069898-49953e39b3ac?w=700&auto=format&fit=crop&q=80" alt="" className="absolute inset-0 h-full w-full object-cover transition duration-500 group-hover:scale-105" loading="lazy" />
+            <div className="absolute inset-0 bg-gradient-to-t from-slate-950/90 via-slate-950/20 to-transparent" />
+            <div className="relative flex min-h-44 flex-col justify-end p-4 text-white">
+              <span className="text-[10px] font-bold uppercase tracking-[.18em] text-violet-200">HiMeet World</span>
+              <strong className="mt-1 text-lg leading-tight">{ru ? "Откройте мир HiMeet" : "Explore HiMeet World"}</strong>
+              <span className="mt-2 text-xs font-semibold">{ru ? "Общение без границ →" : "Connect without borders →"}</span>
+            </div>
+          </a>
+          <a href="https://www.l1.nl/" target="_blank" rel="noreferrer" className="group relative block min-h-36 overflow-hidden rounded-2xl border border-slate-200 bg-slate-900 shadow-sm">
+            <img src="https://images.unsplash.com/photo-1501386761578-eac5c94b800a?w=700&auto=format&fit=crop&q=80" alt="" className="absolute inset-0 h-full w-full object-cover transition duration-500 group-hover:scale-105" loading="lazy" />
+            <div className="absolute inset-0 bg-gradient-to-t from-black/85 to-black/5" />
+            <div className="relative flex min-h-36 flex-col justify-end p-4 text-white">
+              <span className="text-xs font-bold uppercase tracking-wider text-amber-200">{ru ? "Новости региона" : "Regional news"}</span>
+              <strong className="mt-1 text-lg">L1 Limburg</strong>
+              <span className="text-xs">{ru ? "Местные новости и радио →" : "Local news & radio →"}</span>
+            </div>
+          </a>
+          <div className="rounded-2xl border border-violet-200/60 bg-white/90 p-4 shadow-sm dark:border-white/10 dark:bg-slate-900/80">
+            <h3 className="mb-3 text-sm font-extrabold text-slate-900 dark:text-white">📻 {ru ? "Слушать радио" : "Listen to radio"}</h3>
+            <div className="space-y-2 text-sm">
+              <a className="flex items-center justify-between gap-2 rounded-xl bg-slate-50 px-3 py-2 font-semibold text-slate-700 hover:bg-violet-50 dark:bg-white/5 dark:text-slate-200" href="https://www.nporadio1.nl/" target="_blank" rel="noreferrer">NPO Radio 1 <span>↗</span></a>
+              <a className="flex items-center justify-between gap-2 rounded-xl bg-slate-50 px-3 py-2 font-semibold text-slate-700 hover:bg-violet-50 dark:bg-white/5 dark:text-slate-200" href="https://www.nporadio2.nl/" target="_blank" rel="noreferrer">NPO Radio 2 <span>↗</span></a>
+              <a className="flex items-center justify-between gap-2 rounded-xl bg-slate-50 px-3 py-2 font-semibold text-slate-700 hover:bg-violet-50 dark:bg-white/5 dark:text-slate-200" href="https://www.l1.nl/" target="_blank" rel="noreferrer">L1 Radio <span>↗</span></a>
+            </div>
+            <p className="mt-2 text-[11px] text-slate-500 dark:text-slate-400">{ru ? "Откроется эфир на сайте радиостанции." : "Opens the live stream on the station website."}</p>
           </div>
-          <span className="text-xs text-slate-500 dark:text-slate-400">{news?.sourceUpdatedAt ? (ru ? "Обновлено: " : "Updated: ") + new Date(news.sourceUpdatedAt).toLocaleString(lang || "en") : (ru ? "Получаем новости…" : "Loading news…")}</span>
-        </div>
-        {(news?.stale || news?.partial) && <p className="mb-3 rounded-lg bg-amber-50 px-3 py-2 text-xs text-amber-800 dark:bg-amber-400/10 dark:text-amber-200">{news.stale ? (ru ? "Показываем последние сохранённые данные: обновление источника ожидается." : "Showing the last saved feed while the source refreshes.") : (ru ? "Некоторые источники временно недоступны; показаны доступные и сохранённые новости." : "Some sources are temporarily unavailable; available and cached stories are shown.")}</p>}
-        {news?.items?.length ? <div className="grid gap-3 md:grid-cols-2">
-          {news.items.slice(0, 8).map((item) => <article key={item.id} className="hm-world-news-card rounded-xl border border-slate-200 p-3 dark:border-white/10">
-            <h3 className="font-bold leading-5 text-slate-900 dark:text-white"><Link href={`/news/?id=${encodeURIComponent(item.id)}`} className="hover:text-violet-700 dark:hover:text-violet-300">{item.title}</Link></h3>
-            {item.description && <p className="mt-2 text-sm leading-5 text-slate-600 dark:text-slate-300">{item.description}</p>}
-            <div className="mt-3 flex flex-wrap gap-x-3 gap-y-1 text-xs text-slate-500 dark:text-slate-400"><span>{item.source}</span>{item.publishedAt && <time dateTime={item.publishedAt}>{new Date(item.publishedAt).toLocaleString(lang || "en")}</time>}<Link href={`/news/?id=${encodeURIComponent(item.id)}`} className="font-semibold text-violet-700 dark:text-violet-300">{ru ? "Открыть новость →" : "Read story →"}</Link></div>
-          </article>)}
-        </div> : <p className="rounded-xl bg-slate-50 p-4 text-sm text-slate-600 dark:bg-white/5 dark:text-slate-300">{newsError ? (ru ? "Новости временно недоступны. Попробуйте позже." : "News are temporarily unavailable. Please try again later.") : (ru ? "Загружаем свежие новости из открытых источников…" : "Fetching current stories from open sources…")}</p>}
+        </aside>
+
+        <section aria-labelledby="hm-world-news" className="hm-world-news-panel min-w-0 rounded-2xl border border-slate-200 bg-white/90 p-4 shadow-sm dark:border-white/10 dark:bg-slate-900/80 sm:p-5">
+          <div className="mb-3 flex flex-wrap items-end justify-between gap-2">
+            <div>
+              <p className="text-xs font-bold uppercase tracking-[.16em] text-violet-600 dark:text-violet-300">HiMeet World · Live</p>
+              <h2 id="hm-world-news" className="text-xl font-black text-slate-900 dark:text-white">{ru ? "Новости мира" : "World news"}</h2>
+            </div>
+            <span className="text-xs text-slate-500 dark:text-slate-400">{news?.sourceUpdatedAt ? (ru ? "Обновлено " : "Updated ") + new Date(news.sourceUpdatedAt).toLocaleTimeString(lang || "en", { hour: "2-digit", minute: "2-digit" }) : (ru ? "Загрузка…" : "Loading…")}</span>
+          </div>
+          {news?.items?.length ? <ol className="divide-y divide-slate-200 dark:divide-white/10">
+            {news.items.slice(0, 20).map((item, index) => <li key={item.id} className="group flex min-w-0 items-start gap-3 py-3 first:pt-1">
+              <span className="mt-0.5 w-6 shrink-0 text-xs font-black tabular-nums text-violet-500">{String(index + 1).padStart(2, "0")}</span>
+              <h3 className="min-w-0 flex-1 text-sm font-bold leading-6 text-slate-800 dark:text-slate-100"><Link href={`/news/?id=${encodeURIComponent(item.id)}`} className="decoration-violet-400 decoration-2 underline-offset-4 group-hover:text-violet-700 group-hover:underline dark:group-hover:text-violet-300">{item.title}</Link></h3>
+              <span aria-hidden="true" className="pt-1 text-violet-500 opacity-0 transition group-hover:opacity-100">↗</span>
+            </li>)}
+          </ol> : <p className="rounded-xl bg-slate-50 p-4 text-sm text-slate-600 dark:bg-white/5 dark:text-slate-300">{newsError ? (ru ? "Новости временно недоступны. Попробуйте позже." : "News are temporarily unavailable.") : (ru ? "Загружаем свежие заголовки…" : "Loading latest headlines…")}</p>}
+          {(news?.stale || news?.partial) && <p className="mt-3 text-[11px] text-amber-700 dark:text-amber-300">{ru ? "Некоторые источники обновляются с задержкой." : "Some sources are updating with a delay."}</p>}
+        </section>
+
+        <aside className="min-w-0 space-y-4" aria-label={ru ? "Погода и курсы валют" : "Weather and exchange rates"}>
+          <section className="overflow-hidden rounded-2xl border border-sky-200/70 bg-gradient-to-br from-sky-500 to-indigo-600 p-4 text-white shadow-lg">
+            <div className="flex items-center justify-between gap-2">
+              <h2 className="text-sm font-extrabold">{ru ? "Погода рядом" : "Local weather"}</h2>
+              <span className="text-xl">🌤️</span>
+            </div>
+            {weather ? <><div className="mt-3 text-4xl font-black tabular-nums">{weather.temperature}°C</div><p className="mt-1 text-xs text-white/85">{weather.city}</p></> : <p className="mt-4 text-sm text-white/85">{weatherError ? (ru ? "Погода временно недоступна" : "Weather unavailable") : (ru ? "Определяем погоду…" : "Getting local weather…")}</p>}
+            <p className="mt-3 text-[10px] text-white/70">{ru ? "Данные Open-Meteo" : "Data by Open-Meteo"}</p>
+          </section>
+          <section className="rounded-2xl border border-slate-200 bg-white/90 p-4 shadow-sm dark:border-white/10 dark:bg-slate-900/80">
+            <div className="mb-3 flex items-center justify-between gap-2">
+              <h2 className="text-sm font-extrabold text-slate-900 dark:text-white">{ru ? "Курсы валют" : "Exchange rates"}</h2>
+              <span className="text-lg">💱</span>
+            </div>
+            <p className="mb-3 text-[11px] text-slate-500 dark:text-slate-400">{ru ? "За 1 EUR" : "Per 1 EUR"}</p>
+            <div className="space-y-3">
+              {(["USD", "GBP", "CHF"] as const).map((currency) => <div key={currency} className="flex items-center justify-between gap-2 border-b border-slate-100 pb-2 last:border-0 dark:border-white/10">
+                <span className="text-sm font-bold text-slate-700 dark:text-slate-200">{currency}</span>
+                <span className="mono text-sm font-bold text-slate-900 dark:text-white">{rates?.[currency] ? rates[currency]!.toFixed(3) : "—"}</span>
+              </div>)}
+            </div>
+            <p className="mt-2 text-[10px] text-slate-500 dark:text-slate-400">{ru ? "Источник: Frankfurter · ЕЦБ" : "Source: Frankfurter · ECB"}</p>
+          </section>
+          <a href="https://www.ecb.europa.eu/stats/policy_and_exchange_rates/euro_reference_exchange_rates/html/index.en.html" target="_blank" rel="noreferrer" className="block rounded-2xl border border-violet-200/60 bg-violet-50/80 p-4 text-sm font-bold text-violet-900 transition hover:bg-violet-100 dark:border-violet-300/15 dark:bg-violet-400/10 dark:text-violet-100">{ru ? "Другие финансовые новости и курсы →" : "More financial data →"}</a>
+        </aside>
       </section>
 
       <section aria-labelledby="hm-world-services">

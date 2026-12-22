@@ -66,11 +66,11 @@ const SECTION_SEO: Record<string, { ru: string; en: string; links: [string, stri
 };
 
 function SectionSeoLinks({ pathname }: { pathname: string }) {
-  const section = SECTION_SEO[pathname.replace(/\\/$/, "")];
+  const section = SECTION_SEO[(pathname.endsWith("/") ? pathname.slice(0, -1) : pathname)];
   if (!section) return null;
   return (
     <section className="card space-y-3" aria-label="Explore related HiMeet sections">
-      <h2 className="text-lg font-bold">HiMeet · {pathname.replace(/^\\//, "").replace(/-/g, " ")}</h2>
+      <h2 className="text-lg font-bold">HiMeet · {pathname.slice(1).replace(/-/g, " ")}</h2>
       <p className="text-sm opacity-85">{section.ru}</p>
       <p className="text-sm opacity-85">{section.en}</p>
       <nav className="flex flex-wrap gap-x-4 gap-y-2 text-sm" aria-label="Related HiMeet sections">

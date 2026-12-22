@@ -2,13 +2,13 @@ import type { Metadata } from "next";
 import { EN } from "./content";
 
 const SITE = "https://himeet.online";
-const SEO_TITLE = "Classifieds & Services Marketplace: Buy, Sell, Hire | HiMeet";
-const SEO_DESC = "Buy, sell, rent, find jobs and hire services in the HiMeet international marketplace. Search by country and city, with translated chats.";
+const SEO_TITLE = "International Classifieds: Buy, Sell, Rent & Find Work | HiMeet";
+const SEO_DESC = "Discover international classifieds on HiMeet: buy and sell goods, find rentals, jobs and local services worldwide. Search by country and city and contact people through translated chat. HiMeet also connects listings with a wider Web3 social and creator ecosystem.";
 
 export const metadata: Metadata = {
   title: { absolute: SEO_TITLE },
   description: SEO_DESC,
-  keywords: ["HiMeet classifieds", "international classifieds", "classified ads", "free classifieds", "international marketplace", "buy and sell marketplace", "buy and sell online", "sell items online", "property rentals", "local services", "jobs and services", "Avito alternative", "объявления HiMeet", "доска объявлений онлайн", "бесплатные объявления", "объявления по городам", "купить и продать", "аренда жилья", "работа и услуги", "альтернатива Авито"],
+  keywords: ["HiMeet classifieds", "international classifieds", "classified ads", "free classifieds", "international marketplace", "global classified ads", "Web3 social marketplace", "buy and sell marketplace", "buy and sell online", "sell items online", "property rentals", "local services", "jobs and services", "Avito alternative", "объявления HiMeet", "доска объявлений онлайн", "бесплатные объявления", "объявления по городам", "купить и продать", "аренда жилья", "работа и услуги", "альтернатива Авито", "международная доска объявлений", "объявления по всему миру", "Web3 маркетплейс"],
   alternates: { canonical: "/ads/" },
   openGraph: { type: "website", url: SITE + "/ads/", title: SEO_TITLE, description: SEO_DESC, images: ["/og.png"] },
   twitter: { card: "summary_large_image", title: EN.seoTitle, description: EN.seoDesc, images: ["/og.png"] },

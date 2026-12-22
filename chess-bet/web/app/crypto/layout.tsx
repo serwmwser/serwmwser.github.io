@@ -2,13 +2,13 @@ import type { Metadata } from "next";
 import { EN } from "./content";
 
 const SITE = "https://himeet.online";
-const TITLE = "Crypto Community & Web3 on Polygon";
-const DESC = "Join the HiMeet crypto community for blockchain, Web3, TCH token updates and NFT creation on Polygon. Explore optional USDC chess and connect with members.";
+const TITLE = "Web3 Crypto Community, TCH Token & Polygon Ecosystem | HiMeet";
+const DESC = "Explore the HiMeet Web3 ecosystem: TCH token rewards on Polygon, crypto community, NFT Studio, digital ownership and social features. Learn how eligible calls, free games and feed posts can earn TCH, with current limits and token utility explained transparently.";
 
 export const metadata: Metadata = {
   title: { absolute: TITLE + " | HiMeet" },
   description: DESC,
-  keywords: ["crypto community", "Web3 community", "blockchain community", "crypto social network", "digital assets community", "Polygon crypto community", "USDC chess", "crypto chess game", "play chess for USDC", "TCH token", "NFT on Polygon", "криптосообщество", "крипто сообщество", "блокчейн сообщество", "сообщество Web3", "крипто социальная сеть", "крипто шахматы", "шахматы на USDC"],
+  keywords: ["crypto community", "Web3 community", "blockchain community", "crypto social network", "Web3 social super app", "TCH token rewards", "earn TCH on Polygon", "token rewards for calls", "digital assets community", "Polygon crypto community", "USDC chess", "crypto chess game", "play chess for USDC", "TCH token", "NFT on Polygon", "криптосообщество", "крипто сообщество", "блокчейн сообщество", "сообщество Web3", "крипто социальная сеть", "Web3 суперапп", "заработок токенов TCH", "награды за звонки", "крипто шахматы", "шахматы на USDC"],
   alternates: { canonical: "/crypto/" },
   openGraph: { type: "website", url: SITE + "/crypto/", title: TITLE + " | HiMeet", description: DESC, images: ["/og.png"] },
   twitter: { card: "summary_large_image", title: TITLE + " | HiMeet", description: DESC, images: ["/og.png"] },

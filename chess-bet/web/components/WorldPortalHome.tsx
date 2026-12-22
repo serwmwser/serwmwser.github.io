@@ -89,7 +89,11 @@ export default function WorldPortalHome() {
         .then((r) => { if (!r.ok) throw new Error("rates unavailable"); return r.json(); })
         .then((data: { quote: string; rate: number; date: string }[]) => {
           if (!active || !Array.isArray(data)) return;
-          const values = Object.fromEntries(data.map((row) => [row.quote, Number(row.rate)]).filter((row) => Number.isFinite(row[1])));
+          const values: Record<string, number> = {};
+          for (const row of data) {
+            const rate = Number(row.rate);
+            if (Number.isFinite(rate)) values[row.quote] = rate;
+          }
           setRates(values);
           setRatesDate(data[0]?.date || null);
         })
@@ -245,15 +249,6 @@ export default function WorldPortalHome() {
               <span className="mt-2 text-xs font-semibold">{ru ? "Общение без границ →" : "Connect without borders →"}</span>
             </div>
           </a>
-          <a href="https://www.l1.nl/" target="_blank" rel="noreferrer" className="group relative block min-h-36 overflow-hidden rounded-2xl border border-slate-200 bg-slate-900 shadow-sm">
-            <img src="https://images.unsplash.com/photo-1501386761578-eac5c94b800a?w=700&auto=format&fit=crop&q=80" alt="" className="absolute inset-0 h-full w-full object-cover transition duration-500 group-hover:scale-105" loading="lazy" />
-            <div className="absolute inset-0 bg-gradient-to-t from-black/85 to-black/5" />
-            <div className="relative flex min-h-36 flex-col justify-end p-4 text-white">
-              <span className="text-xs font-bold uppercase tracking-wider text-amber-200">{ru ? "Новости региона" : "Regional news"}</span>
-              <strong className="mt-1 text-lg">L1 Limburg</strong>
-              <span className="text-xs">{ru ? "Местные новости и радио →" : "Local news & radio →"}</span>
-            </div>
-          </a>
           <div className="rounded-2xl border border-violet-200/60 bg-white/90 p-4 shadow-sm dark:border-white/10 dark:bg-slate-900/80">
             <h3 className="mb-3 text-sm font-extrabold text-slate-900 dark:text-white">📻 {ru ? "Слушать радио" : "Listen to radio"}</h3>
             {radioLoading ? <p className="text-xs text-slate-500">{ru ? "Ищем местные радиостанции…" : "Finding local radio stations…"}</p> : radioStations.length ? (
@@ -263,7 +258,8 @@ export default function WorldPortalHome() {
                     <a href={station.homepage || station.url_resolved} target="_blank" rel="noreferrer" className="mb-2 flex items-center justify-between gap-2 text-sm font-bold text-slate-800 hover:text-violet-700 dark:text-slate-100">
                       <span className="min-w-0 truncate">{station.name}</span><span aria-hidden="true">↗</span>
                     </a>
-                    <audio controls preload="none" src={station.url_resolved} className="h-9 w-full" aria-label={station.name} />
+                    <audio controls preload="none" src={station.url_resolved} className="h-9 w-full" aria-label={station.name}
+                      onPlay={() => { void fetch(`https://de1.api.radio-browser.info/json/url/${encodeURIComponent(station.stationuuid)}`).catch(() => undefined); }} />
                   </div>
                 ))}
               </div>
@@ -339,7 +335,6 @@ export default function WorldPortalHome() {
                 : (cryptoError ? (ru ? "Котировки временно недоступны" : "Crypto quotes unavailable") : (ru ? "Загрузка котировок…" : "Loading crypto quotes…"))}
               {" · Coinbase · "}{ru ? "автообновление раз в минуту" : "refreshes every minute"}
             </p>
-          </section>
           </section>
           <HomeAdSlot placement="right-sidebar" lang={lang} />
           <a href="https://www.ecb.europa.eu/stats/policy_and_exchange_rates/euro_reference_exchange_rates/html/index.en.html" target="_blank" rel="noreferrer" className="block rounded-2xl border border-violet-200/60 bg-violet-50/80 p-4 text-sm font-bold text-violet-900 transition hover:bg-violet-100 dark:border-violet-300/15 dark:bg-violet-400/10 dark:text-violet-100">{ru ? "Другие финансовые новости и курсы →" : "More financial data →"}</a>

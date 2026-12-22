@@ -29,6 +29,7 @@ import { handleAds, setPayVerifier, setRefSource } from "./ads.js";
 import { handleServices, setServiceEscrowVerifier, setServiceOrderAuthorizer, setServiceDisputeResolver, setServiceDisputeLookup } from "./services.js";
 import { handleTranslate, handlePageTranslate } from "./translate.js";
 import { handleWorldNews, startWorldNewsRefresh } from "./worldNews.js";
+import { handleUnifiedSearch } from "./search.js";
 import { handleGuest, setGuestNotify } from "./guest.js";
 import { handleRefs, recordRef } from "./refs.js";
 import { handleFunnel } from "./funnel.js";
@@ -772,6 +773,7 @@ const server = http.createServer((req, res) => {
   if (url.pathname === "/api/translate") { handleTranslate(req, res, url, viewerOf(req)).catch(() => { if (!res.headersSent) res.writeHead(500); res.end(); }); return; }
   if (url.pathname === "/api/page-translate") { handlePageTranslate(req, res, url).catch(() => { if (!res.headersSent) res.writeHead(500); res.end(); }); return; }
   if (url.pathname === "/api/world-news") { handleWorldNews(req, res, url).catch(() => { if (!res.headersSent) res.writeHead(500); res.end(); }); return; }
+  if (url.pathname === "/api/search") { handleUnifiedSearch(req, res, url).catch(() => { if (!res.headersSent) res.writeHead(500); res.end(); }); return; }
   if (url.pathname.startsWith("/api/puzzles/")) { handlePuzzles(req, res, url, viewerOf(req)).catch(() => { if (!res.headersSent) res.writeHead(500); res.end(); }); return; }
   if (url.pathname.startsWith("/api/dating/")) { handleDating(req, res, url, viewerOf(req)).catch(() => { if (!res.headersSent) res.writeHead(500); res.end(); }); return; }
   if (url.pathname.startsWith("/api/push/")) { handlePush(req, res, url, viewerOf(req)).catch(() => { if (!res.headersSent) res.writeHead(500); res.end(); }); return; }

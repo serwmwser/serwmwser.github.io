@@ -59,7 +59,7 @@ async function searchWeb(query: string, lang: string): Promise<Result[]> {
 }
 
 function searchInternal(q: string): Record<string, Result[]> {
-  const tokens = [...new Set(q.toLowerCase().split(/\\s+/).map((v) => v.replace(/[^\\p{L}\\p{N}-]/gu, "")).filter((v) => v.length >= 2))].slice(0, 6);
+  const tokens = [...new Set(q.toLowerCase().split(/\s+/).map((v) => v.replace(/[^\p{L}\p{N}-]/gu, "")).filter((v) => v.length >= 2))].slice(0, 6);
   const fields = (columns: string[]) => ({
     where: tokens.length ? tokens.map(() => "(" + columns.map((c) => "LOWER(COALESCE(" + c + ",'')) LIKE ?").join(" OR ") + ")").join(" AND ") : "1=0",
     params: tokens.flatMap((t) => columns.map(() => "%" + t.replace(/[\\%_]/g, "") + "%")),

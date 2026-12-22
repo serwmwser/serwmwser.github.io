@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useEffect, useState } from "react";
 import { API_URL } from "@/lib/config";
 import { useApp } from "@/lib/ctx";
+import { getSavedHiMeetLocation, HIMEET_LOCATION_EVENT } from "@/components/LocationManager";
 
 
 type NewsItem = { id: string; title: string; description: string; url: string; source: string; publishedAt: string };
@@ -46,28 +47,29 @@ export default function WorldPortalHome() {
   const [weatherError, setWeatherError] = useState(false);
   useEffect(() => {
     let active = true;
-    const loadWeather = (latitude: number, longitude: number) => {
+    const loadWeather = (latitude: number, longitude: number, city?: string, country?: string) => {
       fetch(`https://api.open-meteo.com/v1/forecast?latitude=${latitude}&longitude=${longitude}&current=temperature_2m,weather_code&timezone=auto`)
         .then((r) => { if (!r.ok) throw new Error("weather unavailable"); return r.json(); })
         .then((data) => {
           if (!active) return;
-          const place = data.timezone?.split("/")?.pop()?.replace(/_/g, " ") || "Local";
+          const place = [city, country].filter(Boolean).join(", ") || data.timezone?.split("/")?.pop()?.replace(/_/g, " ") || "Local";
           setWeather({ temperature: Math.round(data.current.temperature_2m), code: data.current.weather_code, city: place });
+          setWeatherError(false);
         })
         .catch(() => { if (active) setWeatherError(true); });
     };
-    if (typeof navigator !== "undefined" && navigator.geolocation) {
-      navigator.geolocation.getCurrentPosition(
-        (position) => loadWeather(position.coords.latitude, position.coords.longitude),
-        () => loadWeather(50.9, 6.0),
-        { timeout: 5000, maximumAge: 900000 }
-      );
-    } else loadWeather(50.9, 6.0);
+    const saved = getSavedHiMeetLocation();
+    if (saved) loadWeather(saved.latitude, saved.longitude, saved.city, saved.country);
+    const onLocation = (event: Event) => {
+      const location = (event as CustomEvent<{ latitude: number; longitude: number; city?: string; country?: string }>).detail;
+      if (location) loadWeather(location.latitude, location.longitude, location.city, location.country);
+    };
+    window.addEventListener(HIMEET_LOCATION_EVENT, onLocation);
     fetch("https://api.frankfurter.app/latest?from=EUR&to=USD,GBP,CHF")
       .then((r) => { if (!r.ok) throw new Error("rates unavailable"); return r.json(); })
       .then((data) => { if (active) setRates(data.rates); })
       .catch(() => { if (active) setRates(null); });
-    return () => { active = false; };
+    return () => { active = false; window.removeEventListener(HIMEET_LOCATION_EVENT, onLocation); };
   }, []);
   useEffect(() => {
     let active = true;

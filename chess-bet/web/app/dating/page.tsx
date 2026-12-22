@@ -88,7 +88,7 @@ export default function DatingPage() {
             ) : (
               <>
                 <section className="hm-dating-filters card grid grid-cols-2 sm:grid-cols-4 gap-3" aria-label={ru ? "Фильтры" : "Filters"}>
-                  <label className="text-xs flex flex-col gap-1">{ru ? "Кого показывать" : "Show"}
+                  <label className="text-xs flex flex-col gap-1 col-span-2 sm:col-span-1">{ru ? "Кого показывать" : "Show"}
                     <select className={inp} value={filters.gender} onChange={(e) => setFilters({ ...filters, gender: e.target.value as Filters["gender"] })}>
                       <option value="">{ru ? "Подходящих мне" : "My preference"}</option>
                       <option value="f">{ru ? "Женщин" : "Women"}</option>
@@ -107,9 +107,9 @@ export default function DatingPage() {
                   <label className="text-xs flex flex-col gap-1 col-span-2 sm:col-span-3">{ru ? "Страна / город" : "Country / city"}
                     <input className={inp} value={filters.country} onChange={(e) => setFilters({ ...filters, country: e.target.value.slice(0, 40) })} />
                   </label>
-                  <div className="flex items-end gap-2">
-                    <button type="button" className="btn btn-primary !py-2 grow" disabled={loading} onClick={() => void load(filters, 0)}>{ru ? "Найти" : "Search"}</button>
-                    <button type="button" className="btn btn-ghost !py-2" onClick={() => { setFilters(DEFAULT_FILTERS); void load(DEFAULT_FILTERS, 0); }} aria-label={ru ? "Сбросить" : "Reset"}>↺</button>
+                  <div className="col-span-2 sm:col-span-1 flex items-end gap-2">
+                    <button type="button" className="btn btn-primary !py-2 grow min-w-0 whitespace-nowrap" disabled={loading} onClick={() => void load(filters, 0)}>{ru ? "Найти" : "Search"}</button>
+                    <button type="button" className="btn btn-ghost !py-2 shrink-0" onClick={() => { setFilters(DEFAULT_FILTERS); void load(DEFAULT_FILTERS, 0); }} aria-label={ru ? "Сбросить" : "Reset"}>↺</button>
                   </div>
                 </section>
 

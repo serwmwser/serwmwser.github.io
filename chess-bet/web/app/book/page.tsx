@@ -12,7 +12,7 @@ import { checkRubPayment, claimUsdc, createRubPayment, getBookConfig, bookError,
 
 const T = {
   ru: {
-    h1: "Вкусно и сытно. Похудей за 30 дней", sub: "Цифровая книга: меню без голодовок. 5 готовых меню на 30 дней, 120 рецептов с КБЖУ и списки покупок по неделям.",
+    h1: "Вкусно и сытно: 5 меню питания на 30 дней и 120 рецептов", sub: "Практичная цифровая книга о здоровом питании: 5 готовых планов питания на 30 дней, 120 рецептов с калорийностью и КБЖУ, пошаговым приготовлением и недельными списками покупок. Выберите подходящее меню и планируйте разнообразные завтраки, обеды, ужины и перекусы без голодовок.",
     badges: ["PDF-книга", "120 рецептов", "5 меню на 30 дней", "Списки покупок"],
     howH: "Как работает книга", how: "Рядом с каждым блюдом в меню стоит номер рецепта, например №102. Нажмите на номер, и книга сразу откроет страницу этого рецепта: ингредиенты, пошаговое приготовление, совет и КБЖУ на порцию. Назад возвращает кнопка «К указателю». В книге есть кликабельное содержание и закладки. Это цифровая книга: бумажной версии нет, файл читается на телефоне, планшете и компьютере.",
     insideH: "Что внутри", inside: ["5 меню на 30 дней: кето, низкоуглеводное, средиземноморское, интервальное 16/8 и ПП-классика", "120 рецептов: завтрак, обед, перекус, ужин и десерт, с белками, жирами, углеводами и калориями на порцию", "Списки покупок по неделям для каждого меню", "Подсказки по размеру порций и структуре дня", "Новогоднее оформление, русская и английская версии"],
@@ -33,7 +33,7 @@ const T = {
     mineH: "Мои покупки", partnerLink: "Ваша партнёрская ссылка", left: "осталось скачиваний", checking: "Проверяем оплату…", cancel: "Закрыть",
   },
   en: {
-    h1: "The Magic of Healthy Eating", sub: "A digital book: your 30-day weight-loss journey with no starving. 5 meal plans, 120 recipes with macros and weekly shopping lists.",
+    h1: "30-Day Healthy Eating Plan: 5 Meal Plans and 120 Recipes", sub: "A practical digital healthy eating guide with 5 ready-to-use 30-day meal plans, 120 recipes with calories and nutrition information, step-by-step instructions, and weekly grocery lists. Choose a plan that fits your routine and make breakfasts, lunches, dinners, and snacks easier to organise without crash dieting.",
     badges: ["PDF book", "120 recipes", "5 plans for 30 days", "Shopping lists"],
     howH: "How the book works", how: "Next to every dish in the plan you will find a recipe number, for example №102. Tap the number and the book jumps straight to that recipe: ingredients, step-by-step method, a tip and macros per serving. A \"Back to index\" button takes you back. The book also has a clickable contents page and bookmarks. This is a digital book: there is no printed copy, and the file reads on your phone, tablet or computer.",
     insideH: "What is inside", inside: ["5 meal plans for 30 days: keto, low-carb, Mediterranean, intermittent 16/8 and balanced classic", "120 recipes: breakfast, lunch, snack, dinner and dessert, with protein, fat, carbs and calories per serving", "Weekly shopping lists for every plan", "Tips on portion size and the structure of the day", "A festive New Year design, in Russian and English"],

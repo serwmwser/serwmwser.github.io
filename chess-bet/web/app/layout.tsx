@@ -13,6 +13,7 @@ import SoftNav from "@/components/SoftNav";
 import AutoLogin from "@/components/AutoLogin";
 import WelcomeInvite from "@/components/WelcomeInvite";
 import GlobalPageTranslate from "@/components/GlobalPageTranslate";
+import { LocationSync } from "@/components/LocationManager";
 
 const inter = Inter({ subsets: ["latin", "cyrillic"], variable: "--font-inter" });
 const BASE = process.env.NEXT_PUBLIC_BASE_PATH || "";
@@ -82,7 +83,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         <link rel="apple-touch-icon" href={`${BASE}/icon-192.png`} />
       </head>
       <body className="font-sans">
-        <Providers><GlobalPageTranslate>{children}</GlobalPageTranslate><AutoLogin /><WelcomeInvite /><CallWindow /><SoftNav /><Analytics /><YandexAds /></Providers>
+        <Providers><LocationSync /><GlobalPageTranslate>{children}</GlobalPageTranslate><AutoLogin /><WelcomeInvite /><CallWindow /><SoftNav /><Analytics /><YandexAds /></Providers>
         <YandexMetrika />
         <OpenSplash />
         <Snow />

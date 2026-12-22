@@ -33,7 +33,10 @@ const RU: Sec[] = [
     "Статистику посещений ведут Google Analytics (после вашего согласия) и Яндекс.Метрика (счётчик визитов и кликов, без записи экрана и действий на странице). Рекламу на публичных страницах показывает рекламная сеть Яндекса (РСЯ) только после вашего согласия; она может использовать cookie, чтобы подбирать объявления.",
     "Рекламу не показываем на страницах входа, профиля, переписки и оплаты. Отозвать согласие можно, очистив данные сайта в браузере: при следующем визите вопрос появится снова. Подробнее об обработке данных этими сервисами смотрите в их политиках конфиденциальности.",
   ]],
-  ["8. Изменения", [
+  ["8. Местоположение и региональные сервисы", [
+    "С разрешения браузера HiMeet получает координаты устройства для местных новостей, радиостанций, погоды и навигации. Если браузер не разрешает доступ или геолокация недоступна, сайт может определить примерный регион по публичному IP через сервис ipwho.is. В этом случае публичный IP передаётся этому сервису для определения региона. Определение по IP может быть неточным, например при использовании VPN или мобильной сети. Последнее известное местоположение сохраняется в localStorage браузера.",
+  ]],
+  ["9. Изменения", [
     "Мы можем обновлять политику. Действующая редакция всегда находится на этой странице.",
   ]],
 ];
@@ -54,6 +57,9 @@ const EN: Sec[] = [
     "The site uses cookies and similar technologies for anonymous visit statistics and to show ads on public pages. On your first visit we ask for consent: you can accept or decline. Your choice is stored in your browser (localStorage, key chessbet.consent).",
     "Visit statistics are collected by Google Analytics (after your consent) and Yandex Metrica (a counter of visits and clicks, without recording the screen or your actions on the page). Ads on public pages are served by the Yandex Advertising Network only after your consent and may use cookies to select ads.",
     "We do not show ads on sign-in, profile, messaging and payment pages. You can withdraw consent by clearing the site data in your browser: the question will appear again on your next visit. See the privacy policies of these services for details on how they process data.",
+  ]],
+  ["5. Location and local services", [
+    "With browser permission, HiMeet uses device coordinates to provide local news, radio stations, weather and navigation. If browser geolocation is denied or unavailable, the site may estimate your region from your public IP using ipwho.is. In that case your public IP is sent to that provider for regional lookup. IP-based location may be inaccurate, for example when using a VPN or mobile network. The last known location is stored in your browser's localStorage.",
   ]],
 ];
 

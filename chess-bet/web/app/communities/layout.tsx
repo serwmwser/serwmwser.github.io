@@ -2,13 +2,13 @@ import type { Metadata } from "next";
 
 const SITE = "https://himeet.online";
 const PATH = "/communities/";
-const TITLE = "Online Communities: Find & Create Groups | HiMeet";
-const DESC = "Find online communities by interest, language or category. Join public and private groups or create your own community on HiMeet.";
+const TITLE = "Create Online Communities and Earn from Memberships | HiMeet";
+const DESC = "Find or create an international community on HiMeet. Build an audience, offer free or paid membership, accept subscriptions in RUB or USDC and connect with members worldwide through translated chat.";
 
 export const metadata: Metadata = {
   title: { absolute: TITLE },
   description: DESC,
-  keywords: ["HiMeet communities", "online communities", "online community platform", "community groups", "communities by interest", "find online groups", "create an online community", "international communities", "free communities", "private online groups", "сообщества онлайн", "платформа сообществ", "сообщества по интересам", "создать сообщество", "группы по интересам", "международные сообщества"],
+  keywords: ["HiMeet communities", "online communities", "online community platform", "community groups", "communities by interest", "find online groups", "create an online community", "monetize an online community", "paid membership platform", "community subscriptions in USDC", "international communities", "free communities", "private online groups", "сообщества онлайн", "платформа сообществ", "сообщества по интересам", "создать сообщество", "заработок на сообществе", "платформа платных сообществ", "принимать оплату USDC", "группы по интересам", "международные сообщества"],
   alternates: { canonical: PATH },
   openGraph: { type: "website", url: SITE + PATH, title: TITLE, description: DESC, images: ["/og.png"] },
   twitter: { card: "summary_large_image", title: TITLE, description: DESC, images: ["/og.png"] },

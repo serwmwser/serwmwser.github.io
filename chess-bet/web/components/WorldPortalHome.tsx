@@ -191,17 +191,41 @@ export default function WorldPortalHome() {
     let active = true;
     const loadCrypto = async () => {
       const values: Record<string, number> = {};
-      await Promise.all(CRYPTO_ASSETS.map(async (asset) => {
+      const coinGeckoIds: Record<string, string> = {
+        BTC: "bitcoin",
+        ETH: "ethereum",
+        SOL: "solana",
+        USDC: "usd-coin",
+      };
+      try {
+        const ids = Object.values(coinGeckoIds).join(",");
+        const response = await fetch(
+          `https://api.coingecko.com/api/v3/simple/price?ids=${ids}&vs_currencies=usd`,
+          { cache: "no-store", signal: AbortSignal.timeout(12000) },
+        );
+        if (!response.ok) throw new Error("CoinGecko prices unavailable");
+        const payload = await response.json();
+        for (const asset of CRYPTO_ASSETS) {
+          const amount = Number(payload?.[coinGeckoIds[asset.symbol]]?.usd);
+          if (Number.isFinite(amount) && amount > 0) values[asset.symbol] = amount;
+        }
+      } catch {
+        // Coinbase below is the fallback if CoinGecko is unavailable.
+      }
+      const missing = CRYPTO_ASSETS.filter((asset) => !values[asset.symbol]);
+      await Promise.all(missing.map(async (asset) => {
         try {
           const response = await fetch(`https://api.coinbase.com/v2/prices/${asset.symbol}-USD/spot`, {
             cache: "no-store",
             signal: AbortSignal.timeout(9000),
           });
-          if (!response.ok) throw new Error("crypto price unavailable");
+          if (!response.ok) return;
           const payload = await response.json();
           const amount = Number(payload?.data?.amount);
           if (Number.isFinite(amount) && amount > 0) values[asset.symbol] = amount;
-        } catch { /* Keep other available crypto quotes. */ }
+        } catch {
+          // Keep prices returned by the primary provider.
+        }
       }));
       if (!active) return;
       if (Object.keys(values).length) {
@@ -345,7 +369,7 @@ export default function WorldPortalHome() {
               {cryptoUpdatedAt
                 ? (ru ? "Обновлено " : "Updated ") + new Date(cryptoUpdatedAt).toLocaleTimeString(lang || "en", { hour: "2-digit", minute: "2-digit" })
                 : (cryptoError ? (ru ? "Котировки временно недоступны" : "Crypto quotes unavailable") : (ru ? "Загрузка котировок…" : "Loading crypto quotes…"))}
-              {" · Coinbase · "}{ru ? "автообновление раз в минуту" : "refreshes every minute"}
+              {" · CoinGecko / Coinbase · "}{ru ? "автообновление раз в минуту" : "refreshes every minute"}
             </p>
           </section>
           <HomeAdSlot placement="right-sidebar" lang={lang} />

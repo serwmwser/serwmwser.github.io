@@ -2,8 +2,8 @@ import type { Metadata } from "next";
 
 const SITE = "https://himeet.online";
 const PATH = "/book/";
-const TITLE = "30-Day Healthy Eating Plan: 5 Meal Plans & 120 Recipes | HiMeet";
-const DESC = "Explore 5 practical 30-day meal plans and 120 healthy recipes with calories, nutrition information, step-by-step instructions, and weekly grocery lists. A digital guide in English and Russian.";
+const TITLE = "30-Day Healthy Eating Plan: 120 Recipes | HiMeet";
+const DESC = "Get 5 practical meal plans, 120 healthy recipes, nutrition facts and weekly shopping lists in this English and Russian digital guide.";
 
 export const metadata: Metadata = {
   title: { absolute: TITLE },

@@ -84,7 +84,7 @@ export const EN: SeoText = {
  "title": "Cartoon 3D: chess with chunky 3D cartoon pieces",
  "intro": "A 3D chessboard with cheerful character pieces: they blink, gasp at a check and hop onto a square. Play a game right here, two players on one screen, and rotate and zoom the board.",
  "seoTitle": "Cartoon 3D: free online 3D cartoon chess | HiMeet",
- "seoDesc": "Free 3D chess with cartoon pieces: top view or angled view, drag to rotate the camera, mouse wheel to zoom. Full rules, castling, checkmate, two players on one screen.",
+ "seoDesc": "Play free 3D cartoon chess online. Rotate and zoom the board, use full chess rules and play with a friend on one screen.",
  "blocks": [
   [
    "How to control the camera",

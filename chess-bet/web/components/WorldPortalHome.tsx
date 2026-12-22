@@ -8,7 +8,7 @@ import { getSavedHiMeetLocation, HIMEET_LOCATION_EVENT } from "@/components/Loca
 
 
 type NewsItem = { id: string; title: string; description: string; url: string; source: string; publishedAt: string };
-type NewsResponse = { ok: boolean; items: NewsItem[]; sourceUpdatedAt: number | null; stale: boolean; partial?: boolean };
+type NewsResponse = { ok: boolean; items: NewsItem[]; scope?: "local" | "world"; location?: { city: string; country: string } | null; sourceUpdatedAt: number | null; stale: boolean; partial?: boolean };
 
 type PortalCard = {
   icon: string;
@@ -42,6 +42,7 @@ export default function WorldPortalHome() {
   const ru = lang === "ru";
   const [news, setNews] = useState<NewsResponse | null>(null);
   const [newsError, setNewsError] = useState(false);
+  const [newsLocation, setNewsLocation] = useState<{ city?: string; country?: string } | null>(null);
   const [weather, setWeather] = useState<{ temperature: number; code: number; city: string } | null>(null);
   const [rates, setRates] = useState<{ USD?: number; GBP?: number; CHF?: number } | null>(null);
   const [weatherError, setWeatherError] = useState(false);
@@ -72,14 +73,28 @@ export default function WorldPortalHome() {
     return () => { active = false; window.removeEventListener(HIMEET_LOCATION_EVENT, onLocation); };
   }, []);
   useEffect(() => {
+    setNewsLocation(getSavedHiMeetLocation());
+    const updateLocation = (event: Event) => {
+      const value = (event as CustomEvent<{ city?: string; country?: string }>).detail;
+      setNewsLocation(value || null);
+    };
+    window.addEventListener(HIMEET_LOCATION_EVENT, updateLocation);
+    return () => window.removeEventListener(HIMEET_LOCATION_EVENT, updateLocation);
+  }, []);
+  useEffect(() => {
     let active = true;
     setNewsError(false);
-    fetch(`${API_URL.replace(/\/+$/, "")}/api/world-news?lang=${encodeURIComponent(lang || "en")}`, { cache: "no-store" })
+    const params = new URLSearchParams({ lang: lang || "en" });
+    if (newsLocation?.city && newsLocation?.country) {
+      params.set("city", newsLocation.city);
+      params.set("country", newsLocation.country);
+    }
+    fetch(`${API_URL.replace(/\/+$/, "")}/api/world-news?${params.toString()}`, { cache: "no-store" })
       .then(async (response) => { if (!response.ok) throw new Error("news unavailable"); return response.json() as Promise<NewsResponse>; })
       .then((data) => { if (active && data.ok) setNews(data); else if (active) setNewsError(true); })
       .catch(() => { if (active) setNewsError(true); });
     return () => { active = false; };
-  }, [lang]);
+  }, [lang, newsLocation?.city, newsLocation?.country]);
   return (
     <div className="hm-world mx-auto w-full max-w-6xl space-y-6 px-3 pb-8 pt-5 sm:px-5">
       <section className="hm-world-hero overflow-hidden rounded-[28px] p-5 sm:p-8">
@@ -147,17 +162,18 @@ export default function WorldPortalHome() {
           <div className="mb-3 flex flex-wrap items-end justify-between gap-2">
             <div>
               <p className="text-xs font-bold uppercase tracking-[.16em] text-violet-600 dark:text-violet-300">HiMeet World · Live</p>
-              <h2 id="hm-world-news" className="text-xl font-black text-slate-900 dark:text-white">{ru ? "Новости мира" : "World news"}</h2>
+              <h2 id="hm-world-news" className="text-xl font-black text-slate-900 dark:text-white">{news?.scope === "local" ? (ru ? "Новости рядом" : "Local news") : (ru ? "Новости мира" : "World news")}</h2>
             </div>
             <span className="text-xs text-slate-500 dark:text-slate-400">{news?.sourceUpdatedAt ? (ru ? "Обновлено " : "Updated ") + new Date(news.sourceUpdatedAt).toLocaleTimeString(lang || "en", { hour: "2-digit", minute: "2-digit" }) : (ru ? "Загрузка…" : "Loading…")}</span>
           </div>
           {news?.items?.length ? <ol className="divide-y divide-slate-200 dark:divide-white/10">
-            {news.items.slice(0, 20).map((item, index) => <li key={item.id} className="group flex min-w-0 items-start gap-3 py-3 first:pt-1">
+            {news.items.slice(0, 10).map((item, index) => <li key={item.id} className="group flex min-w-0 items-start gap-3 py-3 first:pt-1">
               <span className="mt-0.5 w-6 shrink-0 text-xs font-black tabular-nums text-violet-500">{String(index + 1).padStart(2, "0")}</span>
               <h3 className="min-w-0 flex-1 text-sm font-bold leading-6 text-slate-800 dark:text-slate-100"><Link href={`/news/?id=${encodeURIComponent(item.id)}`} className="decoration-violet-400 decoration-2 underline-offset-4 group-hover:text-violet-700 group-hover:underline dark:group-hover:text-violet-300">{item.title}</Link></h3>
               <span aria-hidden="true" className="pt-1 text-violet-500 opacity-0 transition group-hover:opacity-100">↗</span>
             </li>)}
           </ol> : <p className="rounded-xl bg-slate-50 p-4 text-sm text-slate-600 dark:bg-white/5 dark:text-slate-300">{newsError ? (ru ? "Новости временно недоступны. Попробуйте позже." : "News are temporarily unavailable.") : (ru ? "Загружаем свежие заголовки…" : "Loading latest headlines…")}</p>}
+          {news?.scope === "local" && news.location && <p className="mb-2 text-[11px] text-slate-500 dark:text-slate-400">{ru ? "По вашему местоположению: " : "Based on your location: "}{news.location.city}, {news.location.country}</p>}
           {(news?.stale || news?.partial) && <p className="mt-3 text-[11px] text-amber-700 dark:text-amber-300">{ru ? "Некоторые источники обновляются с задержкой." : "Some sources are updating with a delay."}</p>}
         </section>
 

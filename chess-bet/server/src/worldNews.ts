@@ -7,7 +7,10 @@ type NewsItem = { id: string; title: string; description: string; url: string; s
 type NewsCache = { items: NewsItem[]; updatedAt: number; warning?: string };
 const CACHE_FILE = path.resolve(process.env.WORLD_NEWS_CACHE_FILE || "./data/world-news-cache.json");
 const TTL = 15 * 60_000;
+const MAX_NEWS_AGE = 72 * 60 * 60_000;
+const FUTURE_NEWS_TOLERANCE = 10 * 60_000;
 const FEEDS = [
+  { url: "https://news.google.com/rss?hl=en-US&gl=US&ceid=US:en", source: "Google News" },
   { url: "https://feeds.bbci.co.uk/news/world/rss.xml", source: "BBC News" },
   { url: "https://rss.dw.com/rdf/rss-en-world", source: "DW" },
   { url: "https://news.un.org/feed/subscribe/en/news/all/rss.xml", source: "UN News" },
@@ -56,6 +59,10 @@ function safeDate(value: string): string {
   const time = Date.parse(value);
   return Number.isFinite(time) ? new Date(time).toISOString() : "";
 }
+function isFresh(item: NewsItem, now = Date.now()): boolean {
+  const published = Date.parse(item.publishedAt);
+  return Number.isFinite(published) && published <= now + FUTURE_NEWS_TOLERANCE && now - published <= MAX_NEWS_AGE;
+}
 function parseFeed(xml: string, source: string): NewsItem[] {
   const entries = [...xml.matchAll(/<(item|entry)(?:\s[^>]*)?>([\s\S]*?)<\/\1>/gi)];
   return entries.map((m) => {
@@ -96,13 +103,15 @@ async function refresh(): Promise<void> {
     const failed = settled.length - successful.length;
     const unique = new Map<string, NewsItem>();
     for (const result of successful) for (const item of result.value) if (!unique.has(item.url)) unique.set(item.url, item);
+    const now = Date.now();
     const freshItems = [...unique.values()]
-      .sort((a, b) => (Date.parse(b.publishedAt) || 0) - (Date.parse(a.publishedAt) || 0))
+      .filter((item) => isFresh(item, now))
+      .sort((a, b) => Date.parse(b.publishedAt) - Date.parse(a.publishedAt))
       .slice(0, 40);
     if (!freshItems.length) throw new Error("all_news_feeds_failed_or_empty");
-    const oldByUrl = new Map(cache.items.map((item) => [item.url, item]));
+    const recentCache = cache.items.filter((item) => isFresh(item, now));
     const merged = new Map(freshItems.map((item) => [item.url, item]));
-    if (failed) for (const item of cache.items) if (!merged.has(item.url)) merged.set(item.url, oldByUrl.get(item.url) || item);
+    if (failed) for (const item of recentCache) if (!merged.has(item.url)) merged.set(item.url, item);
     cache = { items: [...merged.values()].slice(0, 40), updatedAt: Date.now(), ...(failed ? { warning: "partial" } : {}) };
     fs.mkdirSync(path.dirname(CACHE_FILE), { recursive: true });
     const temp = CACHE_FILE + ".tmp";
@@ -163,7 +172,7 @@ export async function handleWorldNews(req: http.IncomingMessage, res: http.Serve
   const city = (url.searchParams.get("city") || "").trim().slice(0, 80);
   const country = (url.searchParams.get("country") || "").trim().toUpperCase().slice(0, 2);
   const countryName = (url.searchParams.get("countryName") || "").trim().slice(0, 80);
-  let selected = cache.items.slice(0, 10);
+  let selected = cache.items.filter((item) => isFresh(item)).sort((a, b) => Date.parse(b.publishedAt) - Date.parse(a.publishedAt)).slice(0, 10);
   let scope: "local" | "world" = "world";
   if (city && country && /^[A-Z]{2}$/.test(country)) {
     try {
@@ -177,7 +186,8 @@ export async function handleWorldNews(req: http.IncomingMessage, res: http.Serve
       const response = await fetch(feedUrl, { signal: AbortSignal.timeout(7000), headers: { "User-Agent": "HiMeetWorld/1.0 (+https://himeet.online)" } });
       if (response.ok) {
         const localItems = parseFeed(await response.text(), "Local news")
-          .sort((a, b) => (Date.parse(b.publishedAt) || 0) - (Date.parse(a.publishedAt) || 0))
+          .filter((item) => isFresh(item))
+          .sort((a, b) => Date.parse(b.publishedAt) - Date.parse(a.publishedAt))
           .slice(0, 10);
         if (localItems.length) { selected = localItems; scope = "local"; }
       }

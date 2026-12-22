@@ -26,6 +26,9 @@ const RU: Stage[] = [
     "Чат сообщества, вопросы и ответы",
     "Вывод токенов TCH на кошелёк: первая проверка в реальной сети",
     "Модерация студии NFT: жалобы и скрытие NFT на сайте",
+    "Развитие HiMeet World: мировой и местный информационный портал с новостями и погодой",
+    "Автоматическое определение местоположения и локальный навигатор с картой, маршрутами и полезными местами",
+    "Рекламные блоки на главной странице для будущих размещений",
   ] },
   { when: "I кв. 2027", title: "Рост и соревнования", items: [
     "Рейтинг игроков (Эло) и таблица лидеров по сезонам",
@@ -73,6 +76,9 @@ const EN: Stage[] = [
     "Community chat, questions and answers",
     "Withdrawing TCH tokens to a wallet: first test on the real network",
     "NFT Studio moderation: reports and hiding NFTs on the site",
+    "Develop HiMeet World: a global and local information portal with news and weather",
+    "Automatic location detection and a local navigator with maps, routes and useful nearby places",
+    "Homepage advertising placements prepared for future campaigns",
   ] },
   { when: "Q1 2027", title: "Growth and competition", items: [
     "Player rating (Elo) and seasonal leaderboards",
@@ -108,6 +114,10 @@ export default function Roadmap({ open }: { open?: boolean } = {}) {
         <span>🗺 {ru ? "Дорожная карта" : "Roadmap"}</span>
         <span className="opacity-50 transition group-open:rotate-180" aria-hidden>▾</span>
       </summary>
+      <figure className="mt-4 overflow-hidden rounded-2xl border border-sky-200/70 bg-sky-50 shadow-sm">
+        <img src={(process.env.NEXT_PUBLIC_BASE_PATH || "") + "/himeet-world-ecosystem.svg"} alt={ru ? "Визуальная концепция экосистемы HiMeet World" : "HiMeet World ecosystem visual overview"} width="1440" height="820" loading="lazy" decoding="async" className="block h-auto w-full" />
+        <figcaption className="px-3 py-2 text-center text-xs font-medium text-sky-950">{ru ? "HiMeet — международная цифровая Web3-экосистема с интерактивным мировым порталом HiMeet World." : "HiMeet — an international digital Web3 ecosystem with the interactive global portal HiMeet World."}</figcaption>
+      </figure>
       <p className="mt-2 text-xs opacity-70">
         {ru ? "Сроки ориентировочные: этап выходит, когда готов и проверен." : "Dates are approximate: a stage ships when it is ready and tested."}
       </p>

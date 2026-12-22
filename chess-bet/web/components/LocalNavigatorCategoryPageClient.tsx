@@ -46,19 +46,19 @@ export default function LocalNavigatorCategoryPageClient({ category }: { categor
   if (!item) return null;
 
   return (
-    <main className="mx-auto min-h-[65vh] w-full max-w-4xl px-3 py-8 sm:px-5">
+    <main className="mx-auto min-h-[65vh] w-full max-w-4xl min-w-0 overflow-x-clip px-3 py-8 sm:px-5">
       <Link href="/navigator/" className="inline-flex items-center gap-2 text-sm font-bold text-violet-700 hover:underline dark:text-violet-300">
         ← {ru ? "Все разделы навигатора" : "Back to navigator"}
       </Link>
-      <article className="mt-5 rounded-3xl border border-violet-200/70 bg-white/90 p-5 shadow-xl shadow-violet-950/5 dark:border-white/10 dark:bg-slate-900/80 sm:p-8">
+      <article className="mt-5 min-w-0 max-w-full rounded-3xl border border-violet-200/70 bg-white/90 p-4 shadow-xl shadow-violet-950/5 dark:border-white/10 dark:bg-slate-900/80 sm:p-8">
         <div className="text-xs font-bold uppercase tracking-[.15em] text-violet-600 dark:text-violet-300">HiMeet World · Local Navigator</div>
-        <h1 className="mt-3 text-2xl font-black leading-tight text-slate-950 dark:text-white sm:text-4xl">
+        <h1 className="mt-3 min-w-0 max-w-full break-words text-2xl font-black leading-tight text-slate-950 dark:text-white [overflow-wrap:anywhere] sm:text-4xl">
           <span aria-hidden="true">{item.icon} </span>{ru ? item.ru : item.en}
         </h1>
-        <p className="mt-4 whitespace-pre-line text-base leading-7 text-slate-700 dark:text-slate-200">
+        <p className="mt-4 min-w-0 max-w-full whitespace-pre-line break-words text-base leading-7 text-slate-700 dark:text-slate-200 [overflow-wrap:anywhere]">
           {ru ? item.ruDesc : item.enDesc}
         </p>
-        <p className="mt-3 text-sm text-slate-500 dark:text-slate-400">
+        <p className="mt-3 min-w-0 max-w-full break-words text-sm text-slate-500 dark:text-slate-400 [overflow-wrap:anywhere]">
           {placeName || (location ? coordinates : (ru ? "Местоположение не определено" : "Location not available"))}
         </p>
         {location?.source === "ip" && (
@@ -69,20 +69,20 @@ export default function LocalNavigatorCategoryPageClient({ category }: { categor
 
         {location ? (
           <>
-            <div className="mt-6 overflow-hidden rounded-2xl border border-slate-200 dark:border-white/10">
+            <div className="mt-6 w-full min-w-0 max-w-full overflow-hidden rounded-2xl border border-slate-200 dark:border-white/10">
               <iframe
                 title={ru ? `Карта: ${item.ru}` : `Map: ${item.en}`}
                 src={mapUrl}
-                className="h-[380px] w-full border-0 bg-slate-100"
+                className="block h-[380px] w-full max-w-full border-0 bg-slate-100"
                 loading="lazy"
                 referrerPolicy="no-referrer-when-downgrade"
               />
             </div>
             <div className="mt-5 flex flex-col gap-3 sm:flex-row">
-              <a href={searchUrl} target="_blank" rel="noopener noreferrer" className="flex min-h-12 flex-1 items-center justify-center rounded-xl bg-violet-600 px-4 text-sm font-bold text-white hover:bg-violet-700">
+              <a href={searchUrl} target="_blank" rel="noopener noreferrer" className="flex min-h-12 min-w-0 w-full flex-1 items-center justify-center rounded-xl bg-violet-600 px-4 text-center text-sm font-bold text-white hover:bg-violet-700">
                 {ru ? "Все найденные места ↗" : "View search results ↗"}
               </a>
-              <a href={directionsUrl} target="_blank" rel="noopener noreferrer" className="flex min-h-12 flex-1 items-center justify-center rounded-xl border border-violet-300 px-4 text-sm font-bold text-violet-800 hover:bg-violet-50 dark:border-violet-300/30 dark:text-violet-200 dark:hover:bg-white/5">
+              <a href={directionsUrl} target="_blank" rel="noopener noreferrer" className="flex min-h-12 min-w-0 w-full flex-1 items-center justify-center rounded-xl border border-violet-300 px-4 text-center text-sm font-bold text-violet-800 hover:bg-violet-50 dark:border-violet-300/30 dark:text-violet-200 dark:hover:bg-white/5">
                 {ru ? "Построить маршрут ↗" : "Get directions ↗"}
               </a>
             </div>
@@ -98,12 +98,12 @@ export default function LocalNavigatorCategoryPageClient({ category }: { categor
           </section>
         )}
 
-        <div className="mt-8 rounded-2xl border border-violet-200/70 bg-violet-50/70 p-4 dark:border-violet-300/15 dark:bg-violet-400/10 sm:p-5">
+        <div className="mt-8 min-w-0 max-w-full rounded-2xl border border-violet-200/70 bg-violet-50/70 p-4 dark:border-violet-300/15 dark:bg-violet-400/10 sm:p-5">
           <h2 className="font-extrabold text-slate-900 dark:text-white">{ru ? "Обсудим это в HiMeet?" : "Join the conversation on HiMeet"}</h2>
           <p className="mt-1 text-sm leading-6 text-slate-600 dark:text-slate-300">
             {ru ? "Общайтесь с людьми рядом и по всему миру, находите сообщества и открывайте цифровые возможности." : "Connect with people nearby and worldwide, discover communities and explore digital opportunities."}
           </p>
-          <a href="https://himeet.online/#hm-world-services" className="btn btn-primary mt-3">
+          <a href="https://himeet.online/#hm-world-services" className="btn btn-primary mt-3 inline-flex max-w-full flex-wrap">
             {ru ? "Присоединиться к HiMeet" : "Join HiMeet"} →
           </a>
         </div>

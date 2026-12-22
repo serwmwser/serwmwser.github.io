@@ -80,7 +80,7 @@ export default function NewsClient() {
       const q = [submitted.trim() || activeTopic.query, country ? "sourcecountry:" + country : ""].filter(Boolean).join(" ");
       const params = new URLSearchParams({
         query: q, mode: "ArtList", format: "json", maxrecords: "50",
-        timespan: "3d", sort: "DateDesc", sourcecountry: country,
+        timespan: "3d", sort: "DateDesc",
       });
       const response = await fetch("https://api.gdeltproject.org/api/v2/doc/doc?" + params.toString(), { cache: "no-store" });
       if (!response.ok) throw new Error("provider_" + response.status);

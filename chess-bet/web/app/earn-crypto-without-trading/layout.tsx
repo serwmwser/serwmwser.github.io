@@ -8,7 +8,11 @@ export const metadata: Metadata = {
   title: TITLE,
   description: DESCRIPTION,
   keywords: [
-    "TCH token on Polygon",\n    "TCH token description",\n    "TCH tokenomics and supply",\n    "HiMeet TCH rewards",\n    "how to earn cryptocurrency without trading",
+    "TCH token on Polygon",
+    "TCH token description",
+    "TCH tokenomics and supply",
+    "HiMeet TCH rewards",
+    "how to earn cryptocurrency without trading",
     "earn crypto without buying or trading",
     "ways to earn crypto online",
     "make money with cryptocurrency without trading",

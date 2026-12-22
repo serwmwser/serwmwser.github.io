@@ -30,7 +30,7 @@ export default function NewsArticleClient() {
     }
     const load = async () => {
       try {
-        const response = await fetch(`${API_URL.replace(/\\/+$/, "")}/api/world-news?${query.toString()}`, { cache: "no-store" });
+        const response = await fetch(`${API_URL.replace(/\/+$/, "")}/api/world-news?${query.toString()}`, { cache: "no-store" });
         if (!response.ok) throw new Error("News unavailable");
         const data = await response.json() as NewsResponse;
         if (!active) return;
@@ -39,7 +39,7 @@ export default function NewsArticleClient() {
         // Local feeds are refreshed independently of the global RSS cache.
         // If a local result has expired, retry the global feed before showing "not found".
         if (city && country) {
-          const fallback = await fetch(`${API_URL.replace(/\\/+$/, "")}/api/world-news?${new URLSearchParams({ lang: lang || "en" }).toString()}`, { cache: "no-store" });
+          const fallback = await fetch(`${API_URL.replace(/\/+$/, "")}/api/world-news?${new URLSearchParams({ lang: lang || "en" }).toString()}`, { cache: "no-store" });
           if (!fallback.ok) throw new Error("News unavailable");
           const fallbackData = await fallback.json() as NewsResponse;
           if (!active) return;

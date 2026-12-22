@@ -1,14 +1,14 @@
 import type { Metadata } from "next";
 
 const SITE = "https://himeet.online";
-const TITLE = "5 Ways to Earn Crypto Without Trading | SocialFi";
-const DESCRIPTION = "Discover five ways to earn in the crypto economy without trading: monetize paid communities, sell digital products, offer services, earn eligible partner commissions and learn about TCH rewards for qualifying calls.";
+const TITLE = "TCH Token on Polygon: Description & 5 Ways to Earn Crypto Without Trading";
+const DESCRIPTION = "Learn about HiMeet’s TCH token on Polygon: fixed supply, tokenomics, current reward rules and risks. Then explore five ways to earn without trading, including communities, digital products and services.";
 
 export const metadata: Metadata = {
   title: TITLE,
   description: DESCRIPTION,
   keywords: [
-    "how to earn cryptocurrency without trading",
+    "TCH token on Polygon",\n    "TCH token description",\n    "TCH tokenomics and supply",\n    "HiMeet TCH rewards",\n    "how to earn cryptocurrency without trading",
     "earn crypto without buying or trading",
     "ways to earn crypto online",
     "make money with cryptocurrency without trading",

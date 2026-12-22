@@ -17,16 +17,16 @@ let refreshing: Promise<void> | null = null;
 const translatedCache = new Map<string, NewsItem>();
 
 function decode(s: string): string {
-  return s.replace(/<!\\[CDATA\\[([\\s\\S]*?)\\]\\]>/g, "$1")
+  return s.replace(/<!\[CDATA\[([\s\S]*?)\]\]>/g, "$1")
     .replace(/<[^>]*>/g, " ")
     .replace(/&amp;/g, "&").replace(/&lt;/g, "<").replace(/&gt;/g, ">")
     .replace(/&quot;/g, '"').replace(/&#39;|&apos;/g, "'")
-    .replace(/&#(\\d+);/g, (_, n) => String.fromCodePoint(Number(n)))
-    .replace(/&#x([\\da-f]+);/gi, (_, n) => String.fromCodePoint(parseInt(n, 16)))
-    .replace(/\\s+/g, " ").trim();
+    .replace(/&#(\d+);/g, (_, n) => String.fromCodePoint(Number(n)))
+    .replace(/&#x([\da-f]+);/gi, (_, n) => String.fromCodePoint(parseInt(n, 16)))
+    .replace(/\s+/g, " ").trim();
 }
 function tag(xml: string, name: string): string {
-  const re = new RegExp("<" + name + "(?:\\s[^>]*)?>([\\s\\S]*?)<\\/" + name + ">", "i");
+  const re = new RegExp("<" + name + "(?:\s[^>]*)?>([\s\S]*?)<\/" + name + ">", "i");
   return re.exec(xml)?.[1] || "";
 }
 function safeDate(value: string): string {
@@ -35,12 +35,12 @@ function safeDate(value: string): string {
   return Number.isFinite(time) ? new Date(time).toISOString() : "";
 }
 function parseFeed(xml: string, source: string): NewsItem[] {
-  const entries = [...xml.matchAll(/<(item|entry)(?:\\s[^>]*)?>([\\s\\S]*?)<\\/\\1>/gi)];
+  const entries = [...xml.matchAll(/<(item|entry)(?:\s[^>]*)?>([\s\S]*?)<\/\1>/gi)];
   return entries.map((m) => {
     const body = m[2];
     const title = decode(tag(body, "title"));
     const description = decode(tag(body, "description") || tag(body, "summary") || tag(body, "content:encoded") || tag(body, "content"));
-    const linkTag = /<link\\b([^>]*)>([\\s\\S]*?)<\\/link>|<link\\b([^>]*)\\/?\\s*>/i.exec(body);
+    const linkTag = /<link\b([^>]*)>([\s\S]*?)<\/link>|<link\b([^>]*)\/?\s*>/i.exec(body);
     const href = linkTag?.[2]?.trim() || /href=["']([^"']+)["']/i.exec(linkTag?.[1] || linkTag?.[3] || "")?.[1] || "";
     const link = href || tag(body, "guid");
     const published = tag(body, "pubDate") || tag(body, "published") || tag(body, "updated");
@@ -109,11 +109,11 @@ async function translateItems(items: NewsItem[], language: string): Promise<News
     const cached = translatedCache.get(key);
     if (cached) { output.push(cached); continue; }
     try {
-      const source = (item.title + (item.description ? "\\n" + item.description : "")).slice(0, 1000);
+      const source = (item.title + (item.description ? "\n" + item.description : "")).slice(0, 1000);
       const result = await translateForPage(source, language, "worldnews01");
       if (!result.ok || result.same) { output.push(item); continue; }
-      const split = result.text.split("\\n");
-      const translated = { ...item, title: (split[0] || item.title).slice(0, 300), description: (split.slice(1).join("\\n") || item.description).slice(0, 500) };
+      const split = result.text.split("\n");
+      const translated = { ...item, title: (split[0] || item.title).slice(0, 300), description: (split.slice(1).join("\n") || item.description).slice(0, 500) };
       translatedCache.set(key, translated);
       output.push(translated);
     } catch (error) {

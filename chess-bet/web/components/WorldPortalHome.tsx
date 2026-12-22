@@ -5,7 +5,6 @@ import { useEffect, useState } from "react";
 import { API_URL } from "@/lib/config";
 import { useApp } from "@/lib/ctx";
 import { getSavedHiMeetLocation, HIMEET_LOCATION_EVENT } from "@/components/LocationManager";
-import LocalNavigator from "@/components/LocalNavigator";
 import HomeAdSlot from "@/components/HomeAdSlot";
 
 
@@ -352,10 +351,6 @@ export default function WorldPortalHome() {
           <HomeAdSlot placement="right-sidebar" lang={lang} />
           <a href="https://www.ecb.europa.eu/stats/policy_and_exchange_rates/euro_reference_exchange_rates/html/index.en.html" target="_blank" rel="noreferrer" className="block rounded-2xl border border-violet-200/60 bg-violet-50/80 p-4 text-sm font-bold text-violet-900 transition hover:bg-violet-100 dark:border-violet-300/15 dark:bg-violet-400/10 dark:text-violet-100">{ru ? "Другие финансовые новости и курсы →" : "More financial data →"}</a>
         </aside>
-      </section>
-
-      <section aria-label={ru ? "Навигатор по местности" : "Local area navigator"}>
-        <LocalNavigator lang={lang} />
       </section>
 
       <section aria-labelledby="hm-world-services">

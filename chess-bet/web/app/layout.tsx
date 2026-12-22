@@ -19,7 +19,7 @@ const BASE = process.env.NEXT_PUBLIC_BASE_PATH || "";
 
 const SITE = "https://himeet.online";
 const TITLE = "HiMeet: International Web3 Social Super App";
-const DESC = "HiMeet is an international Web3 social super app combining a global social network, translated messenger and calls, dating, communities, digital goods, services, partner earnings, Polygon crypto features and TCH token rewards.";
+const DESC = "HiMeet is an international Web3 social app for dating, translated chat, communities, games, NFT Studio, digital goods, services and TCH rewards.";
 
 const JSON_LD = JSON.stringify({
   "@context": "https://schema.org",

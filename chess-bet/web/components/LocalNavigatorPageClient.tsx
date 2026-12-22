@@ -5,16 +5,19 @@ import { getSavedHiMeetLocation, HIMEET_LOCATION_EVENT } from "@/components/Loca
 import { useApp } from "@/lib/ctx";
 type LocationValue = { latitude:number; longitude:number; city?:string; country?:string; source?:"gps"|"ip" };
 const PLACES = [
- {icon:"🛒",ru:"Магазины",en:"Shops",query:"supermarket"},{icon:"☕",ru:"Кафе",en:"Cafes",query:"cafe"},
- {icon:"💊",ru:"Аптеки",en:"Pharmacies",query:"pharmacy"},{icon:"🏥",ru:"Больницы",en:"Hospitals",query:"hospital"},
- {icon:"🚉",ru:"Транспорт",en:"Transport",query:"train station"},{icon:"⛽",ru:"Заправки",en:"Fuel",query:"petrol station"},
- {icon:"🏧",ru:"Банкоматы",en:"ATMs",query:"ATM"},{icon:"🏛️",ru:"Достопримечательности",en:"Attractions",query:"tourist attraction"}
+ {slug:"shops",icon:"🛒",ru:"Магазины",en:"Shops",query:"supermarket"},
+ {slug:"cafes",icon:"☕",ru:"Кафе",en:"Cafes",query:"cafe"},
+ {slug:"pharmacies",icon:"💊",ru:"Аптеки",en:"Pharmacies",query:"pharmacy"},
+ {slug:"hospitals",icon:"🏥",ru:"Больницы",en:"Hospitals",query:"hospital"},
+ {slug:"transport",icon:"🚉",ru:"Транспорт",en:"Transport",query:"train station"},
+ {slug:"fuel",icon:"⛽",ru:"Заправки",en:"Fuel",query:"petrol station"},
+ {slug:"atms",icon:"🏧",ru:"Банкоматы",en:"ATMs",query:"ATM"},
+ {slug:"attractions",icon:"🏛️",ru:"Достопримечательности",en:"Attractions",query:"tourist attraction"}
 ];
 export default function LocalNavigatorPageClient(){
  const {lang}=useApp(); const ru=lang==="ru"; const [location,setLocation]=useState<LocationValue|null>(null);
  useEffect(()=>{setLocation(getSavedHiMeetLocation());const update=(e:Event)=>setLocation((e as CustomEvent<LocationValue>).detail||null);window.addEventListener(HIMEET_LOCATION_EVENT,update);return()=>window.removeEventListener(HIMEET_LOCATION_EVENT,update)},[]);
  const mapUrl=useMemo(()=>{if(!location)return "";const {latitude:lat,longitude:lon}=location;const bbox=[lon-.025,lat-.015,lon+.025,lat+.015].join("%2C");return `https://www.openstreetmap.org/export/embed.html?bbox=${bbox}&layer=mapnik&marker=${lat}%2C${lon}`},[location]);
- const searchUrl=(query:string)=>location?`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(query+" near "+[location.city,location.country].filter(Boolean).join(" "))}&center=${location.latitude}%2C${location.longitude}`:"https://www.openstreetmap.org/";
  return <main className="mx-auto min-h-[65vh] w-full max-w-5xl px-3 py-8 sm:px-5">
   <Link href="/" className="text-sm font-bold text-violet-700 hover:underline dark:text-violet-300">← {ru?"Назад в HiMeet World":"Back to HiMeet World"}</Link>
   <article className="mt-5 overflow-hidden rounded-3xl border border-violet-200/70 bg-white/95 shadow-xl dark:border-white/10 dark:bg-slate-900/80">
@@ -23,15 +26,15 @@ export default function LocalNavigatorPageClient(){
     <p className="mt-2 text-sm text-slate-600 dark:text-slate-300">{location?[location.city,location.country].filter(Boolean).join(", ")||(ru?"Ваше местоположение":"Your location"):(ru?"Местоположение пока не определено":"Location is not available yet")}</p>
     {location?.source==="ip"&&<p className="mt-2 text-xs text-amber-700 dark:text-amber-300">{ru?"Местоположение определено приблизительно по IP. Для точности разрешите GPS.":"Location is approximate from IP. Allow GPS for better accuracy."}</p>}
    </header>
-   {location?<><div className="px-3 sm:px-5"><iframe title={ru?"Карта местности":"Local area map"} src={mapUrl} className="h-[360px] w-full rounded-2xl border-0 bg-slate-100" loading="lazy" referrerPolicy="no-referrer-when-downgrade"/></div>
-    <section className="p-5 sm:p-8"><h2 className="mb-3 text-lg font-extrabold text-slate-900 dark:text-white">{ru?"Что находится рядом":"Find places nearby"}</h2>
-     <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">{PLACES.map(p=><a key={p.query} href={searchUrl(p.query)} target="_blank" rel="noreferrer" className="flex min-h-12 items-center gap-2 rounded-xl bg-slate-50 px-3 py-2 text-sm font-bold text-slate-700 hover:bg-violet-50 dark:bg-white/5 dark:text-slate-200"><span>{p.icon}</span><span>{ru?p.ru:p.en}</span></a>)}</div>
-     <a href={`https://www.google.com/maps/dir/?api=1&origin=${location.latitude}%2C${location.longitude}`} target="_blank" rel="noreferrer" className="mt-4 flex min-h-12 items-center justify-center rounded-xl bg-violet-600 px-4 text-sm font-bold text-white">{ru?"Построить маршрут от меня →":"Plan a route from my location →"}</a>
-    </section></>:<section className="p-5 sm:p-8"><p className="rounded-xl bg-slate-50 p-4 text-sm text-slate-600 dark:bg-white/5 dark:text-slate-300">{ru?"Разрешите доступ к местоположению в браузере или настройте его в HiMeet.":"Allow location access in your browser or configure it in HiMeet."}</p><Link href="/settings/" className="mt-3 inline-flex min-h-11 items-center rounded-xl bg-violet-600 px-4 text-sm font-bold text-white">{ru?"Настроить геолокацию":"Set up location"}</Link></section>}
+   {location?<div className="px-3 sm:px-5"><iframe title={ru?"Карта местности":"Local area map"} src={mapUrl} className="h-[360px] w-full rounded-2xl border-0 bg-slate-100" loading="lazy" referrerPolicy="no-referrer-when-downgrade"/></div>:<section className="p-5 sm:p-8"><p className="rounded-xl bg-slate-50 p-4 text-sm text-slate-600 dark:bg-white/5 dark:text-slate-300">{ru?"Разрешите доступ к местоположению в браузере или настройте его в HiMeet.":"Allow location access in your browser or configure it in HiMeet."}</p><Link href="/settings/" className="mt-3 inline-flex min-h-11 items-center rounded-xl bg-violet-600 px-4 text-sm font-bold text-white">{ru?"Настроить геолокацию":"Set up location"}</Link></section>}
+   <section className="p-5 sm:p-8"><h2 className="mb-3 text-lg font-extrabold text-slate-900 dark:text-white">{ru?"Что находится рядом":"Find places nearby"}</h2>
+    <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">{PLACES.map(p=><Link key={p.slug} href={`/navigator/${p.slug}/`} className="flex min-h-12 items-center gap-2 rounded-xl bg-slate-50 px-3 py-2 text-sm font-bold text-slate-700 transition hover:bg-violet-50 dark:bg-white/5 dark:text-slate-200 dark:hover:bg-violet-400/10"><span aria-hidden="true">{p.icon}</span><span>{ru?p.ru:p.en}</span></Link>)}</div>
+    {location&&<a href={`https://www.google.com/maps/dir/?api=1&origin=${location.latitude}%2C${location.longitude}`} target="_blank" rel="noreferrer" className="mt-4 flex min-h-12 items-center justify-center rounded-xl bg-violet-600 px-4 text-sm font-bold text-white">{ru?"Построить маршрут от меня →":"Plan a route from my location →"}</a>}
+   </section>
    <section className="m-5 mt-0 rounded-2xl border border-violet-200/70 bg-violet-50/70 p-5 dark:border-violet-300/15 dark:bg-violet-400/10 sm:m-8 sm:mt-0">
     <h2 className="font-extrabold text-slate-900 dark:text-white">{ru?"Обсудим это в HiMeet?":"Join the conversation on HiMeet"}</h2>
     <p className="mt-1 text-sm leading-6 text-slate-600 dark:text-slate-300">{ru?"Общайтесь с людьми рядом и по всему миру, находите сообщества и открывайте цифровые возможности.":"Connect with people nearby and worldwide, discover communities and explore digital opportunities."}</p>
-    <a href="/#hm-world-services" className="btn btn-primary mt-3">{ru?"Присоединиться к HiMeet":"Join HiMeet"} →</a>
+    <a href="https://himeet.online/#hm-world-services" className="btn btn-primary mt-3">{ru?"Присоединиться к HiMeet":"Join HiMeet"} →</a>
    </section>
   </article>
  </main>

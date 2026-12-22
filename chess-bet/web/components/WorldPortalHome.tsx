@@ -255,15 +255,10 @@ export default function WorldPortalHome() {
               ? "Новости, поиск, общение, сообщества и цифровые возможности — в одном международном пространстве."
               : "News, search, communication, communities and digital opportunities in one international space."}
           </p>
-          <div className="mx-auto mt-6 flex max-w-2xl flex-col gap-2 rounded-2xl border border-violet-200/80 bg-white p-2 shadow-lg shadow-violet-950/5 dark:border-violet-300/20 dark:bg-slate-950/70 sm:flex-row">
-            <div className="flex min-h-12 flex-1 items-center gap-3 rounded-xl bg-slate-50 px-4 text-left text-sm text-slate-500 dark:bg-white/5 dark:text-slate-300">
-              <span aria-hidden="true">⌕</span>
-              <span>{ru ? "Единый поиск по HiMeet и интернету — скоро" : "Unified HiMeet and web search — coming soon"}</span>
-            </div>
-            <span className="inline-flex min-h-12 items-center justify-center rounded-xl bg-violet-100 px-5 text-sm font-bold text-violet-800 dark:bg-violet-400/15 dark:text-violet-200">
-              {ru ? "Готовим запуск" : "Coming soon"}
-            </span>
-          </div>
+          <Link href="/search/" className="mx-auto mt-6 flex min-h-14 max-w-2xl items-center justify-between gap-3 rounded-2xl border border-violet-200/80 bg-white p-3 text-left shadow-lg shadow-violet-950/5 transition hover:border-violet-400 dark:border-violet-300/20 dark:bg-slate-950/70 sm:px-5">
+            <span className="flex min-w-0 items-center gap-3 text-sm text-slate-600 dark:text-slate-200"><span aria-hidden="true" className="text-xl">⌕</span><span className="truncate">{ru ? "Искать людей, публикации, сообщества и сайты" : "Search people, posts, communities and websites"}</span></span>
+            <span className="shrink-0 rounded-xl bg-violet-600 px-5 py-3 text-sm font-bold text-white">{ru ? "Найти" : "Search"}</span>
+          </Link>
           <div className="mt-4 flex flex-wrap justify-center gap-2 text-xs font-semibold text-slate-600 dark:text-slate-300">
             <span className="rounded-full bg-white/70 px-3 py-1.5 dark:bg-white/10">🌍 {ru ? "Международная платформа" : "Global platform"}</span>
             <span className="rounded-full bg-white/70 px-3 py-1.5 dark:bg-white/10">🌐 {ru ? "Перевод общения" : "Translated communication"}</span>
@@ -416,7 +411,7 @@ export default function WorldPortalHome() {
                 "HiMeet Browser": "Safe browsing of external websites and translation of accessible content.",
                 "Countries": "Country pages with public information, creators and communities."
               } as Record<string, string>)[enTitle]}</p>
-              <span className="mt-2 inline-flex rounded-full bg-violet-100 px-2 py-1 text-[10px] font-bold text-violet-800 dark:bg-violet-400/15 dark:text-violet-200">{ru ? "В разработке" : "Planned"}</span>
+              <span className="mt-2 inline-flex rounded-full bg-violet-100 px-2 py-1 text-[10px] font-bold text-violet-800 dark:bg-violet-400/15 dark:text-violet-200">{enTitle === "Unified smart search" ? (ru ? "Открыть" : "Open") : (ru ? "В разработке" : "Planned")}</span>
             </div>
           ))}
         </div>

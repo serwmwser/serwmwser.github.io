@@ -17,13 +17,33 @@ let refreshing: Promise<void> | null = null;
 const translatedCache = new Map<string, NewsItem>();
 
 function decode(s: string): string {
-  return s.replace(/<!\[CDATA\[([\s\S]*?)\]\]>/g, "$1")
-    .replace(/<[^>]*>/g, " ")
-    .replace(/&amp;/g, "&").replace(/&lt;/g, "<").replace(/&gt;/g, ">")
-    .replace(/&quot;/g, '"').replace(/&#39;|&apos;/g, "'")
-    .replace(/&#(\d+);/g, (_, n) => String.fromCodePoint(Number(n)))
-    .replace(/&#x([\da-f]+);/gi, (_, n) => String.fromCodePoint(parseInt(n, 16)))
-    .replace(/\s+/g, " ").trim();
+  const decodeEntities = (value: string) => value
+    .replace(/&amp;/gi, "&")
+    .replace(/&lt;/gi, "<")
+    .replace(/&gt;/gi, ">")
+    .replace(/&quot;/gi, '"')
+    .replace(/&#39;|&apos;/gi, "'")
+    .replace(/&nbsp;/gi, " ")
+    .replace(/&#(\d+);/g, (_, digits: string) => {
+      const point = Number(digits);
+      return Number.isInteger(point) && point >= 0 && point <= 0x10ffff
+        ? String.fromCodePoint(point) : " ";
+    })
+    .replace(/&#x([\da-f]+);/gi, (_, digits: string) => {
+      const point = parseInt(digits, 16);
+      return Number.isInteger(point) && point >= 0 && point <= 0x10ffff
+        ? String.fromCodePoint(point) : " ";
+    });
+
+  // RSS descriptions may contain HTML escaped one or more times.
+  // Decode entities BEFORE stripping tags, otherwise escaped markup is shown as text.
+  let value = s.replace(/<!\[CDATA\[([\s\S]*?)\]\]>/g, "$1");
+  for (let i = 0; i < 3; i++) value = decodeEntities(value);
+  value = value
+    .replace(/<script\b[^>]*>[\s\S]*?<\/script>/gi, " ")
+    .replace(/<style\b[^>]*>[\s\S]*?<\/style>/gi, " ")
+    .replace(/<[^>]*>/g, " ");
+  return decodeEntities(value).replace(/\s+/g, " ").trim();
 }
 function tag(xml: string, name: string): string {
   const re = new RegExp(String.raw`<${name}(?:\s[^>]*)?>([\s\S]*?)<\/${name}>`, "i");

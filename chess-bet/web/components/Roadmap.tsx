@@ -14,7 +14,7 @@ const RU: Stage[] = [
     "Шахматы, игры и турниры как одно из направлений экосистемы",
     "NFT Studio, Crypto Community и токен TCH с отдельными правилами и документацией"
   ] },
-  { when: "HiMeet World · 2026", title: "Мировой портал и локальная информация", done: true, items: [
+  { when: "HiMeet World · 2026", title: "Мировой портал и локальная информация", items: [
     "Главная страница HiMeet World с единым доступом к сервисам экосистемы",
     "Мировые и локальные новости с ограничением ленты максимум десятью материалами",
     "Погода по сохранённому местоположению",
@@ -105,7 +105,7 @@ const EN: Stage[] = [
   ] }
 ];
 
-/** Дорожная карта приложения до III квартала 2027 для сообщества игроков */
+/** HiMeet World ecosystem roadmap. Dates are indicative and delivery is readiness-based. */
 export default function Roadmap({ open }: { open?: boolean } = {}) {
   const { lang } = useApp();
   const ru = lang === "ru";

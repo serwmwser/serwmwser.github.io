@@ -1,13 +1,13 @@
 import type { Metadata } from "next";
 
 const SITE = "https://himeet.online";
-const TITLE = "HiMeet & TCH Token Whitepapers";
-const DESC = "Read the HiMeet and TCH whitepapers: platform features, Polygon tokenomics, roadmap, release plans and project risks.";
+const TITLE = "HiMeet Web3 Super App & TCH Token Whitepapers";
+const DESC = "Read the HiMeet Web3 social super app and TCH token whitepapers. Explore the platform model, creator monetization, eligible TCH rewards, Polygon tokenomics, roadmap, current utility, planned features and project risks.";
 
 export const metadata: Metadata = {
   title: { absolute: TITLE + " | HiMeet" },
   description: DESC,
-  keywords: ["HiMeet whitepaper", "TCH whitepaper", "ChessTalk Token", "tokenomics", "Polygon", "chess for USDC", "белая книга", "токеномика"],
+  keywords: ["HiMeet whitepaper", "Web3 social app whitepaper", "TCH token whitepaper", "Polygon tokenomics", "ChessTalk Token", "tokenomics", "Polygon", "chess for USDC", "белая книга", "токеномика"],
   alternates: { canonical: "/whitepaper/" },
   openGraph: { type: "article", url: SITE + "/whitepaper/", title: TITLE, description: DESC, images: ["/og.png"] },
   twitter: { card: "summary_large_image", title: TITLE, description: DESC, images: ["/og.png"] },

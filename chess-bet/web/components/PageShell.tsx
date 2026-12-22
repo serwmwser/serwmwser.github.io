@@ -79,6 +79,12 @@ function SectionSeoLinks({ pathname }: { pathname: string }) {
   return (
     <section className="card space-y-3" aria-label="Explore related HiMeet sections">
       <h2 className="text-lg font-bold">{ru ? "Другие возможности HiMeet" : "Explore more on HiMeet"}</h2>
+      <div className="rounded-xl border border-violet-200/60 dark:border-violet-800/60 p-3 space-y-2">
+        <h2 className="text-base font-bold">{ru ? "Международная Web3 Super App" : "International Web3 Super App"}</h2>
+        <p className="text-sm opacity-85">{ru
+          ? "HiMeet — международная социальная Web3-суперплатформа, объединяющая знакомства 18+, мессенджер с переводом, сообщества, криптовалютные функции, игры и NFT Studio. Экосистема HiMeet включает токен TCH; вознаграждения предусмотрены за звонки между профилями и другие подходящие активности платформы согласно действующим правилам и ограничениям."
+          : "HiMeet is an international Web3 social super app combining 18+ dating, a translated messenger, communities, crypto features, games and an NFT Studio. The HiMeet ecosystem has the TCH token, with rewards for calls between profiles and other eligible platform activities, subject to current platform rules and limits."}</p>
+      </div>
       <p className="text-sm opacity-85">{ru ? section.ru : section.en}</p>
       <nav className="flex flex-wrap gap-x-4 gap-y-2 text-sm" aria-label="Related HiMeet sections">
         {section.links.map(([href, ruLabel, enLabel]) => (

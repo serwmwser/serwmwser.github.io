@@ -47,7 +47,7 @@ const SECTIONS: { icon: string; title: L; text: L; points: L[]; href: string; ct
 const FOOT: { title: L; links: [L, string][] }[] = [
   { title: ["Продукт", "Product"], links: [[["Сообщества", "Communities"], COMMUNITIES], [["Чат с переводом", "Chat with translation"], ROUTES.translateChat], [["Знакомства", "Dating"], ROUTES.dating], [["Объявления", "Classifieds"], ROUTES.ads], [["Поиск друзей", "Find friends"], ROUTES.friends]] },
   { title: ["Игры", "Games"], links: [[["Шахматы онлайн", "Chess online"], ROUTES.chess], [["Шахматы на USDC", "Chess for USDC"], ROUTES.crypto], [["Мультяшные шахматы", "Cartoon chess"], ROUTES.cartoon], [["Шахматы по переписке", "Correspondence chess"], ROUTES.correspondence], [["Турниры", "Tournaments"], ROUTES.tournaments]] },
-  { title: ["Создателям", "Creators"], links: [[["Создать сообщество", "Create a community"], CREATE], [["Партнёрка 40%", "Affiliates 40%"], `${BASE}/affiliates/`], [["Карта развития", "Roadmap"], ROUTES.roadmap], [["Белая книга", "Whitepaper"], ROUTES.whitepaper]] },
+  { title: ["Создателям и заработок", "Creators & earning"], links: [[["Создать сообщество", "Create a community"], CREATE], [["Платные сообщества", "Paid communities"], `${BASE}/paid-communities/`], [["Продажа цифровых товаров", "Sell digital products"], `${BASE}/sell-digital-goods/`], [["Биржа услуг", "Services marketplace"], `${BASE}/services/`], [["Токен TCH", "TCH token"], ROUTES.token], [["Как получать TCH", "How TCH rewards work"], `${BASE}/earn-crypto-without-trading/`], [["Партнёрская программа", "Partner programme"], `${BASE}/affiliates/`], [["Карта развития", "Roadmap"], ROUTES.roadmap], [["Белая книга", "Whitepaper"], ROUTES.whitepaper]] },
   { title: ["О проекте", "Company"], links: [[["О нас", "About"], ROUTES.about], [["Вопросы и ответы", "FAQ"], ROUTES.faq], [["Условия", "Terms"], ROUTES.terms], [["18+", "18+"], ROUTES.age]] },
 ];
 
@@ -97,7 +97,7 @@ export default function Landing({ onStart }: { onStart: () => void }) {
             </div>
 
             <h1 className="mt-6 max-w-2xl text-4xl font-black leading-[1.08] tracking-tight sm:text-5xl lg:text-6xl">
-              {ru ? "Платные сообщества и биржа услуг на любом языке" : "Paid communities and a services marketplace, in every language"}
+              {ru ? "Международная Web3-соцсеть для общения и монетизации сообществ" : "An international Web3 social network for communication and creator monetization"}
             </h1>
 
             <p className="mt-6 max-w-xl text-base leading-relaxed text-white/85 sm:text-lg">

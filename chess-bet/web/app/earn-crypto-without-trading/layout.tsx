@@ -1,8 +1,8 @@
 import type { Metadata } from "next";
 
 const SITE = "https://himeet.online";
-const TITLE = "TCH Token on Polygon: Description & 5 Ways to Earn Crypto Without Trading";
-const DESCRIPTION = "Learn about HiMeet’s TCH token on Polygon: fixed supply, tokenomics, current reward rules and risks. Then explore five ways to earn without trading, including communities, digital products and services.";
+const TITLE = "Earn Crypto Without Trading: TCH Guide";
+const DESCRIPTION = "Learn about the TCH token on Polygon and five ways to earn through communities, digital products, services and eligible platform rewards.";
 
 export const metadata: Metadata = {
   title: TITLE,

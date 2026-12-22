@@ -1,5 +1,5 @@
-// Белые книги на английском (для чтения на сайте и перевода переводчиком браузера):
-// 1) приложение HiMeet / Rook Club, 2) токен TCH. Только проверяемые факты, без обещаний дохода.
+// Whitepapers for HiMeet World and the TCH token. Platform text is maintained in English for browser translation.
+// Describe current capabilities accurately; distinguish planned features and avoid promises of income.
 export type Section = { h: string; p?: string[]; ul?: string[]; rows?: [string, string, string][]; head?: [string, string, string] };
 export type Doc = { id: "app" | "token"; tab: string; title: string; version: string; note: string; sections: Section[] };
 

@@ -8,7 +8,7 @@ import { getSavedHiMeetLocation, HIMEET_LOCATION_EVENT } from "@/components/Loca
 
 
 type NewsItem = { id: string; title: string; description: string; url: string; source: string; publishedAt: string };
-type NewsResponse = { ok: boolean; items: NewsItem[]; scope?: "local" | "world"; location?: { city: string; country: string } | null; sourceUpdatedAt: number | null; stale: boolean; partial?: boolean };
+type NewsResponse = { ok: boolean; items: NewsItem[]; scope?: "local" | "world"; location?: { city: string; country: string; countryName?: string } | null; sourceUpdatedAt: number | null; stale: boolean; partial?: boolean };
 
 type PortalCard = {
   icon: string;
@@ -85,9 +85,9 @@ export default function WorldPortalHome() {
     let active = true;
     setNewsError(false);
     const params = new URLSearchParams({ lang: lang || "en" });
-    if (newsLocation?.city && newsLocation?.country) {
+    if (newsLocation?.city && newsLocation?.countryCode) {
       params.set("city", newsLocation.city);
-      params.set("country", newsLocation.country);
+      params.set("country", newsLocation.countryCode);
     }
     fetch(`${API_URL.replace(/\/+$/, "")}/api/world-news?${params.toString()}`, { cache: "no-store" })
       .then(async (response) => { if (!response.ok) throw new Error("news unavailable"); return response.json() as Promise<NewsResponse>; })
@@ -173,7 +173,7 @@ export default function WorldPortalHome() {
               <span aria-hidden="true" className="pt-1 text-violet-500 opacity-0 transition group-hover:opacity-100">↗</span>
             </li>)}
           </ol> : <p className="rounded-xl bg-slate-50 p-4 text-sm text-slate-600 dark:bg-white/5 dark:text-slate-300">{newsError ? (ru ? "Новости временно недоступны. Попробуйте позже." : "News are temporarily unavailable.") : (ru ? "Загружаем свежие заголовки…" : "Loading latest headlines…")}</p>}
-          {news?.scope === "local" && news.location && <p className="mb-2 text-[11px] text-slate-500 dark:text-slate-400">{ru ? "По вашему местоположению: " : "Based on your location: "}{news.location.city}, {news.location.country}</p>}
+          {news?.scope === "local" && news.location && <p className="mb-2 text-[11px] text-slate-500 dark:text-slate-400">{ru ? "По вашему местоположению: " : "Based on your location: "}{news.location.city}, {news.location.countryName || news.location.country}</p>}
           {(news?.stale || news?.partial) && <p className="mt-3 text-[11px] text-amber-700 dark:text-amber-300">{ru ? "Некоторые источники обновляются с задержкой." : "Some sources are updating with a delay."}</p>}
         </section>
 

@@ -223,6 +223,11 @@ export default function BookPage() {
         </div>
       </section>
 
+      <nav aria-label={ru ? "Разделы HiMeet" : "HiMeet sections"} className="flex flex-wrap gap-x-4 gap-y-2 text-sm">
+        <Link href="/communities/" className="underline underline-offset-2">{ru ? "Сообщества HiMeet" : "HiMeet communities"}</Link>
+        <Link href="/" className="underline underline-offset-2">{ru ? "Главная HiMeet" : "HiMeet home"}</Link>
+      </nav>
+
       {done && (
         <section className="card space-y-3 border-2 border-emerald-500/60">
           <h2 className="text-xl font-bold">{t.okH}</h2>

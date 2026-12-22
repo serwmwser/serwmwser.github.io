@@ -8,12 +8,12 @@ export const CONTACT = "chessgrokearn@gmail.com";
 export const APP: Doc = {
   id: "app",
   tab: "HiMeet",
-  title: "HiMeet (Rook Club): Whitepaper",
+  title: "HiMeet World: Whitepaper",
   version: "Version 0.2 · 1 December 2026 · https://himeet.online",
   note: "This document describes the project as it works today and what is planned. It is not investment advice and does not promise any income.",
   sections: [
     { h: "1. Summary", p: [
-      "HiMeet is a social platform for chess players and their friends. It combines a social network called Rook Club, voice and video calls between profiles, communities (clubs) that anyone can create, free classifieds for the whole world with chat translation, 18+ dating, puzzles, tournaments, an NFT studio and online chess where players can put USDC stakes on the Polygon network.",
+      "HiMeet is an international digital Web3 ecosystem with the interactive global portal HiMeet World, bringing together a social network, communications, communities, commerce, digital assets and local information services. The ecosystem includes profiles and feeds, messenger and calls with translation, communities, dating and friendships, classifieds and services, chess and tournaments, Crypto Community, NFT Studio, TCH token utilities and digital goods. HiMeet World connects global and local news, weather, navigation and useful services in one accessible portal.",
       "Stakes are held by an open smart contract, not by the website. The winner of a staked game receives 90% of the pot and the fee is 10%.",
     ] },
     { h: "2. The problem", ul: [

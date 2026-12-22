@@ -159,7 +159,7 @@ export default function WorldPortalHome() {
         let stations = region ? await fetchStations(region) : [];
         if (!stations.length) stations = await fetchStations();
         const playable = stations
-          .filter((station) => station.stationuuid && station.name && /^https?:\\/\\//i.test(station.url_resolved || "") && Number(station.lastcheckok) === 1)
+          .filter((station) => station.stationuuid && station.name && /^https?:\/\//i.test(station.url_resolved || "") && Number(station.lastcheckok) === 1)
           .slice(0, 5);
         if (active) {
           setRadioStations(playable);

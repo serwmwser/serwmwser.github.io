@@ -3,8 +3,8 @@ import { EN } from "./content";
 
 const SITE = "https://himeet.online";
 const PATH = "/android/";
-const TITLE = "HiMeet Android App: Free Chat & Calls";
-const DESC = "Download HiMeet for Android: a free international social network and messenger with translated chat, voice calls, communities and classifieds.";
+const TITLE = "HiMeet Android App: Global Chat, Calls & Communities";
+const DESC = "Get HiMeet for Android to meet people worldwide, chat with message translation, make voice calls, join communities and explore social features in one app.";
 
 export const metadata: Metadata = {
   title: TITLE,

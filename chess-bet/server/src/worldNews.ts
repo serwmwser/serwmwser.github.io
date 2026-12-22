@@ -167,7 +167,7 @@ export async function handleWorldNews(req: http.IncomingMessage, res: http.Serve
     items,
     scope,
     location: scope === "local" ? { city, country, countryName: countryName || country } : null,
-    sourceUpdatedAt: cache.updatedAt || null,
+    sourceUpdatedAt: scope === "local" ? Date.now() : cache.updatedAt || null,
     stale: !cache.updatedAt || Date.now() - cache.updatedAt >= TTL || cache.warning === "stale",
     partial: cache.warning === "partial",
     language: requested,

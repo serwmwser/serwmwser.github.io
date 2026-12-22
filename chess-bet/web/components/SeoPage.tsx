@@ -25,6 +25,7 @@ const relatedLinks: [string, string, string][] = [
   ["/crypto/", "Crypto community", "Криптосообщество"],
   ["/nft/", "NFT Studio", "Студия NFT"],
   ["/token/", "TCH token", "Токен TCH"],
+  ["/earn-crypto-without-trading/", "Earn crypto without trading", "Как заработать криптовалюту без торговли"],
   ["/chess/", "Online chess", "Шахматы онлайн"],
   ["/puzzles/", "Chess puzzles", "Шахматные задачи"],
   ["/tournaments/", "Online tournaments", "Онлайн-турниры"],

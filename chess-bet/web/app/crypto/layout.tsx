@@ -6,11 +6,11 @@ const TITLE = "Web3 Crypto Community & TCH Token";
 const DESC = "Explore HiMeet Crypto Community, the TCH token on Polygon, NFT Studio and current rules for eligible TCH rewards.";
 
 export const metadata: Metadata = {
-  title: { absolute: TITLE + " | HiMeet" },
+  title: { absolute: TITLE },
   description: DESC,
   keywords: ["crypto community", "Web3 community", "blockchain community", "crypto social network", "Web3 social super app", "TCH token rewards", "earn TCH on Polygon", "token rewards for calls", "digital assets community", "Polygon crypto community", "USDC chess", "crypto chess game", "play chess for USDC", "TCH token", "NFT on Polygon", "криптосообщество", "крипто сообщество", "блокчейн сообщество", "сообщество Web3", "крипто социальная сеть", "Web3 суперапп", "заработок токенов TCH", "награды за звонки", "крипто шахматы", "шахматы на USDC"],
   alternates: { canonical: "/crypto/" },
-  openGraph: { type: "website", url: SITE + "/crypto/", title: TITLE + " | HiMeet", description: DESC, images: ["/og.png"] },
+  openGraph: { type: "website", url: SITE + "/crypto/", title: TITLE, description: DESC, images: ["/og.png"] },
   twitter: { card: "summary_large_image", title: TITLE + " | HiMeet", description: DESC, images: ["/og.png"] },
 };
 

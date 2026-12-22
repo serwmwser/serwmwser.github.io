@@ -58,10 +58,13 @@ async function resolveIpLocation(): Promise<HiMeetLocation> {
 }
 function requestLocation(): Promise<HiMeetLocation> {
   return new Promise((resolve, reject) => {
-    if (!navigator.geolocation) { reject(new Error("unsupported")); return; }
+    const fallback = () => {
+      void resolveIpLocation().then(resolve).catch(reject);
+    };
+    if (!navigator.geolocation) { fallback(); return; }
     navigator.geolocation.getCurrentPosition(
-      async position => resolve(await resolveLocation(position.coords.latitude, position.coords.longitude)),
-      error => reject(error),
+      position => { void resolveLocation(position.coords.latitude, position.coords.longitude).then(resolve).catch(reject); },
+      fallback,
       { enableHighAccuracy: false, timeout: 12000, maximumAge: 0 }
     );
   });
@@ -119,13 +122,13 @@ export function LocationSettings({ lang }: { lang: string }) {
   return (
     <section className="hm-settings-section">
       <h2><span aria-hidden="true">📍</span>{ru ? "Местоположение" : "Location"}</h2>
-      <p className="mb-3 text-sm opacity-75">{ru ? "HiMeet определяет местоположение при каждом открытии приложения, если браузер разрешил доступ. Последнее известное место сохраняется, если доступ запрещён." : "HiMeet checks your location whenever the app opens if your browser allows access. Your last known location is kept if access is denied."}</p>
+      <p className="mb-3 text-sm opacity-75">{ru ? "HiMeet автоматически определяет местоположение. При разрешении браузера используются точные координаты; если доступ запрещён, определяется примерный регион по IP." : "HiMeet detects your location automatically. With browser permission it uses precise coordinates; otherwise it estimates your region from your IP address."}</p>
       <div className="mb-3 rounded-xl bg-slate-100 p-3 text-sm dark:bg-white/5">
         {location ? <><strong>{[location.city, location.region, location.country].filter(Boolean).join(", ") || (ru ? "Местоположение определено" : "Location detected")}</strong><p className="mt-1 text-xs opacity-60">{location.source === "ip" ? (ru ? "Приблизительно по интернет-подключению · " : "Approximate network location · ") : ""}{ru ? "Обновлено: " : "Updated: "}{new Date(location.updatedAt).toLocaleString(lang || "en")}</p></> : <span>{ru ? "Местоположение ещё не определено" : "Location not detected yet"}</span>}
       </div>
       <button type="button" onClick={detect} disabled={busy} className="btn btn-primary">{busy ? (ru ? "Определяем…" : "Detecting…") : (ru ? "Определить местоположение" : "Detect my location")}</button>
       {error && <p role="status" className="mt-2 text-sm text-rose-600">{error}</p>}
-      <p className="mt-2 text-xs opacity-60">{ru ? "Координаты используются для локальных функций и погоды. Браузер сам управляет разрешением и не позволяет сайту принудительно спрашивать его при каждом входе." : "Coordinates are used for local features and weather. Your browser controls permission prompts; websites cannot force a prompt on every visit."}</p>
+      <p className="mt-2 text-xs opacity-60">{ru ? "Приблизительное определение по IP может быть неточным. Точное местоположение доступно только после разрешения геолокации браузера." : "IP-based location is approximate and may be inaccurate. Precise location is available only when browser geolocation is allowed."}</p>
     </section>
   );
 }

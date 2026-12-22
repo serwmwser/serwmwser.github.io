@@ -26,7 +26,7 @@ function decode(s: string): string {
     .replace(/\s+/g, " ").trim();
 }
 function tag(xml: string, name: string): string {
-  const re = new RegExp("<" + name + "(?:\s[^>]*)?>([\s\S]*?)<\/" + name + ">", "i");
+  const re = new RegExp(String.raw`<${name}(?:\s[^>]*)?>([\s\S]*?)<\/${name}>`, "i");
   return re.exec(xml)?.[1] || "";
 }
 function safeDate(value: string): string {

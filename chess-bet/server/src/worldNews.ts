@@ -5,7 +5,7 @@ import { translateForPage } from "./translate.js";
 
 type NewsItem = { id: string; title: string; description: string; url: string; source: string; publishedAt: string };
 type NewsCache = { items: NewsItem[]; updatedAt: number; warning?: string };
-const CACHE_FILE = process.env.WORLD_NEWS_CACHE_FILE || "./data/world-news-cache.json";
+const CACHE_FILE = path.resolve(process.env.WORLD_NEWS_CACHE_FILE || "./data/world-news-cache.json");
 const TTL = 15 * 60_000;
 const FEEDS = [
   { url: "https://feeds.bbci.co.uk/news/world/rss.xml", source: "BBC News" },
@@ -14,35 +14,44 @@ const FEEDS = [
 ];
 let cache: NewsCache = { items: [], updatedAt: 0 };
 let refreshing: Promise<void> | null = null;
+const translatedCache = new Map<string, NewsItem>();
 
 function decode(s: string): string {
-  return s.replace(/<!\[CDATA\[([\s\S]*?)\]\]>/g, "$1")
+  return s.replace(/<!\\[CDATA\\[([\\s\\S]*?)\\]\\]>/g, "$1")
     .replace(/<[^>]*>/g, " ")
     .replace(/&amp;/g, "&").replace(/&lt;/g, "<").replace(/&gt;/g, ">")
     .replace(/&quot;/g, '"').replace(/&#39;|&apos;/g, "'")
-    .replace(/&#(\d+);/g, (_, n) => String.fromCodePoint(Number(n)))
-    .replace(/&#x([\da-f]+);/gi, (_, n) => String.fromCodePoint(parseInt(n, 16)))
-    .replace(/\s+/g, " ").trim();
+    .replace(/&#(\\d+);/g, (_, n) => String.fromCodePoint(Number(n)))
+    .replace(/&#x([\\da-f]+);/gi, (_, n) => String.fromCodePoint(parseInt(n, 16)))
+    .replace(/\\s+/g, " ").trim();
 }
 function tag(xml: string, name: string): string {
   const re = new RegExp("<" + name + "(?:\\s[^>]*)?>([\\s\\S]*?)<\\/" + name + ">", "i");
   return re.exec(xml)?.[1] || "";
 }
+function safeDate(value: string): string {
+  if (!value) return "";
+  const time = Date.parse(value);
+  return Number.isFinite(time) ? new Date(time).toISOString() : "";
+}
 function parseFeed(xml: string, source: string): NewsItem[] {
-  const entries = [...xml.matchAll(/<(item|entry)(?:\s[^>]*)?>([\s\S]*?)<\/\1>/gi)];
-  return entries.map((m, i) => {
+  const entries = [...xml.matchAll(/<(item|entry)(?:\\s[^>]*)?>([\\s\\S]*?)<\\/\\1>/gi)];
+  return entries.map((m) => {
     const body = m[2];
     const title = decode(tag(body, "title"));
-    const description = decode(tag(body, "description") || tag(body, "summary") || tag(body, "content"));
-    const linkTag = /<link\b([^>]*)>([\s\S]*?)<\/link>|<link\b([^>]*)\/?\s*>/i.exec(body);
+    const description = decode(tag(body, "description") || tag(body, "summary") || tag(body, "content:encoded") || tag(body, "content"));
+    const linkTag = /<link\\b([^>]*)>([\\s\\S]*?)<\\/link>|<link\\b([^>]*)\\/?\\s*>/i.exec(body);
     const href = linkTag?.[2]?.trim() || /href=["']([^"']+)["']/i.exec(linkTag?.[1] || linkTag?.[3] || "")?.[1] || "";
     const link = href || tag(body, "guid");
     const published = tag(body, "pubDate") || tag(body, "published") || tag(body, "updated");
     let url = "";
-    try { const u = new URL(link); if (u.protocol === "https:" || u.protocol === "http:") url = u.toString(); } catch {}
+    try {
+      const parsed = new URL(link);
+      if (parsed.protocol === "https:" || parsed.protocol === "http:") url = parsed.toString();
+    } catch {}
     if (!title || !url) return null;
-    return { id: url, title: title.slice(0, 300), description: description.slice(0, 500), url, source, publishedAt: published ? new Date(published).toISOString() : "" };
-  }).filter((x): x is NewsItem => !!x);
+    return { id: url, title: title.slice(0, 300), description: description.slice(0, 500), url, source, publishedAt: safeDate(published) };
+  }).filter((item): item is NewsItem => !!item);
 }
 function loadCache() {
   try {
@@ -53,21 +62,33 @@ function loadCache() {
 async function refresh(): Promise<void> {
   if (refreshing) return refreshing;
   refreshing = (async () => {
-    const results = await Promise.all(FEEDS.map(async (feed) => {
-      const response = await fetch(feed.url, { signal: AbortSignal.timeout(9000), headers: { "User-Agent": "HiMeetWorld/1.0 (+https://himeet.online)" } });
+    const settled = await Promise.allSettled(FEEDS.map(async (feed) => {
+      const response = await fetch(feed.url, {
+        signal: AbortSignal.timeout(9000),
+        headers: { "User-Agent": "HiMeetWorld/1.0 (+https://himeet.online)" },
+      });
       if (!response.ok) throw new Error(feed.source + "_http_" + response.status);
       return parseFeed(await response.text(), feed.source);
     }));
+    const successful = settled.filter((result): result is PromiseFulfilledResult<NewsItem[]> => result.status === "fulfilled");
+    const failed = settled.length - successful.length;
     const unique = new Map<string, NewsItem>();
-    for (const item of results.flat()) if (!unique.has(item.url)) unique.set(item.url, item);
-    const items = [...unique.values()].sort((a, b) => Date.parse(b.publishedAt || "") - Date.parse(a.publishedAt || "")).slice(0, 40);
-    if (!items.length) throw new Error("empty_news_feeds");
-    cache = { items, updatedAt: Date.now() };
+    for (const result of successful) for (const item of result.value) if (!unique.has(item.url)) unique.set(item.url, item);
+    const freshItems = [...unique.values()]
+      .sort((a, b) => (Date.parse(b.publishedAt) || 0) - (Date.parse(a.publishedAt) || 0))
+      .slice(0, 40);
+    if (!freshItems.length) throw new Error("all_news_feeds_failed_or_empty");
+    const oldByUrl = new Map(cache.items.map((item) => [item.url, item]));
+    const merged = new Map(freshItems.map((item) => [item.url, item]));
+    if (failed) for (const item of cache.items) if (!merged.has(item.url)) merged.set(item.url, oldByUrl.get(item.url) || item);
+    cache = { items: [...merged.values()].slice(0, 40), updatedAt: Date.now(), ...(failed ? { warning: "partial" } : {}) };
     fs.mkdirSync(path.dirname(CACHE_FILE), { recursive: true });
-    fs.writeFileSync(CACHE_FILE + ".tmp", JSON.stringify(cache));
-    fs.renameSync(CACHE_FILE + ".tmp", CACHE_FILE);
-  })().catch((e) => {
-    console.error("world-news refresh:", (e as Error).message);
+    const temp = CACHE_FILE + ".tmp";
+    fs.writeFileSync(temp, JSON.stringify(cache), { encoding: "utf8", mode: 0o600 });
+    fs.renameSync(temp, CACHE_FILE);
+    console.log("world-news refreshed:", freshItems.length, "items;", failed, "source errors");
+  })().catch((error) => {
+    console.error("world-news refresh:", (error as Error).message);
     cache = { ...cache, warning: "stale" };
   }).finally(() => { refreshing = null; });
   return refreshing;
@@ -75,24 +96,55 @@ async function refresh(): Promise<void> {
 export function startWorldNewsRefresh() {
   loadCache();
   if (!cache.updatedAt || Date.now() - cache.updatedAt >= TTL) void refresh();
-  setInterval(() => void refresh(), TTL);
+  const timer = setInterval(() => {
+    if (Date.now() - cache.updatedAt >= TTL) void refresh();
+  }, TTL);
+  timer.unref?.();
+}
+async function translateItems(items: NewsItem[], language: string): Promise<NewsItem[]> {
+  if (language === "en") return items;
+  const output: NewsItem[] = [];
+  for (const item of items) {
+    const key = language + ":" + item.id;
+    const cached = translatedCache.get(key);
+    if (cached) { output.push(cached); continue; }
+    try {
+      const source = (item.title + (item.description ? "\\n" + item.description : "")).slice(0, 1000);
+      const result = await translateForPage(source, language, "worldnews01");
+      if (!result.ok || result.same) { output.push(item); continue; }
+      const split = result.text.split("\\n");
+      const translated = { ...item, title: (split[0] || item.title).slice(0, 300), description: (split.slice(1).join("\\n") || item.description).slice(0, 500) };
+      translatedCache.set(key, translated);
+      output.push(translated);
+    } catch (error) {
+      console.error("world-news translation:", (error as Error).message);
+      output.push(item);
+    }
+  }
+  while (translatedCache.size > 500) translatedCache.delete(translatedCache.keys().next().value as string);
+  return output;
 }
 export async function handleWorldNews(req: http.IncomingMessage, res: http.ServerResponse, url: URL): Promise<boolean> {
   if (url.pathname !== "/api/world-news") return false;
-  const send = (status: number, data: unknown) => { res.writeHead(status, { "Content-Type": "application/json; charset=utf-8", "Cache-Control": "public, max-age=60, stale-while-revalidate=300" }); res.end(JSON.stringify(data)); return true; };
+  const send = (status: number, data: unknown) => {
+    res.writeHead(status, { "Content-Type": "application/json; charset=utf-8", "Cache-Control": "public, max-age=60, stale-while-revalidate=300" });
+    res.end(JSON.stringify(data));
+    return true;
+  };
   if (req.method !== "GET") return send(405, { ok: false, error: "method" });
   if (!cache.updatedAt) loadCache();
-  if (Date.now() - cache.updatedAt >= TTL) void refresh();
-  const requested = (url.searchParams.get("lang") || "en").toLowerCase().slice(0, 2);
-  const items = cache.items.slice(0, 20);
-  let translated = items;
-  if (requested !== "en" && items.length) {
-    translated = await Promise.all(items.map(async (item) => {
-      const result = await translateForPage(item.title + (item.description ? "\n" + item.description : ""), requested, "worldnews01");
-      if (!result.ok || result.same) return item;
-      const split = result.text.split("\n");
-      return { ...item, title: split[0] || item.title, description: split.slice(1).join("\n") || item.description };
-    }));
+  if (Date.now() - cache.updatedAt >= TTL) {
+    if (!cache.items.length) await refresh();
+    else void refresh();
   }
-  return send(200, { ok: true, items: translated, sourceUpdatedAt: cache.updatedAt || null, stale: !cache.updatedAt || Date.now() - cache.updatedAt >= TTL || cache.warning === "stale", language: requested });
+  const requested = (url.searchParams.get("lang") || "en").toLowerCase().slice(0, 2);
+  const items = await translateItems(cache.items.slice(0, 20), requested);
+  return send(200, {
+    ok: true,
+    items,
+    sourceUpdatedAt: cache.updatedAt || null,
+    stale: !cache.updatedAt || Date.now() - cache.updatedAt >= TTL || cache.warning === "stale",
+    partial: cache.warning === "partial",
+    language: requested,
+  });
 }

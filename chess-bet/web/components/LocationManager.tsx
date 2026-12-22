@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 
-type HiMeetLocation = { latitude: number; longitude: number; city?: string; country?: string; updatedAt: number };
+type HiMeetLocation = { latitude: number; longitude: number; city?: string; country?: string; countryCode?: string; updatedAt: number };
 const KEY = "himeet_location_v1";
 const EVENT = "himeet-location-updated";
 
@@ -21,6 +21,7 @@ async function resolveLocation(latitude: number, longitude: number): Promise<HiM
       const data = await response.json();
       value.city = data.city || data.locality || data.principalSubdivision;
       value.country = data.countryName;
+      value.countryCode = String(data.countryCode || "").toUpperCase();
     }
   } catch { /* coordinates still work when reverse geocoding is unavailable */ }
   publishLocation(value);

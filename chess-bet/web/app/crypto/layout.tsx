@@ -2,8 +2,8 @@ import type { Metadata } from "next";
 import { EN } from "./content";
 
 const SITE = "https://himeet.online";
-const TITLE = "Web3 Crypto Community, TCH Token & Polygon Ecosystem | HiMeet";
-const DESC = "Explore the HiMeet Web3 ecosystem: TCH token rewards on Polygon, crypto community, NFT Studio, digital ownership and social features. Learn how eligible calls, free games and feed posts can earn TCH, with current limits and token utility explained transparently.";
+const TITLE = "Web3 Crypto Community & TCH Token";
+const DESC = "Explore HiMeet Crypto Community, the TCH token on Polygon, NFT Studio and current rules for eligible TCH rewards.";
 
 export const metadata: Metadata = {
   title: { absolute: TITLE + " | HiMeet" },

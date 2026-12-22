@@ -8,7 +8,8 @@ export function generateMetadata({ searchParams }: Props): Metadata {
   const name = Array.isArray(nameValue) ? nameValue[0] : nameValue;
   const tabValue = searchParams?.tab;
   const tab = Array.isArray(tabValue) ? tabValue[0] : tabValue;
-  const publicProfile = Boolean(name && /^[a-z0-9_-]{2,40}$/i.test(name) && !tab);
+  const onlyProfileName = Object.keys(searchParams ?? {}).every((key) => key === "name");
+  const publicProfile = Boolean(name && /^[a-z0-9_-]{2,40}$/i.test(name) && onlyProfileName && !tab);
 
   return {
     title: publicProfile ? `@${name} — Public Profile | HiMeet` : "HiMeet Profile",

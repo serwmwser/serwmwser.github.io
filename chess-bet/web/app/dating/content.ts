@@ -55,7 +55,7 @@ export const EN: DatingText = {
   title: "International Dating in the HiMeet Web3 Super App",
   intro: "International 18+ dating inside HiMeet, a Web3 social super app combining dating, a translated messenger, communities, crypto features, games and an NFT Studio. Discover people worldwide, create a profile, send likes and chat. The HiMeet ecosystem has the TCH token, with rewards for calls between profiles and other eligible platform activities — not for likes or dating matches.",
   seoTitle: "International Dating 18+ & Web3 Social Super App | HiMeet",
-  seoDesc: "Meet people worldwide with HiMeet, a Web3 social super app. Free 18+ dating, profiles, likes, matches, translated chat, crypto ecosystem and TCH token. Explore rewards for calls and eligible platform activities.",
+  seoDesc: "Meet people worldwide with free 18+ dating, profiles, matches and translated chat on HiMeet, an international Web3 social app.",
   why: {
     h: "Why dating in Rook Club",
     p: [

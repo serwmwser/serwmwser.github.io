@@ -76,8 +76,8 @@ function SectionSeoLinks({ pathname }: { pathname: string }) {
       <h2 className="text-lg font-bold">{ru ? "Другие возможности HiMeet" : "Explore more on HiMeet"}</h2>
       <p className="text-sm opacity-85">{ru ? section.ru : section.en}</p>
       <nav className="flex flex-wrap gap-x-4 gap-y-2 text-sm" aria-label="Related HiMeet sections">
-        {section.links.map(([href, ru, en]) => (
-          <Link key={href} href={href} className="underline font-semibold">{ru ? ru : en}</Link>
+        {section.links.map(([href, ruLabel, enLabel]) => (
+          <Link key={href} href={href} className="underline font-semibold">{ru ? ruLabel : enLabel}</Link>
         ))}
       </nav>
       <p className="text-xs opacity-65">{ru ? "Награды TCH начисляются только за предусмотренную правилами активность с учётом лимитов. Доход не гарантируется." : "TCH rewards depend on eligible activity, applicable limits and platform rules. Earnings are not guaranteed."}</p>

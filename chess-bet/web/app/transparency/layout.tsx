@@ -1,8 +1,8 @@
 import type { Metadata } from "next";
 
 const SITE = "https://himeet.online";
-const TITLE = "Transparency: ChessEscrow betting contract on Polygon";
-const DESC = "Live state of the HiMeet betting contract on Polygon, read straight from the blockchain: USDC held, games created, bet cap, fee, owner and oracle. What is fixed in code, who can do what, and honest risks.";
+const TITLE = "HiMeet Contract Transparency on Polygon";
+const DESC = "Check the HiMeet Polygon contract on-chain: USDC held, fees, limits, ownership, oracle settings and smart contract risks.";
 
 export const metadata: Metadata = {
   title: TITLE,

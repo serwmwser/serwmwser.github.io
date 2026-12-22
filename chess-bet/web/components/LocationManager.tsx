@@ -92,7 +92,7 @@ export function LocationSync() {
     let active = true;
     const fallbackToNetworkLocation = async () => {
       const saved = readLocation();
-      if (saved && Date.now() - saved.updatedAt < 12 * 60 * 60 * 1000) return;
+      if (saved?.source === "gps" && Date.now() - saved.updatedAt < 12 * 60 * 60 * 1000) return;
       try {
         await resolveIpLocation();
       } catch {

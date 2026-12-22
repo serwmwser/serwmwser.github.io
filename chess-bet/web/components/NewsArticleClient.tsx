@@ -18,7 +18,7 @@ export default function NewsArticleClient() {
     let active = true;
     const id = new URLSearchParams(window.location.search).get("id");
     if (!id) { setStatus("missing"); return; }
-    fetch(`${API_URL.replace(/\\/+$/, "")}/api/world-news?lang=${encodeURIComponent(lang || "en")}`, { cache: "no-store" })
+    fetch(`${API_URL.replace(/\/+$/, "")}/api/world-news?lang=${encodeURIComponent(lang || "en")}`, { cache: "no-store" })
       .then(async (response) => {
         if (!response.ok) throw new Error("News unavailable");
         return response.json() as Promise<NewsResponse>;

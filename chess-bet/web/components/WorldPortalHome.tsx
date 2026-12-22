@@ -82,6 +82,24 @@ export default function WorldPortalHome() {
         </div>
       </section>
 
+      <section aria-labelledby="hm-world-news" className="hm-world-news-panel rounded-2xl border border-slate-200 bg-white/90 p-4 shadow-sm dark:border-white/10 dark:bg-slate-900/80 sm:p-5">
+        <div className="mb-3 flex flex-wrap items-end justify-between gap-2">
+          <div>
+            <p className="text-xs font-bold uppercase tracking-[.16em] text-violet-600 dark:text-violet-300">HiMeet World</p>
+            <h2 id="hm-world-news" className="text-xl font-black text-slate-900 dark:text-white">{ru ? "Новости мира" : "World news"}</h2>
+          </div>
+          <span className="text-xs text-slate-500 dark:text-slate-400">{news?.sourceUpdatedAt ? (ru ? "Обновлено: " : "Updated: ") + new Date(news.sourceUpdatedAt).toLocaleString(lang || "en") : (ru ? "Получаем новости…" : "Loading news…")}</span>
+        </div>
+        {(news?.stale || news?.partial) && <p className="mb-3 rounded-lg bg-amber-50 px-3 py-2 text-xs text-amber-800 dark:bg-amber-400/10 dark:text-amber-200">{news.stale ? (ru ? "Показываем последние сохранённые данные: обновление источника ожидается." : "Showing the last saved feed while the source refreshes.") : (ru ? "Некоторые источники временно недоступны; показаны доступные и сохранённые новости." : "Some sources are temporarily unavailable; available and cached stories are shown.")}</p>}
+        {news?.items?.length ? <div className="grid gap-3 md:grid-cols-2">
+          {news.items.slice(0, 8).map((item) => <article key={item.id} className="hm-world-news-card rounded-xl border border-slate-200 p-3 dark:border-white/10">
+            <h3 className="font-bold leading-5 text-slate-900 dark:text-white"><Link href={`/news/?id=${encodeURIComponent(item.id)}`} className="hover:text-violet-700 dark:hover:text-violet-300">{item.title}</Link></h3>
+            {item.description && <p className="mt-2 text-sm leading-5 text-slate-600 dark:text-slate-300">{item.description}</p>}
+            <div className="mt-3 flex flex-wrap gap-x-3 gap-y-1 text-xs text-slate-500 dark:text-slate-400"><span>{item.source}</span>{item.publishedAt && <time dateTime={item.publishedAt}>{new Date(item.publishedAt).toLocaleString(lang || "en")}</time>}<Link href={`/news/?id=${encodeURIComponent(item.id)}`} className="font-semibold text-violet-700 dark:text-violet-300">{ru ? "Открыть новость →" : "Read story →"}</Link></div>
+          </article>)}
+        </div> : <p className="rounded-xl bg-slate-50 p-4 text-sm text-slate-600 dark:bg-white/5 dark:text-slate-300">{newsError ? (ru ? "Новости временно недоступны. Попробуйте позже." : "News are temporarily unavailable. Please try again later.") : (ru ? "Загружаем свежие новости из открытых источников…" : "Fetching current stories from open sources…")}</p>}
+      </section>
+
       <section aria-labelledby="hm-world-services">
         <div className="mb-3 flex flex-wrap items-end justify-between gap-2">
           <div>
@@ -102,24 +120,6 @@ export default function WorldPortalHome() {
             </Link>
           ))}
         </div>
-      </section>
-
-      <section aria-labelledby="hm-world-news" className="hm-world-news-panel rounded-2xl border border-slate-200 bg-white/90 p-4 shadow-sm dark:border-white/10 dark:bg-slate-900/80 sm:p-5">
-        <div className="mb-3 flex flex-wrap items-end justify-between gap-2">
-          <div>
-            <p className="text-xs font-bold uppercase tracking-[.16em] text-violet-600 dark:text-violet-300">HiMeet World</p>
-            <h2 id="hm-world-news" className="text-xl font-black text-slate-900 dark:text-white">{ru ? "Новости мира" : "World news"}</h2>
-          </div>
-          <span className="text-xs text-slate-500 dark:text-slate-400">{news?.sourceUpdatedAt ? (ru ? "Обновлено: " : "Updated: ") + new Date(news.sourceUpdatedAt).toLocaleString(lang || "en") : (ru ? "Получаем новости…" : "Loading news…")}</span>
-        </div>
-        {(news?.stale || news?.partial) && <p className="mb-3 rounded-lg bg-amber-50 px-3 py-2 text-xs text-amber-800 dark:bg-amber-400/10 dark:text-amber-200">{news.stale ? (ru ? "Показываем последние сохранённые данные: обновление источника ожидается." : "Showing the last saved feed while the source refreshes.") : (ru ? "Некоторые источники временно недоступны; показаны доступные и сохранённые новости." : "Some sources are temporarily unavailable; available and cached stories are shown.")}</p>}
-        {news?.items?.length ? <div className="grid gap-3 md:grid-cols-2">
-          {news.items.slice(0, 8).map((item) => <article key={item.id} className="hm-world-news-card rounded-xl border border-slate-200 p-3 dark:border-white/10">
-            <h3 className="font-bold leading-5 text-slate-900 dark:text-white"><a href={item.url} target="_blank" rel="noopener noreferrer" className="hover:text-violet-700 dark:hover:text-violet-300">{item.title}</a></h3>
-            {item.description && <p className="mt-2 text-sm leading-5 text-slate-600 dark:text-slate-300">{item.description}</p>}
-            <div className="mt-3 flex flex-wrap gap-x-3 gap-y-1 text-xs text-slate-500 dark:text-slate-400"><span>{item.source}</span>{item.publishedAt && <time dateTime={item.publishedAt}>{new Date(item.publishedAt).toLocaleString(lang || "en")}</time>}<a href={item.url} target="_blank" rel="noopener noreferrer" className="font-semibold text-violet-700 dark:text-violet-300">{ru ? "Первоисточник ↗" : "Original source ↗"}</a></div>
-          </article>)}
-        </div> : <p className="rounded-xl bg-slate-50 p-4 text-sm text-slate-600 dark:bg-white/5 dark:text-slate-300">{newsError ? (ru ? "Новости временно недоступны. Попробуйте позже." : "News are temporarily unavailable. Please try again later.") : (ru ? "Загружаем свежие новости из открытых источников…" : "Fetching current stories from open sources…")}</p>}
       </section>
 
       <section aria-labelledby="hm-world-next" className="hm-world-next-panel rounded-2xl border border-dashed border-violet-300 bg-violet-50/70 p-4 dark:border-violet-300/20 dark:bg-violet-950/20 sm:p-5">

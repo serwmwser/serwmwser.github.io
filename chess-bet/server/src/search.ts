@@ -67,10 +67,10 @@ function searchInternal(q: string): Record<string, Result[]> {
   const services = db.prepare("SELECT id,kind,title,body,category FROM service_listings WHERE status='active' AND (title LIKE ? OR body LIKE ? OR category LIKE ?) ORDER BY created DESC LIMIT 8").all(like, like, like) as Array<{id:number;kind:string;title:string;body:string;category:string}>;
   return {
     profiles: profiles.map((x) => ({ id:"profile-"+x.name, type:"profile", title:"@"+x.name, description:clean(x.bio,240), url:"/u/?name="+encodeURIComponent(x.name), source:"HiMeet" })),
-    posts: posts.map((x) => ({ id:"post-"+x.id, type:"post", title:"Публикация · @"+x.name, description:clean(x.text,260), url:"/feed/", source:"HiMeet" })),
-    communities: communities.map((x) => ({ id:"community-"+x.slug, type:"community", title:x.name, description:clean(x.descr,240), url:"/communities/?q="+encodeURIComponent(x.name), source:"HiMeet" })),
-    ads: ads.map((x) => ({ id:"ad-"+x.id, type:"ad", title:x.title, description:clean([x.city,x.country,x.body].filter(Boolean).join(" · "),260), url:"/ads/?q="+encodeURIComponent(x.title), source:"HiMeet" })),
-    services: services.map((x) => ({ id:"service-"+x.id, type:"service", title:x.title, description:clean([x.category,x.body].filter(Boolean).join(" · "),260), url:"/services/?q="+encodeURIComponent(x.title), source:"HiMeet" })),
+    posts: posts.map((x) => ({ id:"post-"+x.id, type:"post", title:"Публикация · @"+x.name, description:clean(x.text,260), url:"/post/?id="+x.id, source:"HiMeet" })),
+    communities: communities.map((x) => ({ id:"community-"+x.slug, type:"community", title:x.name, description:clean(x.descr,240), url:"/community/?slug="+encodeURIComponent(x.slug), source:"HiMeet" })),
+    ads: ads.map((x) => ({ id:"ad-"+x.id, type:"ad", title:x.title, description:clean([x.city,x.country,x.body].filter(Boolean).join(" · "),260), url:"/ads/item/?id="+x.id, source:"HiMeet" })),
+    services: services.map((x) => ({ id:"service-"+x.id, type:"service", title:x.title, description:clean([x.category,x.body].filter(Boolean).join(" · "),260), url:"/services/?id="+x.id, source:"HiMeet" })),
   };
 }
 

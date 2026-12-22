@@ -9,15 +9,15 @@ export type DatingText = {
 
 export const RU: DatingText = {
   crumb: "Знакомства",
-  title: "Знакомства для всех",
-  intro: "Знакомьтесь онлайн с людьми из своей страны и со всего мира. Создайте анкету, находите новых знакомых и потенциальных партнёров по возрасту и стране, ставьте лайки и общайтесь при взаимной симпатии. Раздел знакомств HiMeet предназначен только для взрослых 18+.",
-  seoTitle: "Знакомства онлайн 18+: международный сайт знакомств | HiMeet",
-  seoDesc: "Знакомьтесь онлайн с людьми из разных стран на HiMeet: анкеты, фильтры по возрасту и стране, лайки, совпадения и личные сообщения. Бесплатные знакомства, только для взрослых 18+.",
+  title: "Международные знакомства в Web3-супераппе HiMeet",
+  intro: "Международные знакомства 18+ в HiMeet — Web3 social super app, объединяющий знакомства, мессенджер с переводом, сообщества, криптоэкосистему, игры и NFT Studio. Находите людей из разных стран, создавайте анкету, ставьте лайки и общайтесь. В экосистеме действует токен TCH: награды начисляются за звонки между профилями и другие предусмотренные активности, а не за лайки или сами знакомства.",
+  seoTitle: "Международные знакомства 18+ и Web3 Social Super App | HiMeet",
+  seoDesc: "HiMeet — международные знакомства 18+ внутри Web3 social super app: анкеты, лайки, совпадения, чат с переводом, криптоэкосистема и токен TCH. Узнайте о наградах за звонки и активности платформы. Знакомства бесплатны.",
   why: {
     h: "Почему знакомства в Rook Club",
     p: [
-      "Играть в шахматы не обязательно. HiMeet помогает начать знакомство онлайн: просматривайте анкеты, используйте фильтры по возрасту и стране, отмечайте понравившихся людей и находите совпадения. Шахматы — дополнительный способ провести время вместе, играть в них для знакомств необязательно.",
-      "Знакомства встроены в сообщество Rook Club: у каждого участника есть профиль, уровень, значки и ежедневные задания, поэтому видно, что это живой человек, а не пустая анкета.",
+      "HiMeet — международная Web3-платформа и суперапп: знакомства, мессенджер с переводом, сообщества, криптоэкосистема, NFT Studio и игры объединены в одном приложении. Раздел знакомств работает самостоятельно: криптовалюта и шахматы не обязательны для создания анкеты или общения.",
+      "В экосистеме HiMeet используется токен TCH. Пользователи получают TCH за звонки между профилями; также предусмотрены небольшие награды за некоторые другие активности платформы. Лайки и создание анкеты сами по себе не начисляют TCH. Условия, лимиты и статус вывода описаны на странице токена и в белой книге.",
     ],
   },
   stepsH: "Как это работает",
@@ -38,6 +38,8 @@ export const RU: DatingText = {
   faqH: "Частые вопросы",
   faq: [
     ["Знакомства платные?", "Нет. Создание анкеты, просмотр ленты, лайки и личные сообщения доступны бесплатно."],
+    ["Что такое HiMeet?", "HiMeet — международный Web3 social super app: социальная сеть, мессенджер с переводом, сообщества, знакомства 18+, криптораздел, NFT Studio и онлайн-игры в одном приложении."],
+    ["Как получать токены TCH?", "TCH начисляются за звонки между профилями. Также предусмотрены награды за некоторые другие активности платформы. Лайки и совпадения в знакомствах сами по себе токены не приносят. Подробности и ограничения смотрите на странице токена и в белой книге."],
     ["Можно ли знакомиться с людьми из других стран?", "Да. Используйте фильтр страны, чтобы находить участников из нужного региона или знакомиться с людьми по всему миру."],
     ["Нужно ли играть в шахматы?", "Нет. Шахматы не обязательны: раздел знакомств работает самостоятельно, а игра — лишь дополнительная возможность."],
     ["Кто видит мою анкету?", "Другие вошедшие пользователи сайта, подходящие под их фильтры. Возраст показывается числом, год рождения и адрес кошелька не раскрываются."],
@@ -50,15 +52,15 @@ export const RU: DatingText = {
 
 export const EN: DatingText = {
   crumb: "Dating",
-  title: "Dating for everyone",
-  intro: "Meet people online in your country and around the world. Create a dating profile, discover potential partners by age and country, send likes and chat when interest is mutual. HiMeet dating is for adults aged 18 and over.",
-  seoTitle: "Online Dating & Meet People Worldwide 18+ | HiMeet",
-  seoDesc: "Meet people worldwide with HiMeet online dating. Create a profile, filter by age and country, send likes and chat after a match. Free dating for adults 18+.",
+  title: "International Dating in the HiMeet Web3 Super App",
+  intro: "International 18+ dating inside HiMeet, a Web3 social super app combining dating, a translated messenger, communities, crypto features, games and an NFT Studio. Discover people worldwide, create a profile, send likes and chat. The HiMeet ecosystem has the TCH token, with rewards for calls between profiles and other eligible platform activities — not for likes or dating matches.",
+  seoTitle: "International Dating 18+ & Web3 Social Super App | HiMeet",
+  seoDesc: "Meet people worldwide with HiMeet, a Web3 social super app. Free 18+ dating, profiles, likes, matches, translated chat, crypto ecosystem and TCH token. Explore rewards for calls and eligible platform activities.",
   why: {
     h: "Why dating in Rook Club",
     p: [
-      "You don't have to play chess. HiMeet helps you start online dating: browse profiles, filter by age and country, like people and discover mutual matches. Chess is an optional way to spend time together; you do not need to play to use dating.",
-      "Dating is part of the Rook Club community: every member has a profile, a level, badges and daily quests, so you can tell a real person from an empty profile.",
+      "HiMeet is an international Web3 social platform and super app combining dating, a translated messenger, communities, crypto features, NFT Studio and games. Dating works independently: cryptocurrency and chess are not required to create a profile or meet people.",
+      "The HiMeet ecosystem uses the TCH token. Users receive TCH for calls between profiles, with additional small rewards for selected platform activities. Likes and dating profiles do not earn TCH. Reward rules, limits and withdrawal status are explained on the token page and in the whitepaper.",
     ],
   },
   stepsH: "How it works",
@@ -79,6 +81,8 @@ export const EN: DatingText = {
   faqH: "FAQ",
   faq: [
     ["Is dating free?", "Yes. Creating a profile, browsing the feed, sending likes and private messaging are free."],
+    ["What is HiMeet?", "HiMeet is an international Web3 social super app combining a social network, translated messenger, communities, 18+ dating, crypto features, NFT Studio and online games."],
+    ["How can I earn TCH tokens?", "TCH is credited for calls between profiles. Rewards are also provided for selected other platform activities. Dating likes and matches do not earn tokens. See the TCH token page and whitepaper for details and limits."],
     ["Can I meet people from other countries?", "Yes. Use the country filter to discover members in a specific region or meet people worldwide."],
     ["Do I have to play chess?", "No. Chess is optional. The dating section works on its own, and games are simply an additional way to spend time together."],
     ["Who can see my profile?", "Other signed-in users who match their filters. Your age is shown as a number; your birth year and wallet address are not revealed."],

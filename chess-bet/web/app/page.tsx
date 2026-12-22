@@ -12,7 +12,7 @@ import MyFriendRooms from "@/components/MyFriendRooms";
 import PieceShowcase from "@/components/PieceShowcase";
 import AppDownload from "@/components/AppDownload";
 import InviteFriend from "@/components/InviteFriend";
-import HomeHub from "@/components/HomeHub";
+import WorldPortalHome from "@/components/WorldPortalHome";
 import TelegramCard from "@/components/TelegramCard";
 import SeoAbout from "@/components/SeoAbout";
 import SiteFooter from "@/components/SiteFooter";
@@ -163,9 +163,9 @@ function AppHome() {
         {inviteId !== null && <Invite id={inviteId} onClose={() => setInviteId(null)} />}
         {tab === "lobby" && (
           <div className="space-y-4">
+            <WorldPortalHome />
             <FounderBanner />
             <PromoStrip />
-            <HomeHub />
             <HomeTiles onCartoon={() => { setCartMode("bot"); setTab("cartoon"); }} />
             {/* HiMeet install */}
             <AppDownload />

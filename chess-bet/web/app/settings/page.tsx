@@ -3,6 +3,7 @@
 import PageShell from "@/components/PageShell";
 import PushToggle from "@/components/PushToggle";
 import TgNotify from "@/components/TgNotify";
+import { LocationSettings } from "@/components/LocationManager";
 import { useApp } from "@/lib/ctx";
 
 export default function SettingsPage() {
@@ -22,6 +23,8 @@ export default function SettingsPage() {
             {ru ? "Настройки уведомлений помогут не пропускать сообщения, звонки и события в игре. Разрешения браузера можно изменить в настройках самого устройства." : "Notification settings help you keep up with messages, calls and game events. Browser permissions can also be changed in your device settings."}
           </p>
         </section>
+
+        <LocationSettings lang={lang} />
 
         <section className="hm-settings-section">
           <h2><span aria-hidden="true">🔔</span>{ru ? "Уведомления" : "Notifications"}</h2>

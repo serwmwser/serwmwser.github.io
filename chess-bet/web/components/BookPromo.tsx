@@ -28,13 +28,13 @@ export default function BookPromo({ c }: { c: { slug: string; name: string } }) 
   return (
     <section className="card space-y-3 border-2 border-red-500/60">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <h2 className="text-lg font-extrabold">{ru ? "📖 Книга «Вкусно и сытно. Похудей за 30 дней»" : "📖 The Magic of Healthy Eating: 30-Day Plan"}</h2>
+        <h2 className="text-lg font-extrabold">{ru ? "📖 Книга «Вкусно и сытно. Похудей за 30 дней»" : "📖 The Magic of Healthy Eating: Your 30-Day Plan"}</h2>
         {cfg && <p className="text-xl font-extrabold"><s className="mr-2 text-sm font-semibold opacity-50">{list}</s>{partner}</p>}
       </div>
       <p className="text-sm opacity-80">
         {ru
-          ? "Цифровая книга: 5 меню без голодовок, 120 рецептов с КБЖУ, списки покупок. Нажмите на номер рецепта, и откроется рецепт. Партнёрская цена вдвое ниже для всех."
-          : "A digital book: 5 meal plans without starving, 120 recipes with nutrition values, shopping lists. Tap a recipe number to open the recipe. The partner price is half the regular price for everyone."}
+          ? "Цифровая книга с 5 планами питания на 30 дней, 120 полезными рецептами с калорийностью и КБЖУ, а также готовыми списками покупок. Нажмите на номер рецепта, чтобы сразу открыть подробный рецепт. Практичный помощник для планирования разнообразного питания на каждый день."
+          : "Discover a practical 30-day healthy eating plan with 5 meal plans, 120 healthy recipes with calorie and nutrition information, and ready-to-use grocery shopping lists. Tap any recipe number to open the full recipe and make everyday meal planning easier."}
       </p>
       <div className="rounded-xl border border-black/10 p-3 text-sm dark:border-white/15">
         <b>{ru ? "Партнёрская программа" : "Partner programme"}</b>

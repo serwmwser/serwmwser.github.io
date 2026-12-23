@@ -1,136 +1,340 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { useActiveAccount } from "thirdweb/react";
-import { useApp } from "@/lib/ctx";
-import { tokenFor } from "@/lib/social";
 import { API_URL } from "@/lib/config";
+import { useApp } from "@/lib/ctx";
+import { useSocial } from "@/lib/social";
 import ru from "@/lib/diary/i18n/ru.json";
 import en from "@/lib/diary/i18n/en.json";
 
 type Category = { key: string; title: string; icon: string; color: string; privacy: string; enabled: number };
-type Entry = { id: string; type: string; title: string; body_md: string; category_key: string; updated_at: number };
-const dictionaries = { ru, en } as const;
+type Entry = {
+  id: string; type: "note" | "task" | "event"; title: string; body_md: string;
+  category_key: string; due_at: number | null; start_at: number | null; end_at: number | null;
+  status: string; pinned: number; archived: number; updated_at: number;
+};
+type View = "month" | "week" | "list";
+type Dictionary = typeof ru;
+const dictionaries: Record<"ru" | "en", Dictionary> = { ru, en };
+const emoji: Record<string, string> = {
+  health: "❤️", sport: "🏃", medicine: "💊", travel: "✈️", leisure: "🌴", finance: "💰",
+  gifts: "🎁", investments: "📈", work: "💼", hobby: "🎨", holidays: "🎉", misc: "📌",
+};
+
+function dateKey(date: Date) {
+  return [date.getFullYear(), String(date.getMonth() + 1).padStart(2, "0"), String(date.getDate()).padStart(2, "0")].join("-");
+}
+function fromKey(key: string) {
+  const [y, m, d] = key.split("-").map(Number);
+  return new Date(y, m - 1, d, 12);
+}
+function inputDate(value: number | null) {
+  if (!value) return "";
+  const d = new Date(value - new Date(value).getTimezoneOffset() * 60000);
+  return d.toISOString().slice(0, 16);
+}
+function timestamp(value: string) {
+  if (!value) return null;
+  const n = new Date(value).getTime();
+  return Number.isFinite(n) ? n : null;
+}
+function monthDays(date: Date) {
+  const first = new Date(date.getFullYear(), date.getMonth(), 1);
+  const offset = (first.getDay() + 6) % 7;
+  const start = new Date(first.getFullYear(), first.getMonth(), 1 - offset);
+  return Array.from({ length: 42 }, (_, i) => new Date(start.getFullYear(), start.getMonth(), start.getDate() + i));
+}
+function weekDays(date: Date) {
+  const start = new Date(date.getFullYear(), date.getMonth(), date.getDate());
+  start.setDate(start.getDate() - ((start.getDay() + 6) % 7));
+  return Array.from({ length: 7 }, (_, i) => new Date(start.getFullYear(), start.getMonth(), start.getDate() + i));
+}
+function when(entry: Entry) { return entry.start_at || entry.due_at || null; }
 
 export default function DiaryClient() {
-  const account = useActiveAccount();
   const { lang } = useApp();
-  const ruMode = lang === "ru";
-  const t = ruMode ? dictionaries.ru : dictionaries.en;
-  const token = tokenFor(account?.address);
+  const { token, signIn, signedIn, busy: authBusy } = useSocial();
+  const isRu = lang === "ru";
+  const t = isRu ? dictionaries.ru : dictionaries.en;
   const [categories, setCategories] = useState<Category[]>([]);
   const [entries, setEntries] = useState<Entry[]>([]);
   const [title, setTitle] = useState("");
   const [body, setBody] = useState("");
   const [category, setCategory] = useState("misc");
-  const [busy, setBusy] = useState(false);
+  const [kind, setKind] = useState<"note" | "task" | "event">("note");
+  const [date, setDate] = useState("");
+  const [editing, setEditing] = useState("");
+  const [view, setView] = useState<View>("month");
+  const [period, setPeriod] = useState(() => new Date());
+  const [selected, setSelected] = useState(() => dateKey(new Date()));
+  const [query, setQuery] = useState("");
+  const [filter, setFilter] = useState("all");
+  const [loading, setLoading] = useState(false);
+  const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
+  const [message, setMessage] = useState("");
 
   const headers = useMemo<HeadersInit>(() => {
     const [wallet, bearer] = token.split("|");
-    const value: Record<string, string> = { "content-type": "application/json" };
-    if (bearer) {
-      value.authorization = `Bearer ${bearer}`;
-      value["x-wallet"] = wallet;
-    }
-    return value;
+    const h: Record<string, string> = { "content-type": "application/json" };
+    if (bearer) { h.authorization = "Bearer " + bearer; h["x-wallet"] = wallet; }
+    return h;
   }, [token]);
 
   const load = useCallback(async () => {
     if (!token) return;
+    setLoading(true);
     setError("");
     try {
-      const [c, e] = await Promise.all([
-        fetch(`${API_URL}/api/diary/categories`, { headers, cache: "no-store" }).then(r => r.json()),
-        fetch(`${API_URL}/api/diary/entries`, { headers, cache: "no-store" }).then(r => r.json()),
+      const [cr, er] = await Promise.all([
+        fetch(API_URL + "/api/diary/categories", { headers, cache: "no-store" }),
+        fetch(API_URL + "/api/diary/entries?limit=100", { headers, cache: "no-store" }),
       ]);
-      if (!c.ok || !e.ok) throw new Error(c.error || e.error || "load_failed");
+      const [c, e] = await Promise.all([cr.json(), er.json()]);
+      if (!cr.ok || !c.ok) throw new Error(c.error || "categories_load_failed");
+      if (!er.ok || !e.ok) throw new Error(e.error || "entries_load_failed");
       setCategories(c.categories || []);
       setEntries(e.entries || []);
-    } catch (e) {
-      setError((e as Error).message);
-    }
+    } catch (e) { setError((e as Error).message); }
+    finally { setLoading(false); }
   }, [headers, token]);
 
   useEffect(() => { void load(); }, [load]);
 
-  async function createNote() {
-    if (!token || (!title.trim() && !body.trim()) || busy) return;
-    setBusy(true);
-    setError("");
+  function clearEditor() {
+    setEditing(""); setTitle(""); setBody(""); setKind("note"); setCategory("misc"); setDate("");
+  }
+  function editEntry(entry: Entry) {
+    setEditing(entry.id); setTitle(entry.title || ""); setBody(entry.body_md || "");
+    setKind(entry.type); setCategory(entry.category_key); setDate(inputDate(entry.start_at || entry.due_at));
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  }
+  async function saveEntry() {
+    if (!token || (!title.trim() && !body.trim()) || saving) return;
+    setSaving(true); setError(""); setMessage("");
+    const at = timestamp(date);
+    const payload = {
+      type: kind, title: title.trim(), body_md: body, category_key: category,
+      lang: isRu ? "ru" : "en", tz: Intl.DateTimeFormat().resolvedOptions().timeZone,
+      due_at: kind === "task" ? at : null, start_at: kind === "event" ? at : null,
+    };
     try {
-      const response = await fetch(`${API_URL}/api/diary/entries`, {
-        method: "POST", headers,
-        body: JSON.stringify({ type: "note", title, body_md: body, category_key: category, lang: ruMode ? "ru" : "en", tz: Intl.DateTimeFormat().resolvedOptions().timeZone }),
+      const response = await fetch(API_URL + (editing ? "/api/diary/entries/" + editing : "/api/diary/entries"), {
+        method: editing ? "PATCH" : "POST", headers, body: JSON.stringify(payload),
       });
       const result = await response.json();
-      if (!result.ok) throw new Error(result.error || "save_failed");
-      setTitle("");
-      setBody("");
+      if (!response.ok || !result.ok) throw new Error(result.error || "save_failed");
+      const wasEditing = !!editing;
+      clearEditor();
+      setMessage(wasEditing ? t.updated : t.saved);
       await load();
-    } catch (e) {
-      setError((e as Error).message);
-    } finally {
-      setBusy(false);
-    }
+    } catch (e) { setError((e as Error).message); }
+    finally { setSaving(false); }
+  }
+  async function updateEntry(entry: Entry, patch: Record<string, unknown>) {
+    try {
+      const response = await fetch(API_URL + "/api/diary/entries/" + entry.id, {
+        method: "PATCH", headers, body: JSON.stringify(patch),
+      });
+      const result = await response.json();
+      if (!response.ok || !result.ok) throw new Error(result.error || "update_failed");
+      await load();
+    } catch (e) { setError((e as Error).message); }
+  }
+  async function deleteEntry(entry: Entry) {
+    if (!window.confirm(t.confirmDelete)) return;
+    try {
+      const response = await fetch(API_URL + "/api/diary/entries/" + entry.id, { method: "DELETE", headers });
+      const result = await response.json();
+      if (!response.ok || !result.ok) throw new Error(result.error || "delete_failed");
+      if (editing === entry.id) clearEditor();
+      await load();
+    } catch (e) { setError((e as Error).message); }
   }
 
-  return (
-    <main className="mx-auto w-full max-w-6xl px-4 py-8 sm:px-6">
-      <header className="mb-7">
+  const filtered = useMemo(() => entries.filter(entry => {
+    if (filter !== "all" && entry.category_key !== filter) return false;
+    const q = query.trim().toLocaleLowerCase();
+    if (q && !(entry.title + " " + entry.body_md).toLocaleLowerCase().includes(q)) return false;
+    const at = when(entry);
+    if (view === "week") {
+      if (!at) return false;
+      const days = weekDays(period);
+      const start = new Date(days[0].getFullYear(), days[0].getMonth(), days[0].getDate()).getTime();
+      const end = new Date(days[6].getFullYear(), days[6].getMonth(), days[6].getDate() + 1).getTime();
+      return at >= start && at < end;
+    }
+    if (view === "month") return !at || (new Date(at).getFullYear() === period.getFullYear() && new Date(at).getMonth() === period.getMonth());
+    return true;
+  }), [entries, filter, query, view, period]);
+  const selectedEntries = filtered.filter(entry => when(entry) !== null && dateKey(new Date(when(entry)!)) === selected);
+  const cells = view === "week" ? weekDays(period) : monthDays(period);
+  const periodLabel = period.toLocaleDateString(isRu ? "ru-RU" : "en-US", { month: "long", year: "numeric" });
+
+  function shiftPeriod(delta: number) {
+    setPeriod(old => view === "week"
+      ? new Date(old.getFullYear(), old.getMonth(), old.getDate() + delta * 7)
+      : new Date(old.getFullYear(), old.getMonth() + delta, 1));
+  }
+
+  if (!signedIn) return (
+    <main className="mx-auto max-w-4xl px-4 py-12">
+      <section className="mx-auto max-w-xl rounded-3xl border p-8 text-center shadow-sm">
+        <div className="mb-4 text-5xl">📔</div>
         <p className="text-sm font-semibold uppercase tracking-[.18em] text-emerald-600">HiMeet</p>
         <h1 className="mt-2 text-3xl font-bold">{t.title}</h1>
-        <p className="mt-2 max-w-2xl text-sm opacity-70">{t.subtitle}</p>
-      </header>
-
-      {!token ? (
-        <section className="rounded-2xl border p-6">
-          <h2 className="text-lg font-semibold">{t.signIn}</h2>
-          <p className="mt-2 text-sm opacity-70">{t.signInHint}</p>
-        </section>
-      ) : (
-        <>
-          <section className="mb-7 rounded-2xl border p-4 sm:p-6">
-            <h2 className="mb-4 text-xl font-semibold">{t.quickNote}</h2>
-            <input value={title} onChange={e => setTitle(e.target.value)} maxLength={240} placeholder={t.noteTitle} className="mb-3 w-full rounded-xl border bg-transparent px-3 py-3" />
-            <textarea value={body} onChange={e => setBody(e.target.value)} maxLength={40000} rows={4} placeholder={t.noteBody} className="mb-3 w-full rounded-xl border bg-transparent px-3 py-3" />
-            <div className="flex flex-wrap items-center gap-3">
-              <select value={category} onChange={e => setCategory(e.target.value)} className="min-w-0 flex-1 rounded-xl border bg-transparent px-3 py-3">
-                {categories.map(c => <option key={c.key} value={c.key}>{t.spheres[c.key as keyof typeof t.spheres] || c.title}</option>)}
-              </select>
-              <button onClick={createNote} disabled={busy || (!title.trim() && !body.trim())} className="rounded-xl bg-emerald-600 px-5 py-3 font-semibold text-white disabled:opacity-50">{busy ? t.saving : t.save}</button>
-            </div>
-          </section>
-
-          <section className="mb-7">
-            <h2 className="mb-3 text-xl font-semibold">{t.spheresTitle}</h2>
-            <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-4">
-              {categories.filter(c => c.enabled).map(c => (
-                <button key={c.key} onClick={() => setCategory(c.key)} className={`flex min-w-0 items-center gap-3 rounded-xl border p-3 text-left ${category === c.key ? "border-emerald-500 bg-emerald-500/10" : ""}`}>
-                  <span className="h-3 w-3 shrink-0 rounded-full" style={{ backgroundColor: c.color }} />
-                  <span className="truncate text-sm font-medium">{t.spheres[c.key as keyof typeof t.spheres] || c.title}</span>
-                </button>
-              ))}
-            </div>
-          </section>
-
-          <section>
-            <h2 className="mb-3 text-xl font-semibold">{t.recentNotes}</h2>
-            {entries.length === 0 ? <p className="rounded-xl border p-5 text-sm opacity-70">{t.empty}</p> : (
-              <div className="grid gap-3 sm:grid-cols-2">
-                {entries.map(entry => (
-                  <article key={entry.id} className="rounded-xl border p-4">
-                    <div className="mb-2 text-xs uppercase tracking-wide opacity-60">{t.spheres[entry.category_key as keyof typeof t.spheres] || entry.category_key}</div>
-                    <h3 className="font-semibold">{entry.title || t.untitled}</h3>
-                    <p className="mt-2 whitespace-pre-wrap text-sm opacity-75">{entry.body_md}</p>
-                  </article>
-                ))}
-              </div>
-            )}
-          </section>
-        </>
-      )}
-      {error && <p role="alert" className="mt-5 rounded-xl border border-red-500/40 p-3 text-sm text-red-600">{t.error}: {error}</p>}
+        <p className="mt-3 text-sm opacity-70">{t.subtitle}</p>
+        <button onClick={() => signIn().catch(e => setError((e as Error).message))}
+          disabled={authBusy} className="mt-6 rounded-xl bg-emerald-600 px-6 py-3 font-semibold text-white disabled:opacity-50">
+          {authBusy ? t.signingIn : t.signIn}
+        </button>
+        {error && <p role="alert" className="mt-4 text-sm text-red-600">{error}</p>}
+      </section>
     </main>
   );
+
+  return (
+    <main className="mx-auto w-full max-w-7xl px-3 py-6 sm:px-6 sm:py-8">
+      <header className="mb-6 flex flex-wrap items-end justify-between gap-3">
+        <div><p className="text-xs font-semibold uppercase tracking-[.2em] text-emerald-600">HiMeet</p>
+          <h1 className="mt-1 text-3xl font-bold">{t.title}</h1><p className="mt-1 text-sm opacity-70">{t.subtitle}</p></div>
+        <span className="rounded-full border px-3 py-2 text-xs opacity-70">● {t.privateSpace}</span>
+      </header>
+
+      <div className="grid gap-5 lg:grid-cols-[minmax(0,1fr)_310px]">
+        <div className="min-w-0 space-y-5">
+          <section className="rounded-2xl border p-4 sm:p-5">
+            <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
+              <h2 className="text-lg font-semibold">{editing ? t.editEntry : t.newEntry}</h2>
+              {editing && <button onClick={clearEditor} className="text-sm underline opacity-70">{t.cancelEdit}</button>}
+            </div>
+            <div className="grid gap-3 sm:grid-cols-2">
+              <label className="text-sm"><span className="mb-1 block opacity-70">{t.entryType}</span>
+                <select value={kind} onChange={e => setKind(e.target.value as "note" | "task" | "event")} className="w-full rounded-xl border bg-transparent px-3 py-3">
+                  <option value="note">{t.note}</option><option value="task">{t.task}</option><option value="event">{t.event}</option>
+                </select>
+              </label>
+              <label className="text-sm"><span className="mb-1 block opacity-70">{t.sphere}</span>
+                <select value={category} onChange={e => setCategory(e.target.value)} className="w-full rounded-xl border bg-transparent px-3 py-3">
+                  {categories.map(c => <option key={c.key} value={c.key}>{emoji[c.key] || "📌"} {t.spheres[c.key as keyof typeof t.spheres] || c.title}</option>)}
+                </select>
+              </label>
+            </div>
+            <input value={title} onChange={e => setTitle(e.target.value)} maxLength={240} placeholder={t.entryTitle} className="mt-3 w-full rounded-xl border bg-transparent px-3 py-3" />
+            <textarea value={body} onChange={e => setBody(e.target.value)} maxLength={40000} rows={4} placeholder={t.entryBody} className="mt-3 w-full resize-y rounded-xl border bg-transparent px-3 py-3" />
+            {kind !== "note" && <label className="mt-3 block max-w-sm text-sm"><span className="mb-1 block opacity-70">{kind === "task" ? t.dueDate : t.eventDate}</span>
+              <input type="datetime-local" value={date} onChange={e => setDate(e.target.value)} className="w-full rounded-xl border bg-transparent px-3 py-3" />
+            </label>}
+            <div className="mt-4 flex flex-wrap gap-2">
+              <button onClick={saveEntry} disabled={saving || (!title.trim() && !body.trim())} className="rounded-xl bg-emerald-600 px-5 py-3 font-semibold text-white disabled:opacity-50">
+                {saving ? t.saving : editing ? t.saveChanges : t.save}
+              </button>
+              {!editing && <button onClick={clearEditor} className="rounded-xl border px-4 py-3 text-sm">{t.clear}</button>}
+            </div>
+          </section>
+
+          <section className="rounded-2xl border p-4 sm:p-5">
+            <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
+              <div><h2 className="text-lg font-semibold">{t.planner}</h2><p className="text-sm opacity-65">{periodLabel}</p></div>
+              <div className="flex flex-wrap gap-2">
+                <button onClick={() => shiftPeriod(-1)} aria-label={t.previous} className="rounded-lg border px-3 py-2">‹</button>
+                <button onClick={() => { const now = new Date(); setPeriod(now); setSelected(dateKey(now)); }} className="rounded-lg border px-3 py-2 text-sm">{t.today}</button>
+                <button onClick={() => shiftPeriod(1)} aria-label={t.next} className="rounded-lg border px-3 py-2">›</button>
+                <div className="flex rounded-lg border p-1">{(["month", "week", "list"] as View[]).map(v =>
+                  <button key={v} onClick={() => setView(v)} className={"rounded-md px-3 py-1.5 text-sm " + (view === v ? "bg-emerald-600 text-white" : "opacity-70")}>{t.views[v]}</button>)}</div>
+              </div>
+            </div>
+            <div className="mb-3 grid gap-2 sm:grid-cols-[minmax(0,1fr)_220px]">
+              <input value={query} onChange={e => setQuery(e.target.value)} placeholder={t.search} className="min-w-0 rounded-xl border bg-transparent px-3 py-2.5 text-sm" />
+              <select value={filter} onChange={e => setFilter(e.target.value)} className="min-w-0 rounded-xl border bg-transparent px-3 py-2.5 text-sm">
+                <option value="all">{t.allSpheres}</option>{categories.map(c => <option key={c.key} value={c.key}>{t.spheres[c.key as keyof typeof t.spheres] || c.title}</option>)}
+              </select>
+            </div>
+
+            {view !== "list" ? <>
+              <div className="grid grid-cols-7 gap-1">
+                {t.weekdays.map(day => <div key={day} className="py-2 text-center text-xs font-semibold opacity-60">{day}</div>)}
+                {cells.map(day => {
+                  const key = dateKey(day);
+                  const dayEntries = filtered.filter(entry => when(entry) !== null && dateKey(new Date(when(entry)!)) === key);
+                  const otherMonth = day.getMonth() !== period.getMonth();
+                  return <button key={key} onClick={() => { setSelected(key); setPeriod(day); }}
+                    className={"min-h-20 min-w-0 rounded-lg border p-1.5 text-left sm:min-h-24 sm:p-2 " +
+                      (selected === key ? "border-emerald-500 bg-emerald-500/10 " : "border-transparent bg-black/[.025] dark:bg-white/[.035] ") +
+                      (otherMonth && view === "month" ? "opacity-35" : "")}>
+                    <span className="text-xs font-medium">{day.getDate()}</span>
+                    <span className="mt-1 flex flex-col gap-1">{dayEntries.slice(0, 2).map(entry =>
+                      <span key={entry.id} className="block truncate rounded px-1 py-0.5 text-[10px]" style={{ backgroundColor: (categories.find(c => c.key === entry.category_key)?.color || "#94A3B8") + "25" }}>
+                        {entry.type === "task" ? "☑ " : entry.type === "event" ? "◷ " : "• "}{entry.title || t.untitled}
+                      </span>)}
+                      {dayEntries.length > 2 && <span className="text-[10px] opacity-60">+{dayEntries.length - 2}</span>}</span>
+                  </button>;
+                })}
+              </div>
+              <div className="mt-5 border-t pt-4">
+                <h3 className="mb-3 font-semibold">{fromKey(selected).toLocaleDateString(isRu ? "ru-RU" : "en-US", { weekday: "long", day: "numeric", month: "long" })}</h3>
+                {selectedEntries.length ? <div className="space-y-2">{selectedEntries.map(entry =>
+                  <EntryRow key={entry.id} entry={entry} categories={categories} t={t} onEdit={editEntry} onDelete={deleteEntry}
+                    onToggle={done => updateEntry(entry, { status: done ? "done" : "open" })} />)}</div>
+                  : <p className="text-sm opacity-60">{t.noEntriesForDay}</p>}
+              </div>
+            </> : <div className="space-y-2">{filtered.length ? filtered.map(entry =>
+              <EntryRow key={entry.id} entry={entry} categories={categories} t={t} onEdit={editEntry} onDelete={deleteEntry}
+                onToggle={done => updateEntry(entry, { status: done ? "done" : "open" })} />)
+              : <p className="rounded-xl border p-5 text-sm opacity-60">{t.noEntries}</p>}</div>}
+            {loading && <p className="mt-3 text-xs opacity-60">{t.loading}</p>}
+          </section>
+        </div>
+
+        <aside className="min-w-0 space-y-4">
+          <section className="rounded-2xl border p-4"><h2 className="mb-3 font-semibold">{t.lifeSpheres}</h2>
+            <div className="grid grid-cols-2 gap-2">{categories.map(c =>
+              <button key={c.key} onClick={() => { setCategory(c.key); setFilter(c.key); }}
+                className={"flex min-w-0 items-center gap-2 rounded-xl border p-2 text-left text-sm " + (category === c.key ? "border-emerald-500 bg-emerald-500/10" : "")}>
+                <span>{emoji[c.key] || "📌"}</span><span className="truncate">{t.spheres[c.key as keyof typeof t.spheres] || c.title}</span>
+              </button>)}</div>
+            <button onClick={() => setFilter("all")} className="mt-3 text-xs underline opacity-70">{t.showAll}</button>
+          </section>
+          <section className="rounded-2xl border p-4"><h2 className="mb-3 font-semibold">{t.summary}</h2>
+            <div className="grid grid-cols-2 gap-3">
+              <Metric value={entries.length} label={t.totalEntries} />
+              <Metric value={entries.filter(e => e.type === "task" && e.status !== "done").length} label={t.openTasks} />
+              <Metric value={entries.filter(e => e.type === "task" && e.status === "done").length} label={t.completedTasks} />
+              <Metric value={entries.filter(e => e.type === "event").length} label={t.events} />
+            </div>
+          </section>
+        </aside>
+      </div>
+      {error && <p role="alert" className="mt-5 rounded-xl border border-red-500/40 p-3 text-sm text-red-600">{t.error}: {error}</p>}
+      {message && <p role="status" className="mt-5 rounded-xl border border-emerald-500/40 p-3 text-sm text-emerald-700">{message}</p>}
+    </main>
+  );
+}
+
+function Metric({ value, label }: { value: number; label: string }) {
+  return <div className="rounded-xl bg-black/[.035] p-3 dark:bg-white/[.05]"><div className="text-2xl font-bold">{value}</div><div className="text-xs opacity-60">{label}</div></div>;
+}
+function EntryRow({ entry, categories, t, onEdit, onDelete, onToggle }: {
+  entry: Entry; categories: Category[]; t: Dictionary; onEdit: (entry: Entry) => void;
+  onDelete: (entry: Entry) => void; onToggle: (done: boolean) => void;
+}) {
+  const cat = categories.find(c => c.key === entry.category_key);
+  const at = when(entry);
+  return <article className="flex min-w-0 items-start gap-3 rounded-xl border p-3">
+    {entry.type === "task" && <input type="checkbox" checked={entry.status === "done"} onChange={e => onToggle(e.target.checked)}
+      aria-label={t.markDone} className="mt-1 h-4 w-4 shrink-0 accent-emerald-600" />}
+    <div className="min-w-0 flex-1">
+      <div className="mb-1 flex flex-wrap items-center gap-2 text-xs opacity-60">
+        <span>{emoji[entry.category_key] || "📌"} {cat ? (t.spheres[entry.category_key as keyof typeof t.spheres] || cat.title) : entry.category_key}</span>
+        <span>·</span><span>{entry.type === "task" ? t.task : entry.type === "event" ? t.event : t.note}</span>
+        {at && <><span>·</span><time dateTime={new Date(at).toISOString()}>{new Date(at).toLocaleString()}</time></>}
+      </div>
+      <h3 className={"break-words font-semibold " + (entry.status === "done" ? "line-through opacity-55" : "")}>{entry.title || t.untitled}</h3>
+      {entry.body_md && <p className="mt-1 whitespace-pre-wrap break-words text-sm opacity-75">{entry.body_md}</p>}
+    </div>
+    <div className="flex shrink-0 gap-1">
+      <button onClick={() => onEdit(entry)} aria-label={t.edit} className="rounded-lg border px-2 py-1 text-xs">{t.edit}</button>
+      <button onClick={() => onDelete(entry)} aria-label={t.delete} className="rounded-lg border px-2 py-1 text-xs">{t.delete}</button>
+    </div>
+  </article>;
 }

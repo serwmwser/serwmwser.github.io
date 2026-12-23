@@ -220,19 +220,30 @@ export async function handleDiary(req: http.IncomingMessage, res: http.ServerRes
       const limit = Math.min(100, Math.max(1, Number(url.searchParams.get("limit")) || 50));
       const before = Number(url.searchParams.get("before")) || Number.MAX_SAFE_INTEGER;
       const category = clean(url.searchParams.get("category"), 32);
-      const search = clean(url.searchParams.get("q"), 200);
+      const search = clean(url.searchParams.get("q"), 200).toLocaleLowerCase();
+      const fetchLimit = search ? 500 : limit;
       const rows = database.prepare(`SELECT id,type,title,body_md,body_plain,lang,category_key,payload_json,pinned,archived,
         due_at,start_at,end_at,tz,priority,rrule,status,parent_id,position,created_at,updated_at
-        FROM diary_entries WHERE user_id=? AND deleted_at IS NULL AND updated_at<? 
-        AND (?='' OR category_key=?) AND (?='' OR title LIKE '%'||?||'%' OR body_plain LIKE '%'||?||'%')
+        FROM diary_entries WHERE user_id=? AND deleted_at IS NULL AND updated_at<?
+        AND (?='' OR category_key=?)
         ORDER BY pinned DESC, updated_at DESC LIMIT ?`)
-        .all(viewer, before, category, category, search, search, search, limit);
-      return send(res, 200, { ok: true, entries: rows.map((row) => revealEntry(row as Json)) });
+        .all(viewer, before, category, category, fetchLimit) as Json[];
+      const visible = rows.map((row) => revealEntry(row));
+      const filtered = search
+        ? visible.filter((row) => (String(row.title ?? "") + " " + String(row.body_plain ?? "") + " " + String(row.body_md ?? "")).toLocaleLowerCase().includes(search))
+        : visible;
+      return send(res, 200, { ok: true, entries: filtered.slice(0, limit) });
     }
 
     if (p === "/api/diary/entries" && req.method === "POST") {
       const body = await readBody(req);
-      const type = ["note", "task", "event"].includes(String(body.type)) ? String(body.type) : "note";
+      const type = String(body.type ?? "note");
+      if (!["note", "task", "event"].includes(type)) return send(res, 400, { ok: false, error: "bad_type" });
+      const dueAt = body.due_at == null || body.due_at === "" ? null : Number(body.due_at);
+      const startAt = body.start_at == null || body.start_at === "" ? null : Number(body.start_at);
+      const endAt = body.end_at == null || body.end_at === "" ? null : Number(body.end_at);
+      if ([dueAt, startAt, endAt].some((v) => v !== null && (!Number.isSafeInteger(v) || v < 0))) return send(res, 400, { ok: false, error: "bad_date" });
+      if (startAt !== null && endAt !== null && endAt < startAt) return send(res, 400, { ok: false, error: "bad_date_range" });
       const title = clean(body.title, 240);
       const bodyMd = clean(body.body_md, 40_000);
       const category = clean(body.category_key, 32) || "misc";
@@ -251,7 +262,7 @@ export async function handleDiary(req: http.IncomingMessage, res: http.ServerRes
           due_at,start_at,end_at,priority,rrule,status,created_at,updated_at)
           VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`).run(id, viewer, type, safeTitle, safeBody, safePlain,
           clean(body.lang, 8) || "en", category, safePayload,
-          tz, Number(body.due_at) || null, Number(body.start_at) || null, Number(body.end_at) || null,
+          tz, dueAt, startAt, endAt,
           Math.max(0, Math.min(3, Number(body.priority) || 0)), clean(body.rrule, 500) || null, "open", now, now);
         database.prepare("INSERT INTO diary_versions(id,entry_id,user_id,title,body_md,created_at) VALUES(?,?,?,?,?,?)")
           .run(crypto.randomUUID(), id, viewer, safeTitle, safeBody, now);
@@ -276,18 +287,27 @@ export async function handleDiary(req: http.IncomingMessage, res: http.ServerRes
         const title = body.title === undefined ? String(current.title) : clean(body.title, 240);
         const bodyMd = body.body_md === undefined ? String(current.body_md) : clean(body.body_md, 40_000);
         const category = body.category_key === undefined ? String(current.category_key) : clean(body.category_key, 32);
+        const type = body.type === undefined ? String(owned.type) : String(body.type);
+        if (!["note", "task", "event"].includes(type)) return send(res, 400, { ok: false, error: "bad_type" });
         if (!SPHERES.some((s) => s[0] === category)) return send(res, 400, { ok: false, error: "bad_category" });
+        const dueAt = body.due_at === undefined ? (owned.due_at == null ? null : Number(owned.due_at)) : body.due_at === null || body.due_at === "" ? null : Number(body.due_at);
+        const startAt = body.start_at === undefined ? (owned.start_at == null ? null : Number(owned.start_at)) : body.start_at === null || body.start_at === "" ? null : Number(body.start_at);
+        const endAt = body.end_at === undefined ? (owned.end_at == null ? null : Number(owned.end_at)) : body.end_at === null || body.end_at === "" ? null : Number(body.end_at);
+        if ([dueAt, startAt, endAt].some((v) => v !== null && (!Number.isSafeInteger(v) || v < 0))) return send(res, 400, { ok: false, error: "bad_date" });
+        if (startAt !== null && endAt !== null && endAt < startAt) return send(res, 400, { ok: false, error: "bad_date_range" });
+        const status = body.status === undefined ? String(owned.status) : clean(body.status, 24);
+        if (!["open", "done", "cancelled", "in_progress"].includes(status)) return send(res, 400, { ok: false, error: "bad_status" });
         const sensitive = SPHERES.some((s) => s[0] === category && s[5] === "sensitive");
         const safeTitle = protect(title, sensitive);
         const safeBody = protect(bodyMd, sensitive);
-        const safePlain = protect(bodyMd.replace(/[#*_`>!()-]/g, " ").slice(0, 40_000), sensitive);
+        const safePlain = protect(bodyMd.replace(/[#*_\x60>!()-]/g, " ").slice(0, 40_000), sensitive);
         database.transaction(() => {
-          database.prepare(`UPDATE diary_entries SET title=?,body_md=?,body_plain=?,category_key=?,pinned=?,archived=?,status=?,updated_at=?
-            WHERE id=? AND user_id=?`).run(safeTitle, safeBody, safePlain,
-            category, body.pinned === undefined ? Number(owned.pinned) : body.pinned ? 1 : 0,
+          database.prepare(`UPDATE diary_entries SET type=?,title=?,body_md=?,body_plain=?,category_key=?,due_at=?,start_at=?,end_at=?,pinned=?,archived=?,status=?,updated_at=?
+            WHERE id=? AND user_id=?`).run(type, safeTitle, safeBody, safePlain, category, dueAt, startAt, endAt,
+            body.pinned === undefined ? Number(owned.pinned) : body.pinned ? 1 : 0,
             body.archived === undefined ? Number(owned.archived) : body.archived ? 1 : 0,
-            body.status === undefined ? String(owned.status) : clean(body.status, 24), now, id, viewer);
-          if (body.title !== undefined || body.body_md !== undefined) {
+            status, now, id, viewer);
+          if (body.title !== undefined || body.body_md !== undefined || body.category_key !== undefined) {
             database.prepare("INSERT INTO diary_versions(id,entry_id,user_id,title,body_md,created_at) VALUES(?,?,?,?,?,?)")
               .run(crypto.randomUUID(), id, viewer, safeTitle, safeBody, now);
             database.prepare("DELETE FROM diary_versions WHERE entry_id=? AND user_id=? AND id NOT IN (SELECT id FROM diary_versions WHERE entry_id=? AND user_id=? ORDER BY created_at DESC LIMIT 10)")

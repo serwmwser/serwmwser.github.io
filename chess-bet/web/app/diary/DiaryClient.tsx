@@ -14,7 +14,7 @@ type Tag = { id: string; name: string; color: string };
 type Entry = {
   id: string; type: "note" | "task" | "event"; title: string; body_md: string;
   category_key: string; due_at: number | null; start_at: number | null; end_at: number | null;
-  status: string; pinned: number; archived: number; updated_at: number; tags?: Tag[]; attachments?: Attachment[];
+  status: string; pinned: number; archived: number; updated_at: number; deleted_at?: number; tags?: Tag[]; attachments?: Attachment[];
 };
 type EntryVersion = { id: string; title: string; created_at: number };
 type Attachment = { id: string; file_name: string; mime_type: string; size_bytes: number; created_at: number; url: string };
@@ -574,7 +574,7 @@ export default function DiaryClient() {
               {trashLoading ? <p className="text-sm opacity-60">{t.loading}</p> : trashEntries.length ? <div className="space-y-2">
                 {trashEntries.map(entry => <div key={entry.id} className="flex min-w-0 flex-wrap items-center justify-between gap-3 rounded-xl border p-3">
                   <div className="min-w-0"><p className="break-words text-sm font-medium">{entry.title || t.untitled}</p>
-                    <p className="text-xs opacity-60">{new Date(Number((entry as Entry & { deleted_at?: number }).deleted_at || entry.updated_at)).toLocaleString(isRu ? "ru-RU" : "en-US")}</p></div>
+                    <p className="text-xs opacity-60">{new Date(Number(entry.deleted_at || entry.updated_at)).toLocaleString(isRu ? "ru-RU" : "en-US")}</p></div>
                   <button type="button" onClick={() => void restoreDeletedEntry(entry)} className="shrink-0 rounded-lg border px-3 py-2 text-xs">{t.restoreFromTrash}</button>
                 </div>)}
               </div> : <p className="text-sm opacity-60">{t.trashEmpty}</p>}

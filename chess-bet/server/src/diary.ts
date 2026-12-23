@@ -273,7 +273,7 @@ export async function handleDiary(req: http.IncomingMessage, res: http.ServerRes
 
     if (p === "/api/diary/settings" && req.method === "GET") {
       const row = database.prepare("SELECT ui_lang,tz,week_start,clock_format,quiet_hours_json,updated_at FROM diary_settings WHERE user_id=?").get(viewer);
-      return send(res, 200, { ok: true, settings: row || { ui_lang: "en", tz: "UTC", week_start: 1, clock_format: "24h", quiet_hours_json: "{}", updated_at: now } });
+      return send(res, 200, { ok: true, settings: row || { ui_lang: "en", tz: clean(req.headers["x-timezone"], 80) || "UTC", week_start: 1, clock_format: "24h", quiet_hours_json: "{}", updated_at: now } });
     }
 
     if (p === "/api/diary/settings" && req.method === "PUT") {
@@ -315,7 +315,7 @@ export async function handleDiary(req: http.IncomingMessage, res: http.ServerRes
         try { new Intl.DateTimeFormat("en", { timeZone: tz }); } catch { return send(res, 400, { ok: false, error: "bad_timezone" }); }
         database.prepare("INSERT INTO diary_tools(id,user_id,type,label,fire_at,duration_ms,time_of_day,tz,enabled,created_at,updated_at) VALUES(?,?, 'alarm',?,NULL,NULL,?,?,1,?,?)")
           .run(id, viewer, label || "Alarm", timeOfDay, body.repeat_daily === false ? 0 : 1, tz, now, now);
-        return send(res, 201, { ok: true, tool: { id, type, label: label || "Alarm", time_of_day: timeOfDay, tz, enabled: 1 } });
+        return send(res, 201, { ok: true, tool: { id, type, label: label || "Alarm", time_of_day: timeOfDay, repeat_daily: body.repeat_daily === false ? 0 : 1, tz, enabled: 1 } });
       }
       return send(res, 400, { ok: false, error: "bad_tool_type" });
     }

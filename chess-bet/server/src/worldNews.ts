@@ -141,37 +141,34 @@ export function startWorldNewsRefresh() {
 }
 async function translateItems(items: NewsItem[], language: string): Promise<NewsItem[]> {
   if (language === "en") return items;
-  const output: NewsItem[] = [];
-  // News must never wait for a chain of translation providers. Translate in small
-  // batches and keep the original headline if a provider is slow or unavailable.
-  for (let offset = 0; offset < items.length; offset += 4) {
-    const batch = await Promise.all(items.slice(offset, offset + 4).map(async (item) => {
-      const key = language + ":" + item.id;
-      const cached = translatedCache.get(key);
-      if (cached) return cached;
-      const source = (item.title + (item.description ? "\n" + item.description : "")).slice(0, 1000);
-      let timer: ReturnType<typeof setTimeout> | undefined;
-      try {
-        const result = await Promise.race([
-          translateForPage(source, language, "worldnews01"),
-          new Promise<null>((resolve) => { timer = setTimeout(() => resolve(null), 2200); }),
-        ]);
-        if (!result || !result.ok || result.same) return item;
-        const split = result.text.split("\n");
-        const translated = { ...item, title: (split[0] || item.title).slice(0, 300), description: (split.slice(1).join("\n") || item.description).slice(0, 500) };
-        translatedCache.set(key, translated);
-        return translated;
-      } catch (error) {
-        console.error("world-news translation:", (error as Error).message);
-        return item;
-      } finally {
-        if (timer) clearTimeout(timer);
-      }
-    }));
-    output.push(...batch);
-  }
-  while (translatedCache.size > 500) translatedCache.delete(translatedCache.keys().next().value as string);
-  return output;
+  // Translate all ten headlines concurrently under one short per-item deadline,
+  // so filling a regional feed cannot exceed the frontend request timeout.
+  return Promise.all(items.map(async (item) => {
+    const key = language + ":" + item.id;
+    const cached = translatedCache.get(key);
+    if (cached) return cached;
+    const source = (item.title + (item.description ? "\\n" + item.description : "")).slice(0, 1000);
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    try {
+      const result = await Promise.race([
+        translateForPage(source, language, "worldnews01"),
+        new Promise<null>((resolve) => { timer = setTimeout(() => resolve(null), 1800); }),
+      ]);
+      if (!result || !result.ok || result.same) return item;
+      const split = result.text.split("\\n");
+      const translated = { ...item, title: (split[0] || item.title).slice(0, 300), description: (split.slice(1).join("\\n") || item.description).slice(0, 500) };
+      translatedCache.set(key, translated);
+      return translated;
+    } catch (error) {
+      console.error("world-news translation:", (error as Error).message);
+      return item;
+    } finally {
+      if (timer) clearTimeout(timer);
+    }
+  })).then((output) => {
+    while (translatedCache.size > 500) translatedCache.delete(translatedCache.keys().next().value as string);
+    return output;
+  });
 }
 function regionLanguageFor(countryCode: string, fallback: string): string {
   const languages: Record<string, string> = { NL: "nl", BE: "nl", DE: "de", FR: "fr", ES: "es", IT: "it", PT: "pt", GB: "en", US: "en", CA: "en", RU: "ru", UA: "uk", PL: "pl", TR: "tr", IN: "en", JP: "ja", KR: "ko", CN: "zh" };
@@ -223,7 +220,7 @@ export async function handleWorldNews(req: http.IncomingMessage, res: http.Serve
         feedUrl.searchParams.set("hl", feedLanguage);
         feedUrl.searchParams.set("gl", country);
         feedUrl.searchParams.set("ceid", country + ":" + feedLanguage);
-        const response = await fetch(feedUrl, { signal: AbortSignal.timeout(8000), headers: { "User-Agent": "HiMeetWorld/1.0 (+https://himeet.online)", "Accept": "application/rss+xml, application/xml, text/xml" } });
+        const response = await fetch(feedUrl, { signal: AbortSignal.timeout(6000), headers: { "User-Agent": "HiMeetWorld/1.0 (+https://himeet.online)", "Accept": "application/rss+xml, application/xml, text/xml" } });
         if (response.ok) {
           localItems = parseFeed(await response.text(), "Local news")
             .filter((item) => isFresh(item))

@@ -140,5 +140,11 @@
   "manageSpheres": "Manage spheres",
   "sphereSettingsHint": "Choose which life spheres appear in your diary. You can hide and re-enable them at any time.",
   "enabled": "Enabled",
-  "keepOneSphere": "Keep at least one sphere enabled."
+  "keepOneSphere": "Keep at least one sphere enabled.",
+  "trash": "Trash",
+  "hideTrash": "Hide trash",
+  "restoreFromTrash": "Restore",
+  "restoredFromTrash": "Entry restored from trash",
+  "trashEmpty": "Trash is empty",
+  "trashRetention": "Deleted entries are kept for 30 days"
 }

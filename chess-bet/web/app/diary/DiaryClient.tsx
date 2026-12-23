@@ -261,6 +261,7 @@ export default function DiaryClient() {
     setEditing(""); setTitle(""); setBody(""); setKind("note"); setCategory("misc"); setDate(""); setTagIds([]); setPendingFiles([]);
   }
   function editEntry(entry: Entry) {
+    setActiveTab("notes");
     setEditing(entry.id); setTitle(entry.title || ""); setBody(entry.body_md || "");
     setKind(entry.type); setCategory(entry.category_key); setDate(inputDate(entry.start_at || entry.due_at));
     setTagIds((entry.tags || []).map(tag => tag.id));
@@ -488,6 +489,7 @@ export default function DiaryClient() {
 
   async function openHistory(entry: Entry) {
     if (!token) return;
+    setActiveTab("notes");
     setHistoryEntry(entry); setVersions([]); setHistoryLoading(true); setError("");
     try {
       const response = await fetch(API_URL + "/api/diary/entries/" + entry.id + "/versions", { headers, cache: "no-store" });

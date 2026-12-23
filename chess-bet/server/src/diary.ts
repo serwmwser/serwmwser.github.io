@@ -273,7 +273,7 @@ export async function handleDiary(req: http.IncomingMessage, res: http.ServerRes
 
     if (p === "/api/diary/settings" && req.method === "GET") {
       const row = database.prepare("SELECT ui_lang,tz,week_start,clock_format,quiet_hours_json,updated_at FROM diary_settings WHERE user_id=?").get(viewer);
-      return send(res, 200, { ok: true, settings: row || { ui_lang: "en", tz: clean(req.headers["x-timezone"], 80) || "UTC", week_start: 1, clock_format: "24h", quiet_hours_json: "{}", updated_at: now } });
+      return send(res, 200, { ok: true, settings: row || { ui_lang: "en", tz: clean(url.searchParams.get("tz"), 80) || "UTC", week_start: 1, clock_format: "24h", quiet_hours_json: "{}", updated_at: now } });
     }
 
     if (p === "/api/diary/settings" && req.method === "PUT") {

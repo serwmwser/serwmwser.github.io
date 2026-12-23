@@ -340,8 +340,8 @@ export async function handleDiary(req: http.IncomingMessage, res: http.ServerRes
       const attachmentMap = new Map<string, { id: string; file_name: string; mime_type: string; size_bytes: number; created_at: number; url: string }[]>();
       if (entryIds.length) {
         const placeholders = entryIds.map(() => "?").join(",");
-        const attachments = database.prepare("SELECT id,entry_id,file_name,mime_type,size_bytes,created_at FROM diary_attachments WHERE user_id=? AND entry_id IN (" + placeholders + ") ORDER BY created_at").all(viewer, ...entryIds) as { id: string; entry_id: string; file_name: string; mime_type: string; size_bytes: number; created_at: number }[];
-        for (const item of attachments) { const list = attachmentMap.get(item.entry_id) || []; list.push({ id: item.id, file_name: item.file_name, mime_type: item.mime_type, size_bytes: item.size_bytes, created_at: item.created_at, url: "/api/diary/attachments/" + item.id }); attachmentMap.set(item.entry_id, list); }
+        const attachments = database.prepare("SELECT a.id,a.entry_id,a.file_name,a.mime_type,a.size_bytes,a.created_at,e.category_key FROM diary_attachments a JOIN diary_entries e ON e.id=a.entry_id WHERE a.user_id=? AND e.user_id=? AND e.deleted_at IS NULL AND a.entry_id IN (" + placeholders + ") ORDER BY a.created_at").all(viewer, viewer, ...entryIds) as { id: string; entry_id: string; file_name: string; mime_type: string; size_bytes: number; created_at: number; category_key: string }[];
+        for (const item of attachments) { const list = attachmentMap.get(item.entry_id) || []; const sensitive = SPHERES.some(s => s[0] === item.category_key && s[5] === "sensitive"); list.push({ id: item.id, file_name: reveal(item.file_name, sensitive), mime_type: item.mime_type, size_bytes: item.size_bytes, created_at: item.created_at, url: "/api/diary/attachments/" + item.id }); attachmentMap.set(item.entry_id, list); }
       }
       return send(res, 200, { ok: true, entries: entries.map((entry) => ({ ...entry, tags: tagMap.get(String(entry.id)) || [], attachments: attachmentMap.get(String(entry.id)) || [] })) });
     }
@@ -392,8 +392,8 @@ export async function handleDiary(req: http.IncomingMessage, res: http.ServerRes
       const ownedEntry = database.prepare("SELECT id,category_key FROM diary_entries WHERE id=? AND user_id=? AND deleted_at IS NULL").get(entryId, viewer) as { id: string; category_key: string } | undefined;
       if (!ownedEntry) return send(res, 404, { ok: false, error: "not_found" });
       if (req.method === "GET") {
-        const attachments = database.prepare("SELECT id,file_name,mime_type,size_bytes,created_at FROM diary_attachments WHERE entry_id=? AND user_id=? ORDER BY created_at").all(entryId, viewer) as { id: string; file_name: string; mime_type: string; size_bytes: number; created_at: number }[];
-        return send(res, 200, { ok: true, attachments: attachments.map(item => ({ ...item, url: "/api/diary/attachments/" + item.id })) });
+        const attachments = database.prepare("SELECT a.id,a.file_name,a.mime_type,a.size_bytes,a.created_at,e.category_key FROM diary_attachments a JOIN diary_entries e ON e.id=a.entry_id WHERE a.entry_id=? AND a.user_id=? AND e.user_id=? AND e.deleted_at IS NULL ORDER BY a.created_at").all(entryId, viewer, viewer) as { id: string; file_name: string; mime_type: string; size_bytes: number; created_at: number; category_key: string }[];
+        return send(res, 200, { ok: true, attachments: attachments.map(item => ({ ...item, file_name: reveal(item.file_name, SPHERES.some(s => s[0] === item.category_key && s[5] === "sensitive")), url: "/api/diary/attachments/" + item.id })) });
       }
       if (req.method === "POST") {
         const body = await readBody(req, 6_000_000);
@@ -415,7 +415,7 @@ export async function handleDiary(req: http.IncomingMessage, res: http.ServerRes
         fs.writeFileSync(path.join(dir, storageKey), stored, { flag: "wx", mode: 0o600 });
         try {
           database.prepare("INSERT INTO diary_attachments(id,entry_id,user_id,file_name,mime_type,size_bytes,storage_key,encrypted,created_at) VALUES(?,?,?,?,?,?,?,?,?)")
-            .run(id, entryId, viewer, fileName, mimeType, bytes.length, storageKey, sensitive ? 1 : 0, now);
+            .run(id, entryId, viewer, protect(fileName, sensitive), mimeType, bytes.length, storageKey, sensitive ? 1 : 0, now);
         } catch (error) { try { fs.unlinkSync(path.join(dir, storageKey)); } catch {} throw error; }
         return send(res, 201, { ok: true, attachment: { id, file_name: fileName, mime_type: mimeType, size_bytes: bytes.length, created_at: now, url: "/api/diary/attachments/" + id } });
       }
@@ -423,17 +423,17 @@ export async function handleDiary(req: http.IncomingMessage, res: http.ServerRes
       return send(res, 405, { ok: false, error: "method_not_allowed" });
     }
 
-    const attachmentMatch = p.match(/^\/api\/diary\/attachments\/([a-f0-9-]{36})$/i);
+    const attachmentMatch = p.match(/^\/api\/diary\/attachments\/([a-f0-9-]{36})(?:\/delete)?$/i);
     if (attachmentMatch) {
       const id = attachmentMatch[1];
-      const item = database.prepare("SELECT a.id,a.file_name,a.mime_type,a.size_bytes,a.storage_key,a.encrypted FROM diary_attachments a JOIN diary_entries e ON e.id=a.entry_id WHERE a.id=? AND a.user_id=? AND e.user_id=? AND e.deleted_at IS NULL").get(id, viewer, viewer) as { id: string; file_name: string; mime_type: string; size_bytes: number; storage_key: string; encrypted: number } | undefined;
+      const item = database.prepare("SELECT a.id,a.file_name,a.mime_type,a.size_bytes,a.storage_key,a.encrypted,e.category_key FROM diary_attachments a JOIN diary_entries e ON e.id=a.entry_id WHERE a.id=? AND a.user_id=? AND e.user_id=? AND e.deleted_at IS NULL").get(id, viewer, viewer) as { id: string; file_name: string; mime_type: string; size_bytes: number; storage_key: string; encrypted: number; category_key: string } | undefined;
       if (!item || !/^[a-f0-9-]{36}\.bin$/i.test(item.storage_key)) return send(res, 404, { ok: false, error: "not_found" });
-      if (req.method === "DELETE") {
+      if (req.method === "DELETE" || (req.method === "POST" && p.endsWith("/delete"))) {
         database.prepare("DELETE FROM diary_attachments WHERE id=? AND user_id=?").run(id, viewer);
         try { fs.unlinkSync(path.join(diaryStorageDir(), item.storage_key)); } catch {}
         return send(res, 200, { ok: true });
       }
-      if (req.method !== "GET") { res.setHeader("Allow", "GET, DELETE"); return send(res, 405, { ok: false, error: "method_not_allowed" }); }
+      if (req.method !== "GET") { res.setHeader("Allow", "GET, POST, DELETE"); return send(res, 405, { ok: false, error: "method_not_allowed" }); }
       const storedContent = fs.readFileSync(path.join(diaryStorageDir(), item.storage_key));
       const content = item.encrypted ? Buffer.from(revealBytes(storedContent)) : storedContent;
       const disposition = "inline; filename*=UTF-8''" + encodeURIComponent(item.file_name);

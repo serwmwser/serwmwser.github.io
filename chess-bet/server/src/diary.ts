@@ -492,7 +492,7 @@ export async function handleDiary(req: http.IncomingMessage, res: http.ServerRes
       if (active) {
         const elapsed = Number(active.elapsed_seconds || 0);
         const liveElapsed = elapsed + (active.status === "running" ? Math.max(0, Math.floor((now - Number(active.current_started_at || now)) / 1000)) : 0);
-        activeSession = { ...active, elapsed_seconds: elapsed, current_started_at: active.status === "running" ? now : null, remaining_seconds: Math.max(0, Number(active.planned_seconds) - liveElapsed) };
+        activeSession = { ...active, elapsed_seconds: liveElapsed, current_started_at: active.status === "running" ? now : null, remaining_seconds: Math.max(0, Number(active.planned_seconds) - liveElapsed) };
       }
       return send(res, 200, { ok: true, active: activeSession, today_focus_seconds: Number(focus.seconds || 0), recent });
     }

@@ -19,6 +19,8 @@ type Entry = {
 type EntryVersion = { id: string; title: string; created_at: number };
 type Attachment = { id: string; file_name: string; mime_type: string; size_bytes: number; created_at: number; url: string };
 type View = "month" | "week" | "list";
+type DiaryTab = "today" | "notes" | "calendar" | "voice" | "clock" | "settings";
+type DiarySettings = { ui_lang: string; tz: string; week_start: number; clock_format: "12h" | "24h"; quiet_hours_json: string };
 type Dictionary = typeof ru;
 const dictionaries: Record<"ru" | "en", Dictionary> = { ru, en };
 const emoji: Record<string, string> = {
@@ -73,6 +75,9 @@ export default function DiaryClient() {
   const isRu = lang === "ru";
   const t = isRu ? dictionaries.ru : dictionaries.en;
   const [categories, setCategories] = useState<Category[]>([]);
+  const [activeTab, setActiveTab] = useState<DiaryTab>("today");
+  const [settings, setSettings] = useState<DiarySettings>({ ui_lang: "en", tz: Intl.DateTimeFormat().resolvedOptions().timeZone || "UTC", week_start: 1, clock_format: "24h", quiet_hours_json: "{}" });
+  const [settingsSaving, setSettingsSaving] = useState(false);
   const [entries, setEntries] = useState<Entry[]>([]);
   const [trashEntries, setTrashEntries] = useState<Entry[]>([]);
   const [showTrash, setShowTrash] = useState(false);
@@ -127,8 +132,9 @@ export default function DiaryClient() {
       const [cr, tr] = await Promise.all([
         fetch(API_URL + "/api/diary/categories", { headers, cache: "no-store" }),
         fetch(API_URL + "/api/diary/tags", { headers, cache: "no-store" }),
+        fetch(API_URL + "/api/diary/settings", { headers, cache: "no-store" }),
       ]);
-      const [c, tagResult] = await Promise.all([cr.json(), tr.json()]);
+      const [c, tagResult, sr] = await Promise.all([cr.json(), tr.json(), fetch(API_URL + "/api/diary/settings", { headers, cache: "no-store" }).then(r => r.json())]);
       if (!cr.ok || !c.ok) throw new Error(c.error || "categories_load_failed");
       if (!tr.ok || !tagResult.ok) throw new Error(tagResult.error || "tags_load_failed");
       const allEntries: Entry[] = [];
@@ -146,6 +152,7 @@ export default function DiaryClient() {
       setCategories(c.categories || []);
       setEntries(allEntries);
       setTags(tagResult.tags || []);
+      if (sr?.ok && sr.settings) setSettings({ ui_lang: sr.settings.ui_lang || (isRu ? "ru" : "en"), tz: sr.settings.tz || Intl.DateTimeFormat().resolvedOptions().timeZone || "UTC", week_start: Number(sr.settings.week_start ?? 1), clock_format: sr.settings.clock_format === "12h" ? "12h" : "24h", quiet_hours_json: sr.settings.quiet_hours_json || "{}" });
     } catch (e) { setError((e as Error).message); }
     finally { setLoading(false); }
   }, [headers, token]);

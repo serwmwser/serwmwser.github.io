@@ -457,6 +457,7 @@ export default function DiaryClient() {
     const lines = voiceTranscript.split(/\r?\n/).map(line => line.trim().replace(/^[-•*]\s*/, "")).filter(Boolean);
     if (!lines.length || !window.confirm(t.confirmCreateTasks.replace("{count}", String(lines.length)))) return;
     setSaving(true); setError(""); setMessage("");
+    let created = 0;
     try {
       for (const line of lines) {
         const response = await fetch(API_URL + "/api/diary/entries", {
@@ -465,11 +466,18 @@ export default function DiaryClient() {
         });
         const result = await response.json();
         if (!response.ok || !result.ok) throw new Error(result.error || "voice_task_create_failed");
+        created++;
       }
-      setMessage(t.voiceTasksCreated.replace("{count}", String(lines.length)));
+      setMessage(t.voiceTasksCreated.replace("{count}", String(created)));
+      setVoiceTranscript("");
       setActiveTab("notes");
       await load();
-    } catch (e) { setError((e as Error).message); }
+    } catch (e) {
+      if (created > 0) {
+        setVoiceTranscript(lines.slice(created).join("\n"));
+        setError(t.voiceTasksPartial.replace("{count}", String(created)) + " " + (e as Error).message);
+      } else setError((e as Error).message);
+    }
     finally { setSaving(false); }
   }
 

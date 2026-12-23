@@ -4,6 +4,7 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { useActiveAccount } from "thirdweb/react";
 import { useApp } from "@/lib/ctx";
 import { tokenFor } from "@/lib/social";
+import { API_URL } from "@/lib/config";
 import ru from "@/lib/diary/i18n/ru.json";
 import en from "@/lib/diary/i18n/en.json";
 
@@ -35,8 +36,8 @@ export default function DiaryClient() {
     setError("");
     try {
       const [c, e] = await Promise.all([
-        fetch("/api/diary/categories", { headers, cache: "no-store" }).then(r => r.json()),
-        fetch("/api/diary/entries", { headers, cache: "no-store" }).then(r => r.json()),
+        fetch(`${API_URL}/api/diary/categories`, { headers, cache: "no-store" }).then(r => r.json()),
+        fetch(`${API_URL}/api/diary/entries`, { headers, cache: "no-store" }).then(r => r.json()),
       ]);
       if (!c.ok || !e.ok) throw new Error(c.error || e.error || "load_failed");
       setCategories(c.categories || []);

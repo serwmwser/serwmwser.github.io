@@ -30,6 +30,7 @@ import { handleServices, setServiceEscrowVerifier, setServiceOrderAuthorizer, se
 import { handleTranslate, handlePageTranslate } from "./translate.js";
 import { handleWorldNews, startWorldNewsRefresh } from "./worldNews.js";
 import { handleUnifiedSearch } from "./search.js";
+import { handleDiary } from "./diary.js";
 import { handleGuest, setGuestNotify } from "./guest.js";
 import { handleRefs, recordRef } from "./refs.js";
 import { handleFunnel } from "./funnel.js";
@@ -774,6 +775,7 @@ const server = http.createServer((req, res) => {
   if (url.pathname === "/api/page-translate") { handlePageTranslate(req, res, url).catch(() => { if (!res.headersSent) res.writeHead(500); res.end(); }); return; }
   if (url.pathname === "/api/world-news") { handleWorldNews(req, res, url).catch(() => { if (!res.headersSent) res.writeHead(500); res.end(); }); return; }
   if (url.pathname === "/api/search") { handleUnifiedSearch(req, res, url).catch(() => { if (!res.headersSent) res.writeHead(500); res.end(); }); return; }
+  if (url.pathname === "/api/diary" || url.pathname.startsWith("/api/diary/")) { handleDiary(req, res, url, viewerOf(req)).catch(() => { if (!res.headersSent) res.writeHead(500); res.end(); }); return; }
   if (url.pathname.startsWith("/api/puzzles/")) { handlePuzzles(req, res, url, viewerOf(req)).catch(() => { if (!res.headersSent) res.writeHead(500); res.end(); }); return; }
   if (url.pathname.startsWith("/api/dating/")) { handleDating(req, res, url, viewerOf(req)).catch(() => { if (!res.headersSent) res.writeHead(500); res.end(); }); return; }
   if (url.pathname.startsWith("/api/push/")) { handlePush(req, res, url, viewerOf(req)).catch(() => { if (!res.headersSent) res.writeHead(500); res.end(); }); return; }

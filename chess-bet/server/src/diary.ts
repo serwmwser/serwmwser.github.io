@@ -1,0 +1,451 @@
+import http from "node:http";
+import path from "node:path";
+import fs from "node:fs";
+import crypto from "node:crypto";
+import Database from "better-sqlite3";
+
+type Json = Record<string, unknown>;
+
+const SPHERES = [
+  ["health", "Здоровье", "Health", "heart", "#35D07F", "sensitive", 1],
+  ["sport", "Спорт", "Sport", "dumbbell", "#FF6B3D", "normal", 0],
+  ["medicine", "Медицина", "Medicine", "pill", "#38BDF8", "sensitive", 0],
+  ["travel", "Путешествия", "Travel", "plane", "#22E3FF", "normal", 0],
+  ["leisure", "Отдых", "Leisure", "palm", "#A78BFA", "normal", 0],
+  ["finance", "Финансы", "Finance", "coins", "#8CFF5A", "sensitive", 1],
+  ["gifts", "Подарки", "Gifts", "gift", "#FF3D9A", "normal", 0],
+  ["investments", "Инвестиции", "Investments", "chart", "#FFB020", "sensitive", 0],
+  ["work", "Работа", "Work", "briefcase", "#6C4BFF", "normal", 1],
+  ["hobby", "Хобби", "Hobby", "palette", "#F472B6", "normal", 0],
+  ["holidays", "Праздник", "Holidays", "confetti", "#FF4D5E", "normal", 1],
+  ["misc", "Прочее", "Miscellaneous", "inbox", "#94A3C9", "normal", 1],
+] as const;
+
+let database: Database.Database | undefined;
+
+function db(): Database.Database {
+  if (database) return database;
+  const file = process.env.SOCIAL_DB || "./data/social.db";
+  fs.mkdirSync(path.dirname(file), { recursive: true });
+  database = new Database(file);
+  database.pragma("journal_mode = WAL");
+  database.pragma("foreign_keys = ON");
+  database.exec(`
+    CREATE TABLE IF NOT EXISTS diary_schema_migrations (
+      version INTEGER PRIMARY KEY, applied_at INTEGER NOT NULL
+    );
+  `);
+  const version = Number((database.prepare("SELECT MAX(version) AS v FROM diary_schema_migrations").get() as { v: number | null }).v || 0);
+  if (version < 1) {
+    const migrate = database.transaction(() => {
+      database!.exec(`
+        CREATE TABLE diary_categories (
+          id TEXT PRIMARY KEY, user_id TEXT, key TEXT NOT NULL, title TEXT NOT NULL,
+          icon TEXT NOT NULL, color TEXT NOT NULL, privacy TEXT NOT NULL DEFAULT 'normal',
+          enabled INTEGER NOT NULL DEFAULT 0, position INTEGER NOT NULL DEFAULT 0,
+          schema_json TEXT NOT NULL DEFAULT '{}', created_at INTEGER NOT NULL,
+          UNIQUE(user_id, key)
+        );
+        CREATE INDEX diary_categories_owner ON diary_categories(user_id, position);
+        CREATE TABLE diary_user_categories (
+          user_id TEXT NOT NULL, category_key TEXT NOT NULL, enabled INTEGER NOT NULL DEFAULT 0,
+          PRIMARY KEY(user_id, category_key)
+        );
+        CREATE TABLE diary_entries (
+          id TEXT PRIMARY KEY, user_id TEXT NOT NULL, type TEXT NOT NULL CHECK(type IN ('note','task','event')),
+          title TEXT NOT NULL DEFAULT '', body_md TEXT NOT NULL DEFAULT '', body_plain TEXT NOT NULL DEFAULT '',
+          lang TEXT NOT NULL DEFAULT 'en', category_key TEXT NOT NULL DEFAULT 'misc', payload_json TEXT NOT NULL DEFAULT '{}',
+          pinned INTEGER NOT NULL DEFAULT 0, archived INTEGER NOT NULL DEFAULT 0, deleted_at INTEGER,
+          due_at INTEGER, start_at INTEGER, end_at INTEGER, tz TEXT NOT NULL DEFAULT 'UTC',
+          priority INTEGER NOT NULL DEFAULT 0, rrule TEXT, status TEXT NOT NULL DEFAULT 'open',
+          parent_id TEXT, position INTEGER NOT NULL DEFAULT 0, created_at INTEGER NOT NULL, updated_at INTEGER NOT NULL
+        );
+        CREATE INDEX diary_entries_owner_updated ON diary_entries(user_id, updated_at DESC);
+        CREATE INDEX diary_entries_owner_due ON diary_entries(user_id, due_at);
+        CREATE INDEX diary_entries_owner_category ON diary_entries(user_id, category_key, updated_at DESC);
+        CREATE TABLE diary_tags (
+          id TEXT PRIMARY KEY, user_id TEXT NOT NULL, name TEXT NOT NULL, color TEXT NOT NULL DEFAULT '#94A3B8',
+          created_at INTEGER NOT NULL, UNIQUE(user_id, name)
+        );
+        CREATE TABLE diary_entry_tags (
+          entry_id TEXT NOT NULL REFERENCES diary_entries(id) ON DELETE CASCADE,
+          tag_id TEXT NOT NULL REFERENCES diary_tags(id) ON DELETE CASCADE,
+          PRIMARY KEY(entry_id, tag_id)
+        );
+        CREATE INDEX diary_entry_tags_tag ON diary_entry_tags(tag_id);
+        CREATE TABLE diary_versions (
+          id TEXT PRIMARY KEY, entry_id TEXT NOT NULL REFERENCES diary_entries(id) ON DELETE CASCADE,
+          user_id TEXT NOT NULL, title TEXT NOT NULL, body_md TEXT NOT NULL, created_at INTEGER NOT NULL
+        );
+        CREATE INDEX diary_versions_owner_entry ON diary_versions(user_id, entry_id, created_at DESC);
+        CREATE TABLE diary_settings (
+          user_id TEXT PRIMARY KEY, ui_lang TEXT NOT NULL DEFAULT 'en', tz TEXT NOT NULL DEFAULT 'UTC',
+          week_start INTEGER NOT NULL DEFAULT 1, clock_format TEXT NOT NULL DEFAULT '24h',
+          quiet_hours_json TEXT NOT NULL DEFAULT '{}', updated_at INTEGER NOT NULL
+        );
+        CREATE TABLE diary_records (
+          id TEXT PRIMARY KEY, user_id TEXT NOT NULL, category_key TEXT NOT NULL, kind TEXT NOT NULL,
+          payload_json TEXT NOT NULL, amount_num REAL, unit TEXT, recorded_at INTEGER NOT NULL,
+          entry_id TEXT REFERENCES diary_entries(id) ON DELETE SET NULL, created_at INTEGER NOT NULL
+        );
+        CREATE INDEX diary_records_owner_category_date ON diary_records(user_id, category_key, recorded_at DESC);
+        INSERT INTO diary_schema_migrations(version, applied_at) VALUES (1, strftime('%s','now') * 1000);
+      `);
+      const insert = database!.prepare("INSERT OR IGNORE INTO diary_categories(id,user_id,key,title,icon,color,privacy,enabled,position,created_at) VALUES(?,NULL,?,?,?,?,?,?,?,?)");
+      SPHERES.forEach((s, i) => insert.run("system-" + s[0], s[0], s[1], s[3], s[4], s[5], s[6], i, Date.now()));
+    });
+    migrate();
+  }
+  return database;
+}
+
+function send(res: http.ServerResponse, status: number, data: Json): void {
+  res.writeHead(status, { "Content-Type": "application/json; charset=utf-8", "Cache-Control": "no-store" });
+  res.end(JSON.stringify(data));
+}
+
+function readBody(req: http.IncomingMessage, limit = 128_000): Promise<Json> {
+  return new Promise((resolve, reject) => {
+    let raw = "";
+    req.on("data", (chunk: Buffer) => {
+      raw += chunk.toString("utf8");
+      if (raw.length > limit) { reject(new Error("body_too_large")); req.destroy(); }
+    });
+    req.on("end", () => {
+      try {
+        const value = raw ? JSON.parse(raw) : {};
+        if (!value || typeof value !== "object" || Array.isArray(value)) return reject(new Error("bad_json"));
+        resolve(value as Json);
+      } catch { reject(new Error("bad_json")); }
+    });
+    req.on("error", reject);
+  });
+}
+
+function clean(value: unknown, max: number): string {
+  return String(value ?? "").trim().slice(0, max);
+}
+
+function encryptionKey(): Buffer {
+  const secret = process.env.DIARY_ENCRYPTION_KEY || "";
+  if (secret.length < 32) throw new Error("diary_encryption_unconfigured");
+  return crypto.createHash("sha256").update(secret, "utf8").digest();
+}
+
+function protect(value: string, sensitive: boolean): string {
+  if (!sensitive) return value;
+  const iv = crypto.randomBytes(12);
+  const cipher = crypto.createCipheriv("aes-256-gcm", encryptionKey(), iv);
+  const encrypted = Buffer.concat([cipher.update(value, "utf8"), cipher.final()]);
+  const tag = cipher.getAuthTag();
+  return "enc:v1:" + Buffer.concat([iv, tag, encrypted]).toString("base64");
+}
+
+function reveal(value: string, sensitive: boolean): string {
+  if (!sensitive || !value.startsWith("enc:v1:")) return value;
+  const packed = Buffer.from(value.slice(7), "base64");
+  if (packed.length < 29) throw new Error("diary_ciphertext_invalid");
+  const decipher = crypto.createDecipheriv("aes-256-gcm", encryptionKey(), packed.subarray(0, 12));
+  decipher.setAuthTag(packed.subarray(12, 28));
+  return Buffer.concat([decipher.update(packed.subarray(28)), decipher.final()]).toString("utf8");
+}
+
+function revealEntry<T extends Json>(row: T): T {
+  const sensitive = SPHERES.some((s) => s[0] === row.category_key && s[5] === "sensitive");
+  if (!sensitive) return row;
+  return {
+    ...row,
+    title: reveal(String(row.title ?? ""), true),
+    body_md: reveal(String(row.body_md ?? ""), true),
+    body_plain: reveal(String(row.body_plain ?? ""), true),
+    payload_json: reveal(String(row.payload_json ?? "{}"), true),
+  };
+}
+
+function normalizeTagIds(value: unknown): string[] | null {
+  if (value === undefined || value === null) return [];
+  if (!Array.isArray(value) || value.length > 20) return null;
+  const ids = [...new Set(value.map((item) => String(item)))];
+  if (ids.some((id) => !/^[a-f0-9-]{36}$/i.test(id))) return null;
+  return ids;
+}
+
+function tagsBelongToUser(database: Database.Database, viewer: string, ids: string[]): boolean {
+  if (!ids.length) return true;
+  const placeholders = ids.map(() => "?").join(",");
+  const row = database.prepare("SELECT COUNT(*) AS count FROM diary_tags WHERE user_id=? AND id IN (" + placeholders + ")").get(viewer, ...ids) as { count: number };
+  return row.count === ids.length;
+}
+
+function syncEntryTags(database: Database.Database, entryId: string, ids: string[]): void {
+  database.prepare("DELETE FROM diary_entry_tags WHERE entry_id=?").run(entryId);
+  const insert = database.prepare("INSERT INTO diary_entry_tags(entry_id,tag_id) VALUES(?,?)");
+  for (const tagId of ids) insert.run(entryId, tagId);
+}
+
+function featureEnabled(): boolean {
+  return process.env.FEATURE_DIARY === "true";
+}
+
+export async function handleDiary(req: http.IncomingMessage, res: http.ServerResponse, url: URL, viewer: string): Promise<void> {
+  if (!featureEnabled()) return send(res, 404, { ok: false, error: "not_found" });
+  if (!viewer) return send(res, 401, { ok: false, error: "auth" });
+  try {
+    const database = db();
+    const p = url.pathname.replace(/\/+$/, "") || "/";
+    const now = Date.now();
+
+    if (p === "/api/diary/categories" && req.method === "GET") {
+      const rows = database.prepare("SELECT c.key,c.title,c.icon,c.color,c.privacy,COALESCE(u.enabled,c.enabled) AS enabled,c.position FROM diary_categories c LEFT JOIN diary_user_categories u ON u.category_key=c.key AND u.user_id=? WHERE c.user_id IS NULL OR c.user_id=? ORDER BY c.position").all(viewer, viewer);
+      return send(res, 200, { ok: true, categories: rows });
+    }
+
+    if (p === "/api/diary/categories" && req.method === "PUT") {
+      const body = await readBody(req);
+      if (!Array.isArray(body.categories) || body.categories.length > 32) return send(res, 400, { ok: false, error: "bad_categories" });
+      const update = database.prepare("INSERT INTO diary_user_categories(user_id,category_key,enabled) VALUES(?,?,?) ON CONFLICT(user_id,category_key) DO UPDATE SET enabled=excluded.enabled");
+      const run = database.transaction((items: unknown[]) => {
+        for (const item of items) {
+          if (!item || typeof item !== "object") continue;
+          const row = item as Json;
+          const key = clean(row.key, 32);
+          if (!SPHERES.some((s) => s[0] === key)) continue;
+          update.run(viewer, key, row.enabled ? 1 : 0);
+        }
+      });
+      run(body.categories);
+      return send(res, 200, { ok: true });
+    }
+
+    if (p === "/api/diary/settings" && req.method === "GET") {
+      const row = database.prepare("SELECT ui_lang,tz,week_start,clock_format,quiet_hours_json,updated_at FROM diary_settings WHERE user_id=?").get(viewer);
+      return send(res, 200, { ok: true, settings: row || { ui_lang: "en", tz: "UTC", week_start: 1, clock_format: "24h", quiet_hours_json: "{}", updated_at: now } });
+    }
+
+    if (p === "/api/diary/settings" && req.method === "PUT") {
+      const body = await readBody(req, 16_000);
+      const lang = ["ru", "en", "es", "de", "fr", "tr", "uk", "zh", "ar"].includes(String(body.ui_lang)) ? String(body.ui_lang) : "en";
+      const tz = clean(body.tz, 80) || "UTC";
+      try { new Intl.DateTimeFormat("en", { timeZone: tz }); } catch { return send(res, 400, { ok: false, error: "bad_timezone" }); }
+      const week = Number(body.week_start);
+      const format = body.clock_format === "12h" ? "12h" : "24h";
+      const quiet = body.quiet_hours && typeof body.quiet_hours === "object" ? JSON.stringify(body.quiet_hours) : "{}";
+      database.prepare(`INSERT INTO diary_settings(user_id,ui_lang,tz,week_start,clock_format,quiet_hours_json,updated_at)
+        VALUES(?,?,?,?,?,?,?) ON CONFLICT(user_id) DO UPDATE SET ui_lang=excluded.ui_lang,tz=excluded.tz,
+        week_start=excluded.week_start,clock_format=excluded.clock_format,quiet_hours_json=excluded.quiet_hours_json,updated_at=excluded.updated_at`)
+        .run(viewer, lang, tz, week === 0 || week === 6 ? week : 1, format, quiet, now);
+      return send(res, 200, { ok: true });
+    }
+
+    if (p === "/api/diary/tags" && req.method === "GET") {
+      const tags = database.prepare("SELECT id,name,color,created_at FROM diary_tags WHERE user_id=? ORDER BY name COLLATE NOCASE").all(viewer);
+      return send(res, 200, { ok: true, tags });
+    }
+
+    if (p === "/api/diary/tags" && req.method === "POST") {
+      const body = await readBody(req, 8_000);
+      const name = clean(body.name, 40);
+      const color = clean(body.color, 7) || "#94A3B8";
+      if (!name || !/^#[0-9a-f]{6}$/i.test(color)) return send(res, 400, { ok: false, error: "bad_tag" });
+      const id = crypto.randomUUID();
+      try { database.prepare("INSERT INTO diary_tags(id,user_id,name,color,created_at) VALUES(?,?,?,?,?)").run(id, viewer, name, color, now); }
+      catch (error) { if ((error as Error).message.includes("UNIQUE")) return send(res, 409, { ok: false, error: "tag_exists" }); throw error; }
+      return send(res, 201, { ok: true, tag: { id, name, color, created_at: now } });
+    }
+
+    const tagMatch = p.match(/^\/api\/diary\/tags\/([a-f0-9-]{36})$/i);
+    if (tagMatch) {
+      const id = tagMatch[1];
+      const ownedTag = database.prepare("SELECT id,name,color,created_at FROM diary_tags WHERE id=? AND user_id=?").get(id, viewer) as { id: string; name: string; color: string; created_at: number } | undefined;
+      if (!ownedTag) return send(res, 404, { ok: false, error: "not_found" });
+      if (req.method === "DELETE") { database.prepare("DELETE FROM diary_tags WHERE id=? AND user_id=?").run(id, viewer); return send(res, 200, { ok: true }); }
+      if (req.method === "PATCH") {
+        const body = await readBody(req, 8_000);
+        const name = body.name === undefined ? ownedTag.name : clean(body.name, 40);
+        const color = body.color === undefined ? ownedTag.color : clean(body.color, 7);
+        if (!name || !/^#[0-9a-f]{6}$/i.test(color)) return send(res, 400, { ok: false, error: "bad_tag" });
+        try { database.prepare("UPDATE diary_tags SET name=?,color=? WHERE id=? AND user_id=?").run(name, color, id, viewer); }
+        catch (error) { if ((error as Error).message.includes("UNIQUE")) return send(res, 409, { ok: false, error: "tag_exists" }); throw error; }
+        return send(res, 200, { ok: true });
+      }
+      res.setHeader("Allow", "PATCH, DELETE");
+      return send(res, 405, { ok: false, error: "method_not_allowed" });
+    }
+    if (p === "/api/diary/entries" && req.method === "GET") {
+      const limit = Math.min(100, Math.max(1, Number(url.searchParams.get("limit")) || 50));
+      const before = Number(url.searchParams.get("before")) || Number.MAX_SAFE_INTEGER;
+      const category = clean(url.searchParams.get("category"), 32);
+      const tagId = clean(url.searchParams.get("tag"), 36);
+      const search = clean(url.searchParams.get("q"), 200).toLocaleLowerCase();
+      const fetchLimit = search ? 500 : limit;
+      const rows = database.prepare(`SELECT id,type,title,body_md,body_plain,lang,category_key,payload_json,pinned,archived,
+        due_at,start_at,end_at,tz,priority,rrule,status,parent_id,position,created_at,updated_at
+        FROM diary_entries WHERE user_id=? AND deleted_at IS NULL AND updated_at<?
+        AND (?='' OR category_key=?)
+        AND (?='' OR EXISTS (SELECT 1 FROM diary_entry_tags et JOIN diary_tags t ON t.id=et.tag_id WHERE et.entry_id=diary_entries.id AND t.user_id=? AND et.tag_id=?))
+        ORDER BY pinned DESC, updated_at DESC LIMIT ?`)
+        .all(viewer, before, category, category, tagId, viewer, tagId, fetchLimit) as Json[];
+      const visible = rows.map((row) => revealEntry(row));
+      const filtered = search
+        ? visible.filter((row) => (String(row.title ?? "") + " " + String(row.body_plain ?? "") + " " + String(row.body_md ?? "")).toLocaleLowerCase().includes(search))
+        : visible;
+      const entries = filtered.slice(0, limit);
+      const entryIds = entries.map((entry) => String(entry.id));
+      const tagMap = new Map<string, { id: string; name: string; color: string }[]>();
+      if (entryIds.length) {
+        const placeholders = entryIds.map(() => "?").join(",");
+        const links = database.prepare("SELECT et.entry_id,t.id,t.name,t.color FROM diary_entry_tags et JOIN diary_tags t ON t.id=et.tag_id WHERE t.user_id=? AND et.entry_id IN (" + placeholders + ") ORDER BY t.name COLLATE NOCASE").all(viewer, ...entryIds) as { entry_id: string; id: string; name: string; color: string }[];
+        for (const tag of links) { const list = tagMap.get(tag.entry_id) || []; list.push({ id: tag.id, name: tag.name, color: tag.color }); tagMap.set(tag.entry_id, list); }
+      }
+      return send(res, 200, { ok: true, entries: entries.map((entry) => ({ ...entry, tags: tagMap.get(String(entry.id)) || [] })) });
+    }
+
+    if (p === "/api/diary/entries" && req.method === "POST") {
+      const body = await readBody(req);
+      const type = String(body.type ?? "note");
+      if (!["note", "task", "event"].includes(type)) return send(res, 400, { ok: false, error: "bad_type" });
+      const dueAt = body.due_at == null || body.due_at === "" ? null : Number(body.due_at);
+      const startAt = body.start_at == null || body.start_at === "" ? null : Number(body.start_at);
+      const endAt = body.end_at == null || body.end_at === "" ? null : Number(body.end_at);
+      if ([dueAt, startAt, endAt].some((v) => v !== null && (!Number.isSafeInteger(v) || v < 0))) return send(res, 400, { ok: false, error: "bad_date" });
+      if (startAt !== null && endAt !== null && endAt < startAt) return send(res, 400, { ok: false, error: "bad_date_range" });
+      const title = clean(body.title, 240);
+      const bodyMd = clean(body.body_md, 40_000);
+      const category = clean(body.category_key, 32) || "misc";
+      const id = crypto.randomUUID();
+      const tz = clean(body.tz, 80) || "UTC";
+      try { new Intl.DateTimeFormat("en", { timeZone: tz }); } catch { return send(res, 400, { ok: false, error: "bad_timezone" }); }
+      if (!SPHERES.some((s) => s[0] === category)) return send(res, 400, { ok: false, error: "bad_category" });
+      const sensitive = SPHERES.some((s) => s[0] === category && s[5] === "sensitive");
+      const safeTitle = protect(title, sensitive);
+      const safeBody = protect(bodyMd, sensitive);
+      const plain = bodyMd.replace(/[#*_`>!()-]/g, " ").slice(0, 40_000);
+      const safePlain = protect(plain, sensitive);
+      const safePayload = protect(JSON.stringify(body.payload && typeof body.payload === "object" ? body.payload : {}), sensitive);
+      const requestedTags = normalizeTagIds(body.tag_ids);
+      if (!requestedTags) return send(res, 400, { ok: false, error: "bad_tags" });
+      if (!tagsBelongToUser(database, viewer, requestedTags)) return send(res, 400, { ok: false, error: "bad_tags" });
+      const insert = database.transaction(() => {
+        database.prepare(`INSERT INTO diary_entries(id,user_id,type,title,body_md,body_plain,lang,category_key,payload_json,tz,
+          due_at,start_at,end_at,priority,rrule,status,created_at,updated_at)
+          VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`).run(id, viewer, type, safeTitle, safeBody, safePlain,
+          clean(body.lang, 8) || "en", category, safePayload,
+          tz, dueAt, startAt, endAt,
+          Math.max(0, Math.min(3, Number(body.priority) || 0)), clean(body.rrule, 500) || null, "open", now, now);
+        database.prepare("INSERT INTO diary_versions(id,entry_id,user_id,title,body_md,created_at) VALUES(?,?,?,?,?,?)")
+          .run(crypto.randomUUID(), id, viewer, safeTitle, safeBody, now);
+        syncEntryTags(database, id, requestedTags);
+      });
+      insert();
+      return send(res, 201, { ok: true, id });
+    }
+
+    const versionsMatch = p.match(/^\/api\/diary\/entries\/([a-f0-9-]{36})\/versions$/i);
+    if (versionsMatch) {
+      if (req.method !== "GET") { res.setHeader("Allow", "GET"); return send(res, 405, { ok: false, error: "method_not_allowed" }); }
+      const entryId = versionsMatch[1];
+      const entry = database.prepare("SELECT id FROM diary_entries WHERE id=? AND user_id=? AND deleted_at IS NULL").get(entryId, viewer);
+      if (!entry) return send(res, 404, { ok: false, error: "not_found" });
+      const versions = database.prepare("SELECT id,title,created_at FROM diary_versions WHERE entry_id=? AND user_id=? ORDER BY created_at DESC,id DESC LIMIT 10")
+        .all(entryId, viewer) as { id: string; title: string; created_at: number }[];
+      return send(res, 200, { ok: true, versions: versions.map(version => ({
+        id: version.id,
+        title: reveal(version.title, version.title.startsWith("enc:v1:")),
+        created_at: version.created_at,
+      })) });
+    }
+
+    const restoreMatch = p.match(/^\/api\/diary\/entries\/([a-f0-9-]{36})\/restore\/([a-f0-9-]{36})$/i);
+    if (restoreMatch) {
+      if (req.method !== "POST") { res.setHeader("Allow", "POST"); return send(res, 405, { ok: false, error: "method_not_allowed" }); }
+      const entryId = restoreMatch[1];
+      const versionId = restoreMatch[2];
+      const ownedEntry = database.prepare("SELECT * FROM diary_entries WHERE id=? AND user_id=? AND deleted_at IS NULL")
+        .get(entryId, viewer) as (Json & { title: string; body_md: string; category_key: string }) | undefined;
+      if (!ownedEntry) return send(res, 404, { ok: false, error: "not_found" });
+      const version = database.prepare("SELECT title,body_md FROM diary_versions WHERE id=? AND entry_id=? AND user_id=?")
+        .get(versionId, entryId, viewer) as { title: string; body_md: string } | undefined;
+      if (!version) return send(res, 404, { ok: false, error: "version_not_found" });
+      const sensitive = SPHERES.some(s => s[0] === ownedEntry.category_key && s[5] === "sensitive");
+      const restoredTitle = reveal(version.title, version.title.startsWith("enc:v1:"));
+      const restoredBody = reveal(version.body_md, version.body_md.startsWith("enc:v1:"));
+      const safeTitle = protect(restoredTitle, sensitive);
+      const safeBody = protect(restoredBody, sensitive);
+      const safePlain = protect(restoredBody.replace(/[#*_\x60>!()-]/g, " ").slice(0, 40_000), sensitive);
+      database.transaction(() => {
+        // Preserve the current state before applying the selected historical snapshot.
+        database.prepare("INSERT INTO diary_versions(id,entry_id,user_id,title,body_md,created_at) VALUES(?,?,?,?,?,?)")
+          .run(crypto.randomUUID(), entryId, viewer, ownedEntry.title, ownedEntry.body_md, now);
+        database.prepare("UPDATE diary_entries SET title=?,body_md=?,body_plain=?,updated_at=? WHERE id=? AND user_id=?")
+          .run(safeTitle, safeBody, safePlain, now, entryId, viewer);
+        // Record the restored state as a new version; history remains chronological.
+        database.prepare("INSERT INTO diary_versions(id,entry_id,user_id,title,body_md,created_at) VALUES(?,?,?,?,?,?)")
+          .run(crypto.randomUUID(), entryId, viewer, safeTitle, safeBody, now);
+        database.prepare("DELETE FROM diary_versions WHERE entry_id=? AND user_id=? AND id NOT IN (SELECT id FROM diary_versions WHERE entry_id=? AND user_id=? ORDER BY created_at DESC,id DESC LIMIT 10)")
+          .run(entryId, viewer, entryId, viewer);
+      })();
+      return send(res, 200, { ok: true });
+    }
+
+    const match = p.match(/^\/api\/diary\/entries\/([a-f0-9-]{36})$/i);
+    if (match) {
+      const id = match[1];
+      const owned = database.prepare("SELECT * FROM diary_entries WHERE id=? AND user_id=? AND deleted_at IS NULL").get(id, viewer) as (Json & { title: string; body_md: string }) | undefined;
+      if (!owned) return send(res, 404, { ok: false, error: "not_found" });
+      const current = revealEntry(owned);
+      if (req.method === "GET") return send(res, 200, { ok: true, entry: current });
+      if (req.method === "DELETE") {
+        database.prepare("UPDATE diary_entries SET deleted_at=?,updated_at=? WHERE id=? AND user_id=?").run(now, now, id, viewer);
+        return send(res, 200, { ok: true });
+      }
+      if (req.method === "PATCH") {
+        const body = await readBody(req);
+        const title = body.title === undefined ? String(current.title) : clean(body.title, 240);
+        const bodyMd = body.body_md === undefined ? String(current.body_md) : clean(body.body_md, 40_000);
+        const category = body.category_key === undefined ? String(current.category_key) : clean(body.category_key, 32);
+        const type = body.type === undefined ? String(owned.type) : String(body.type);
+        if (!["note", "task", "event"].includes(type)) return send(res, 400, { ok: false, error: "bad_type" });
+        if (!SPHERES.some((s) => s[0] === category)) return send(res, 400, { ok: false, error: "bad_category" });
+        const dueAt = body.due_at === undefined ? (owned.due_at == null ? null : Number(owned.due_at)) : body.due_at === null || body.due_at === "" ? null : Number(body.due_at);
+        const startAt = body.start_at === undefined ? (owned.start_at == null ? null : Number(owned.start_at)) : body.start_at === null || body.start_at === "" ? null : Number(body.start_at);
+        const endAt = body.end_at === undefined ? (owned.end_at == null ? null : Number(owned.end_at)) : body.end_at === null || body.end_at === "" ? null : Number(body.end_at);
+        if ([dueAt, startAt, endAt].some((v) => v !== null && (!Number.isSafeInteger(v) || v < 0))) return send(res, 400, { ok: false, error: "bad_date" });
+        if (startAt !== null && endAt !== null && endAt < startAt) return send(res, 400, { ok: false, error: "bad_date_range" });
+        const status = body.status === undefined ? String(owned.status) : clean(body.status, 24);
+        if (!["open", "done", "cancelled", "in_progress"].includes(status)) return send(res, 400, { ok: false, error: "bad_status" });
+        const requestedTags = body.tag_ids === undefined ? null : normalizeTagIds(body.tag_ids);
+        if (body.tag_ids !== undefined && !requestedTags) return send(res, 400, { ok: false, error: "bad_tags" });
+        if (requestedTags && !tagsBelongToUser(database, viewer, requestedTags)) return send(res, 400, { ok: false, error: "bad_tags" });
+        const sensitive = SPHERES.some((s) => s[0] === category && s[5] === "sensitive");
+        const safeTitle = protect(title, sensitive);
+        const safeBody = protect(bodyMd, sensitive);
+        const safePlain = protect(bodyMd.replace(/[#*_\x60>!()-]/g, " ").slice(0, 40_000), sensitive);
+        database.transaction(() => {
+          database.prepare(`UPDATE diary_entries SET type=?,title=?,body_md=?,body_plain=?,category_key=?,due_at=?,start_at=?,end_at=?,pinned=?,archived=?,status=?,updated_at=?
+            WHERE id=? AND user_id=?`).run(type, safeTitle, safeBody, safePlain, category, dueAt, startAt, endAt,
+            body.pinned === undefined ? Number(owned.pinned) : body.pinned ? 1 : 0,
+            body.archived === undefined ? Number(owned.archived) : body.archived ? 1 : 0,
+            status, now, id, viewer);
+          if (requestedTags) syncEntryTags(database, id, requestedTags);
+          if (body.title !== undefined || body.body_md !== undefined || body.category_key !== undefined) {
+            database.prepare("INSERT INTO diary_versions(id,entry_id,user_id,title,body_md,created_at) VALUES(?,?,?,?,?,?)")
+              .run(crypto.randomUUID(), id, viewer, safeTitle, safeBody, now);
+            database.prepare("DELETE FROM diary_versions WHERE entry_id=? AND user_id=? AND id NOT IN (SELECT id FROM diary_versions WHERE entry_id=? AND user_id=? ORDER BY created_at DESC LIMIT 10)")
+              .run(id, viewer, id, viewer);
+          }
+        })();
+        return send(res, 200, { ok: true });
+      }
+    }
+
+    if (p === "/api/diary/entries" || p === "/api/diary/categories" || p === "/api/diary/settings" || p === "/api/diary/tags") {
+      res.setHeader("Allow", "GET, POST, PUT, PATCH, DELETE");
+      return send(res, 405, { ok: false, error: "method_not_allowed" });
+    }
+    return send(res, 404, { ok: false, error: "not_found" });
+  } catch (error) {
+    const message = (error as Error).message;
+    return send(res, message === "bad_json" ? 400 : message === "body_too_large" ? 413 : 500,
+      { ok: false, error: message === "bad_json" || message === "body_too_large" ? message : "diary_internal_error" });
+  }
+}

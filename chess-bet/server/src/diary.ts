@@ -345,15 +345,15 @@ export async function handleDiary(req: http.IncomingMessage, res: http.ServerRes
 
     if (p === "/api/diary/trash" && req.method === "GET") {
       const cutoff = now - 30 * 24 * 60 * 60 * 1000;
-      const expired = database.prepare("SELECT id FROM diary_entries WHERE user_id=? AND deleted_at IS NOT NULL AND deleted_at<=?").all(viewer, cutoff) as { id: string }[];
+      const expired = database.prepare("SELECT id FROM diary_entries WHERE user_id=? AND deleted_at IS NOT NULL AND deleted_at<=? ORDER BY deleted_at LIMIT 200").all(viewer, cutoff) as { id: string }[];
       if (expired.length) {
         const ids = expired.map(item => item.id);
         const placeholders = ids.map(() => "?").join(",");
         const files = database.prepare("SELECT storage_key FROM diary_attachments WHERE user_id=? AND entry_id IN (" + placeholders + ")").all(viewer, ...ids) as { storage_key: string }[];
         database.transaction(() => {
-          database.prepare("DELETE FROM diary_entries WHERE user_id=? AND deleted_at IS NOT NULL AND deleted_at<=?").run(viewer, cutoff);
+          database.prepare("DELETE FROM diary_entries WHERE user_id=? AND id IN (" + placeholders + ") AND deleted_at<=?").run(viewer, ...ids, cutoff);
         })();
-        for (const file of files) if (/^[a-f0-9-]{36}\\.bin$/i.test(file.storage_key)) {
+        for (const file of files) if (/^[a-f0-9-]{36}\.bin$/i.test(file.storage_key)) {
           try { fs.unlinkSync(path.join(diaryStorageDir(), file.storage_key)); } catch {}
         }
       }
@@ -364,7 +364,7 @@ export async function handleDiary(req: http.IncomingMessage, res: http.ServerRes
       return send(res, 200, { ok: true, entries: rows.map(row => ({ ...revealEntry(row), tags: [], attachments: [] })) });
     }
 
-    const restoreDeletedMatch = p.match(/^\\/api\\/diary\\/entries\\/([a-f0-9-]{36})\\/restore$/i);
+    const restoreDeletedMatch = p.match(/^\/api\/diary\/entries\/([a-f0-9-]{36})\/restore$/i);
     if (restoreDeletedMatch && req.method === "POST") {
       const id = restoreDeletedMatch[1];
       const cutoff = now - 30 * 24 * 60 * 60 * 1000;

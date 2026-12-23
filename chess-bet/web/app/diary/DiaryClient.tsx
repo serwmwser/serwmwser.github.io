@@ -68,7 +68,7 @@ const diaryTemplates: DiaryTemplate[] = [
 
 export default function DiaryClient() {
   const { lang } = useApp();
-  const { addr, token, signIn, signedIn, busy: authBusy } = useSocial();
+  const { addr, token, signIn, signedIn, busy: authBusy, authReady } = useSocial();
   const isRu = lang === "ru";
   const t = isRu ? dictionaries.ru : dictionaries.en;
   const [categories, setCategories] = useState<Category[]>([]);
@@ -276,6 +276,12 @@ export default function DiaryClient() {
       ? new Date(old.getFullYear(), old.getMonth(), old.getDate() + delta * 7)
       : new Date(old.getFullYear(), old.getMonth() + delta, 1));
   }
+
+  if (!authReady) return (
+    <main className="mx-auto max-w-4xl px-4 py-12" aria-busy="true">
+      <p className="text-center text-sm opacity-70">{isRu ? "Проверяем вход в HiMeet…" : "Checking your HiMeet session…"}</p>
+    </main>
+  );
 
   if (!signedIn) return (
     <main className="mx-auto max-w-4xl px-4 py-12">

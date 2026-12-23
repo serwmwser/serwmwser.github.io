@@ -103,6 +103,7 @@ export default function DiaryClient() {
   const [alarmRepeats, setAlarmRepeats] = useState(true);
   const [clockNow, setClockNow] = useState(Date.now());
   const firedToolsRef = useRef<Record<string, number>>({});
+  const alarmNextRef = useRef<Record<string, number>>({});
   const [voiceConsent, setVoiceConsent] = useState(false);
   const [voiceListening, setVoiceListening] = useState(false);
   const [voiceTranscript, setVoiceTranscript] = useState("");
@@ -196,14 +197,19 @@ export default function DiaryClient() {
       const now = Date.now();
       setClockNow(now);
       for (const tool of tools) {
-        const dueAt = tool.type === "timer" ? Number(tool.fire_at || 0) : nextAlarmTimestamp(String(tool.time_of_day || "00:00"), tool.tz || settings.tz, now);
+        const dueAt = tool.type === "timer"
+          ? Number(tool.fire_at || 0)
+          : (alarmNextRef.current[tool.id] ||= nextAlarmTimestamp(String(tool.time_of_day || "00:00"), tool.tz || settings.tz, now));
         if (!dueAt || dueAt > now || firedToolsRef.current[tool.id] === dueAt) continue;
         firedToolsRef.current[tool.id] = dueAt;
         const title = tool.type === "timer" ? t.timerFinished : t.alarmFired;
         if ("Notification" in window && Notification.permission === "granted") new Notification(title, { body: tool.label });
-        if (tool.type === "timer" || !tool.repeat_daily) {
+        if (tool.type === "alarm" && tool.repeat_daily) {
+          alarmNextRef.current[tool.id] = nextAlarmTimestamp(String(tool.time_of_day || "00:00"), tool.tz || settings.tz, now + 60000);
+        } else {
           void fetch(API_URL + "/api/diary/tools/" + tool.id, { method: "DELETE", headers }).catch(() => undefined);
           setTools(current => current.filter(item => item.id !== tool.id));
+          delete alarmNextRef.current[tool.id];
         }
       }
     };
@@ -324,13 +330,6 @@ export default function DiaryClient() {
     }
   }
 
-  async function loadTools() {
-    if (!token) return;
-    const response = await fetch(API_URL + "/api/diary/tools", { headers, cache: "no-store" });
-    const result = await response.json();
-    if (!response.ok || !result.ok) throw new Error(result.error || "tools_load_failed");
-    setTools(result.tools || []);
-  }
   async function createTimer() {
     const minutes = Number(timerMinutes);
     if (!Number.isFinite(minutes) || minutes <= 0 || minutes > 10080) { setError(t.badTimerDuration); return; }
@@ -872,6 +871,54 @@ export default function DiaryClient() {
           <button type="button" onClick={() => useVoiceTranscript(true)} disabled={!voiceTranscript.trim()} className="rounded-full border px-4 py-2.5 text-sm disabled:opacity-40">{t.makeVoiceTask}</button>
         </div>
       </section>}
+      {activeTab === "clock" && <section className="diary-panel mb-5 rounded-2xl border p-4 sm:p-6">
+        <p className="text-xs font-bold uppercase tracking-[.16em] text-violet-500">{t.nav.clock}</p>
+        <h2 className="mt-1 text-2xl font-bold">{t.timers} & {t.alarms}</h2>
+        <div className="mt-4 rounded-2xl border p-4 text-center">
+          <p className="text-xs opacity-60">{settings.tz}</p>
+          <p className="mt-1 text-4xl font-bold tabular-nums">{new Intl.DateTimeFormat(isRu ? "ru-RU" : "en-US", { timeZone: settings.tz, hour: "2-digit", minute: "2-digit", second: "2-digit", hour12: settings.clock_format === "12h" }).format(new Date(clockNow))}</p>
+          <p className="mt-1 text-sm opacity-60">{new Intl.DateTimeFormat(isRu ? "ru-RU" : "en-US", { timeZone: settings.tz, dateStyle: "full" }).format(new Date(clockNow))}</p>
+        </div>
+        <div className="mt-5 grid gap-4 lg:grid-cols-2">
+          <section className="rounded-2xl border p-4">
+            <h3 className="font-semibold">{t.timers}</h3>
+            <label className="mt-3 block text-sm"><span className="mb-1 block opacity-70">{t.timerLabel}</span>
+              <input value={timerLabel} onChange={event => setTimerLabel(event.target.value)} maxLength={80} className="w-full rounded-xl border bg-transparent px-3 py-2.5" placeholder={t.timers} />
+            </label>
+            <label className="mt-3 block text-sm"><span className="mb-1 block opacity-70">{t.timerMinutes}</span>
+              <input type="number" min="0.1" max="10080" step="0.1" value={timerMinutes} onChange={event => setTimerMinutes(event.target.value)} className="w-full rounded-xl border bg-transparent px-3 py-2.5" />
+            </label>
+            <button type="button" onClick={() => void createTimer()} className="diary-primary mt-3 rounded-full px-4 py-2.5 text-sm font-semibold text-white">{t.startTimer}</button>
+            <h4 className="mt-5 text-sm font-semibold">{t.activeTimers}</h4>
+            <div className="mt-2 space-y-2">{tools.filter(tool => tool.type === "timer").map(tool => <div key={tool.id} className="flex items-center justify-between gap-3 rounded-xl border p-3">
+              <div className="min-w-0"><p className="truncate text-sm font-medium">{tool.label}</p><p className="text-lg font-bold tabular-nums">{formatRemaining(Number(tool.fire_at || 0) - clockNow)}</p></div>
+              <button type="button" onClick={() => void deleteTool(tool)} className="rounded-lg border px-3 py-2 text-xs">{t.stopTimer}</button>
+            </div>)}
+            {!tools.some(tool => tool.type === "timer") && <p className="text-xs opacity-60">{t.noTimers}</p>}</div>
+          </section>
+          <section className="rounded-2xl border p-4">
+            <h3 className="font-semibold">{t.alarms}</h3>
+            <label className="mt-3 block text-sm"><span className="mb-1 block opacity-70">{t.alarmLabel}</span>
+              <input value={alarmLabel} onChange={event => setAlarmLabel(event.target.value)} maxLength={80} className="w-full rounded-xl border bg-transparent px-3 py-2.5" placeholder={t.alarms} />
+            </label>
+            <label className="mt-3 block text-sm"><span className="mb-1 block opacity-70">{t.alarmTime}</span>
+              <input type="time" value={alarmTime} onChange={event => setAlarmTime(event.target.value)} className="w-full rounded-xl border bg-transparent px-3 py-2.5" />
+            </label>
+            <label className="mt-3 flex items-center gap-2 text-sm"><input type="checkbox" checked={alarmRepeats} onChange={event => setAlarmRepeats(event.target.checked)} className="h-4 w-4 accent-violet-600" />{t.repeatDaily}</label>
+            <button type="button" onClick={() => void createAlarm()} className="diary-primary mt-3 rounded-full px-4 py-2.5 text-sm font-semibold text-white">{t.addAlarm}</button>
+            <h4 className="mt-5 text-sm font-semibold">{t.activeAlarms}</h4>
+            <div className="mt-2 space-y-2">{tools.filter(tool => tool.type === "alarm").map(tool => <div key={tool.id} className="flex items-center justify-between gap-3 rounded-xl border p-3">
+              <div className="min-w-0"><p className="truncate text-sm font-medium">{tool.label}</p><p className="text-lg font-bold tabular-nums">{tool.time_of_day} <span className="text-xs font-normal opacity-60">{tool.repeat_daily ? t.daily : t.once}</span></p></div>
+              <button type="button" onClick={() => void deleteTool(tool)} className="rounded-lg border px-3 py-2 text-xs">{t.deleteAlarm}</button>
+            </div>)}
+            {!tools.some(tool => tool.type === "alarm") && <p className="text-xs opacity-60">{t.noAlarms}</p>}</div>
+          </section>
+        </div>
+        <div className="mt-4 rounded-xl border p-3">
+          <button type="button" onClick={() => void allowNotifications()} className="rounded-full border px-4 py-2 text-sm">{t.notificationPermission}</button>
+          <p className="mt-2 text-xs opacity-60">{t.alarmLimitNotice}</p>
+        </div>
+      </section>}
       {activeTab === "settings" && <section className="diary-panel mb-5 max-w-2xl rounded-2xl border p-4 sm:p-6">
         <p className="text-xs font-bold uppercase tracking-[.16em] text-violet-500">{t.nav.settings}</p>
         <h2 className="mt-1 text-2xl font-bold">{t.diarySettings}</h2>
@@ -939,6 +986,13 @@ export default function DiaryClient() {
   );
 }
 
+function formatRemaining(ms: number) {
+  const total = Math.max(0, Math.ceil(ms / 1000));
+  const hours = Math.floor(total / 3600);
+  const minutes = Math.floor((total % 3600) / 60);
+  const seconds = total % 60;
+  return [hours, minutes, seconds].map(value => String(value).padStart(2, "0")).join(":");
+}
 function Metric({ value, label }: { value: number; label: string }) {
   return <div className="rounded-xl bg-black/[.035] p-3 dark:bg-white/[.05]"><div className="text-2xl font-bold">{value}</div><div className="text-xs opacity-60">{label}</div></div>;
 }

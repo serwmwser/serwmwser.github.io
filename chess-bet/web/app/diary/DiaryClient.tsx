@@ -8,10 +8,11 @@ import ru from "@/lib/diary/i18n/ru.json";
 import en from "@/lib/diary/i18n/en.json";
 
 type Category = { key: string; title: string; icon: string; color: string; privacy: string; enabled: number };
+type Tag = { id: string; name: string; color: string };
 type Entry = {
   id: string; type: "note" | "task" | "event"; title: string; body_md: string;
   category_key: string; due_at: number | null; start_at: number | null; end_at: number | null;
-  status: string; pinned: number; archived: number; updated_at: number;
+  status: string; pinned: number; archived: number; updated_at: number; tags?: Tag[];
 };
 type View = "month" | "week" | "list";
 type Dictionary = typeof ru;
@@ -69,6 +70,10 @@ export default function DiaryClient() {
   const t = isRu ? dictionaries.ru : dictionaries.en;
   const [categories, setCategories] = useState<Category[]>([]);
   const [entries, setEntries] = useState<Entry[]>([]);
+  const [tags, setTags] = useState<Tag[]>([]);
+  const [tagIds, setTagIds] = useState<string[]>([]);
+  const [tagFilter, setTagFilter] = useState("");
+  const [newTagName, setNewTagName] = useState("");
   const [title, setTitle] = useState("");
   const [body, setBody] = useState("");
   const [category, setCategory] = useState("misc");
@@ -98,15 +103,18 @@ export default function DiaryClient() {
     setLoading(true);
     setError("");
     try {
-      const [cr, er] = await Promise.all([
+      const [cr, er, tr] = await Promise.all([
         fetch(API_URL + "/api/diary/categories", { headers, cache: "no-store" }),
         fetch(API_URL + "/api/diary/entries?limit=100", { headers, cache: "no-store" }),
+        fetch(API_URL + "/api/diary/tags", { headers, cache: "no-store" }),
       ]);
-      const [c, e] = await Promise.all([cr.json(), er.json()]);
+      const [c, e, tagResult] = await Promise.all([cr.json(), er.json(), tr.json()]);
       if (!cr.ok || !c.ok) throw new Error(c.error || "categories_load_failed");
       if (!er.ok || !e.ok) throw new Error(e.error || "entries_load_failed");
+      if (!tr.ok || !tagResult.ok) throw new Error(tagResult.error || "tags_load_failed");
       setCategories(c.categories || []);
       setEntries(e.entries || []);
+      setTags(tagResult.tags || []);
     } catch (e) { setError((e as Error).message); }
     finally { setLoading(false); }
   }, [headers, token]);
@@ -117,15 +125,16 @@ export default function DiaryClient() {
     setEditing("");
     setTitle(t[template.titleKey as keyof Dictionary] as string);
     setBody(t[template.bodyKey as keyof Dictionary] as string);
-    setCategory(template.category); setKind(template.type); setDate("");
+    setCategory(template.category); setKind(template.type); setDate(""); setTagIds([]);
     setShowTemplates(false); setMessage("");
   }
   function clearEditor() {
-    setEditing(""); setTitle(""); setBody(""); setKind("note"); setCategory("misc"); setDate("");
+    setEditing(""); setTitle(""); setBody(""); setKind("note"); setCategory("misc"); setDate(""); setTagIds([]);
   }
   function editEntry(entry: Entry) {
     setEditing(entry.id); setTitle(entry.title || ""); setBody(entry.body_md || "");
     setKind(entry.type); setCategory(entry.category_key); setDate(inputDate(entry.start_at || entry.due_at));
+    setTagIds((entry.tags || []).map(tag => tag.id));
     window.scrollTo({ top: 0, behavior: "smooth" });
   }
   async function saveEntry() {
@@ -135,7 +144,7 @@ export default function DiaryClient() {
     const payload = {
       type: kind, title: title.trim(), body_md: body, category_key: category,
       lang: isRu ? "ru" : "en", tz: Intl.DateTimeFormat().resolvedOptions().timeZone,
-      due_at: kind === "task" ? at : null, start_at: kind === "event" ? at : null,
+      due_at: kind === "task" ? at : null, start_at: kind === "event" ? at : null, tag_ids: tagIds,
     };
     try {
       const response = await fetch(API_URL + (editing ? "/api/diary/entries/" + editing : "/api/diary/entries"), {
@@ -150,6 +159,40 @@ export default function DiaryClient() {
     } catch (e) { setError((e as Error).message); }
     finally { setSaving(false); }
   }
+  async function createTag() {
+    const name = newTagName.trim();
+    if (!name || !token) return;
+    try {
+      const response = await fetch(API_URL + "/api/diary/tags", { method: "POST", headers, body: JSON.stringify({ name }) });
+      const result = await response.json();
+      if (!response.ok || !result.ok) throw new Error(result.error || "tag_create_failed");
+      setNewTagName("");
+      setTags(current => [...current, result.tag].sort((a, b) => a.name.localeCompare(b.name)));
+      setTagIds(current => [...current, result.tag.id]);
+    } catch (e) { setError((e as Error).message); }
+  }
+  async function editTag(tag: Tag) {
+    const name = window.prompt(t.renameTag, tag.name);
+    if (name === null || !name.trim()) return;
+    try {
+      const response = await fetch(API_URL + "/api/diary/tags/" + tag.id, { method: "PATCH", headers, body: JSON.stringify({ name: name.trim() }) });
+      const result = await response.json();
+      if (!response.ok || !result.ok) throw new Error(result.error || "tag_update_failed");
+      await load();
+    } catch (e) { setError((e as Error).message); }
+  }
+  async function deleteTag(tag: Tag) {
+    if (!window.confirm(t.confirmDeleteTag)) return;
+    try {
+      const response = await fetch(API_URL + "/api/diary/tags/" + tag.id, { method: "DELETE", headers });
+      const result = await response.json();
+      if (!response.ok || !result.ok) throw new Error(result.error || "tag_delete_failed");
+      setTagIds(current => current.filter(id => id !== tag.id));
+      if (tagFilter === tag.id) setTagFilter("");
+      await load();
+    } catch (e) { setError((e as Error).message); }
+  }
+
   async function updateEntry(entry: Entry, patch: Record<string, unknown>) {
     try {
       const response = await fetch(API_URL + "/api/diary/entries/" + entry.id, {
@@ -173,6 +216,7 @@ export default function DiaryClient() {
 
   const filtered = useMemo(() => entries.filter(entry => {
     if (filter !== "all" && entry.category_key !== filter) return false;
+    if (tagFilter && !(entry.tags || []).some(tag => tag.id === tagFilter)) return false;
     const q = query.trim().toLocaleLowerCase();
     if (q && !(entry.title + " " + entry.body_md).toLocaleLowerCase().includes(q)) return false;
     const at = when(entry);
@@ -185,7 +229,7 @@ export default function DiaryClient() {
     }
     if (view === "month") return !at || (new Date(at).getFullYear() === period.getFullYear() && new Date(at).getMonth() === period.getMonth());
     return true;
-  }), [entries, filter, query, view, period]);
+  }), [entries, filter, tagFilter, query, view, period]);
   const selectedEntries = filtered.filter(entry => when(entry) !== null && dateKey(new Date(when(entry)!)) === selected);
   const cells = view === "week" ? weekDays(period) : monthDays(period);
   const periodLabel = period.toLocaleDateString(isRu ? "ru-RU" : "en-US", { month: "long", year: "numeric" });
@@ -252,6 +296,15 @@ export default function DiaryClient() {
             </div>
             <input value={title} onChange={e => setTitle(e.target.value)} maxLength={240} placeholder={t.entryTitle} className="mt-3 w-full rounded-xl border bg-transparent px-3 py-3" />
             <textarea value={body} onChange={e => setBody(e.target.value)} maxLength={40000} rows={4} placeholder={t.entryBody} className="mt-3 w-full resize-y rounded-xl border bg-transparent px-3 py-3" />
+            <div className="mt-3 rounded-xl border p-3">
+              <p className="mb-2 text-sm font-medium">{t.tags}</p>
+              {tags.length ? <div className="flex flex-wrap gap-2">{tags.map(tag => <label key={tag.id} className="flex cursor-pointer items-center gap-2 rounded-full border px-3 py-1.5 text-xs">
+                <input type="checkbox" checked={tagIds.includes(tag.id)} onChange={e => setTagIds(current => e.target.checked ? [...current, tag.id] : current.filter(id => id !== tag.id))} />
+                <span className="h-2 w-2 rounded-full" style={{ backgroundColor: tag.color }} />{tag.name}
+              </label>)}</div> : <p className="text-xs opacity-60">{t.noTags}</p>}
+              <div className="mt-3 flex gap-2"><input value={newTagName} onChange={e => setNewTagName(e.target.value)} maxLength={40} placeholder={t.newTag} className="min-w-0 flex-1 rounded-lg border bg-transparent px-3 py-2 text-sm" />
+                <button type="button" onClick={createTag} disabled={!newTagName.trim()} className="rounded-lg border px-3 py-2 text-sm disabled:opacity-40">{t.addTag}</button></div>
+            </div>
             {kind !== "note" && <label className="mt-3 block max-w-sm text-sm"><span className="mb-1 block opacity-70">{kind === "task" ? t.dueDate : t.eventDate}</span>
               <input type="datetime-local" value={date} onChange={e => setDate(e.target.value)} className="w-full rounded-xl border bg-transparent px-3 py-3" />
             </label>}
@@ -278,6 +331,9 @@ export default function DiaryClient() {
               <input value={query} onChange={e => setQuery(e.target.value)} placeholder={t.search} className="min-w-0 rounded-xl border bg-transparent px-3 py-2.5 text-sm" />
               <select value={filter} onChange={e => setFilter(e.target.value)} className="min-w-0 rounded-xl border bg-transparent px-3 py-2.5 text-sm">
                 <option value="all">{t.allSpheres}</option>{categories.map(c => <option key={c.key} value={c.key}>{t.spheres[c.key as keyof typeof t.spheres] || c.title}</option>)}
+              </select>
+              <select value={tagFilter} onChange={e => setTagFilter(e.target.value)} className="min-w-0 rounded-xl border bg-transparent px-3 py-2.5 text-sm">
+                <option value="">{t.allTags}</option>{tags.map(tag => <option key={tag.id} value={tag.id}>{tag.name}</option>)}
               </select>
             </div>
 
@@ -325,6 +381,15 @@ export default function DiaryClient() {
               </button>)}</div>
             <button onClick={() => setFilter("all")} className="mt-3 text-xs underline opacity-70">{t.showAll}</button>
           </section>
+          <section className="rounded-2xl border p-4"><h2 className="mb-3 font-semibold">{t.manageTags}</h2>
+            {tags.length ? <div className="space-y-2">{tags.map(tag => <div key={tag.id} className="flex min-w-0 items-center gap-2 text-sm">
+              <button onClick={() => setTagFilter(tagFilter === tag.id ? "" : tag.id)} className={"min-w-0 flex-1 truncate rounded-lg border px-2 py-2 text-left " + (tagFilter === tag.id ? "border-emerald-500 bg-emerald-500/10" : "")}>
+                <span className="mr-2 inline-block h-2 w-2 rounded-full" style={{ backgroundColor: tag.color }} />{tag.name}
+              </button>
+              <button onClick={() => editTag(tag)} aria-label={t.renameTag} className="rounded-lg border px-2 py-2 text-xs">{t.edit}</button>
+              <button onClick={() => deleteTag(tag)} aria-label={t.delete} className="rounded-lg border px-2 py-2 text-xs">{t.delete}</button>
+            </div>)}</div> : <p className="text-sm opacity-60">{t.noTags}</p>}
+          </section>
           <section className="rounded-2xl border p-4"><h2 className="mb-3 font-semibold">{t.summary}</h2>
             <div className="grid grid-cols-2 gap-3">
               <Metric value={entries.length} label={t.totalEntries} />
@@ -361,6 +426,7 @@ function EntryRow({ entry, categories, t, onEdit, onDelete, onToggle }: {
       </div>
       <h3 className={"break-words font-semibold " + (entry.status === "done" ? "line-through opacity-55" : "")}>{entry.title || t.untitled}</h3>
       {entry.body_md && <p className="mt-1 whitespace-pre-wrap break-words text-sm opacity-75">{entry.body_md}</p>}
+      {!!entry.tags?.length && <div className="mt-2 flex flex-wrap gap-1.5">{entry.tags.map(tag => <span key={tag.id} className="rounded-full border px-2 py-0.5 text-[11px]" style={{ borderColor: tag.color, color: tag.color }}>{tag.name}</span>)}</div>}
     </div>
     <div className="flex shrink-0 gap-1">
       <button onClick={() => onEdit(entry)} aria-label={t.edit} className="rounded-lg border px-2 py-1 text-xs">{t.edit}</button>

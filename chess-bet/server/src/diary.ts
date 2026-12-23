@@ -162,6 +162,27 @@ function revealEntry<T extends Json>(row: T): T {
   };
 }
 
+function normalizeTagIds(value: unknown): string[] | null {
+  if (value === undefined || value === null) return [];
+  if (!Array.isArray(value) || value.length > 20) return null;
+  const ids = [...new Set(value.map((item) => String(item)))];
+  if (ids.some((id) => !/^[a-f0-9-]{36}$/i.test(id))) return null;
+  return ids;
+}
+
+function tagsBelongToUser(database: Database.Database, viewer: string, ids: string[]): boolean {
+  if (!ids.length) return true;
+  const placeholders = ids.map(() => "?").join(",");
+  const row = database.prepare("SELECT COUNT(*) AS count FROM diary_tags WHERE user_id=? AND id IN (" + placeholders + ")").get(viewer, ...ids) as { count: number };
+  return row.count === ids.length;
+}
+
+function syncEntryTags(database: Database.Database, entryId: string, ids: string[]): void {
+  database.prepare("DELETE FROM diary_entry_tags WHERE entry_id=?").run(entryId);
+  const insert = database.prepare("INSERT INTO diary_entry_tags(entry_id,tag_id) VALUES(?,?)");
+  for (const tagId of ids) insert.run(entryId, tagId);
+}
+
 function featureEnabled(): boolean {
   return process.env.FEATURE_DIARY === "true";
 }
@@ -216,23 +237,67 @@ export async function handleDiary(req: http.IncomingMessage, res: http.ServerRes
       return send(res, 200, { ok: true });
     }
 
+    if (p === "/api/diary/tags" && req.method === "GET") {
+      const tags = database.prepare("SELECT id,name,color,created_at FROM diary_tags WHERE user_id=? ORDER BY name COLLATE NOCASE").all(viewer);
+      return send(res, 200, { ok: true, tags });
+    }
+
+    if (p === "/api/diary/tags" && req.method === "POST") {
+      const body = await readBody(req, 8_000);
+      const name = clean(body.name, 40);
+      const color = clean(body.color, 7) || "#94A3B8";
+      if (!name || !/^#[0-9a-f]{6}$/i.test(color)) return send(res, 400, { ok: false, error: "bad_tag" });
+      const id = crypto.randomUUID();
+      try { database.prepare("INSERT INTO diary_tags(id,user_id,name,color,created_at) VALUES(?,?,?,?,?)").run(id, viewer, name, color, now); }
+      catch (error) { if ((error as Error).message.includes("UNIQUE")) return send(res, 409, { ok: false, error: "tag_exists" }); throw error; }
+      return send(res, 201, { ok: true, tag: { id, name, color, created_at: now } });
+    }
+
+    const tagMatch = p.match(/^\/api\/diary\/tags\/([a-f0-9-]{36})$/i);
+    if (tagMatch) {
+      const id = tagMatch[1];
+      const ownedTag = database.prepare("SELECT id,name,color,created_at FROM diary_tags WHERE id=? AND user_id=?").get(id, viewer) as { id: string; name: string; color: string; created_at: number } | undefined;
+      if (!ownedTag) return send(res, 404, { ok: false, error: "not_found" });
+      if (req.method === "DELETE") { database.prepare("DELETE FROM diary_tags WHERE id=? AND user_id=?").run(id, viewer); return send(res, 200, { ok: true }); }
+      if (req.method === "PATCH") {
+        const body = await readBody(req, 8_000);
+        const name = body.name === undefined ? ownedTag.name : clean(body.name, 40);
+        const color = body.color === undefined ? ownedTag.color : clean(body.color, 7);
+        if (!name || !/^#[0-9a-f]{6}$/i.test(color)) return send(res, 400, { ok: false, error: "bad_tag" });
+        try { database.prepare("UPDATE diary_tags SET name=?,color=? WHERE id=? AND user_id=?").run(name, color, id, viewer); }
+        catch (error) { if ((error as Error).message.includes("UNIQUE")) return send(res, 409, { ok: false, error: "tag_exists" }); throw error; }
+        return send(res, 200, { ok: true });
+      }
+      res.setHeader("Allow", "PATCH, DELETE");
+      return send(res, 405, { ok: false, error: "method_not_allowed" });
+    }
     if (p === "/api/diary/entries" && req.method === "GET") {
       const limit = Math.min(100, Math.max(1, Number(url.searchParams.get("limit")) || 50));
       const before = Number(url.searchParams.get("before")) || Number.MAX_SAFE_INTEGER;
       const category = clean(url.searchParams.get("category"), 32);
+      const tagId = clean(url.searchParams.get("tag"), 36);
       const search = clean(url.searchParams.get("q"), 200).toLocaleLowerCase();
       const fetchLimit = search ? 500 : limit;
       const rows = database.prepare(`SELECT id,type,title,body_md,body_plain,lang,category_key,payload_json,pinned,archived,
         due_at,start_at,end_at,tz,priority,rrule,status,parent_id,position,created_at,updated_at
         FROM diary_entries WHERE user_id=? AND deleted_at IS NULL AND updated_at<?
         AND (?='' OR category_key=?)
+        AND (?='' OR EXISTS (SELECT 1 FROM diary_entry_tags et JOIN diary_tags t ON t.id=et.tag_id WHERE et.entry_id=diary_entries.id AND t.user_id=? AND et.tag_id=?))
         ORDER BY pinned DESC, updated_at DESC LIMIT ?`)
-        .all(viewer, before, category, category, fetchLimit) as Json[];
+        .all(viewer, before, category, category, tagId, viewer, tagId, fetchLimit) as Json[];
       const visible = rows.map((row) => revealEntry(row));
       const filtered = search
         ? visible.filter((row) => (String(row.title ?? "") + " " + String(row.body_plain ?? "") + " " + String(row.body_md ?? "")).toLocaleLowerCase().includes(search))
         : visible;
-      return send(res, 200, { ok: true, entries: filtered.slice(0, limit) });
+      const entries = filtered.slice(0, limit);
+      const entryIds = entries.map((entry) => String(entry.id));
+      const tagMap = new Map<string, { id: string; name: string; color: string }[]>();
+      if (entryIds.length) {
+        const placeholders = entryIds.map(() => "?").join(",");
+        const links = database.prepare("SELECT et.entry_id,t.id,t.name,t.color FROM diary_entry_tags et JOIN diary_tags t ON t.id=et.tag_id WHERE t.user_id=? AND et.entry_id IN (" + placeholders + ") ORDER BY t.name COLLATE NOCASE").all(viewer, ...entryIds) as { entry_id: string; id: string; name: string; color: string }[];
+        for (const tag of links) { const list = tagMap.get(tag.entry_id) || []; list.push({ id: tag.id, name: tag.name, color: tag.color }); tagMap.set(tag.entry_id, list); }
+      }
+      return send(res, 200, { ok: true, entries: entries.map((entry) => ({ ...entry, tags: tagMap.get(String(entry.id)) || [] })) });
     }
 
     if (p === "/api/diary/entries" && req.method === "POST") {
@@ -257,6 +322,9 @@ export async function handleDiary(req: http.IncomingMessage, res: http.ServerRes
       const plain = bodyMd.replace(/[#*_`>!()-]/g, " ").slice(0, 40_000);
       const safePlain = protect(plain, sensitive);
       const safePayload = protect(JSON.stringify(body.payload && typeof body.payload === "object" ? body.payload : {}), sensitive);
+      const requestedTags = normalizeTagIds(body.tag_ids);
+      if (!requestedTags) return send(res, 400, { ok: false, error: "bad_tags" });
+      if (!tagsBelongToUser(database, viewer, requestedTags)) return send(res, 400, { ok: false, error: "bad_tags" });
       const insert = database.transaction(() => {
         database.prepare(`INSERT INTO diary_entries(id,user_id,type,title,body_md,body_plain,lang,category_key,payload_json,tz,
           due_at,start_at,end_at,priority,rrule,status,created_at,updated_at)
@@ -266,6 +334,7 @@ export async function handleDiary(req: http.IncomingMessage, res: http.ServerRes
           Math.max(0, Math.min(3, Number(body.priority) || 0)), clean(body.rrule, 500) || null, "open", now, now);
         database.prepare("INSERT INTO diary_versions(id,entry_id,user_id,title,body_md,created_at) VALUES(?,?,?,?,?,?)")
           .run(crypto.randomUUID(), id, viewer, safeTitle, safeBody, now);
+        syncEntryTags(database, id, requestedTags);
       });
       insert();
       return send(res, 201, { ok: true, id });
@@ -297,6 +366,9 @@ export async function handleDiary(req: http.IncomingMessage, res: http.ServerRes
         if (startAt !== null && endAt !== null && endAt < startAt) return send(res, 400, { ok: false, error: "bad_date_range" });
         const status = body.status === undefined ? String(owned.status) : clean(body.status, 24);
         if (!["open", "done", "cancelled", "in_progress"].includes(status)) return send(res, 400, { ok: false, error: "bad_status" });
+        const requestedTags = body.tag_ids === undefined ? null : normalizeTagIds(body.tag_ids);
+        if (body.tag_ids !== undefined && !requestedTags) return send(res, 400, { ok: false, error: "bad_tags" });
+        if (requestedTags && !tagsBelongToUser(database, viewer, requestedTags)) return send(res, 400, { ok: false, error: "bad_tags" });
         const sensitive = SPHERES.some((s) => s[0] === category && s[5] === "sensitive");
         const safeTitle = protect(title, sensitive);
         const safeBody = protect(bodyMd, sensitive);
@@ -307,6 +379,7 @@ export async function handleDiary(req: http.IncomingMessage, res: http.ServerRes
             body.pinned === undefined ? Number(owned.pinned) : body.pinned ? 1 : 0,
             body.archived === undefined ? Number(owned.archived) : body.archived ? 1 : 0,
             status, now, id, viewer);
+          if (requestedTags) syncEntryTags(database, id, requestedTags);
           if (body.title !== undefined || body.body_md !== undefined || body.category_key !== undefined) {
             database.prepare("INSERT INTO diary_versions(id,entry_id,user_id,title,body_md,created_at) VALUES(?,?,?,?,?,?)")
               .run(crypto.randomUUID(), id, viewer, safeTitle, safeBody, now);
@@ -318,7 +391,7 @@ export async function handleDiary(req: http.IncomingMessage, res: http.ServerRes
       }
     }
 
-    if (p === "/api/diary/entries" || p === "/api/diary/categories" || p === "/api/diary/settings") {
+    if (p === "/api/diary/entries" || p === "/api/diary/categories" || p === "/api/diary/settings" || p === "/api/diary/tags") {
       res.setHeader("Allow", "GET, POST, PUT, PATCH, DELETE");
       return send(res, 405, { ok: false, error: "method_not_allowed" });
     }

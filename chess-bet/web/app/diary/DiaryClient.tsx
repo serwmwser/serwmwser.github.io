@@ -577,21 +577,23 @@ function EntryRow({ entry, categories, t, headers, onEdit, onDelete, onToggle, o
 }) {
   const cat = categories.find(c => c.key === entry.category_key);
   const at = when(entry);
-  return <article className="diary-entry-card flex min-w-0 items-start gap-3 rounded-2xl border p-3">
-    {entry.type === "task" && <input type="checkbox" checked={entry.status === "done"} onChange={e => onToggle(e.target.checked)}
-      aria-label={t.markDone} className="mt-1 h-4 w-4 shrink-0 accent-violet-600" />}
-    <div className="min-w-0 flex-1">
-      <div className="mb-1 flex flex-wrap items-center gap-2 text-xs opacity-60">
-        <span>{emoji[entry.category_key] || "📌"} {cat ? (t.spheres[entry.category_key as keyof typeof t.spheres] || cat.title) : entry.category_key}</span>
-        <span>·</span><span>{entry.type === "task" ? t.task : entry.type === "event" ? t.event : t.note}</span>
-        {at && <><span>·</span><time dateTime={new Date(at).toISOString()}>{new Date(at).toLocaleString()}</time></>}
+  return <article className="diary-entry-card flex min-w-0 flex-col gap-3 rounded-2xl border p-3 sm:flex-row sm:items-start">
+    <div className="flex min-w-0 flex-1 items-start gap-3">
+      {entry.type === "task" && <input type="checkbox" checked={entry.status === "done"} onChange={e => onToggle(e.target.checked)}
+        aria-label={t.markDone} className="mt-1 h-4 w-4 shrink-0 accent-violet-600" />}
+      <div className="min-w-0 flex-1 [overflow-wrap:anywhere]">
+        <div className="mb-1 flex flex-wrap items-center gap-2 text-xs opacity-60">
+          <span>{emoji[entry.category_key] || "📌"} {cat ? (t.spheres[entry.category_key as keyof typeof t.spheres] || cat.title) : entry.category_key}</span>
+          <span>·</span><span>{entry.type === "task" ? t.task : entry.type === "event" ? t.event : t.note}</span>
+          {at && <><span>·</span><time dateTime={new Date(at).toISOString()}>{new Date(at).toLocaleString()}</time></>}
+        </div>
+        <h3 className={"break-words font-semibold [overflow-wrap:anywhere] " + (entry.status === "done" ? "line-through opacity-55" : "")}>{entry.title || t.untitled}</h3>
+        {entry.body_md && <p className="mt-1 whitespace-pre-wrap break-words text-sm opacity-75 [overflow-wrap:anywhere]">{entry.body_md}</p>}
+        {!!entry.tags?.length && <div className="mt-2 flex flex-wrap gap-1.5">{entry.tags.map(tag => <span key={tag.id} className="rounded-full border px-2 py-0.5 text-[11px]" style={{ borderColor: tag.color, color: tag.color }}>{tag.name}</span>)}</div>}
+        {!!entry.attachments?.length && <div className="mt-3 flex flex-wrap items-center gap-2">{entry.attachments.map(attachment => <PrivateAttachment key={attachment.id} attachment={attachment} headers={headers} t={t} />)}</div>}
       </div>
-      <h3 className={"break-words font-semibold " + (entry.status === "done" ? "line-through opacity-55" : "")}>{entry.title || t.untitled}</h3>
-      {entry.body_md && <p className="mt-1 whitespace-pre-wrap break-words text-sm opacity-75">{entry.body_md}</p>}
-      {!!entry.tags?.length && <div className="mt-2 flex flex-wrap gap-1.5">{entry.tags.map(tag => <span key={tag.id} className="rounded-full border px-2 py-0.5 text-[11px]" style={{ borderColor: tag.color, color: tag.color }}>{tag.name}</span>)}</div>}
-      {!!entry.attachments?.length && <div className="mt-3 flex flex-wrap items-center gap-2">{entry.attachments.map(attachment => <PrivateAttachment key={attachment.id} attachment={attachment} headers={headers} t={t} />)}</div>}
     </div>
-    <div className="flex shrink-0 flex-wrap gap-1">
+    <div className="flex w-full shrink-0 flex-wrap gap-1 sm:w-auto sm:justify-end">
       <button onClick={() => onArchive(entry)} aria-label={entry.archived ? t.unarchive : t.archive} className="rounded-lg border px-2 py-1 text-xs">{entry.archived ? t.unarchive : t.archive}</button>
       <button onClick={() => onHistory(entry)} aria-label={t.versionHistory} className="rounded-lg border px-2 py-1 text-xs">{t.history}</button>
       <button onClick={() => onEdit(entry)} aria-label={t.edit} className="rounded-lg border px-2 py-1 text-xs">{t.edit}</button>

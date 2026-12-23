@@ -340,6 +340,53 @@ export async function handleDiary(req: http.IncomingMessage, res: http.ServerRes
       return send(res, 201, { ok: true, id });
     }
 
+    const versionsMatch = p.match(/^\/api\/diary\/entries\/([a-f0-9-]{36})\/versions$/i);
+    if (versionsMatch) {
+      if (req.method !== "GET") { res.setHeader("Allow", "GET"); return send(res, 405, { ok: false, error: "method_not_allowed" }); }
+      const entryId = versionsMatch[1];
+      const entry = database.prepare("SELECT id FROM diary_entries WHERE id=? AND user_id=? AND deleted_at IS NULL").get(entryId, viewer);
+      if (!entry) return send(res, 404, { ok: false, error: "not_found" });
+      const versions = database.prepare("SELECT id,title,created_at FROM diary_versions WHERE entry_id=? AND user_id=? ORDER BY created_at DESC,id DESC LIMIT 10")
+        .all(entryId, viewer) as { id: string; title: string; created_at: number }[];
+      return send(res, 200, { ok: true, versions: versions.map(version => ({
+        id: version.id,
+        title: reveal(version.title, version.title.startsWith("enc:v1:")),
+        created_at: version.created_at,
+      })) });
+    }
+
+    const restoreMatch = p.match(/^\/api\/diary\/entries\/([a-f0-9-]{36})\/restore\/([a-f0-9-]{36})$/i);
+    if (restoreMatch) {
+      if (req.method !== "POST") { res.setHeader("Allow", "POST"); return send(res, 405, { ok: false, error: "method_not_allowed" }); }
+      const entryId = restoreMatch[1];
+      const versionId = restoreMatch[2];
+      const ownedEntry = database.prepare("SELECT * FROM diary_entries WHERE id=? AND user_id=? AND deleted_at IS NULL")
+        .get(entryId, viewer) as (Json & { title: string; body_md: string; category_key: string }) | undefined;
+      if (!ownedEntry) return send(res, 404, { ok: false, error: "not_found" });
+      const version = database.prepare("SELECT title,body_md FROM diary_versions WHERE id=? AND entry_id=? AND user_id=?")
+        .get(versionId, entryId, viewer) as { title: string; body_md: string } | undefined;
+      if (!version) return send(res, 404, { ok: false, error: "version_not_found" });
+      const sensitive = SPHERES.some(s => s[0] === ownedEntry.category_key && s[5] === "sensitive");
+      const restoredTitle = reveal(version.title, version.title.startsWith("enc:v1:"));
+      const restoredBody = reveal(version.body_md, version.body_md.startsWith("enc:v1:"));
+      const safeTitle = protect(restoredTitle, sensitive);
+      const safeBody = protect(restoredBody, sensitive);
+      const safePlain = protect(restoredBody.replace(/[#*_\x60>!()-]/g, " ").slice(0, 40_000), sensitive);
+      database.transaction(() => {
+        // Preserve the current state before applying the selected historical snapshot.
+        database.prepare("INSERT INTO diary_versions(id,entry_id,user_id,title,body_md,created_at) VALUES(?,?,?,?,?,?)")
+          .run(crypto.randomUUID(), entryId, viewer, ownedEntry.title, ownedEntry.body_md, now);
+        database.prepare("UPDATE diary_entries SET title=?,body_md=?,body_plain=?,updated_at=? WHERE id=? AND user_id=?")
+          .run(safeTitle, safeBody, safePlain, now, entryId, viewer);
+        // Record the restored state as a new version; history remains chronological.
+        database.prepare("INSERT INTO diary_versions(id,entry_id,user_id,title,body_md,created_at) VALUES(?,?,?,?,?,?)")
+          .run(crypto.randomUUID(), entryId, viewer, safeTitle, safeBody, now);
+        database.prepare("DELETE FROM diary_versions WHERE entry_id=? AND user_id=? AND id NOT IN (SELECT id FROM diary_versions WHERE entry_id=? AND user_id=? ORDER BY created_at DESC,id DESC LIMIT 10)")
+          .run(entryId, viewer, entryId, viewer);
+      })();
+      return send(res, 200, { ok: true });
+    }
+
     const match = p.match(/^\/api\/diary\/entries\/([a-f0-9-]{36})$/i);
     if (match) {
       const id = match[1];

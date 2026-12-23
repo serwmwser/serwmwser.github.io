@@ -506,7 +506,7 @@ export default function DiaryClient() {
                     className={"diary-calendar-day min-h-20 min-w-0 rounded-xl border p-1.5 text-left sm:min-h-24 sm:p-2 " + (selected === key ? "is-selected " : "") + (otherMonth && view === "month" ? "is-other-month" : "")}>
                     <span className="text-xs font-medium">{day.getDate()}</span>
                     <span className="mt-1 flex flex-col gap-1">{dayEntries.slice(0, 2).map(entry =>
-                      <span key={entry.id} className="block truncate rounded px-1 py-0.5 text-[10px]" style={{ backgroundColor: (categories.find(c => c.key === entry.category_key)?.color || "#94A3B8") + "25" }}>
+                      <span key={entry.id} className="diary-calendar-entry block w-full min-w-0 truncate rounded px-1 py-0.5 text-left text-[10px]" style={{ backgroundColor: (categories.find(c => c.key === entry.category_key)?.color || "#94A3B8") + "25" }}>
                         {when(entry) ? new Date(when(entry)!).toLocaleTimeString(isRu ? "ru-RU" : "en-US", { hour: "2-digit", minute: "2-digit" }) + " " : ""}{entry.type === "task" ? "☑ " : entry.type === "event" ? "◷ " : "• "}{entry.title || t.untitled}
                       </span>)}
                       {dayEntries.length > 2 && <span className="text-[10px] opacity-60">+{dayEntries.length - 2}</span>}</span>
@@ -641,14 +641,14 @@ function EntryRow({ entry, categories, t, headers, onEdit, onDelete, onToggle, o
     <div className="flex min-w-0 flex-1 items-start gap-3">
       {entry.type === "task" && <input type="checkbox" checked={entry.status === "done"} onChange={e => onToggle(e.target.checked)}
         aria-label={t.markDone} className="mt-1 h-4 w-4 shrink-0 accent-violet-600" />}
-      <div className="min-w-0 flex-1 [overflow-wrap:anywhere]">
+      <div className="diary-entry-copy min-w-0 w-full flex-1 [overflow-wrap:anywhere]">
         <div className="mb-1 flex flex-wrap items-center gap-2 text-xs opacity-60">
           <span>{emoji[entry.category_key] || "📌"} {cat ? (t.spheres[entry.category_key as keyof typeof t.spheres] || cat.title) : entry.category_key}</span>
           <span>·</span><span>{entry.type === "task" ? t.task : entry.type === "event" ? t.event : t.note}</span>
           {at && <><span>·</span><time dateTime={new Date(at).toISOString()}>{new Date(at).toLocaleString()}</time></>}
         </div>
-        <h3 className={"break-words font-semibold [overflow-wrap:anywhere] " + (entry.status === "done" ? "line-through opacity-55" : "")}>{entry.title || t.untitled}</h3>
-        {entry.body_md && <p className="mt-1 whitespace-pre-wrap break-words text-sm opacity-75 [overflow-wrap:anywhere]">{entry.body_md}</p>}
+        <h3 className={"diary-entry-title block w-full text-left break-words font-semibold [overflow-wrap:anywhere] " + (entry.status === "done" ? "line-through opacity-55" : "")}>{entry.title || t.untitled}</h3>
+        {entry.body_md && <p className="diary-entry-body mt-1 block w-full whitespace-pre-wrap text-left break-words text-sm opacity-75 [overflow-wrap:anywhere]">{entry.body_md}</p>}
         {!!entry.tags?.length && <div className="mt-2 flex flex-wrap gap-1.5">{entry.tags.map(tag => <span key={tag.id} className="rounded-full border px-2 py-0.5 text-[11px]" style={{ borderColor: tag.color, color: tag.color }}>{tag.name}</span>)}</div>}
         {!!entry.attachments?.length && <div className="mt-3 flex flex-wrap items-center gap-2">{entry.attachments.map(attachment => <PrivateAttachment key={attachment.id} attachment={attachment} headers={headers} t={t} />)}</div>}
       </div>

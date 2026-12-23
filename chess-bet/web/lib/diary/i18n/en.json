@@ -125,5 +125,11 @@
   "archive": "Archive",
   "unarchive": "Restore",
   "showArchived": "Archived",
-  "showActive": "Active entries"
+  "showActive": "Active entries",
+  "dayView": "Day",
+  "fullDayTimeline": "Daily timeline — 00:00 to 23:00",
+  "backToCalendar": "Back to calendar",
+  "newDayNote": "New day note",
+  "addDayNote": "Add a note",
+  "emptyHour": "No entries"
 }

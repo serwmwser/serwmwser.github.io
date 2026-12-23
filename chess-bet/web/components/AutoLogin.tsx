@@ -27,7 +27,7 @@ export default function AutoLogin() {
     return () => window.removeEventListener(STALE_EVENT, onStale);
   }, [wallet, disconnect]);
   useEffect(() => {
-    if (!account || thirdwebAuthToken) return; // соцвход уже подтверждён: подпись кошелька не нужна
+    if (!account || wallet?.id === "inApp" || thirdwebAuthToken) return; // embedded/social-вход никогда не запускает SIWE-подпись
     const addr = account.address.toLowerCase();
     if (tried.current === addr || getToken(addr)) return;
     if (needsTap(wallet?.id)) return; // на телефоне подпись просим по нажатию кнопки в блоке входа

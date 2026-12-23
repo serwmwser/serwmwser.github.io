@@ -46,7 +46,7 @@ function db(): Database.Database {
           schema_json TEXT NOT NULL DEFAULT '{}', created_at INTEGER NOT NULL,
           UNIQUE(user_id, key)
         );
-        CREATE INDEX diary_categories_owner ON diary_categories(user_id, position);
+        CREATE INDEX diary_categories_owner ON diary_categories(user_id, position);\n        CREATE TABLE diary_user_categories (\n          user_id TEXT NOT NULL, category_key TEXT NOT NULL, enabled INTEGER NOT NULL DEFAULT 0,\n          PRIMARY KEY(user_id, category_key)\n        );
         CREATE TABLE diary_entries (
           id TEXT PRIMARY KEY, user_id TEXT NOT NULL, type TEXT NOT NULL CHECK(type IN ('note','task','event')),
           title TEXT NOT NULL DEFAULT '', body_md TEXT NOT NULL DEFAULT '', body_plain TEXT NOT NULL DEFAULT '',
@@ -135,21 +135,21 @@ export async function handleDiary(req: http.IncomingMessage, res: http.ServerRes
     const now = Date.now();
 
     if (p === "/api/diary/categories" && req.method === "GET") {
-      const rows = database.prepare("SELECT key,title,icon,color,privacy,enabled,position FROM diary_categories WHERE user_id IS NULL OR user_id=? ORDER BY position").all(viewer);
+      const rows = database.prepare("SELECT c.key,c.title,c.icon,c.color,c.privacy,COALESCE(u.enabled,c.enabled) AS enabled,c.position FROM diary_categories c LEFT JOIN diary_user_categories u ON u.category_key=c.key AND u.user_id=? WHERE c.user_id IS NULL OR c.user_id=? ORDER BY c.position").all(viewer, viewer);
       return send(res, 200, { ok: true, categories: rows });
     }
 
     if (p === "/api/diary/categories" && req.method === "PUT") {
       const body = await readBody(req);
       if (!Array.isArray(body.categories) || body.categories.length > 32) return send(res, 400, { ok: false, error: "bad_categories" });
-      const update = database.prepare("UPDATE diary_categories SET enabled=? WHERE user_id IS NULL AND key=?");
+      const update = database.prepare("INSERT INTO diary_user_categories(user_id,category_key,enabled) VALUES(?,?,?) ON CONFLICT(user_id,category_key) DO UPDATE SET enabled=excluded.enabled");
       const run = database.transaction((items: unknown[]) => {
         for (const item of items) {
           if (!item || typeof item !== "object") continue;
           const row = item as Json;
           const key = clean(row.key, 32);
           if (!SPHERES.some((s) => s[0] === key)) continue;
-          update.run(row.enabled ? 1 : 0, key);
+          update.run(viewer, key, row.enabled ? 1 : 0);
         }
       });
       run(body.categories);

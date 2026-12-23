@@ -200,5 +200,8 @@
   "daily": "Ежедневно",
   "badTimerDuration": "Укажите длительность от 0,1 минуты до 7 дней.",
   "notificationsDenied": "Разрешение на уведомления не выдано.",
-  "notificationsUnavailable": "Уведомления не поддерживаются этим браузером."
+  "notificationsUnavailable": "Уведомления не поддерживаются этим браузером.",
+  "createTasksFromLines": "Создать задачи из строк",
+  "confirmCreateTasks": "Создать {count} задач из распознанных строк? Проверьте текст перед подтверждением.",
+  "voiceTasksCreated": "Создано задач: {count}"
 }

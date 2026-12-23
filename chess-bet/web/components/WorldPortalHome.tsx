@@ -10,7 +10,7 @@ import LocalNavigator from "@/components/LocalNavigator";
 
 
 type NewsItem = { id: string; title: string; description: string; url: string; source: string; publishedAt: string };
-type NewsResponse = { ok: boolean; items: NewsItem[]; scope?: "local" | "world"; location?: { city: string; country: string; countryName?: string } | null; sourceUpdatedAt: number | null; stale: boolean; partial?: boolean };
+type NewsResponse = { ok: boolean; items: NewsItem[]; scope?: "local" | "country" | "world" | "mixed"; location?: { city: string; country: string; countryName?: string } | null; sourceUpdatedAt: number | null; stale: boolean; partial?: boolean };
 type PortalLocation = { latitude: number; longitude: number; city?: string; region?: string; country?: string; countryCode?: string; source?: "gps" | "ip" };
 type RadioStation = { stationuuid: string; name: string; url_resolved: string; homepage?: string; country?: string; state?: string; countrycode?: string; lastcheckok?: number };
 
@@ -330,18 +330,18 @@ export default function WorldPortalHome() {
           <div className="mb-3 flex flex-wrap items-end justify-between gap-2">
             <div>
               <p className="text-xs font-bold uppercase tracking-[.16em] text-violet-600 dark:text-violet-300">HiMeet World · Live</p>
-              <h2 id="hm-world-news" className="text-xl font-black text-slate-900 dark:text-white">{news?.scope === "local" ? (ru ? "Новости рядом" : "Local news") : (ru ? "Новости мира" : "World news")}</h2>
+              <h2 id="hm-world-news" className="text-xl font-black text-slate-900 dark:text-white">{news?.scope === "local" ? (ru ? "Новости рядом" : "Local news") : news?.scope === "country" ? (ru ? "Новости страны" : "Country news") : news?.scope === "mixed" ? (ru ? "Местные, страновые и мировые новости" : "Local, country & world news") : (ru ? "Новости мира" : "World news")}</h2>
             </div>
             <span className="text-xs text-slate-500 dark:text-slate-400">{news?.sourceUpdatedAt ? (ru ? "Обновлено " : "Updated ") + new Date(news.sourceUpdatedAt).toLocaleTimeString(lang || "en", { hour: "2-digit", minute: "2-digit" }) : newsLoading ? (ru ? "Загрузка…" : "Loading…") : (ru ? "Нет обновления" : "No update")}</span>
           </div>
           {news?.items?.length ? <ol className="divide-y divide-slate-200 dark:divide-white/10">
             {news.items.slice(0, 10).map((item, index) => <li key={item.id} className="group flex min-w-0 items-start gap-3 py-3 first:pt-1">
               <span className="mt-0.5 w-6 shrink-0 text-xs font-black tabular-nums text-violet-500">{String(index + 1).padStart(2, "0")}</span>
-              <div className="min-w-0 flex-1"><h3 className="text-sm font-bold leading-6 text-slate-800 dark:text-slate-100"><Link href={`/news/?${new URLSearchParams({ id: item.id, ...(news?.scope === "local" && news.location ? { city: news.location.city, country: news.location.country, countryName: news.location.countryName || news.location.country } : {}) }).toString()}`} className="decoration-violet-400 decoration-2 underline-offset-4 group-hover:text-violet-700 group-hover:underline dark:group-hover:text-violet-300">{item.title}</Link></h3><time dateTime={item.publishedAt} className="mt-1 block text-[11px] font-medium text-slate-500 dark:text-slate-400">{new Date(item.publishedAt).toLocaleString(lang || "en", { day: "2-digit", month: "short", hour: "2-digit", minute: "2-digit" })} · {item.source}</time></div>
+              <div className="min-w-0 flex-1"><h3 className="text-sm font-bold leading-6 text-slate-800 dark:text-slate-100"><Link href={`/news/?${new URLSearchParams({ id: item.id, ...((news?.scope === "local" || news?.scope === "mixed") && news.location ? { city: news.location.city, country: news.location.country, countryName: news.location.countryName || news.location.country } : {}) }).toString()}`} className="decoration-violet-400 decoration-2 underline-offset-4 group-hover:text-violet-700 group-hover:underline dark:group-hover:text-violet-300">{item.title}</Link></h3><time dateTime={item.publishedAt} className="mt-1 block text-[11px] font-medium text-slate-500 dark:text-slate-400">{new Date(item.publishedAt).toLocaleString(lang || "en", { day: "2-digit", month: "short", hour: "2-digit", minute: "2-digit" })} · {item.source}</time></div>
               <span aria-hidden="true" className="pt-1 text-violet-500 opacity-0 transition group-hover:opacity-100">↗</span>
             </li>)}
           </ol> : <div className="rounded-xl bg-slate-50 p-4 text-sm text-slate-600 dark:bg-white/5 dark:text-slate-300"><p>{newsError ? (ru ? "Новости временно недоступны. Проверьте соединение и попробуйте ещё раз." : "News are temporarily unavailable. Check your connection and try again.") : (ru ? "Загружаем свежие заголовки…" : "Loading latest headlines…")}</p>{newsError && <button type="button" onClick={() => setNewsRetry(value => value + 1)} className="mt-3 inline-flex min-h-9 items-center rounded-lg bg-violet-600 px-3 text-xs font-bold text-white">{ru ? "Повторить загрузку" : "Retry loading"}</button>}</div>}
-          {news?.scope === "local" && news.location && <p className="mb-2 text-[11px] text-slate-500 dark:text-slate-400">{ru ? "По вашему местоположению: " : "Based on your location: "}{news.location.city}, {news.location.countryName || news.location.country}</p>}
+          {(news?.scope === "local" || news?.scope === "mixed") && news.location && <p className="mb-2 text-[11px] text-slate-500 dark:text-slate-400">{ru ? "По вашему местоположению: " : "Based on your location: "}{news.location.city}, {news.location.countryName || news.location.country}</p>}
           {(news?.stale || news?.partial) && <p className="mt-3 text-[11px] text-amber-700 dark:text-amber-300">{ru ? "Некоторые источники обновляются с задержкой." : "Some sources are updating with a delay."}</p>}
           <div className="mt-4"><HomeAdSlot placement="center-feed" lang={lang} /></div>
         </section>

@@ -486,7 +486,7 @@ export async function handleDiary(req: http.IncomingMessage, res: http.ServerRes
       const day = localDateParts(now, tz);
       const dayStart = localTimeToEpoch(day.year, day.month, day.day, 0, 0, tz);
       const active = database.prepare("SELECT * FROM diary_pomodoro_sessions WHERE user_id=? AND status IN ('running','paused') ORDER BY started_at DESC LIMIT 1").get(viewer) as Json | undefined;
-      const recent = database.prepare("SELECT id,mode,status,planned_seconds,elapsed_seconds,started_at,ended_at FROM diary_pomodoro_sessions WHERE user_id=? ORDER BY started_at DESC LIMIT 12").all(viewer);
+      const recent = database.prepare("SELECT id,mode,status,planned_seconds,elapsed_seconds,started_at,ended_at FROM diary_pomodoro_sessions WHERE user_id=? AND ended_at IS NOT NULL ORDER BY started_at DESC LIMIT 12").all(viewer);
       const focus = database.prepare("SELECT COALESCE(SUM(elapsed_seconds),0) AS seconds FROM diary_pomodoro_sessions WHERE user_id=? AND mode='focus' AND status='completed' AND ended_at>=?").get(viewer, dayStart) as { seconds: number };
       let activeSession: Json | null = null;
       let todayFocusSeconds = Number(focus.seconds || 0);

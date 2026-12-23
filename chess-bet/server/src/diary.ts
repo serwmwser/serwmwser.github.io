@@ -316,7 +316,7 @@ async function askDiaryAssistant(viewer: string, text: string, lang: string, tz:
   if (diaryAiHits.size > 10_000) diaryAiHits.clear();
   const baseValue = process.env.DIARY_AI_BASE_URL || "http://127.0.0.1:11434/v1";
   const base = baseValue.endsWith("/") ? baseValue.slice(0, -1) : baseValue;
-  const model = process.env.DIARY_AI_MODEL || "qwen2.5:7b-instruct";
+  const model = process.env.DIARY_AI_MODEL || "qwen2.5:3b-instruct";
   const apiKey = process.env.DIARY_AI_API_KEY || "";
   const system = lang === "ru"
     ? "Ты голосовой AI-помощник личного ежедневника HiMeet. Отвечай кратко и полезно. Извлекай только явно сказанные пользователем задачи. Не выдумывай даты, сроки, участников или факты. Верни строго JSON-объект с полями reply (строка), tasks (массив объектов title и due_at), note (строка или null). due_at — ISO 8601 с часовым поясом только если срок явно определён; иначе null. Не создавай ничего сам, только предложи."
@@ -326,7 +326,7 @@ async function askDiaryAssistant(viewer: string, text: string, lang: string, tz:
     method: "POST",
     headers: { "content-type": "application/json", ...(apiKey ? { authorization: "Bearer " + apiKey } : {}) },
     signal: AbortSignal.timeout(35_000),
-    body: JSON.stringify({ model, temperature: 0.2, messages: [
+    body: JSON.stringify({ model, temperature: 0.2, response_format: { type: "json_object" }, messages: [
       { role: "system", content: system },
       { role: "user", content: JSON.stringify({ current_time: new Date(now).toISOString(), timezone: tz, language: lang, request: text }) },
     ] }),

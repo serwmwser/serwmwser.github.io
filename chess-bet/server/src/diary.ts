@@ -491,8 +491,13 @@ export async function handleDiary(req: http.IncomingMessage, res: http.ServerRes
       const active = database.prepare("SELECT id FROM diary_pomodoro_sessions WHERE user_id=? AND status IN ('running','paused') LIMIT 1").get(viewer);
       if (active) return send(res, 409, { ok: false, error: "pomodoro_already_active" });
       const id = crypto.randomUUID();
-      database.prepare("INSERT INTO diary_pomodoro_sessions(id,user_id,mode,status,planned_seconds,elapsed_seconds,current_started_at,started_at,ended_at) VALUES(?,?,?,'running',?,0,?,?,NULL)")
-        .run(id, viewer, mode, seconds, now, now);
+      try {
+        database.prepare("INSERT INTO diary_pomodoro_sessions(id,user_id,mode,status,planned_seconds,elapsed_seconds,current_started_at,started_at,ended_at) VALUES(?,?,?,'running',?,0,?,?,NULL)")
+          .run(id, viewer, mode, seconds, now, now);
+      } catch (error) {
+        if ((error as Error).message.includes("UNIQUE")) return send(res, 409, { ok: false, error: "pomodoro_already_active" });
+        throw error;
+      }
       return send(res, 201, { ok: true, session: { id, mode, status: "running", planned_seconds: seconds, elapsed_seconds: 0, remaining_seconds: seconds, current_started_at: now, started_at: now } });
     }
     const pomodoroMatch = p.match(/^\/api\/diary\/pomodoro\/([a-f0-9-]{36})$/i);
@@ -505,13 +510,16 @@ export async function handleDiary(req: http.IncomingMessage, res: http.ServerRes
       let elapsed = Number(session.elapsed_seconds || 0);
       if (session.status === "running") elapsed += Math.max(0, Math.floor((now - Number(session.current_started_at || now)) / 1000));
       if (action === "pause" && session.status === "running") {
-        database.prepare("UPDATE diary_pomodoro_sessions SET status='paused',elapsed_seconds=?,current_started_at=NULL WHERE id=? AND user_id=?").run(elapsed, pomodoroMatch[1], viewer);
+        const updated = database.prepare("UPDATE diary_pomodoro_sessions SET status='paused',elapsed_seconds=?,current_started_at=NULL WHERE id=? AND user_id=? AND status='running'").run(elapsed, pomodoroMatch[1], viewer);
+        if (!updated.changes) return send(res, 409, { ok: false, error: "pomodoro_not_active" });
       } else if (action === "resume" && session.status === "paused") {
-        database.prepare("UPDATE diary_pomodoro_sessions SET status='running',current_started_at=? WHERE id=? AND user_id=?").run(now, pomodoroMatch[1], viewer);
+        const updated = database.prepare("UPDATE diary_pomodoro_sessions SET status='running',current_started_at=? WHERE id=? AND user_id=? AND status='paused'").run(now, pomodoroMatch[1], viewer);
+        if (!updated.changes) return send(res, 409, { ok: false, error: "pomodoro_not_active" });
       } else if (action === "complete" || action === "cancel") {
         if (action === "complete") elapsed = Math.min(Number(session.planned_seconds), elapsed);
-        database.prepare("UPDATE diary_pomodoro_sessions SET status=?,elapsed_seconds=?,current_started_at=NULL,ended_at=? WHERE id=? AND user_id=?")
+        const updated = database.prepare("UPDATE diary_pomodoro_sessions SET status=?,elapsed_seconds=?,current_started_at=NULL,ended_at=? WHERE id=? AND user_id=? AND status IN ('running','paused')")
           .run(action === "complete" ? "completed" : "cancelled", elapsed, now, pomodoroMatch[1], viewer);
+        if (!updated.changes) return send(res, 409, { ok: false, error: "pomodoro_not_active" });
       } else return send(res, 400, { ok: false, error: "bad_pomodoro_action" });
       return send(res, 200, { ok: true });
     }

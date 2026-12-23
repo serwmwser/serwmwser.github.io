@@ -582,6 +582,13 @@ export default function DiaryClient() {
     if (view === "month") return !at || (new Date(at).getFullYear() === period.getFullYear() && new Date(at).getMonth() === period.getMonth());
     return true;
   }), [entries, filter, tagFilter, query, view, period, showArchived]);
+  const notesFiltered = entries.filter(entry => {
+    if (Boolean(entry.archived) !== showArchived) return false;
+    if (filter !== "all" && entry.category_key !== filter) return false;
+    if (tagFilter && !(entry.tags || []).some(tag => tag.id === tagFilter)) return false;
+    const q = query.trim().toLocaleLowerCase();
+    return !q || (entry.title + " " + entry.body_md).toLocaleLowerCase().includes(q);
+  });
   const selectedEntries = filtered.filter(entry => when(entry) !== null && dateKey(new Date(when(entry)!)) === selected);
   const cells = view === "week" ? weekDays(period, settings.week_start) : monthDays(period, settings.week_start);
   const weekdayLabels = settings.week_start === 0 ? [...t.weekdays.slice(6), ...t.weekdays.slice(0, 6)] : settings.week_start === 6 ? [...t.weekdays.slice(5), ...t.weekdays.slice(0, 5)] : t.weekdays;
@@ -764,6 +771,24 @@ export default function DiaryClient() {
               </button>
               {!editing && <button onClick={clearEditor} className="rounded-xl border px-4 py-3 text-sm">{t.clear}</button>}
             </div>
+          </section>
+
+          <section className={"diary-panel rounded-2xl border p-4 sm:p-5 " + (activeTab === "notes" ? "" : "hidden")}>
+            <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+              <h2 className="text-lg font-semibold">{t.myNotes}</h2>
+              <button type="button" onClick={() => setShowArchived(value => !value)} className="rounded-lg border px-3 py-2 text-xs">{showArchived ? t.showActive : t.showArchived}</button>
+            </div>
+            <div className="mb-3 grid gap-2 sm:grid-cols-3">
+              <input value={query} onChange={event => setQuery(event.target.value)} placeholder={t.search} className="min-w-0 rounded-xl border bg-transparent px-3 py-2.5 text-sm" />
+              <select value={filter} onChange={event => setFilter(event.target.value)} className="min-w-0 rounded-xl border bg-transparent px-3 py-2.5 text-sm">
+                <option value="all">{t.allSpheres}</option>{categories.map(item => <option key={item.key} value={item.key}>{t.spheres[item.key as keyof typeof t.spheres] || item.title}</option>)}
+              </select>
+              <select value={tagFilter} onChange={event => setTagFilter(event.target.value)} className="min-w-0 rounded-xl border bg-transparent px-3 py-2.5 text-sm">
+                <option value="">{t.allTags}</option>{tags.map(tag => <option key={tag.id} value={tag.id}>{tag.name}</option>)}
+              </select>
+            </div>
+            <div className="space-y-2">{notesFiltered.length ? notesFiltered.map(entry => <EntryRow key={entry.id} entry={entry} categories={categories} t={t} headers={headers} onEdit={editEntry} onDelete={deleteEntry} onHistory={openHistory}
+              onToggle={done => updateEntry(entry, { status: done ? "done" : "open" })} onArchive={item => updateEntry(item, { archived: item.archived ? 0 : 1 })} />) : <p className="rounded-xl border p-5 text-sm opacity-60">{t.noEntries}</p>}</div>
           </section>
 
           {historyEntry && <section className={"diary-panel rounded-2xl border p-4 sm:p-5 " + (activeTab === "notes" ? "" : "hidden")}>

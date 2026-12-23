@@ -194,5 +194,11 @@
   "timerFinished": "Timer finished!",
   "alarmFired": "Alarm!",
   "notificationPermission": "Allow notifications",
-  "alarmLimitNotice": "Notifications fire while the diary is open in this browser. Reliable delivery with the tab closed requires separate push infrastructure."
+  "alarmLimitNotice": "Notifications fire while the diary is open in this browser. Reliable delivery with the tab closed requires separate push infrastructure.",
+  "repeatDaily": "Repeat daily",
+  "once": "Once",
+  "daily": "Daily",
+  "badTimerDuration": "Enter a duration from 0.1 minutes to 7 days.",
+  "notificationsDenied": "Notification permission was not granted.",
+  "notificationsUnavailable": "Notifications are not supported by this browser."
 }

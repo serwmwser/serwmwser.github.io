@@ -1481,7 +1481,7 @@ Workflow run 51330688767 (PR #64 / Diary, не Navigator/News): frontend job web
 
 ### 13.35. Исправление синтаксической ошибки frontend CI HiMeet World (23.12.2026)
 
-- В GitHub Actions workflow run №119 (run ID \`51332589455\`, PR #65) frontend job \`web\` завершился ошибкой \`TS1109: Expression expected\` в \`web/components/WorldPortalHome.tsx:139:37\`; backend job \`server\` прошёл typecheck.
-- Причина: в регулярном выражении нормализации \`API_URL\` использовался лишний обратный слеш: \`/\\\\/+$/\`. Из-за этого завершающий символ \`/\` преждевременно закрывал regex literal, а \`+$\` парсился как некорректное выражение.
-- Исправлено на корректное выражение \`/\/+$/\`, которое удаляет один или несколько завершающих слешей из \`API_URL\` перед добавлением пути API. Поведение URL и логика запросов новостей не меняются.
-- Изменены только \`web/components/WorldPortalHome.tsx\` и эта техническая карта. Обязательны повторные frontend typecheck и production build, а также backend typecheck; исправление считается проверенным только после зелёного CI.
+- В GitHub Actions workflow run №119 (run ID `51332589455`, PR #65) frontend job `web` завершился ошибкой `TS1109: Expression expected` в `web/components/WorldPortalHome.tsx:139:37`; backend job `server` прошёл typecheck.
+- Причина: в регулярном выражении нормализации `API_URL` использовался лишний обратный слеш: `/\\\\/+$/`. Из-за этого завершающий символ `/` преждевременно закрывал regex literal, а `+$` парсился как некорректное выражение.
+- Исправлено на корректное выражение `/\/+$/`, которое удаляет один или несколько завершающих слешей из `API_URL` перед добавлением пути API. Поведение URL и логика запросов новостей не меняются.
+- Изменены только `web/components/WorldPortalHome.tsx` и эта техническая карта. Обязательны повторные frontend typecheck и production build, а также backend typecheck; исправление считается проверенным только после зелёного CI.

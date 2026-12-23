@@ -1,7 +1,7 @@
 "use client";
 // Запросы сайта к соцсети на сервере. Вход общий с сайтом: одна подпись кошелька даёт токен на 14 дней (lib/session.ts).
 import { useCallback, useEffect, useState } from "react";
-import { useActiveAccount } from "thirdweb/react";
+import { useActiveAccount, useActiveWalletConnectionStatus } from "thirdweb/react";
 import { API_URL } from "./config";
 import { dropToken, ensureToken, getToken } from "./session";
 
@@ -94,17 +94,22 @@ export function errText(e: unknown, ru: boolean): string {
 /** Хук: текущий кошелёк, токен входа, «Войти» и «Выйти». Вход один на весь сайт (одна подпись на 14 дней) */
 export function useSocial() {
   const account = useActiveAccount();
+  const connectionStatus = useActiveWalletConnectionStatus();
   const addr = account?.address;
   const [token, setToken] = useState("");
   const [me, setMe] = useState<SUser | null>(null);
   const [busy, setBusy] = useState(false);
+  const [authReady, setAuthReady] = useState(false);
 
   const refresh = useCallback(() => {
+    // Не показываем повторный вход, пока Thirdweb восстанавливает уже подключённый профиль.
+    if (connectionStatus === "connecting") { setAuthReady(false); return; }
     const t = tokenFor(addr);
     setToken(t);
+    setAuthReady(true);
     if (!t) { setMe(null); return; }
     getMe(t).then(setMe).catch(() => { setMe(null); });
-  }, [addr]);
+  }, [addr, connectionStatus]);
   useEffect(() => {
     refresh();
     window.addEventListener(SESSION_EVENT, refresh);
@@ -132,5 +137,5 @@ export function useSocial() {
     window.dispatchEvent(new Event(SESSION_EVENT));
   }, [addr]);
 
-  return { addr, token, me, setMe, busy, signIn, signOut, signedIn: !!token };
+  return { addr, token, me, setMe, busy, authReady, signIn, signOut, signedIn: !!token };
 }

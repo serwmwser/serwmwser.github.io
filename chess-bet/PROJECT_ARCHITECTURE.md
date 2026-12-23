@@ -1633,7 +1633,7 @@ Diary не позиционировать как ещё один список д
 - Перед production включением требуется backup SOCIAL_DB, проверка rollback/совместимости, локальная установка и тест Ollama либо согласованного провайдера, настройка VAPID и тест двух устройств/пользователей. Не выполнять миграции и не менять VPS без отдельного согласия.
 
 **Проверка перед публикацией**
-- CI: server typecheck, web typecheck и production build.
+- CI: на актуальном функциональном коммите 4115d98b server typecheck, web typecheck и production build завершились успешно (GitHub Actions run 51361770192). Это подтверждает компиляцию/сборку, но не заменяет браузерную проверку сценариев.
 - Backend integration: AI JSON/timeout/rate limit; отсутствие API key в клиенте; owner isolation; таймеры/alarms/Pomodoro после перезапуска процесса; атомарная однократная доставка; DST для Europe/Warsaw.
 - Browser: mic consent/deny, AI consent, редактирование предложений, TTS, Push permission grant/deny, установка PWA, закрытая вкладка, Android/iOS ограничения.
 - До прохождения этих проверок PR остаётся draft; production не обновлять.

@@ -239,7 +239,7 @@ export async function handleDiary(req: http.IncomingMessage, res: http.ServerRes
       const sensitive = SPHERES.some((s) => s[0] === category && s[5] === "sensitive");
       const safeTitle = protect(title, sensitive);
       const safeBody = protect(bodyMd, sensitive);
-      const plain = bodyMd.replace(/[#*_`>\\[\\]()!-]/g, " ").slice(0, 40_000);
+      const plain = bodyMd.replace(/[#*_`>!()-]/g, " ").slice(0, 40_000);
       const safePlain = protect(plain, sensitive);
       const safePayload = protect(JSON.stringify(body.payload && typeof body.payload === "object" ? body.payload : {}), sensitive);
       const insert = database.transaction(() => {
@@ -276,7 +276,7 @@ export async function handleDiary(req: http.IncomingMessage, res: http.ServerRes
         const sensitive = SPHERES.some((s) => s[0] === category && s[5] === "sensitive");
         const safeTitle = protect(title, sensitive);
         const safeBody = protect(bodyMd, sensitive);
-        const safePlain = protect(bodyMd.replace(/[#*_`>\\[\\]()!-]/g, " ").slice(0, 40_000), sensitive);
+        const safePlain = protect(bodyMd.replace(/[#*_`>!()-]/g, " ").slice(0, 40_000), sensitive);
         database.transaction(() => {
           database.prepare(`UPDATE diary_entries SET title=?,body_md=?,body_plain=?,category_key=?,pinned=?,archived=?,status=?,updated_at=?
             WHERE id=? AND user_id=?`).run(safeTitle, safeBody, safePlain,

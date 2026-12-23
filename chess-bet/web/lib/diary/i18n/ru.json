@@ -112,5 +112,9 @@
   "templateMedicineTitle": "Запись о лекарстве",
   "templateMedicineBody": "Название лекарства:\nДата и время:\nНазначение врача (укажите без изменений):\nЗаметки:",
   "templateBirthdayTitle": "День рождения",
-  "templateBirthdayBody": "Кого поздравляем:\nДата:\nИдея подарка:\nПодготовка:"
+  "templateBirthdayBody": "Кого поздравляем:\nДата:\nИдея подарка:\nПодготовка:",
+  "archive": "В архив",
+  "unarchive": "Вернуть",
+  "showArchived": "Архив",
+  "showActive": "Активные записи"
 }

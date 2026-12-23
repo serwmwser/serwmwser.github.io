@@ -235,5 +235,6 @@
   "pomodoroStartFailed": "Не удалось начать Pomodoro-сессию.",
   "pomodoroUpdateFailed": "Не удалось обновить Pomodoro-сессию.",
   "listenToReply": "Прослушать ответ",
-  "stopSpeaking": "Остановить озвучивание"
+  "stopSpeaking": "Остановить озвучивание",
+  "suggestedNote": "Предложенная заметка"
 }

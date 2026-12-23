@@ -18,7 +18,7 @@ type Entry = {
 };
 type EntryVersion = { id: string; title: string; created_at: number };
 type DiaryTool = { id: string; type: "timer" | "alarm"; label: string; fire_at?: number | null; duration_ms?: number | null; time_of_day?: string | null; repeat_daily?: number; tz?: string; next_fire_at?: number | null; enabled: number };
-type DiaryAssistantTask = { title: string; due_at: number | null };
+type DiaryAssistantTask = { title: string; due_at: number | null };\ntype DiaryAssistantMessage = { role: "user" | "assistant"; content: string };
 type PomodoroSession = { id: string; mode: "focus" | "short_break" | "long_break"; status: "running" | "paused"; planned_seconds: number; elapsed_seconds: number; current_started_at: number | null; started_at: number; remaining_seconds?: number };
 type Attachment = { id: string; file_name: string; mime_type: string; size_bytes: number; created_at: number; url: string };
 type View = "month" | "week" | "list";
@@ -135,7 +135,7 @@ export default function DiaryClient() {
   const [voiceAiConsent, setVoiceAiConsent] = useState(false);
   const [voiceAiLoading, setVoiceAiLoading] = useState(false);
   const [voiceSpeaking, setVoiceSpeaking] = useState(false);
-  const [voiceAiReply, setVoiceAiReply] = useState("");
+  const [voiceAiReply, setVoiceAiReply] = useState("");\n  const [voiceAiHistory, setVoiceAiHistory] = useState<DiaryAssistantMessage[]>([]);
   const [voiceAiNote, setVoiceAiNote] = useState("");
   const [voiceAiTasks, setVoiceAiTasks] = useState<DiaryAssistantTask[]>([]);
   const [pushEnabled, setPushEnabled] = useState(false);
@@ -629,7 +629,7 @@ export default function DiaryClient() {
     try {
       const response = await fetch(API_URL + "/api/diary/assistant", {
         method: "POST", headers,
-        body: JSON.stringify({ text, lang: isRu ? "ru" : "en", tz: settings.tz }),
+        body: JSON.stringify({ text, lang: isRu ? "ru" : "en", tz: settings.tz, history: voiceAiHistory }),
       });
       const result = await response.json();
       if (!response.ok || !result.ok) throw new Error(result.error || "diary_ai_unavailable");
@@ -640,6 +640,11 @@ export default function DiaryClient() {
       const message = (e as Error).message;
       setError(message === "diary_ai_rate_limited" ? t.aiRateLimited : t.aiUnavailable);
     } finally { setVoiceAiLoading(false); }
+  }
+
+  function clearVoiceConversation() {
+    setVoiceAiHistory([]); setVoiceAiReply(""); setVoiceAiTasks([]); setVoiceAiNote(""); setVoiceTranscript("");
+    stopAssistantSpeech();
   }
 
   function speakAssistantReply() {
@@ -1166,7 +1171,11 @@ export default function DiaryClient() {
         <button type="button" onClick={() => void analyzeVoiceTranscript()} disabled={!voiceTranscript.trim() || !voiceAiConsent || voiceAiLoading} className="diary-primary mt-3 rounded-full px-5 py-3 text-sm font-semibold text-white disabled:opacity-40">
           {voiceAiLoading ? t.aiThinking : t.askVoiceAi}
         </button>
-        {voiceAiReply && <div className="mt-4 rounded-xl border p-4"><h3 className="font-semibold">{t.voiceAssistant}</h3><p className="mt-2 whitespace-pre-wrap text-sm">{voiceAiReply}</p><div className="mt-3 flex gap-2"><button type="button" onClick={speakAssistantReply} className="rounded-full border px-3 py-2 text-xs">{t.listenToReply}</button>{voiceSpeaking && <button type="button" onClick={stopAssistantSpeech} className="rounded-full border px-3 py-2 text-xs">{t.stopSpeaking}</button>}</div></div>}
+        {voiceAiHistory.length > 0 && <div className="mt-4 space-y-2 rounded-xl border p-4">
+          <div className="flex items-center justify-between gap-2"><h3 className="font-semibold">{t.voiceAssistant}</h3><button type="button" onClick={clearVoiceConversation} className="rounded-full border px-3 py-1.5 text-xs">{t.clearConversation}</button></div>
+          {voiceAiHistory.map((item, index) => <div key={index} className={"rounded-lg p-3 text-sm whitespace-pre-wrap " + (item.role === "user" ? "bg-violet-500/10" : "bg-black/5 dark:bg-white/5")}><span className="mb-1 block text-xs font-semibold opacity-60">{item.role === "user" ? t.you : t.voiceAssistant}</span>{item.content}</div>)}
+          <div className="flex gap-2"><button type="button" onClick={speakAssistantReply} className="rounded-full border px-3 py-2 text-xs">{t.listenToReply}</button>{voiceSpeaking && <button type="button" onClick={stopAssistantSpeech} className="rounded-full border px-3 py-2 text-xs">{t.stopSpeaking}</button>}</div>
+        </div>}
         {voiceAiNote && <div className="mt-3 rounded-xl border p-4"><h3 className="font-semibold">{t.suggestedNote}</h3><p className="mt-2 whitespace-pre-wrap text-sm">{voiceAiNote}</p><button type="button" onClick={useAssistantNote} className="mt-3 rounded-full border px-4 py-2 text-sm">{t.useAssistantNote}</button></div>}
         {voiceAiTasks.length > 0 && <div className="mt-3 rounded-xl border p-4">
           <h3 className="font-semibold">{t.suggestedTasks} ({voiceAiTasks.length})</h3>

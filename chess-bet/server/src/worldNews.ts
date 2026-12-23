@@ -10,11 +10,17 @@ const TTL = 15 * 60_000;
 const MAX_NEWS_AGE = 72 * 60 * 60_000;
 const FUTURE_NEWS_TOLERANCE = 10 * 60_000;
 const FEEDS = [
+  { url: "https://feeds.bbci.co.uk/news/world/rss.xml", source: "BBC World" },
+  { url: "https://www.theguardian.com/world/rss", source: "The Guardian" },
+  { url: "https://www.aljazeera.com/xml/rss/all.xml", source: "Al Jazeera" },
+  { url: "https://feeds.npr.org/1004/rss.xml", source: "NPR World" },
+  { url: "https://rss.nytimes.com/services/xml/rss/nyt/World.xml", source: "New York Times" },
+  { url: "https://feeds.skynews.com/feeds/rss/world.xml", source: "Sky News" },
   { url: "https://news.google.com/rss?hl=en-US&gl=US&ceid=US:en", source: "Google News" },
-  { url: "https://feeds.bbci.co.uk/news/world/rss.xml", source: "BBC News" },
-  { url: "https://rss.dw.com/rdf/rss-en-world", source: "DW" },
-  { url: "https://news.un.org/feed/subscribe/en/news/all/rss.xml", source: "UN News" },
+  { url: "https://rss.dw.com/xml/rss-en-all", source: "DW" },
 ];
+const LOCAL_TTL = 15 * 60_000;
+const localCache = new Map<string, { items: NewsItem[]; updatedAt: number }>();
 let cache: NewsCache = { items: [], updatedAt: 0 };
 let refreshing: Promise<void> | null = null;
 const translatedCache = new Map<string, NewsItem>();
@@ -72,7 +78,7 @@ function parseFeed(xml: string, source: string): NewsItem[] {
     const linkTag = /<link\b([^>]*)>([\s\S]*?)<\/link>|<link\b([^>]*)\/?\s*>/i.exec(body);
     const href = linkTag?.[2]?.trim() || /href=["']([^"']+)["']/i.exec(linkTag?.[1] || linkTag?.[3] || "")?.[1] || "";
     const link = href || tag(body, "guid");
-    const published = tag(body, "pubDate") || tag(body, "published") || tag(body, "updated");
+    const published = tag(body, "pubDate") || tag(body, "published") || tag(body, "updated") || tag(body, "dc:date") || tag(body, "date");
     let url = "";
     try {
       const parsed = new URL(link);
@@ -135,22 +141,33 @@ export function startWorldNewsRefresh() {
 async function translateItems(items: NewsItem[], language: string): Promise<NewsItem[]> {
   if (language === "en") return items;
   const output: NewsItem[] = [];
-  for (const item of items) {
-    const key = language + ":" + item.id;
-    const cached = translatedCache.get(key);
-    if (cached) { output.push(cached); continue; }
-    try {
+  // News must never wait for a chain of translation providers. Translate in small
+  // batches and keep the original headline if a provider is slow or unavailable.
+  for (let offset = 0; offset < items.length; offset += 4) {
+    const batch = await Promise.all(items.slice(offset, offset + 4).map(async (item) => {
+      const key = language + ":" + item.id;
+      const cached = translatedCache.get(key);
+      if (cached) return cached;
       const source = (item.title + (item.description ? "\n" + item.description : "")).slice(0, 1000);
-      const result = await translateForPage(source, language, "worldnews01");
-      if (!result.ok || result.same) { output.push(item); continue; }
-      const split = result.text.split("\n");
-      const translated = { ...item, title: (split[0] || item.title).slice(0, 300), description: (split.slice(1).join("\n") || item.description).slice(0, 500) };
-      translatedCache.set(key, translated);
-      output.push(translated);
-    } catch (error) {
-      console.error("world-news translation:", (error as Error).message);
-      output.push(item);
-    }
+      let timer: ReturnType<typeof setTimeout> | undefined;
+      try {
+        const result = await Promise.race([
+          translateForPage(source, language, "worldnews01"),
+          new Promise<null>((resolve) => { timer = setTimeout(() => resolve(null), 2200); }),
+        ]);
+        if (!result || !result.ok || result.same) return item;
+        const split = result.text.split("\n");
+        const translated = { ...item, title: (split[0] || item.title).slice(0, 300), description: (split.slice(1).join("\n") || item.description).slice(0, 500) };
+        translatedCache.set(key, translated);
+        return translated;
+      } catch (error) {
+        console.error("world-news translation:", (error as Error).message);
+        return item;
+      } finally {
+        if (timer) clearTimeout(timer);
+      }
+    }));
+    output.push(...batch);
   }
   while (translatedCache.size > 500) translatedCache.delete(translatedCache.keys().next().value as string);
   return output;

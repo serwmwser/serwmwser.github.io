@@ -2816,7 +2816,6 @@ input:not([type=checkbox]):not([type=radio]),select,textarea{max-width:100%;min-
 .diary-page .diary-calendar-entry {
   writing-mode: horizontal-tb !important;
   text-orientation: mixed !important;
-  direction: ltr;
 }
 .diary-page .diary-entry-card { width: 100%; max-width: 100%; min-width: 0; }
 .diary-page .diary-entry-copy { display: block; flex: 1 1 0%; width: 100%; max-width: 100%; min-width: 0; }

@@ -114,13 +114,18 @@ function db(): Database.Database {
       database!.exec(`
         CREATE TABLE IF NOT EXISTS diary_tools (
           id TEXT PRIMARY KEY, user_id TEXT NOT NULL, type TEXT NOT NULL CHECK(type IN ('timer','alarm')),
-          label TEXT NOT NULL DEFAULT '', fire_at INTEGER, duration_ms INTEGER, time_of_day TEXT, repeat_daily INTEGER NOT NULL DEFAULT 1,
+          label TEXT NOT NULL DEFAULT '', fire_at INTEGER, duration_ms INTEGER, time_of_day TEXT,
           tz TEXT NOT NULL DEFAULT 'UTC', enabled INTEGER NOT NULL DEFAULT 1,
           created_at INTEGER NOT NULL, updated_at INTEGER NOT NULL
         );
         CREATE INDEX IF NOT EXISTS diary_tools_owner_enabled ON diary_tools(user_id,enabled,type);
         INSERT OR IGNORE INTO diary_schema_migrations(version,applied_at) VALUES (3,strftime('%s','now')*1000);
       `);
+    })();
+  }
+  if (version < 4) {
+    database.transaction(() => {
+      database!.exec("ALTER TABLE diary_tools ADD COLUMN repeat_daily INTEGER NOT NULL DEFAULT 1; INSERT OR IGNORE INTO diary_schema_migrations(version,applied_at) VALUES (4,strftime('%s','now')*1000);");
     })();
   }
   return database;

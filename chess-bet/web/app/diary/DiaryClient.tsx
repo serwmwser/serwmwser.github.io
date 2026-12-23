@@ -237,20 +237,25 @@ export default function DiaryClient() {
   }, [pomodoroActive?.id, pomodoroActive?.status]);
   useEffect(() => {
     let alive = true;
+    if (!token) { setPushEnabled(false); return () => { alive = false; }; }
     if ("serviceWorker" in navigator) {
-      navigator.serviceWorker.ready.then(registration => registration.pushManager.getSubscription()).then(subscription => {
-        if (alive && subscription) setPushEnabled(true);
-      }).catch(() => undefined);
+      navigator.serviceWorker.ready.then(registration => registration.pushManager.getSubscription()).then(async subscription => {
+        if (!alive || !subscription) { if (alive) setPushEnabled(false); return; }
+        const response = await fetch(API_URL + "/api/push/subscribe", { method: "POST", headers, body: JSON.stringify(subscription.toJSON()) });
+        if (alive && response.ok) { setPushEnabled(true); setPushStatus(t.pushEnabled); }
+        else if (alive) setPushEnabled(false);
+      }).catch(() => { if (alive) setPushEnabled(false); });
     }
     return () => { alive = false; };
-  }, []);
+  }, [token, headers, t.pushEnabled]);
   useEffect(() => {
     if (activeTab !== "voice" && voiceListening) {
       recognitionRef.current?.stop();
       recognitionRef.current = null;
       setVoiceListening(false);
     }
-  }, [activeTab, voiceListening]);
+    if (activeTab !== "voice" && voiceSpeaking) stopAssistantSpeech();
+  }, [activeTab, voiceListening, voiceSpeaking]);
 
   useEffect(() => () => {
     recognitionRef.current?.stop();

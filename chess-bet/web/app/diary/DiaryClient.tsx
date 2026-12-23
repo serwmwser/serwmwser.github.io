@@ -454,7 +454,7 @@ export default function DiaryClient() {
   }
 
   async function createTasksFromTranscript() {
-    const lines = voiceTranscript.split(/\\r?\\n/).map(line => line.trim().replace(/^[-•*]\\s*/, "")).filter(Boolean);
+    const lines = voiceTranscript.split(/\r?\n/).map(line => line.trim().replace(/^[-•*]\s*/, "")).filter(Boolean);
     if (!lines.length || !window.confirm(t.confirmCreateTasks.replace("{count}", String(lines.length)))) return;
     setSaving(true); setError(""); setMessage("");
     try {

@@ -611,7 +611,7 @@ export default function DiaryClient() {
     }
     if (view === "month") return !at || (new Date(at).getFullYear() === period.getFullYear() && new Date(at).getMonth() === period.getMonth());
     return true;
-  }), [entries, filter, tagFilter, query, view, period, showArchived]);
+  }), [entries, filter, tagFilter, query, view, period, showArchived, settings.week_start]);
   const notesFiltered = entries.filter(entry => {
     if (Boolean(entry.archived) !== showArchived) return false;
     if (filter !== "all" && entry.category_key !== filter) return false;

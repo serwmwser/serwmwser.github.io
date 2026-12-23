@@ -412,7 +412,7 @@ export default function DiaryClient() {
           const item = event.results[i];
           if (item.isFinal) finalText += item[0]?.transcript || "";
         }
-        if (finalText) setVoiceTranscript(current => (current ? current + "\\n" : "") + finalText.trim());
+        if (finalText) setVoiceTranscript(current => (current ? current + "\n" : "") + finalText.trim());
       };
       recognition.onerror = (event: { error: string }) => { setError(t.speechError + ": " + String(event.error || "unknown")); setVoiceListening(false); };
       recognition.onend = () => setVoiceListening(false);
@@ -431,7 +431,7 @@ export default function DiaryClient() {
   function useVoiceTranscript(asTask: boolean) {
     const text = voiceTranscript.trim();
     if (!text) return;
-    setTitle(text.split("\\n")[0].slice(0, 240));
+    setTitle(text.split("\n")[0].slice(0, 240));
     setBody(text);
     setKind(asTask ? "task" : "note");
     setCategory("misc");

@@ -313,7 +313,7 @@ export async function handleDiary(req: http.IncomingMessage, res: http.ServerRes
     }
     if (p === "/api/diary/entries" && req.method === "GET") {
       const limit = Math.min(100, Math.max(1, Number(url.searchParams.get("limit")) || 50));
-      const offset = Math.min(1_000_000, Math.max(0, Number(url.searchParams.get("offset")) || 0));
+      const offset = Math.max(0, Number(url.searchParams.get("offset")) || 0);
       const before = Number(url.searchParams.get("before")) || Number.MAX_SAFE_INTEGER;
       const category = clean(url.searchParams.get("category"), 32);
       const tagId = clean(url.searchParams.get("tag"), 36);
@@ -357,11 +357,15 @@ export async function handleDiary(req: http.IncomingMessage, res: http.ServerRes
           try { fs.unlinkSync(path.join(diaryStorageDir(), file.storage_key)); } catch {}
         }
       }
+      const limit = Math.min(100, Math.max(1, Number(url.searchParams.get("limit")) || 50));
+      const offset = Math.max(0, Number(url.searchParams.get("offset")) || 0);
       const rows = database.prepare(`SELECT id,type,title,body_md,body_plain,lang,category_key,payload_json,pinned,archived,
         due_at,start_at,end_at,tz,priority,rrule,status,parent_id,position,created_at,updated_at,deleted_at
-        FROM diary_entries WHERE user_id=? AND deleted_at IS NOT NULL AND deleted_at>? ORDER BY deleted_at DESC,id DESC LIMIT 200`)
-        .all(viewer, cutoff) as Json[];
-      return send(res, 200, { ok: true, entries: rows.map(row => ({ ...revealEntry(row), tags: [], attachments: [] })) });
+        FROM diary_entries WHERE user_id=? AND deleted_at IS NOT NULL AND deleted_at>? ORDER BY deleted_at DESC,id DESC LIMIT ? OFFSET ?`)
+        .all(viewer, cutoff, limit + 1, offset) as Json[];
+      const hasMore = rows.length > limit;
+      const entries = rows.slice(0, limit).map(row => ({ ...revealEntry(row), tags: [], attachments: [] }));
+      return send(res, 200, { ok: true, entries, has_more: hasMore, next_offset: offset + entries.length });
     }
 
     const restoreDeletedMatch = p.match(/^\/api\/diary\/entries\/([a-f0-9-]{36})\/restore$/i);

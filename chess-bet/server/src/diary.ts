@@ -489,10 +489,12 @@ export async function handleDiary(req: http.IncomingMessage, res: http.ServerRes
       const recent = database.prepare("SELECT id,mode,status,planned_seconds,elapsed_seconds,started_at,ended_at FROM diary_pomodoro_sessions WHERE user_id=? ORDER BY started_at DESC LIMIT 12").all(viewer);
       const focus = database.prepare("SELECT COALESCE(SUM(elapsed_seconds),0) AS seconds FROM diary_pomodoro_sessions WHERE user_id=? AND mode='focus' AND status='completed' AND ended_at>=?").get(viewer, dayStart) as { seconds: number };
       let activeSession: Json | null = null;
+      let todayFocusSeconds = Number(focus.seconds || 0);
       if (active) {
         const elapsed = Number(active.elapsed_seconds || 0);
         const liveElapsed = elapsed + (active.status === "running" ? Math.max(0, Math.floor((now - Number(active.current_started_at || now)) / 1000)) : 0);
-        activeSession = { ...active, elapsed_seconds: liveElapsed, current_started_at: active.status === "running" ? now : null, remaining_seconds: Math.max(0, Number(active.planned_seconds) - liveElapsed) };\n        if (active.mode === "focus" && Number(active.started_at) >= dayStart) todayFocusSeconds += liveElapsed;
+        activeSession = { ...active, elapsed_seconds: liveElapsed, current_started_at: active.status === "running" ? now : null, remaining_seconds: Math.max(0, Number(active.planned_seconds) - liveElapsed) };
+        if (active.mode === "focus" && Number(active.started_at) >= dayStart) todayFocusSeconds += liveElapsed;
       }
       return send(res, 200, { ok: true, active: activeSession, today_focus_seconds: todayFocusSeconds, recent });
     }

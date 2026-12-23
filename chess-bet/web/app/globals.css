@@ -2799,3 +2799,5 @@ input:not([type=checkbox]):not([type=radio]),select,textarea{max-width:100%;min-
 .diary-page input[type="datetime-local"],.diary-page input[type="text"],.diary-page textarea,.diary-page select { border-color: rgba(139,92,246,.22); border-radius: 14px; }
 .diary-page button { transition: border-color .16s ease,background .16s ease,transform .16s ease; }
 @media (max-width: 420px) { .diary-page .diary-calendar-day { min-height: 66px; padding: 5px; border-radius: 10px; } }
+
+.diary-page .diary-calendar-day[data-has-entries="true"]::after { content: ""; display: block; width: 6px; height: 6px; margin-top: 5px; border-radius: 999px; background: linear-gradient(135deg,#ec4899,#8b5cf6); box-shadow: 0 0 0 3px rgba(139,92,246,.10); }

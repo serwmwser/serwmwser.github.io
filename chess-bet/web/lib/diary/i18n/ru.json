@@ -236,5 +236,7 @@
   "pomodoroUpdateFailed": "Не удалось обновить Pomodoro-сессию.",
   "listenToReply": "Прослушать ответ",
   "stopSpeaking": "Остановить озвучивание",
-  "suggestedNote": "Предложенная заметка"
+  "suggestedNote": "Предложенная заметка",
+  "disableBackgroundPush": "Отключить фоновые уведомления",
+  "pushDisabled": "Фоновые уведомления отключены на этом устройстве."
 }

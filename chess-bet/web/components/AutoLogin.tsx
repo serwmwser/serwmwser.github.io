@@ -1,6 +1,6 @@
 "use client";
 import { useEffect, useRef } from "react";
-import { useActiveAccount, useActiveWallet, useDisconnect } from "thirdweb/react";
+import { useActiveAccount, useActiveWallet, useDisconnect, useAuthToken } from "thirdweb/react";
 import { STALE_EVENT, ensureToken, getToken } from "@/lib/session";
 import { AUTO_OFF, SESSION_EVENT, errText } from "@/lib/social";
 import { useApp } from "@/lib/ctx";
@@ -8,9 +8,10 @@ import { alog } from "@/lib/authlog";
 import { needsTap } from "@/lib/signmode";
 
 /** Один вход на весь сайт: после подключения кошелька просим ОДНУ подпись (токен на 14 дней).
- *  Её хватает для партий, профиля, ленты и постов. Отказались от подписи или нажали «Выйти» — до закрытия вкладки не пристаём. */
+ *  Социальные способы входа не требуют подписи; внешний кошелёк сохраняет отдельный SIWE-вариант. */
 export default function AutoLogin() {
   const account = useActiveAccount();
+  const thirdwebAuthToken = useAuthToken();
   const wallet = useActiveWallet();
   const { lang, toast } = useApp();
   const tried = useRef("");
@@ -26,7 +27,7 @@ export default function AutoLogin() {
     return () => window.removeEventListener(STALE_EVENT, onStale);
   }, [wallet, disconnect]);
   useEffect(() => {
-    if (!account) return;
+    if (!account || wallet?.id === "inApp" || thirdwebAuthToken) return; // embedded/social-вход никогда не запускает SIWE-подпись
     const addr = account.address.toLowerCase();
     if (tried.current === addr || getToken(addr)) return;
     if (needsTap(wallet?.id)) return; // на телефоне подпись просим по нажатию кнопки в блоке входа
@@ -40,6 +41,6 @@ export default function AutoLogin() {
         if (m !== "stale") { try { sessionStorage.setItem(AUTO_OFF, "1"); } catch { /* без хранилища */ } }
         if (!/reject|denied|cancel|declin|closed/i.test(m)) toast(errText(e, lang === "ru"), "err"); // отказ пользователя молчим, остальное показываем
       });
-  }, [account, wallet, lang, toast]);
+  }, [account, wallet, lang, toast, thirdwebAuthToken]);
   return null;
 }

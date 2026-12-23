@@ -453,6 +453,26 @@ export default function DiaryClient() {
     setMessage(t.voiceDraftReady);
   }
 
+  async function createTasksFromTranscript() {
+    const lines = voiceTranscript.split(/\\r?\\n/).map(line => line.trim().replace(/^[-•*]\\s*/, "")).filter(Boolean);
+    if (!lines.length || !window.confirm(t.confirmCreateTasks.replace("{count}", String(lines.length)))) return;
+    setSaving(true); setError(""); setMessage("");
+    try {
+      for (const line of lines) {
+        const response = await fetch(API_URL + "/api/diary/entries", {
+          method: "POST", headers,
+          body: JSON.stringify({ type: "task", title: line.slice(0, 240), body_md: "", category_key: "misc", lang: isRu ? "ru" : "en", tz: Intl.DateTimeFormat().resolvedOptions().timeZone, due_at: null, start_at: null, tag_ids: [] }),
+        });
+        const result = await response.json();
+        if (!response.ok || !result.ok) throw new Error(result.error || "voice_task_create_failed");
+      }
+      setMessage(t.voiceTasksCreated.replace("{count}", String(lines.length)));
+      setActiveTab("notes");
+      await load();
+    } catch (e) { setError((e as Error).message); }
+    finally { setSaving(false); }
+  }
+
   async function createTag() {
     const name = newTagName.trim();
     if (!name || !token) return;
@@ -928,6 +948,7 @@ export default function DiaryClient() {
         <div className="mt-3 flex flex-wrap gap-2">
           <button type="button" onClick={() => useVoiceTranscript(false)} disabled={!voiceTranscript.trim()} className="rounded-full border px-4 py-2.5 text-sm disabled:opacity-40">{t.makeVoiceNote}</button>
           <button type="button" onClick={() => useVoiceTranscript(true)} disabled={!voiceTranscript.trim()} className="rounded-full border px-4 py-2.5 text-sm disabled:opacity-40">{t.makeVoiceTask}</button>
+          <button type="button" onClick={() => void createTasksFromTranscript()} disabled={!voiceTranscript.trim() || saving} className="rounded-full border px-4 py-2.5 text-sm disabled:opacity-40">{t.createTasksFromLines}</button>
         </div>
       </section>}
       {activeTab === "clock" && <section className="diary-panel mb-5 rounded-2xl border p-4 sm:p-6">

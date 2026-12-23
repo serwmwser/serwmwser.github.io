@@ -87,6 +87,9 @@ export default function DiaryClient() {
   const [view, setView] = useState<View>("month");
   const [period, setPeriod] = useState(() => new Date());
   const [selected, setSelected] = useState(() => dateKey(new Date()));
+  const [dayOpen, setDayOpen] = useState(false);
+  const [dayComposerOpen, setDayComposerOpen] = useState(false);
+  const [dayHour, setDayHour] = useState(9);
   const [query, setQuery] = useState("");
   const [filter, setFilter] = useState("all");
   const [loading, setLoading] = useState(false);
@@ -214,6 +217,7 @@ export default function DiaryClient() {
       }
       const wasEditing = !!editing;
       clearEditor();
+      setDayComposerOpen(false);
       setMessage(wasEditing ? t.updated : t.saved);
       await load();
     } catch (e) { setError((e as Error).message); }
@@ -327,6 +331,25 @@ export default function DiaryClient() {
     setPeriod(old => view === "week"
       ? new Date(old.getFullYear(), old.getMonth(), old.getDate() + delta * 7)
       : new Date(old.getFullYear(), old.getMonth() + delta, 1));
+  }
+
+  function openDay(key: string) {
+    setSelected(key);
+    setPeriod(fromKey(key));
+    setDayComposerOpen(false);
+    setDayOpen(true);
+  }
+
+  function startDayNote(hour: number) {
+    const [year, month, day] = selected.split("-").map(Number);
+    const dateAtHour = new Date(year, month - 1, day, hour, 0, 0, 0);
+    clearEditor();
+    setKind("note");
+    setCategory("misc");
+    setDate(inputDate(dateAtHour.getTime()));
+    setDayHour(hour);
+    setDayComposerOpen(true);
+    setError("");
   }
 
   if (!signedIn) return (
@@ -451,7 +474,7 @@ export default function DiaryClient() {
               <div><p className="text-xs font-bold uppercase tracking-[.16em] text-violet-500">{t.planner}</p><h2 className="diary-period-title mt-1 text-2xl font-extrabold sm:text-3xl">{periodLabel}</h2></div>
               <div className="flex flex-wrap gap-2">
                 <button onClick={() => shiftPeriod(-1)} aria-label={t.previous} className="rounded-lg border px-3 py-2">‹</button>
-                <button onClick={() => { const now = new Date(); setPeriod(now); setSelected(dateKey(now)); }} className="rounded-lg border px-3 py-2 text-sm">{t.today}</button>
+                <button onClick={() => { const now = new Date(); setPeriod(now); setSelected(dateKey(now)); setDayOpen(false); }} className="rounded-lg border px-3 py-2 text-sm">{t.today}</button>
                 <button onClick={() => shiftPeriod(1)} aria-label={t.next} className="rounded-lg border px-3 py-2">›</button>
                 <button onClick={() => setShowArchived(value => !value)} className="rounded-lg border px-3 py-2 text-sm">{showArchived ? t.showActive : t.showArchived}</button>
                 <div className="flex rounded-lg border p-1">{(["month", "week", "list"] as View[]).map(v =>
@@ -475,7 +498,7 @@ export default function DiaryClient() {
                   const key = dateKey(day);
                   const dayEntries = filtered.filter(entry => when(entry) !== null && dateKey(new Date(when(entry)!)) === key);
                   const otherMonth = day.getMonth() !== period.getMonth();
-                  return <button key={key} onClick={() => { setSelected(key); setPeriod(day); }}
+                  return <button key={key} onClick={() => openDay(key)}
                     data-selected={selected === key}
                     data-today={key === dateKey(new Date())}
                     data-other-month={otherMonth && view === "month"}
@@ -490,13 +513,7 @@ export default function DiaryClient() {
                   </button>;
                 })}
               </div>
-              <div className="mt-5 border-t pt-4">
-                <h3 className="mb-3 font-semibold">{fromKey(selected).toLocaleDateString(isRu ? "ru-RU" : "en-US", { weekday: "long", day: "numeric", month: "long" })}</h3>
-                {selectedEntries.length ? <div className="space-y-2">{selectedEntries.map(entry =>
-                  <EntryRow key={entry.id} entry={entry} categories={categories} t={t} headers={headers} onEdit={editEntry} onDelete={deleteEntry} onHistory={openHistory}
-                    onToggle={done => updateEntry(entry, { status: done ? "done" : "open" })} onArchive={item => updateEntry(item, { archived: item.archived ? 0 : 1 })} />)}</div>
-                  : <p className="text-sm opacity-60">{t.noEntriesForDay}</p>}
-              </div>
+
             </> : <div className="space-y-2">{filtered.length ? filtered.map(entry =>
               <EntryRow key={entry.id} entry={entry} categories={categories} t={t} headers={headers} onEdit={editEntry} onDelete={deleteEntry} onHistory={openHistory}
                 onToggle={done => updateEntry(entry, { status: done ? "done" : "open" })} onArchive={item => updateEntry(item, { archived: item.archived ? 0 : 1 })} />)
@@ -533,6 +550,49 @@ export default function DiaryClient() {
           </section>
         </aside>
       </div>
+      {dayOpen && <div className="fixed inset-0 z-[100] flex items-start justify-center overflow-y-auto bg-black/60 p-3 backdrop-blur-sm sm:p-6" role="presentation" onMouseDown={event => { if (event.target === event.currentTarget) { setDayOpen(false); setDayComposerOpen(false); } }}>
+        <section role="dialog" aria-modal="true" aria-labelledby="diary-day-title" className="diary-panel my-auto w-full max-w-3xl rounded-3xl border p-4 shadow-2xl sm:p-6">
+          <header className="mb-4 flex flex-wrap items-center justify-between gap-3">
+            <div><p className="text-xs font-bold uppercase tracking-[.16em] text-violet-500">{t.dayView}</p>
+              <h2 id="diary-day-title" className="mt-1 text-xl font-extrabold sm:text-2xl">{fromKey(selected).toLocaleDateString(isRu ? "ru-RU" : "en-US", { weekday: "long", day: "numeric", month: "long", year: "numeric" })}</h2>
+              <p className="mt-1 text-xs opacity-60">{t.fullDayTimeline}</p>
+            </div>
+            <button type="button" onClick={() => { setDayOpen(false); setDayComposerOpen(false); }} className="rounded-xl border px-3 py-2 text-sm">{t.backToCalendar}</button>
+          </header>
+          {dayComposerOpen && <section className="mb-4 rounded-2xl border border-violet-400/40 bg-violet-500/5 p-3 sm:p-4">
+            <div className="mb-3 flex items-center justify-between gap-2"><h3 className="font-semibold">{t.newDayNote} · {String(dayHour).padStart(2, "0")}:00</h3>
+              <button type="button" onClick={() => { setDayComposerOpen(false); clearEditor(); }} className="text-sm underline opacity-70">{t.cancelEdit}</button></div>
+            <label className="mb-2 block text-sm"><span className="mb-1 block opacity-70">{t.sphere}</span>
+              <select value={category} onChange={event => setCategory(event.target.value)} className="w-full rounded-xl border bg-transparent px-3 py-2.5">
+                {categories.map(item => <option key={item.key} value={item.key}>{emoji[item.key] || "📌"} {t.spheres[item.key as keyof typeof t.spheres] || item.title}</option>)}
+              </select>
+            </label>
+            <input value={title} onChange={event => setTitle(event.target.value)} maxLength={240} placeholder={t.entryTitle} className="mb-2 w-full rounded-xl border bg-transparent px-3 py-3" />
+            <textarea value={body} onChange={event => setBody(event.target.value)} maxLength={40000} rows={3} placeholder={t.entryBody} className="w-full resize-y rounded-xl border bg-transparent px-3 py-3" />
+            <div className="mt-3 flex flex-wrap gap-2">
+              <label className="cursor-pointer rounded-full border px-3 py-2 text-xs font-semibold">{t.addFiles}<input type="file" multiple className="sr-only" accept="image/*,application/pdf,text/plain,text/csv,application/msword,application/vnd.openxmlformats-officedocument.wordprocessingml.document,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,application/vnd.openxmlformats-officedocument.presentationml.presentation,audio/*" onChange={event => { const chosen = Array.from(event.target.files || []); const valid = chosen.filter(file => file.size <= 4 * 1024 * 1024); if (valid.length !== chosen.length) setError(t.fileTooLarge); setPendingFiles(current => [...current, ...valid]); event.currentTarget.value = ""; }} /></label>
+              <button type="button" onClick={() => void toggleRecording()} className={"rounded-full px-3 py-2 text-xs font-semibold text-white " + (recording ? "bg-rose-600" : "bg-violet-600")}>{recording ? t.stopRecording : t.recordVoice}</button>
+              <button type="button" onClick={saveEntry} disabled={saving || recording || (!title.trim() && !body.trim() && pendingFiles.length === 0)} className="diary-primary rounded-full px-4 py-2 text-xs font-semibold text-white disabled:opacity-50">{saving ? t.saving : t.save}</button>
+            </div>
+            {pendingFiles.length > 0 && <ul className="mt-3 space-y-1 text-xs">{pendingFiles.map((file, index) => <li key={file.name + file.lastModified + index} className="flex items-center justify-between gap-2"><span className="min-w-0 truncate">{file.name}</span><button type="button" onClick={() => setPendingFiles(current => current.filter(item => item !== file))} className="shrink-0 underline">{t.removeFile}</button></li>)}</ul>}
+            <p className="mt-2 text-xs opacity-60">{t.attachmentHint}</p>
+          </section>}
+          <div className="space-y-2">
+            {Array.from({ length: 24 }, (_, hour) => {
+              const hourEntries = selectedEntries.filter(entry => new Date(when(entry)!).getHours() === hour);
+              return <div key={hour} className="grid grid-cols-[58px_minmax(0,1fr)] gap-2 rounded-xl border p-2 sm:grid-cols-[72px_minmax(0,1fr)] sm:p-3">
+                <div className="pt-2 text-sm font-bold tabular-nums text-violet-600">{String(hour).padStart(2, "0")}:00</div>
+                <div className="min-w-0 space-y-2">
+                  {hourEntries.length ? hourEntries.map(entry => <EntryRow key={entry.id} entry={entry} categories={categories} t={t} headers={headers} onEdit={item => { setDayOpen(false); editEntry(item); }} onDelete={deleteEntry} onHistory={openHistory}
+                    onToggle={done => updateEntry(entry, { status: done ? "done" : "open" })} onArchive={item => updateEntry(item, { archived: item.archived ? 0 : 1 })} />)
+                    : <p className="py-2 text-xs opacity-40">{t.emptyHour}</p>}
+                  <button type="button" onClick={() => startDayNote(hour)} className="rounded-lg border border-dashed border-violet-400/40 px-2.5 py-1.5 text-xs font-semibold text-violet-600 hover:bg-violet-500/5">+ {t.addDayNote}</button>
+                </div>
+              </div>;
+            })}
+          </div>
+        </section>
+      </div>}
       {error && <p role="alert" className="mt-5 rounded-xl border border-red-500/40 p-3 text-sm text-red-600">{t.error}: {error}</p>}
       {message && <p role="status" className="mt-5 rounded-xl border border-violet-500/40 p-3 text-sm text-violet-700">{message}</p>}
     </main>

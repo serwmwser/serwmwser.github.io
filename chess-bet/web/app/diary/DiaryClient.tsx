@@ -174,7 +174,7 @@ export default function DiaryClient() {
       const [cr, tr, srResponse, toolsResponse] = await Promise.all([
         fetch(API_URL + "/api/diary/categories", { headers, cache: "no-store" }),
         fetch(API_URL + "/api/diary/tags", { headers, cache: "no-store" }),
-        fetch(API_URL + "/api/diary/settings", { headers, cache: "no-store" }),
+        fetch(API_URL + "/api/diary/settings?tz=" + encodeURIComponent(Intl.DateTimeFormat().resolvedOptions().timeZone || "UTC"), { headers, cache: "no-store" }),
         fetch(API_URL + "/api/diary/tools", { headers, cache: "no-store" }),
       ]);
       const [c, tagResult, sr, toolResult] = await Promise.all([cr.json(), tr.json(), srResponse.json(), toolsResponse.json()]);

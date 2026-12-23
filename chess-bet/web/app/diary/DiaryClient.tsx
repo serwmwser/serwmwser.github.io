@@ -333,12 +333,12 @@ export default function DiaryClient() {
     <main className="diary-page mx-auto max-w-4xl px-4 py-12">
       <section className="diary-panel mx-auto max-w-xl rounded-3xl border p-8 text-center shadow-sm">
         <div className="mb-4 text-5xl">📔</div>
-        <p className="text-sm font-semibold uppercase tracking-[.18em] text-emerald-600">HiMeet</p>
+        <p className="text-sm font-semibold uppercase tracking-[.18em] text-violet-600">HiMeet</p>
         <h1 className="mt-2 text-3xl font-bold">{t.title}</h1>
         <p className="mt-3 text-sm opacity-70">{t.subtitle}</p>
         {addr ? (
           <button onClick={() => signIn().catch(e => setError((e as Error).message))}
-            disabled={authBusy} className="mt-6 rounded-xl bg-emerald-600 px-6 py-3 font-semibold text-white disabled:opacity-50">
+            disabled={authBusy} className="mt-6 rounded-xl bg-violet-600 px-6 py-3 font-semibold text-white disabled:opacity-50">
             {authBusy ? t.signingIn : t.signIn}
           </button>
         ) : (
@@ -361,7 +361,7 @@ export default function DiaryClient() {
   return (
     <main className="diary-page mx-auto w-full max-w-7xl px-3 py-6 sm:px-6 sm:py-8">
       <header className="mb-6 flex flex-wrap items-end justify-between gap-3">
-        <div><p className="text-xs font-semibold uppercase tracking-[.2em] text-emerald-600">HiMeet</p>
+        <div><p className="text-xs font-semibold uppercase tracking-[.2em] text-violet-600">HiMeet</p>
           <h1 className="mt-1 text-3xl font-bold">{t.title}</h1><p className="mt-1 text-sm opacity-70">{t.subtitle}</p></div>
         <span className="rounded-full border px-3 py-2 text-xs opacity-70">● {t.privateSpace}</span>
       </header>
@@ -378,7 +378,7 @@ export default function DiaryClient() {
                 {showTemplates ? "−" : "+"} {t.templates}
               </button>
               {showTemplates && <div className="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-4">
-                {diaryTemplates.map(template => <button key={template.id} type="button" onClick={() => applyTemplate(template)} className="min-w-0 rounded-xl border p-3 text-left text-sm hover:border-emerald-500 hover:bg-emerald-500/5">
+                {diaryTemplates.map(template => <button key={template.id} type="button" onClick={() => applyTemplate(template)} className="min-w-0 rounded-xl border p-3 text-left text-sm hover:border-violet-500 hover:bg-violet-500/5">
                   <span className="block font-medium">{t[template.label as keyof Dictionary] as string}</span>
                   <span className="mt-1 block text-xs opacity-60">{t.spheres[template.category as keyof typeof t.spheres]}</span>
                 </button>)}
@@ -455,7 +455,7 @@ export default function DiaryClient() {
                 <button onClick={() => shiftPeriod(1)} aria-label={t.next} className="rounded-lg border px-3 py-2">›</button>
                 <button onClick={() => setShowArchived(value => !value)} className="rounded-lg border px-3 py-2 text-sm">{showArchived ? t.showActive : t.showArchived}</button>
                 <div className="flex rounded-lg border p-1">{(["month", "week", "list"] as View[]).map(v =>
-                  <button key={v} onClick={() => setView(v)} className={"rounded-md px-3 py-1.5 text-sm " + (view === v ? "bg-emerald-600 text-white" : "opacity-70")}>{t.views[v]}</button>)}</div>
+                  <button key={v} onClick={() => setView(v)} className={"rounded-md px-3 py-1.5 text-sm " + (view === v ? "bg-violet-600 text-white" : "opacity-70")}>{t.views[v]}</button>)}</div>
               </div>
             </div>
             <div className="mb-3 grid gap-2 sm:grid-cols-[minmax(0,1fr)_220px]">
@@ -509,14 +509,14 @@ export default function DiaryClient() {
           <section className="diary-panel rounded-2xl border p-4"><h2 className="mb-3 font-semibold">{t.lifeSpheres}</h2>
             <div className="grid grid-cols-2 gap-2">{categories.map(c =>
               <button key={c.key} onClick={() => { setCategory(c.key); setFilter(c.key); }}
-                className={"flex min-w-0 items-center gap-2 rounded-xl border p-2 text-left text-sm " + (category === c.key ? "border-emerald-500 bg-emerald-500/10" : "")}>
+                className={"flex min-w-0 items-center gap-2 rounded-xl border p-2 text-left text-sm " + (category === c.key ? "border-violet-500 bg-violet-500/10" : "")}>
                 <span>{emoji[c.key] || "📌"}</span><span className="truncate">{t.spheres[c.key as keyof typeof t.spheres] || c.title}</span>
               </button>)}</div>
             <button onClick={() => setFilter("all")} className="mt-3 text-xs underline opacity-70">{t.showAll}</button>
           </section>
           <section className="diary-panel rounded-2xl border p-4"><h2 className="mb-3 font-semibold">{t.manageTags}</h2>
             {tags.length ? <div className="space-y-2">{tags.map(tag => <div key={tag.id} className="flex min-w-0 items-center gap-2 text-sm">
-              <button onClick={() => setTagFilter(tagFilter === tag.id ? "" : tag.id)} className={"min-w-0 flex-1 truncate rounded-lg border px-2 py-2 text-left " + (tagFilter === tag.id ? "border-emerald-500 bg-emerald-500/10" : "")}>
+              <button onClick={() => setTagFilter(tagFilter === tag.id ? "" : tag.id)} className={"min-w-0 flex-1 truncate rounded-lg border px-2 py-2 text-left " + (tagFilter === tag.id ? "border-violet-500 bg-violet-500/10" : "")}>
                 <span className="mr-2 inline-block h-2 w-2 rounded-full" style={{ backgroundColor: tag.color }} />{tag.name}
               </button>
               <button onClick={() => editTag(tag)} aria-label={t.renameTag} className="rounded-lg border px-2 py-2 text-xs">{t.edit}</button>
@@ -534,7 +534,7 @@ export default function DiaryClient() {
         </aside>
       </div>
       {error && <p role="alert" className="mt-5 rounded-xl border border-red-500/40 p-3 text-sm text-red-600">{t.error}: {error}</p>}
-      {message && <p role="status" className="mt-5 rounded-xl border border-emerald-500/40 p-3 text-sm text-emerald-700">{message}</p>}
+      {message && <p role="status" className="mt-5 rounded-xl border border-violet-500/40 p-3 text-sm text-violet-700">{message}</p>}
     </main>
   );
 }
@@ -579,7 +579,7 @@ function EntryRow({ entry, categories, t, headers, onEdit, onDelete, onToggle, o
   const at = when(entry);
   return <article className="diary-entry-card flex min-w-0 items-start gap-3 rounded-2xl border p-3">
     {entry.type === "task" && <input type="checkbox" checked={entry.status === "done"} onChange={e => onToggle(e.target.checked)}
-      aria-label={t.markDone} className="mt-1 h-4 w-4 shrink-0 accent-emerald-600" />}
+      aria-label={t.markDone} className="mt-1 h-4 w-4 shrink-0 accent-violet-600" />}
     <div className="min-w-0 flex-1">
       <div className="mb-1 flex flex-wrap items-center gap-2 text-xs opacity-60">
         <span>{emoji[entry.category_key] || "📌"} {cat ? (t.spheres[entry.category_key as keyof typeof t.spheres] || cat.title) : entry.category_key}</span>

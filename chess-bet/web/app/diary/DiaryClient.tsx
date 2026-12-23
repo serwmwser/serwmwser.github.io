@@ -355,8 +355,9 @@ export default function DiaryClient() {
   const today = new Date();
   const todayId = dateKey(today);
   const todayEntries = entries.filter(entry => when(entry) !== null && dateKey(new Date(when(entry)!)) === todayId && !entry.archived);
-  const overdueTasks = entries.filter(entry => entry.type === "task" && entry.status !== "done" && entry.due_at !== null && entry.due_at < new Date(today.getFullYear(), today.getMonth(), today.getDate()).getTime() && !entry.archived);
+  const overdueTasks = entries.filter(entry => entry.type === "task" && entry.status !== "done" && entry.due_at !== null && entry.due_at < today.getTime() && !entry.archived);
   const enabledCategories = categories.filter(item => Boolean(item.enabled));
+  const selectableCategories = categories.filter(item => Boolean(item.enabled) || item.key === category);
 
   function shiftPeriod(delta: number) {
     setPeriod(old => view === "week"
@@ -430,7 +431,7 @@ export default function DiaryClient() {
         </div>
         <div className="mt-4 grid grid-cols-3 gap-2">
           <Metric value={overdueTasks.length} label={t.overdue} />
-          <Metric value={todayEntries.filter(entry => entry.type === "task" && entry.status !== "done").length} label={t.dueToday} />
+          <Metric value={todayEntries.filter(entry => entry.type === "task" && entry.status !== "done" && (entry.due_at ?? Number.MAX_SAFE_INTEGER) >= today.getTime()).length} label={t.dueToday} />
           <Metric value={todayEntries.filter(entry => entry.type === "event").length} label={t.todayEvents} />
         </div>
         {todayEntries.length > 0 && <div className="mt-3 flex flex-wrap gap-2">
@@ -466,7 +467,7 @@ export default function DiaryClient() {
               </label>
               <label className="text-sm"><span className="mb-1 block opacity-70">{t.sphere}</span>
                 <select value={category} onChange={e => setCategory(e.target.value)} className="w-full rounded-xl border bg-transparent px-3 py-3">
-                  {enabledCategories.map(c => <option key={c.key} value={c.key}>{emoji[c.key] || "📌"} {t.spheres[c.key as keyof typeof t.spheres] || c.title}</option>)}
+                  {selectableCategories.map(c => <option key={c.key} value={c.key}>{emoji[c.key] || "📌"} {t.spheres[c.key as keyof typeof t.spheres] || c.title}</option>)}
                 </select>
               </label>
             </div>
@@ -623,7 +624,7 @@ export default function DiaryClient() {
               <button type="button" onClick={() => { setDayComposerOpen(false); clearEditor(); }} className="text-sm underline opacity-70">{t.cancelEdit}</button></div>
             <label className="mb-2 block text-sm"><span className="mb-1 block opacity-70">{t.sphere}</span>
               <select value={category} onChange={event => setCategory(event.target.value)} className="w-full rounded-xl border bg-transparent px-3 py-2.5">
-                {enabledCategories.map(item => <option key={item.key} value={item.key}>{emoji[item.key] || "📌"} {t.spheres[item.key as keyof typeof t.spheres] || item.title}</option>)}
+                {selectableCategories.map(item => <option key={item.key} value={item.key}>{emoji[item.key] || "📌"} {t.spheres[item.key as keyof typeof t.spheres] || item.title}</option>)}
               </select>
             </label>
             <input value={title} onChange={event => setTitle(event.target.value)} maxLength={240} placeholder={t.entryTitle} className="mb-2 w-full rounded-xl border bg-transparent px-3 py-3" />

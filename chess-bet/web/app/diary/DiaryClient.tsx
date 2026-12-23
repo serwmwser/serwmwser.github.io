@@ -113,6 +113,7 @@ export default function DiaryClient() {
   const [alarmTime, setAlarmTime] = useState("07:00");
   const [alarmRepeats, setAlarmRepeats] = useState(true);
   const [clockNow, setClockNow] = useState(Date.now());
+  const [toolAlert, setToolAlert] = useState("");
   const firedToolsRef = useRef<Record<string, number>>({});
   const alarmNextRef = useRef<Record<string, number>>({});
   const [voiceConsent, setVoiceConsent] = useState(false);
@@ -219,6 +220,7 @@ export default function DiaryClient() {
         if (!dueAt || dueAt > now || firedToolsRef.current[tool.id] === dueAt) continue;
         firedToolsRef.current[tool.id] = dueAt;
         const title = tool.type === "timer" ? t.timerFinished : t.alarmFired;
+        setToolAlert(title + ": " + tool.label);
         if ("Notification" in window && Notification.permission === "granted") new Notification(title, { body: tool.label });
         if (tool.type === "alarm" && tool.repeat_daily) {
           alarmNextRef.current[tool.id] = nextAlarmTimestamp(String(tool.time_of_day || "00:00"), tool.tz || settings.tz, now + 60000);
@@ -668,6 +670,7 @@ export default function DiaryClient() {
         </button>)}
       </nav>
 
+      {toolAlert && <div role="alert" className="mb-4 flex items-center justify-between gap-3 rounded-xl border border-violet-500/40 bg-violet-500/10 p-3 text-sm font-semibold"><span>{toolAlert}</span><button type="button" onClick={() => setToolAlert("")} className="rounded-lg border px-2 py-1 text-xs">{t.close}</button></div>}
       <section className={"diary-panel mb-5 rounded-2xl border p-4 sm:p-5 " + (activeTab === "today" ? "" : "hidden")}>
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
@@ -768,7 +771,7 @@ export default function DiaryClient() {
             </div> : <p className="text-sm opacity-60">{t.noVersions}</p>}
           </section>}
 
-          <section className="diary-panel rounded-2xl border p-4 sm:p-5">
+          <section className={"diary-panel rounded-2xl border p-4 sm:p-5 " + (activeTab === "calendar" ? "" : "hidden")}>
             <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
               <div><p className="text-xs font-bold uppercase tracking-[.16em] text-violet-500">{t.planner}</p><h2 className="diary-period-title mt-1 text-2xl font-extrabold sm:text-3xl">{periodLabel}</h2></div>
               <div className="flex flex-wrap gap-2">

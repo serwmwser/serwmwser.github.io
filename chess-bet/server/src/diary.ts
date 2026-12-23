@@ -370,7 +370,7 @@ function processDiaryDue(): void {
   }
   const alarms = database.prepare("SELECT id,user_id,label,time_of_day,tz,repeat_daily,next_fire_at FROM diary_tools WHERE type='alarm' AND enabled=1").all() as { id: string; user_id: string; label: string; time_of_day: string; tz: string; repeat_daily: number; next_fire_at: number | null }[];
   for (const alarm of alarms) {
-    const dueAt = Number(alarm.next_fire_at || 0) || nextAlarmAfter(alarm.time_of_day, alarm.tz || "UTC", now - 86400000);
+    const dueAt = Number(alarm.next_fire_at || 0) || nextAlarmAfter(alarm.time_of_day, alarm.tz || "UTC", now);
     if (!alarm.next_fire_at) {
       database.prepare("UPDATE diary_tools SET next_fire_at=? WHERE id=? AND user_id=? AND enabled=1 AND next_fire_at IS NULL").run(dueAt, alarm.id, alarm.user_id);
     }

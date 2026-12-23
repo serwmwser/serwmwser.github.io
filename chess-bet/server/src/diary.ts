@@ -114,7 +114,7 @@ function db(): Database.Database {
       database!.exec(`
         CREATE TABLE IF NOT EXISTS diary_tools (
           id TEXT PRIMARY KEY, user_id TEXT NOT NULL, type TEXT NOT NULL CHECK(type IN ('timer','alarm')),
-          label TEXT NOT NULL DEFAULT '', fire_at INTEGER, duration_ms INTEGER, time_of_day TEXT,
+          label TEXT NOT NULL DEFAULT '', fire_at INTEGER, duration_ms INTEGER, time_of_day TEXT, repeat_daily INTEGER NOT NULL DEFAULT 1,
           tz TEXT NOT NULL DEFAULT 'UTC', enabled INTEGER NOT NULL DEFAULT 1,
           created_at INTEGER NOT NULL, updated_at INTEGER NOT NULL
         );
@@ -292,7 +292,7 @@ export async function handleDiary(req: http.IncomingMessage, res: http.ServerRes
     }
 
     if (p === "/api/diary/tools" && req.method === "GET") {
-      const tools = database.prepare("SELECT id,type,label,fire_at,duration_ms,time_of_day,tz,enabled,created_at,updated_at FROM diary_tools WHERE user_id=? AND enabled=1 ORDER BY created_at DESC").all(viewer);
+      const tools = database.prepare("SELECT id,type,label,fire_at,duration_ms,time_of_day,repeat_daily,tz,enabled,created_at,updated_at FROM diary_tools WHERE user_id=? AND enabled=1 ORDER BY created_at DESC").all(viewer);
       return send(res, 200, { ok: true, tools });
     }
 
@@ -314,13 +314,13 @@ export async function handleDiary(req: http.IncomingMessage, res: http.ServerRes
         if (!/^([01]\\d|2[0-3]):[0-5]\\d$/.test(timeOfDay)) return send(res, 400, { ok: false, error: "bad_alarm_time" });
         try { new Intl.DateTimeFormat("en", { timeZone: tz }); } catch { return send(res, 400, { ok: false, error: "bad_timezone" }); }
         database.prepare("INSERT INTO diary_tools(id,user_id,type,label,fire_at,duration_ms,time_of_day,tz,enabled,created_at,updated_at) VALUES(?,?, 'alarm',?,NULL,NULL,?,?,1,?,?)")
-          .run(id, viewer, label || "Alarm", timeOfDay, tz, now, now);
+          .run(id, viewer, label || "Alarm", timeOfDay, body.repeat_daily === false ? 0 : 1, tz, now, now);
         return send(res, 201, { ok: true, tool: { id, type, label: label || "Alarm", time_of_day: timeOfDay, tz, enabled: 1 } });
       }
       return send(res, 400, { ok: false, error: "bad_tool_type" });
     }
 
-    const diaryToolMatch = p.match(/^\\/api\\/diary\\/tools\\/([a-f0-9-]{36})$/i);
+    const diaryToolMatch = p.match(/^\/api\/diary\/tools\/([a-f0-9-]{36})$/i);
     if (diaryToolMatch && req.method === "DELETE") {
       const result = database.prepare("DELETE FROM diary_tools WHERE id=? AND user_id=?").run(diaryToolMatch[1], viewer);
       return send(res, result.changes ? 200 : 404, result.changes ? { ok: true } : { ok: false, error: "not_found" });

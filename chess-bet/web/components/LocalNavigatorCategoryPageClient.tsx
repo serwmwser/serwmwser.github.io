@@ -5,7 +5,7 @@ import { useEffect, useState } from "react";
 import { getSavedHiMeetLocation, HIMEET_LOCATION_EVENT } from "@/components/LocationManager";
 import { useApp } from "@/lib/ctx";
 
-type LocationValue = { latitude: number; longitude: number; city?: string; country?: string; source?: "gps" | "ip" };
+type LocationValue = { latitude: number; longitude: number; city?: string; region?: string; country?: string; source?: "gps" | "ip" };
 
 const PLACES = [
   { slug: "shops", icon: "🛒", ru: "Магазины", en: "Shops", query: "supermarket", ruDesc: "Найдите супермаркеты, продуктовые магазины и торговые точки рядом с вами.", enDesc: "Find supermarkets, grocery stores and shops near your location." },
@@ -32,7 +32,7 @@ export default function LocalNavigatorCategoryPageClient({ category }: { categor
   }, []);
 
   const coordinates = location ? `${location.latitude},${location.longitude}` : "";
-  const placeName = [location?.city, location?.country].filter(Boolean).join(", ");
+  const placeName = [location?.city, location?.region, location?.country].filter(Boolean).join(", ");
   const mapQuery = item ? (location ? `${item.query} near ${coordinates}` : item.query) : "";
   const searchUrl = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(mapQuery)}`;
   const directionsUrl = location && item

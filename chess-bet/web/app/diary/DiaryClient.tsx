@@ -208,7 +208,11 @@ export default function DiaryClient() {
 
   useEffect(() => { void load(); }, [load]);
   useEffect(() => {
-    if (activeTab !== "voice" && voiceListening) stopVoiceRecognition();
+    if (activeTab !== "voice" && voiceListening) {
+      recognitionRef.current?.stop();
+      recognitionRef.current = null;
+      setVoiceListening(false);
+    }
   }, [activeTab, voiceListening]);
 
   useEffect(() => () => {

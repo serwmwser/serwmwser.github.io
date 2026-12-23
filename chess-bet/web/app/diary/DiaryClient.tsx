@@ -349,10 +349,19 @@ export default function DiaryClient() {
     if (!token) return;
     setTrashLoading(true); setError("");
     try {
-      const response = await fetch(API_URL + "/api/diary/trash", { headers, cache: "no-store" });
-      const result = await response.json();
-      if (!response.ok || !result.ok) throw new Error(result.error || "trash_load_failed");
-      setTrashEntries(result.entries || []);
+      const allDeleted: Entry[] = [];
+      let offset = 0;
+      let hasMore = true;
+      while (hasMore) {
+        const response = await fetch(API_URL + "/api/diary/trash?limit=100&offset=" + offset, { headers, cache: "no-store" });
+        const result = await response.json();
+        if (!response.ok || !result.ok) throw new Error(result.error || "trash_load_failed");
+        allDeleted.push(...(result.entries || []));
+        hasMore = Boolean(result.has_more);
+        offset = Number(result.next_offset ?? offset + (result.entries || []).length);
+        if (!result.entries?.length) hasMore = false;
+      }
+      setTrashEntries(allDeleted);
     } catch (e) { setError((e as Error).message); }
     finally { setTrashLoading(false); }
   }

@@ -46,7 +46,11 @@ function db(): Database.Database {
           schema_json TEXT NOT NULL DEFAULT '{}', created_at INTEGER NOT NULL,
           UNIQUE(user_id, key)
         );
-        CREATE INDEX diary_categories_owner ON diary_categories(user_id, position);\n        CREATE TABLE diary_user_categories (\n          user_id TEXT NOT NULL, category_key TEXT NOT NULL, enabled INTEGER NOT NULL DEFAULT 0,\n          PRIMARY KEY(user_id, category_key)\n        );
+        CREATE INDEX diary_categories_owner ON diary_categories(user_id, position);
+        CREATE TABLE diary_user_categories (
+          user_id TEXT NOT NULL, category_key TEXT NOT NULL, enabled INTEGER NOT NULL DEFAULT 0,
+          PRIMARY KEY(user_id, category_key)
+        );
         CREATE TABLE diary_entries (
           id TEXT PRIMARY KEY, user_id TEXT NOT NULL, type TEXT NOT NULL CHECK(type IN ('note','task','event')),
           title TEXT NOT NULL DEFAULT '', body_md TEXT NOT NULL DEFAULT '', body_plain TEXT NOT NULL DEFAULT '',

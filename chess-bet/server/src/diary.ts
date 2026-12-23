@@ -366,12 +366,14 @@ function processDiaryDue(): void {
   const now = Date.now();
   const timers = database.prepare("SELECT id,user_id,label FROM diary_tools WHERE type='timer' AND enabled=1 AND fire_at IS NOT NULL AND fire_at<=?").all(now) as { id: string; user_id: string; label: string }[];
   for (const timer of timers) {
+    if (!hasPush(timer.user_id)) continue;
     const result = database.prepare("UPDATE diary_tools SET enabled=0,last_fired_at=?,updated_at=? WHERE id=? AND user_id=? AND type='timer' AND enabled=1 AND fire_at<=?")
       .run(now, now, timer.id, timer.user_id, now);
     if (result.changes) pushTo(timer.user_id, { title: "HiMeet · Timer finished", body: timer.label || "Your timer has finished.", url: "/diary/", tag: "diary-timer-" + timer.id });
   }
   const alarms = database.prepare("SELECT id,user_id,label,time_of_day,tz,repeat_daily,next_fire_at FROM diary_tools WHERE type='alarm' AND enabled=1").all() as { id: string; user_id: string; label: string; time_of_day: string; tz: string; repeat_daily: number; next_fire_at: number | null }[];
   for (const alarm of alarms) {
+    if (!hasPush(alarm.user_id)) continue;
     const dueAt = Number(alarm.next_fire_at || 0) || nextAlarmAfter(alarm.time_of_day, alarm.tz || "UTC", now);
     if (!alarm.next_fire_at) {
       database.prepare("UPDATE diary_tools SET next_fire_at=? WHERE id=? AND user_id=? AND enabled=1 AND next_fire_at IS NULL").run(dueAt, alarm.id, alarm.user_id);
@@ -384,6 +386,7 @@ function processDiaryDue(): void {
   }
   const sessions = database.prepare("SELECT id,user_id,mode,planned_seconds,elapsed_seconds,current_started_at FROM diary_pomodoro_sessions WHERE status='running'").all() as { id: string; user_id: string; mode: string; planned_seconds: number; elapsed_seconds: number; current_started_at: number | null }[];
   for (const session of sessions) {
+    if (!hasPush(session.user_id)) continue;
     const elapsed = Number(session.elapsed_seconds || 0) + Math.max(0, Math.floor((now - Number(session.current_started_at || now)) / 1000));
     if (elapsed < session.planned_seconds) continue;
     const result = database.prepare("UPDATE diary_pomodoro_sessions SET status='completed',elapsed_seconds=planned_seconds,current_started_at=NULL,ended_at=? WHERE id=? AND user_id=? AND status='running'").run(now, session.id, session.user_id);

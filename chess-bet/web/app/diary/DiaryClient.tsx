@@ -22,6 +22,17 @@ type Attachment = { id: string; file_name: string; mime_type: string; size_bytes
 type View = "month" | "week" | "list";
 type DiaryTab = "today" | "notes" | "calendar" | "voice" | "clock" | "settings";
 type DiarySettings = { ui_lang: string; tz: string; week_start: number; clock_format: "12h" | "24h"; quiet_hours_json: string };
+type SpeechResultItem = { transcript: string };
+type SpeechResult = { isFinal: boolean; 0: SpeechResultItem };
+type SpeechResultEvent = { resultIndex: number; results: ArrayLike<SpeechResult> };
+type SpeechRecognitionLike = {
+  lang: string; continuous: boolean; interimResults: boolean;
+  onresult: ((event: SpeechResultEvent) => void) | null;
+  onerror: ((event: { error: string }) => void) | null;
+  onend: (() => void) | null;
+  start: () => void; stop: () => void;
+};
+type SpeechRecognitionConstructor = new () => SpeechRecognitionLike;
 type Dictionary = typeof ru;
 const dictionaries: Record<"ru" | "en", Dictionary> = { ru, en };
 const emoji: Record<string, string> = {
@@ -191,11 +202,16 @@ export default function DiaryClient() {
   }, [headers, token]);
 
   useEffect(() => { void load(); }, [load]);
+  useEffect(() => () => {
+    recognitionRef.current?.stop();
+    streamRef.current?.getTracks().forEach(track => track.stop());
+  }, []);
 
   useEffect(() => {
+    if (activeTab !== "clock" && tools.length === 0) return;
     const tick = () => {
       const now = Date.now();
-      setClockNow(now);
+      if (activeTab === "clock") setClockNow(now);
       for (const tool of tools) {
         const dueAt = tool.type === "timer"
           ? Number(tool.fire_at || 0)
@@ -216,7 +232,7 @@ export default function DiaryClient() {
     tick();
     const id = window.setInterval(tick, 1000);
     return () => window.clearInterval(id);
-  }, [tools, settings.tz, headers, t.timerFinished, t.alarmFired]);
+  }, [tools, settings.tz, headers, t.timerFinished, t.alarmFired, activeTab]);
 
 
 
@@ -380,15 +396,15 @@ export default function DiaryClient() {
 
   function startVoiceRecognition() {
     if (!voiceConsent) { setError(t.voiceConsentRequired); return; }
-    const Speech = (window as Window & { SpeechRecognition?: new () => any; webkitSpeechRecognition?: new () => any }).SpeechRecognition
-      || (window as Window & { webkitSpeechRecognition?: new () => any }).webkitSpeechRecognition;
+    const speechWindow = window as Window & { SpeechRecognition?: SpeechRecognitionConstructor; webkitSpeechRecognition?: SpeechRecognitionConstructor };
+    const Speech = speechWindow.SpeechRecognition || speechWindow.webkitSpeechRecognition;
     if (!Speech) { setError(t.speechUnavailable); return; }
     try {
       const recognition = new Speech();
       recognition.lang = isRu ? "ru-RU" : "en-US";
       recognition.continuous = true;
       recognition.interimResults = true;
-      recognition.onresult = (event: any) => {
+      recognition.onresult = (event: SpeechResultEvent) => {
         let finalText = "";
         for (let i = event.resultIndex; i < event.results.length; i++) {
           const item = event.results[i];
@@ -396,7 +412,7 @@ export default function DiaryClient() {
         }
         if (finalText) setVoiceTranscript(current => (current ? current + "\\n" : "") + finalText.trim());
       };
-      recognition.onerror = (event: any) => { setError(t.speechError + ": " + String(event.error || "unknown")); setVoiceListening(false); };
+      recognition.onerror = (event: { error: string }) => { setError(t.speechError + ": " + String(event.error || "unknown")); setVoiceListening(false); };
       recognition.onend = () => setVoiceListening(false);
       recognitionRef.current = recognition;
       recognition.start();

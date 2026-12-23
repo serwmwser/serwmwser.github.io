@@ -91,6 +91,7 @@ export default function DiaryClient() {
   const [error, setError] = useState("");
   const [message, setMessage] = useState("");
   const [showTemplates, setShowTemplates] = useState(false);
+  const [showArchived, setShowArchived] = useState(false);
   const [historyEntry, setHistoryEntry] = useState<Entry | null>(null);
   const [versions, setVersions] = useState<EntryVersion[]>([]);
   const [historyLoading, setHistoryLoading] = useState(false);
@@ -248,6 +249,7 @@ export default function DiaryClient() {
   }
 
   const filtered = useMemo(() => entries.filter(entry => {
+    if (Boolean(entry.archived) !== showArchived) return false;
     if (filter !== "all" && entry.category_key !== filter) return false;
     if (tagFilter && !(entry.tags || []).some(tag => tag.id === tagFilter)) return false;
     const q = query.trim().toLocaleLowerCase();
@@ -262,7 +264,7 @@ export default function DiaryClient() {
     }
     if (view === "month") return !at || (new Date(at).getFullYear() === period.getFullYear() && new Date(at).getMonth() === period.getMonth());
     return true;
-  }), [entries, filter, tagFilter, query, view, period]);
+  }), [entries, filter, tagFilter, query, view, period, showArchived]);
   const selectedEntries = filtered.filter(entry => when(entry) !== null && dateKey(new Date(when(entry)!)) === selected);
   const cells = view === "week" ? weekDays(period) : monthDays(period);
   const periodLabel = period.toLocaleDateString(isRu ? "ru-RU" : "en-US", { month: "long", year: "numeric" });
@@ -373,6 +375,7 @@ export default function DiaryClient() {
                 <button onClick={() => shiftPeriod(-1)} aria-label={t.previous} className="rounded-lg border px-3 py-2">‹</button>
                 <button onClick={() => { const now = new Date(); setPeriod(now); setSelected(dateKey(now)); }} className="rounded-lg border px-3 py-2 text-sm">{t.today}</button>
                 <button onClick={() => shiftPeriod(1)} aria-label={t.next} className="rounded-lg border px-3 py-2">›</button>
+                <button onClick={() => setShowArchived(value => !value)} className="rounded-lg border px-3 py-2 text-sm">{showArchived ? t.showActive : t.showArchived}</button>
                 <div className="flex rounded-lg border p-1">{(["month", "week", "list"] as View[]).map(v =>
                   <button key={v} onClick={() => setView(v)} className={"rounded-md px-3 py-1.5 text-sm " + (view === v ? "bg-emerald-600 text-white" : "opacity-70")}>{t.views[v]}</button>)}</div>
               </div>
@@ -411,12 +414,12 @@ export default function DiaryClient() {
                 <h3 className="mb-3 font-semibold">{fromKey(selected).toLocaleDateString(isRu ? "ru-RU" : "en-US", { weekday: "long", day: "numeric", month: "long" })}</h3>
                 {selectedEntries.length ? <div className="space-y-2">{selectedEntries.map(entry =>
                   <EntryRow key={entry.id} entry={entry} categories={categories} t={t} onEdit={editEntry} onDelete={deleteEntry} onHistory={openHistory}
-                    onToggle={done => updateEntry(entry, { status: done ? "done" : "open" })} />)}</div>
+                    onToggle={done => updateEntry(entry, { status: done ? "done" : "open" })} onArchive={item => updateEntry(item, { archived: item.archived ? 0 : 1 })} />)}</div>
                   : <p className="text-sm opacity-60">{t.noEntriesForDay}</p>}
               </div>
             </> : <div className="space-y-2">{filtered.length ? filtered.map(entry =>
               <EntryRow key={entry.id} entry={entry} categories={categories} t={t} onEdit={editEntry} onDelete={deleteEntry} onHistory={openHistory}
-                onToggle={done => updateEntry(entry, { status: done ? "done" : "open" })} />)
+                onToggle={done => updateEntry(entry, { status: done ? "done" : "open" })} onArchive={item => updateEntry(item, { archived: item.archived ? 0 : 1 })} />)
               : <p className="rounded-xl border p-5 text-sm opacity-60">{t.noEntries}</p>}</div>}
             {loading && <p className="mt-3 text-xs opacity-60">{t.loading}</p>}
           </section>
@@ -459,9 +462,10 @@ export default function DiaryClient() {
 function Metric({ value, label }: { value: number; label: string }) {
   return <div className="rounded-xl bg-black/[.035] p-3 dark:bg-white/[.05]"><div className="text-2xl font-bold">{value}</div><div className="text-xs opacity-60">{label}</div></div>;
 }
-function EntryRow({ entry, categories, t, onEdit, onDelete, onToggle, onHistory }: {
+function EntryRow({ entry, categories, t, onEdit, onDelete, onToggle, onHistory, onArchive }: {
   entry: Entry; categories: Category[]; t: Dictionary; onEdit: (entry: Entry) => void;
   onDelete: (entry: Entry) => void; onToggle: (done: boolean) => void; onHistory: (entry: Entry) => void;
+  onArchive: (entry: Entry) => void;
 }) {
   const cat = categories.find(c => c.key === entry.category_key);
   const at = when(entry);
@@ -479,6 +483,7 @@ function EntryRow({ entry, categories, t, onEdit, onDelete, onToggle, onHistory 
       {!!entry.tags?.length && <div className="mt-2 flex flex-wrap gap-1.5">{entry.tags.map(tag => <span key={tag.id} className="rounded-full border px-2 py-0.5 text-[11px]" style={{ borderColor: tag.color, color: tag.color }}>{tag.name}</span>)}</div>}
     </div>
     <div className="flex shrink-0 flex-wrap gap-1">
+      <button onClick={() => onArchive(entry)} aria-label={entry.archived ? t.unarchive : t.archive} className="rounded-lg border px-2 py-1 text-xs">{entry.archived ? t.unarchive : t.archive}</button>
       <button onClick={() => onHistory(entry)} aria-label={t.versionHistory} className="rounded-lg border px-2 py-1 text-xs">{t.history}</button>
       <button onClick={() => onEdit(entry)} aria-label={t.edit} className="rounded-lg border px-2 py-1 text-xs">{t.edit}</button>
       <button onClick={() => onDelete(entry)} aria-label={t.delete} className="rounded-lg border px-2 py-1 text-xs">{t.delete}</button>

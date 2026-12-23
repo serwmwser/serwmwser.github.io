@@ -32,6 +32,8 @@ export const ROUTES = {
   about: `${BASE}/about/`,
   tournaments: `${BASE}/tournaments/`,
   token: `${BASE}/token/`,
+  diary: `${BASE}/diary/`,
+  diaryApp: `${BASE}/diary/app/`,
   join: `${BASE}/join/`,
   whitepaper: `${BASE}/whitepaper/`,
   transparency: `${BASE}/transparency/`,

@@ -1304,3 +1304,57 @@ Diary не позиционировать как ещё один список д
 7. Только после этого начать реализацию небольшими PR под выключенным NEXT_PUBLIC_FEATURE_DIARY / FEATURE_DIARY.
 
 До завершения сверки VPS не начинать изменения production DB, не включать Diary feature flag и не утверждать, что серверный runtime аудит пройден.
+
+
+#### 13.27.1. Фактическая read-only сверка VPS по выводу пользователя (23.12.2026)
+
+Получен вывод команд с VPS `84.200.80.66`. Подтверждено:
+
+| Проверка | Фактический результат | Вывод |
+|---|---|---|
+| Каталог приложения | Команды выполнены из `/opt/chessbet/chess-bet` | Путь репозитория соответствует ожидаемому deployment path |
+| Локальный Git commit | `0d3469a1396eeb64e18f8d724221ab962e9a071e` | VPS checkout не совпадает с проверенным GitHub main на момент сверки |
+| Git branch/tracking | `main...origin/main` | Локальная ветка main указывает на свой origin/main; это само по себе не доказывает актуальность относительно GitHub main |
+| Рабочее дерево | Изменён `server/src/search.ts`; присутствуют untracked backup-файлы `server/src/index.ts.news-backup`, `server/src/translate.ts.bak`, `web/app/layout.tsx.bak`, `web/app/layout.tsx.bak2` | Есть локальные изменения и резервные файлы. Не выполнять reset, clean, checkout, pull или перезапись этих файлов до отдельного изучения и сохранения |
+| systemd service | `chessbet.service`: ActiveState=active, SubState=running, MainPID=25585 | Backend service запущен |
+| systemd WorkingDirectory | `/opt/chessbet/chess-bet/server` | Совпадает с ожидаемым каталогом backend |
+| Фактический cwd процесса | `/opt/chessbet/chess-bet/server` | Работающий PID 25585 запущен из ожидаемого backend-каталога |
+| Команда процесса | `npm run start:prod`; старт процесса: 23.12.2026 07:10:38 | Подтверждён активный production-процесс, но не версия загруженного кода после последующих локальных изменений |
+| Unit-файл | `/etc/systemd/system/chessbet.service` | Используется ожидаемый systemd unit |
+
+На момент этой сверки GitHub `main` был `0ce09629dbddab4d82cfc2a7630137797acabce3`, а VPS — `0d3469a1396eeb64e18f8d724221ab962e9a071e`. Следовательно, нельзя считать VPS синхронизированным с GitHub main. Нужна отдельная проверка истории commit/remote и содержимого локальных изменений. Ничего не обновлять автоматически.
+
+**Важно:** найденные локальные изменения и backup-файлы не удалять и не перезаписывать. В частности, `server/src/search.ts` может содержать незакоммиченную рабочую правку; сначала получить diff и определить её назначение. Резервные копии также не считать мусором без просмотра/архивирования.
+
+#### 13.27.2. Следующая безопасная проверка production DB (ещё не выполнена)
+
+По исходнику GitHub main `server/src/social.ts`:
+- используется `better-sqlite3`;
+- путь БД задаётся `process.env.SOCIAL_DB || "./data/social.db"`;
+- фактический путь зависит от значения `SOCIAL_DB` в окружении сервиса и его working directory. При отсутствии переменной путь по умолчанию разрешается относительно `/opt/chessbet/chess-bet/server`.
+
+Путь production DB, фактическое значение переменной, схема таблиц, права и наличие backup пока не подтверждены. Следующая команда предназначена только для чтения конфигурации пути; она не выводит другие переменные окружения и секреты:
+
+    echo "===== SOCIAL_DB CONFIG (PATH ONLY) ====="
+    if grep -Eq '^[[:space:]]*SOCIAL_DB=' /etc/chessbet.env; then
+      sed -n 's/^[[:space:]]*SOCIAL_DB=//p' /etc/chessbet.env
+    else
+      echo "SOCIAL_DB is not explicitly set in /etc/chessbet.env; source default is ./data/social.db"
+    fi
+
+После установления пути определить абсолютный путь с учётом WorkingDirectory и проверить только метаданные файла (не содержимое личных записей):
+
+    DB_PATH="/opt/chessbet/chess-bet/server/data/social.db"
+    realpath -e "$DB_PATH"
+    stat -c 'owner=%U group=%G mode=%a size=%s modified=%y' "$DB_PATH"
+    command -v sqlite3
+
+Приведённый `DB_PATH` — только ожидаемый default, а не утверждение о фактическом пути. Если `SOCIAL_DB` задан, подставить его реальное значение, корректно разрешив относительный путь от WorkingDirectory. Не запускать sqlite-команды на guessed path.
+
+После подтверждения точного пути выполнить read-only проверку SQLite (без выборки пользовательских данных):
+
+    sqlite3 -readonly "file:/ABSOLUTE/CONFIRMED/PATH?mode=ro" "PRAGMA query_only=ON; PRAGMA integrity_check; SELECT name, type FROM sqlite_master WHERE type IN ('table','index') ORDER BY type,name;"
+
+Эта проверка не должна менять production DB. Не выполнять `CREATE`, `INSERT`, `UPDATE`, `DELETE`, миграции, vacuum или тестовые операции. Отдельно выяснить, существует ли актуальная резервная копия, не создавая новую копию без согласования окна/места и проверки свободного диска.
+
+**Статус после получения вывода:** Git/runtime service/cwd проверены частично и документированы; commit mismatch и dirty working tree выявлены. DB path/schema/backup пока не проверены. Перед Diary реализацией требуется закончить read-only DB аудит и разобраться с локальными изменениями VPS. Production service, исходники, БД и пользовательские данные в ходе этой сверки не менялись.

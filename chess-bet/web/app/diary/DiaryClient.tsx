@@ -191,7 +191,7 @@ export default function DiaryClient() {
     }
   }
   async function saveEntry() {
-    if (!token || (!title.trim() && !body.trim()) || saving) return;
+    if (!token || (!title.trim() && !body.trim() && pendingFiles.length === 0) || saving) return;
     setSaving(true); setError(""); setMessage("");
     const at = timestamp(date);
     const payload = {
@@ -422,7 +422,7 @@ export default function DiaryClient() {
               <input type="datetime-local" value={date} onChange={e => setDate(e.target.value)} className="w-full rounded-xl border bg-transparent px-3 py-3" />
             </label>
             <div className="mt-4 flex flex-wrap gap-2">
-              <button onClick={saveEntry} disabled={saving || (!title.trim() && !body.trim())} className="rounded-xl bg-emerald-600 px-5 py-3 font-semibold text-white disabled:opacity-50">
+              <button onClick={saveEntry} disabled={saving || recording || (!title.trim() && !body.trim() && pendingFiles.length === 0)} className="rounded-xl bg-emerald-600 px-5 py-3 font-semibold text-white disabled:opacity-50">
                 {saving ? t.saving : editing ? t.saveChanges : t.save}
               </button>
               {!editing && <button onClick={clearEditor} className="rounded-xl border px-4 py-3 text-sm">{t.clear}</button>}
@@ -479,11 +479,12 @@ export default function DiaryClient() {
                     data-selected={selected === key}
                     data-today={key === dateKey(new Date())}
                     data-other-month={otherMonth && view === "month"}
+                    data-has-entries={dayEntries.length > 0}
                     className={"diary-calendar-day min-h-20 min-w-0 rounded-xl border p-1.5 text-left sm:min-h-24 sm:p-2 " + (selected === key ? "is-selected " : "") + (otherMonth && view === "month" ? "is-other-month" : "")}>
                     <span className="text-xs font-medium">{day.getDate()}</span>
                     <span className="mt-1 flex flex-col gap-1">{dayEntries.slice(0, 2).map(entry =>
                       <span key={entry.id} className="block truncate rounded px-1 py-0.5 text-[10px]" style={{ backgroundColor: (categories.find(c => c.key === entry.category_key)?.color || "#94A3B8") + "25" }}>
-                        {entry.type === "task" ? "☑ " : entry.type === "event" ? "◷ " : "• "}{entry.title || t.untitled}
+                        {when(entry) ? new Date(when(entry)!).toLocaleTimeString(isRu ? "ru-RU" : "en-US", { hour: "2-digit", minute: "2-digit" }) + " " : ""}{entry.type === "task" ? "☑ " : entry.type === "event" ? "◷ " : "• "}{entry.title || t.untitled}
                       </span>)}
                       {dayEntries.length > 2 && <span className="text-[10px] opacity-60">+{dayEntries.length - 2}</span>}</span>
                   </button>;

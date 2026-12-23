@@ -201,13 +201,12 @@ export async function handleWorldNews(req: http.IncomingMessage, res: http.Serve
     else void refresh();
   }
 
-  const worldItems = cache.items.filter((item) => isFresh(item))
-    .sort((a, b) => Date.parse(b.publishedAt) - Date.parse(a.publishedAt)).slice(0, 10);
   let selected: NewsItem[] = [];
   let scope: "local" | "country" | "world" | "mixed" = "world";
   let sourceUpdatedAt = cache.updatedAt || null;
   let localCount = 0;
   let countryCount = 0;
+  let worldCount = 0;
 
   if (hasLocalQuery) {
     const cacheKey = (city + "|" + country).toLowerCase();
@@ -297,11 +296,12 @@ export async function handleWorldNews(req: http.IncomingMessage, res: http.Serve
       if (!seen.has(item.url)) {
         selected.push(item);
         seen.add(item.url);
+        worldCount++;
       }
     }
   }
 
-  if (localCount && selected.length > localCount) scope = "mixed";
+  if ((localCount || countryCount) && (countryCount || worldCount)) scope = "mixed";
   else if (localCount) scope = "local";
   else if (countryCount) scope = "country";
   else scope = "world";
@@ -317,10 +317,10 @@ export async function handleWorldNews(req: http.IncomingMessage, res: http.Serve
     ok: true,
     items,
     scope,
-    location: scope === "local" || scope === "mixed" ? { city, country, countryName: countryName || country } : null,
+    location: localCount ? { city, country, countryName: countryName || country } : null,
     sourceUpdatedAt,
-    stale: scope === "world" || scope === "country" ? (!cache.updatedAt || Date.now() - cache.updatedAt >= TTL || cache.warning === "stale") : false,
-    partial: scope === "world" || scope === "country" ? cache.warning === "partial" : false,
+    stale: worldCount > 0 || scope === "world" ? (!cache.updatedAt || Date.now() - cache.updatedAt >= TTL || cache.warning === "stale") : false,
+    partial: worldCount > 0 || scope === "world" ? cache.warning === "partial" : false,
     language: requested,
   });
 }

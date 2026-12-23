@@ -109,6 +109,20 @@ function db(): Database.Database {
       );
     })();
   }
+  if (version < 3) {
+    database.transaction(() => {
+      database!.exec(`
+        CREATE TABLE IF NOT EXISTS diary_tools (
+          id TEXT PRIMARY KEY, user_id TEXT NOT NULL, type TEXT NOT NULL CHECK(type IN ('timer','alarm')),
+          label TEXT NOT NULL DEFAULT '', fire_at INTEGER, duration_ms INTEGER, time_of_day TEXT,
+          tz TEXT NOT NULL DEFAULT 'UTC', enabled INTEGER NOT NULL DEFAULT 1,
+          created_at INTEGER NOT NULL, updated_at INTEGER NOT NULL
+        );
+        CREATE INDEX IF NOT EXISTS diary_tools_owner_enabled ON diary_tools(user_id,enabled,type);
+        INSERT OR IGNORE INTO diary_schema_migrations(version,applied_at) VALUES (3,strftime('%s','now')*1000);
+      `);
+    })();
+  }
   return database;
 }
 
@@ -275,6 +289,41 @@ export async function handleDiary(req: http.IncomingMessage, res: http.ServerRes
         week_start=excluded.week_start,clock_format=excluded.clock_format,quiet_hours_json=excluded.quiet_hours_json,updated_at=excluded.updated_at`)
         .run(viewer, lang, tz, week === 0 || week === 6 ? week : 1, format, quiet, now);
       return send(res, 200, { ok: true });
+    }
+
+    if (p === "/api/diary/tools" && req.method === "GET") {
+      const tools = database.prepare("SELECT id,type,label,fire_at,duration_ms,time_of_day,tz,enabled,created_at,updated_at FROM diary_tools WHERE user_id=? AND enabled=1 ORDER BY created_at DESC").all(viewer);
+      return send(res, 200, { ok: true, tools });
+    }
+
+    if (p === "/api/diary/tools" && req.method === "POST") {
+      const body = await readBody(req, 8_000);
+      const type = clean(body.type, 8);
+      const label = clean(body.label, 80);
+      const id = crypto.randomUUID();
+      if (type === "timer") {
+        const seconds = Number(body.duration_seconds);
+        if (!Number.isSafeInteger(seconds) || seconds < 1 || seconds > 604800) return send(res, 400, { ok: false, error: "bad_timer_duration" });
+        database.prepare("INSERT INTO diary_tools(id,user_id,type,label,fire_at,duration_ms,time_of_day,tz,enabled,created_at,updated_at) VALUES(?,?, 'timer',?,?,?,NULL,'UTC',1,?,?)")
+          .run(id, viewer, label || "Timer", now + seconds * 1000, seconds * 1000, now, now);
+        return send(res, 201, { ok: true, tool: { id, type, label: label || "Timer", fire_at: now + seconds * 1000, duration_ms: seconds * 1000, enabled: 1 } });
+      }
+      if (type === "alarm") {
+        const timeOfDay = clean(body.time_of_day, 5);
+        const tz = clean(body.tz, 80) || "UTC";
+        if (!/^([01]\\d|2[0-3]):[0-5]\\d$/.test(timeOfDay)) return send(res, 400, { ok: false, error: "bad_alarm_time" });
+        try { new Intl.DateTimeFormat("en", { timeZone: tz }); } catch { return send(res, 400, { ok: false, error: "bad_timezone" }); }
+        database.prepare("INSERT INTO diary_tools(id,user_id,type,label,fire_at,duration_ms,time_of_day,tz,enabled,created_at,updated_at) VALUES(?,?, 'alarm',?,NULL,NULL,?,?,1,?,?)")
+          .run(id, viewer, label || "Alarm", timeOfDay, tz, now, now);
+        return send(res, 201, { ok: true, tool: { id, type, label: label || "Alarm", time_of_day: timeOfDay, tz, enabled: 1 } });
+      }
+      return send(res, 400, { ok: false, error: "bad_tool_type" });
+    }
+
+    const diaryToolMatch = p.match(/^\\/api\\/diary\\/tools\\/([a-f0-9-]{36})$/i);
+    if (diaryToolMatch && req.method === "DELETE") {
+      const result = database.prepare("DELETE FROM diary_tools WHERE id=? AND user_id=?").run(diaryToolMatch[1], viewer);
+      return send(res, result.changes ? 200 : 404, result.changes ? { ok: true } : { ok: false, error: "not_found" });
     }
 
     if (p === "/api/diary/tags" && req.method === "GET") {
@@ -573,7 +622,7 @@ export async function handleDiary(req: http.IncomingMessage, res: http.ServerRes
       }
     }
 
-    if (p === "/api/diary/entries" || p === "/api/diary/categories" || p === "/api/diary/settings" || p === "/api/diary/tags") {
+    if (p === "/api/diary/entries" || p === "/api/diary/categories" || p === "/api/diary/settings" || p === "/api/diary/tags" || p === "/api/diary/tools") {
       res.setHeader("Allow", "GET, POST, PUT, PATCH, DELETE");
       return send(res, 405, { ok: false, error: "method_not_allowed" });
     }

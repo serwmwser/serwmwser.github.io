@@ -233,5 +233,7 @@
   "pushSubscribeFailed": "Could not enable background notifications.",
   "enableBackgroundPush": "Enable background alarms and notifications",
   "pomodoroStartFailed": "Could not start the Pomodoro session.",
-  "pomodoroUpdateFailed": "Could not update the Pomodoro session."
+  "pomodoroUpdateFailed": "Could not update the Pomodoro session.",
+  "listenToReply": "Listen to reply",
+  "stopSpeaking": "Stop speaking"
 }

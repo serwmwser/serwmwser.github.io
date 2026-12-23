@@ -74,6 +74,9 @@ export default function DiaryClient() {
   const t = isRu ? dictionaries.ru : dictionaries.en;
   const [categories, setCategories] = useState<Category[]>([]);
   const [entries, setEntries] = useState<Entry[]>([]);
+  const [trashEntries, setTrashEntries] = useState<Entry[]>([]);
+  const [showTrash, setShowTrash] = useState(false);
+  const [trashLoading, setTrashLoading] = useState(false);
   const [tags, setTags] = useState<Tag[]>([]);
   const [tagIds, setTagIds] = useState<string[]>([]);
   const [tagFilter, setTagFilter] = useState("");
@@ -121,17 +124,27 @@ export default function DiaryClient() {
     setLoading(true);
     setError("");
     try {
-      const [cr, er, tr] = await Promise.all([
+      const [cr, tr] = await Promise.all([
         fetch(API_URL + "/api/diary/categories", { headers, cache: "no-store" }),
-        fetch(API_URL + "/api/diary/entries?limit=100", { headers, cache: "no-store" }),
         fetch(API_URL + "/api/diary/tags", { headers, cache: "no-store" }),
       ]);
-      const [c, e, tagResult] = await Promise.all([cr.json(), er.json(), tr.json()]);
+      const [c, tagResult] = await Promise.all([cr.json(), tr.json()]);
       if (!cr.ok || !c.ok) throw new Error(c.error || "categories_load_failed");
-      if (!er.ok || !e.ok) throw new Error(e.error || "entries_load_failed");
       if (!tr.ok || !tagResult.ok) throw new Error(tagResult.error || "tags_load_failed");
+      const allEntries: Entry[] = [];
+      let offset = 0;
+      let hasMore = true;
+      while (hasMore) {
+        const response = await fetch(API_URL + "/api/diary/entries?limit=100&offset=" + offset, { headers, cache: "no-store" });
+        const page = await response.json();
+        if (!response.ok || !page.ok) throw new Error(page.error || "entries_load_failed");
+        allEntries.push(...(page.entries || []));
+        hasMore = Boolean(page.has_more);
+        offset = Number(page.next_offset ?? offset + (page.entries || []).length);
+        if (!page.entries?.length) hasMore = false;
+      }
       setCategories(c.categories || []);
-      setEntries(e.entries || []);
+      setEntries(allEntries);
       setTags(tagResult.tags || []);
     } catch (e) { setError((e as Error).message); }
     finally { setLoading(false); }
@@ -332,6 +345,27 @@ export default function DiaryClient() {
     } catch (e) { setError((e as Error).message); }
   }
 
+  async function loadTrash() {
+    if (!token) return;
+    setTrashLoading(true); setError("");
+    try {
+      const response = await fetch(API_URL + "/api/diary/trash", { headers, cache: "no-store" });
+      const result = await response.json();
+      if (!response.ok || !result.ok) throw new Error(result.error || "trash_load_failed");
+      setTrashEntries(result.entries || []);
+    } catch (e) { setError((e as Error).message); }
+    finally { setTrashLoading(false); }
+  }
+  async function restoreDeletedEntry(entry: Entry) {
+    try {
+      const response = await fetch(API_URL + "/api/diary/entries/" + entry.id + "/restore", { method: "POST", headers });
+      const result = await response.json();
+      if (!response.ok || !result.ok) throw new Error(result.error || "restore_failed");
+      setMessage(t.restoredFromTrash);
+      await Promise.all([load(), loadTrash()]);
+    } catch (e) { setError((e as Error).message); }
+  }
+
   const filtered = useMemo(() => entries.filter(entry => {
     if (Boolean(entry.archived) !== showArchived) return false;
     if (filter !== "all" && entry.category_key !== filter) return false;
@@ -529,10 +563,22 @@ export default function DiaryClient() {
                 <button onClick={() => { const now = new Date(); setPeriod(now); setSelected(dateKey(now)); setDayOpen(false); }} className="rounded-lg border px-3 py-2 text-sm">{t.today}</button>
                 <button onClick={() => shiftPeriod(1)} aria-label={t.next} className="rounded-lg border px-3 py-2">›</button>
                 <button onClick={() => setShowArchived(value => !value)} className="rounded-lg border px-3 py-2 text-sm">{showArchived ? t.showActive : t.showArchived}</button>
+                <button onClick={() => { const next = !showTrash; setShowTrash(next); if (next) void loadTrash(); }} className="rounded-lg border px-3 py-2 text-sm">{showTrash ? t.hideTrash : t.trash}</button>
                 <div className="flex rounded-lg border p-1">{(["month", "week", "list"] as View[]).map(v =>
                   <button key={v} onClick={() => setView(v)} className={"rounded-md px-3 py-1.5 text-sm " + (view === v ? "bg-violet-600 text-white" : "opacity-70")}>{t.views[v]}</button>)}</div>
               </div>
             </div>
+            {showTrash && <section className="mb-4 rounded-2xl border p-4">
+              <div className="mb-3 flex items-center justify-between gap-3"><h3 className="font-semibold">{t.trash}</h3>
+                <span className="text-xs opacity-60">{t.trashRetention}</span></div>
+              {trashLoading ? <p className="text-sm opacity-60">{t.loading}</p> : trashEntries.length ? <div className="space-y-2">
+                {trashEntries.map(entry => <div key={entry.id} className="flex min-w-0 flex-wrap items-center justify-between gap-3 rounded-xl border p-3">
+                  <div className="min-w-0"><p className="break-words text-sm font-medium">{entry.title || t.untitled}</p>
+                    <p className="text-xs opacity-60">{new Date(Number((entry as Entry & { deleted_at?: number }).deleted_at || entry.updated_at)).toLocaleString(isRu ? "ru-RU" : "en-US")}</p></div>
+                  <button type="button" onClick={() => void restoreDeletedEntry(entry)} className="shrink-0 rounded-lg border px-3 py-2 text-xs">{t.restoreFromTrash}</button>
+                </div>)}
+              </div> : <p className="text-sm opacity-60">{t.trashEmpty}</p>}
+            </section>}
             <div className="mb-3 grid gap-2 sm:grid-cols-[minmax(0,1fr)_220px]">
               <input value={query} onChange={e => setQuery(e.target.value)} placeholder={t.search} className="min-w-0 rounded-xl border bg-transparent px-3 py-2.5 text-sm" />
               <select value={filter} onChange={e => setFilter(e.target.value)} className="min-w-0 rounded-xl border bg-transparent px-3 py-2.5 text-sm">

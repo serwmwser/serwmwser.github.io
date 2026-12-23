@@ -131,5 +131,14 @@
   "backToCalendar": "Back to calendar",
   "newDayNote": "New day note",
   "addDayNote": "Add a note",
-  "emptyHour": "No entries"
+  "emptyHour": "No entries",
+  "todayOverview": "Today",
+  "openToday": "Open today's plan",
+  "overdue": "Overdue",
+  "dueToday": "Tasks today",
+  "todayEvents": "Events today",
+  "manageSpheres": "Manage spheres",
+  "sphereSettingsHint": "Choose which life spheres appear in your diary. You can hide and re-enable them at any time.",
+  "enabled": "Enabled",
+  "keepOneSphere": "Keep at least one sphere enabled."
 }

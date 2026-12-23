@@ -26,9 +26,14 @@ export default function DiaryClient() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
 
-  const headers = useMemo(() => {
+  const headers = useMemo<HeadersInit>(() => {
     const [wallet, bearer] = token.split("|");
-    return bearer ? { authorization: `Bearer ${bearer}`, "x-wallet": wallet, "content-type": "application/json" } : { "content-type": "application/json" };
+    const value: Record<string, string> = { "content-type": "application/json" };
+    if (bearer) {
+      value.authorization = `Bearer ${bearer}`;
+      value["x-wallet"] = wallet;
+    }
+    return value;
   }, [token]);
 
   const load = useCallback(async () => {
@@ -54,7 +59,7 @@ export default function DiaryClient() {
     setBusy(true);
     setError("");
     try {
-      const response = await fetch("/api/diary/entries", {
+      const response = await fetch(`${API_URL}/api/diary/entries`, {
         method: "POST", headers,
         body: JSON.stringify({ type: "note", title, body_md: body, category_key: category, lang: ruMode ? "ru" : "en", tz: Intl.DateTimeFormat().resolvedOptions().timeZone }),
       });

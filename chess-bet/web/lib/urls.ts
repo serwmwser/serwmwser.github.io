@@ -5,6 +5,7 @@ export const SITE_URL = "https://himeet.online";
 
 export const ROUTES = {
   home: `${BASE}/`,
+  diary: `${BASE}/diary/`,
   profile: `${BASE}/u/`,
   feed: `${BASE}/feed/`,
   messages: `${BASE}/messages/`,

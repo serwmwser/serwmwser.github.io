@@ -1118,7 +1118,7 @@ export default function DiaryClient() {
           {voiceAiLoading ? t.aiThinking : t.askVoiceAi}
         </button>
         {voiceAiReply && <div className="mt-4 rounded-xl border p-4"><h3 className="font-semibold">{t.voiceAssistant}</h3><p className="mt-2 whitespace-pre-wrap text-sm">{voiceAiReply}</p><div className="mt-3 flex gap-2"><button type="button" onClick={speakAssistantReply} className="rounded-full border px-3 py-2 text-xs">{t.listenToReply}</button>{voiceSpeaking && <button type="button" onClick={stopAssistantSpeech} className="rounded-full border px-3 py-2 text-xs">{t.stopSpeaking}</button>}</div></div>}
-        {voiceAiNote && <div className="mt-3 rounded-xl border p-4"><h3 className="font-semibold">{t.suggestedTasks}</h3><p className="mt-2 whitespace-pre-wrap text-sm">{voiceAiNote}</p><button type="button" onClick={useAssistantNote} className="mt-3 rounded-full border px-4 py-2 text-sm">{t.useAssistantNote}</button></div>}
+        {voiceAiNote && <div className="mt-3 rounded-xl border p-4"><h3 className="font-semibold">{t.suggestedNote}</h3><p className="mt-2 whitespace-pre-wrap text-sm">{voiceAiNote}</p><button type="button" onClick={useAssistantNote} className="mt-3 rounded-full border px-4 py-2 text-sm">{t.useAssistantNote}</button></div>}
         {voiceAiTasks.length > 0 && <div className="mt-3 rounded-xl border p-4">
           <h3 className="font-semibold">{t.suggestedTasks} ({voiceAiTasks.length})</h3>
           <ul className="mt-2 list-disc space-y-2 pl-5 text-sm">{voiceAiTasks.map((task, index) => <li key={index}>{task.title}{task.due_at ? <span className="ml-2 opacity-60">{new Date(task.due_at).toLocaleString(isRu ? "ru-RU" : "en-US")}</span> : null}</li>)}</ul>

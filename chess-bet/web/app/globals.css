@@ -2801,3 +2801,9 @@ input:not([type=checkbox]):not([type=radio]),select,textarea{max-width:100%;min-
 @media (max-width: 420px) { .diary-page .diary-calendar-day { min-height: 66px; padding: 5px; border-radius: 10px; } }
 
 .diary-page .diary-calendar-day[data-has-entries="true"]::after { content: ""; display: block; width: 6px; height: 6px; margin-top: 5px; border-radius: 999px; background: linear-gradient(135deg,#ec4899,#8b5cf6); box-shadow: 0 0 0 3px rgba(139,92,246,.10); }
+
+.diary-page .diary-entry-card { border-color: rgba(139,92,246,.16); background: linear-gradient(135deg,rgba(255,255,255,.82),rgba(245,240,255,.64)); box-shadow: 0 5px 16px rgba(58,35,100,.045); }
+.dark .diary-page .diary-entry-card { border-color: rgba(196,181,253,.14); background: linear-gradient(135deg,rgba(48,36,68,.78),rgba(27,22,43,.86)); }
+.diary-page .diary-primary { background: linear-gradient(100deg,#7c3aed,#9333ea 58%,#c026d3); box-shadow: 0 5px 0 rgba(91,33,182,.24),0 10px 20px -9px rgba(124,58,237,.6); }
+.diary-page .diary-primary:hover { filter: brightness(1.06); transform: translateY(-1px); }
+.diary-page .diary-primary:active { transform: translateY(2px); box-shadow: 0 2px 0 rgba(91,33,182,.24); }

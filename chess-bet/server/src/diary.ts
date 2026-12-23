@@ -235,7 +235,14 @@ export async function handleDiary(req: http.IncomingMessage, res: http.ServerRes
       const id = crypto.randomUUID();
       const tz = clean(body.tz, 80) || "UTC";
       try { new Intl.DateTimeFormat("en", { timeZone: tz }); } catch { return send(res, 400, { ok: false, error: "bad_timezone" }); }
-      const sensitive = SPHERES.some((s) => s[0] === category && s[5] === "sensitive");\n      const safeTitle = protect(title, sensitive);\n      const safeBody = protect(bodyMd, sensitive);\n      const safePlain = protect(bodyMd.replace(/[#*_\\x60>\\[\\]()!-]/g, " ").slice(0, 40_000), sensitive);\n      const safePayload = protect(JSON.stringify(body.payload && typeof body.payload === "object" ? body.payload : {}), sensitive);\n      const insert = database.transaction(() => {
+      if (!SPHERES.some((s) => s[0] === category)) return send(res, 400, { ok: false, error: "bad_category" });
+      const sensitive = SPHERES.some((s) => s[0] === category && s[5] === "sensitive");
+      const safeTitle = protect(title, sensitive);
+      const safeBody = protect(bodyMd, sensitive);
+      const plain = bodyMd.replace(/[#*_`>\\[\\]()!-]/g, " ").slice(0, 40_000);
+      const safePlain = protect(plain, sensitive);
+      const safePayload = protect(JSON.stringify(body.payload && typeof body.payload === "object" ? body.payload : {}), sensitive);
+      const insert = database.transaction(() => {
         database.prepare(`INSERT INTO diary_entries(id,user_id,type,title,body_md,body_plain,lang,category_key,payload_json,tz,
           due_at,start_at,end_at,priority,rrule,status,created_at,updated_at)
           VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`).run(id, viewer, type, safeTitle, safeBody, safePlain,
@@ -269,7 +276,7 @@ export async function handleDiary(req: http.IncomingMessage, res: http.ServerRes
         const sensitive = SPHERES.some((s) => s[0] === category && s[5] === "sensitive");
         const safeTitle = protect(title, sensitive);
         const safeBody = protect(bodyMd, sensitive);
-        const safePlain = protect(bodyMd.replace(/[#*_\\x60>\\[\\]()!-]/g, " ").slice(0, 40_000), sensitive);
+        const safePlain = protect(bodyMd.replace(/[#*_`>\\[\\]()!-]/g, " ").slice(0, 40_000), sensitive);
         database.transaction(() => {
           database.prepare(`UPDATE diary_entries SET title=?,body_md=?,body_plain=?,category_key=?,pinned=?,archived=?,status=?,updated_at=?
             WHERE id=? AND user_id=?`).run(safeTitle, safeBody, safePlain,

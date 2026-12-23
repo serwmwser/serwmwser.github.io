@@ -129,12 +129,12 @@ export default function DiaryClient() {
     setLoading(true);
     setError("");
     try {
-      const [cr, tr] = await Promise.all([
+      const [cr, tr, srResponse] = await Promise.all([
         fetch(API_URL + "/api/diary/categories", { headers, cache: "no-store" }),
         fetch(API_URL + "/api/diary/tags", { headers, cache: "no-store" }),
         fetch(API_URL + "/api/diary/settings", { headers, cache: "no-store" }),
       ]);
-      const [c, tagResult, sr] = await Promise.all([cr.json(), tr.json(), fetch(API_URL + "/api/diary/settings", { headers, cache: "no-store" }).then(r => r.json())]);
+      const [c, tagResult, sr] = await Promise.all([cr.json(), tr.json(), srResponse.json()]);
       if (!cr.ok || !c.ok) throw new Error(c.error || "categories_load_failed");
       if (!tr.ok || !tagResult.ok) throw new Error(tagResult.error || "tags_load_failed");
       const allEntries: Entry[] = [];

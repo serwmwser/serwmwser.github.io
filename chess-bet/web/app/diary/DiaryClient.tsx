@@ -396,11 +396,15 @@ export default function DiaryClient() {
 
   async function saveSettings() {
     if (!token || settingsSaving) return;
+    const tz = settings.tz.trim() || "UTC";
+    try { new Intl.DateTimeFormat("en", { timeZone: tz }); }
+    catch { setError(t.badTimezone); return; }
+    setSettings(current => ({ ...current, tz }));
     setSettingsSaving(true); setError(""); setMessage("");
     try {
       const response = await fetch(API_URL + "/api/diary/settings", {
         method: "PUT", headers,
-        body: JSON.stringify({ ui_lang: isRu ? "ru" : "en", tz: settings.tz, week_start: settings.week_start, clock_format: settings.clock_format }),
+        body: JSON.stringify({ ui_lang: isRu ? "ru" : "en", tz, week_start: settings.week_start, clock_format: settings.clock_format }),
       });
       const result = await response.json();
       if (!response.ok || !result.ok) throw new Error(result.error || "settings_save_failed");

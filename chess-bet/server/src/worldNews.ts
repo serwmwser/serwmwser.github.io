@@ -21,6 +21,7 @@ const FEEDS = [
 ];
 const LOCAL_TTL = 15 * 60_000;
 const localCache = new Map<string, { items: NewsItem[]; updatedAt: number }>();
+const countryCache = new Map<string, { items: NewsItem[]; updatedAt: number }>();
 let cache: NewsCache = { items: [], updatedAt: 0 };
 let refreshing: Promise<void> | null = null;
 const translatedCache = new Map<string, NewsItem>();
@@ -172,6 +173,11 @@ async function translateItems(items: NewsItem[], language: string): Promise<News
   while (translatedCache.size > 500) translatedCache.delete(translatedCache.keys().next().value as string);
   return output;
 }
+function regionLanguageFor(countryCode: string, fallback: string): string {
+  const languages: Record<string, string> = { NL: "nl", BE: "nl", DE: "de", FR: "fr", ES: "es", IT: "it", PT: "pt", GB: "en", US: "en", CA: "en", RU: "ru", UA: "uk", PL: "pl", TR: "tr", IN: "en", JP: "ja", KR: "ko", CN: "zh" };
+  return languages[countryCode] || fallback;
+}
+
 export async function handleWorldNews(req: http.IncomingMessage, res: http.ServerResponse, url: URL): Promise<boolean> {
   if (url.pathname !== "/api/world-news") return false;
   const send = (status: number, data: unknown) => {
@@ -195,22 +201,24 @@ export async function handleWorldNews(req: http.IncomingMessage, res: http.Serve
     else void refresh();
   }
 
-  let selected = cache.items.filter((item) => isFresh(item))
+  const worldItems = cache.items.filter((item) => isFresh(item))
     .sort((a, b) => Date.parse(b.publishedAt) - Date.parse(a.publishedAt)).slice(0, 10);
-  let scope: "local" | "world" = "world";
+  let selected: NewsItem[] = [];
+  let scope: "local" | "country" | "world" | "mixed" = "world";
   let sourceUpdatedAt = cache.updatedAt || null;
+  let localCount = 0;
+  let countryCount = 0;
 
   if (hasLocalQuery) {
     const cacheKey = (city + "|" + country).toLowerCase();
     const cachedLocal = localCache.get(cacheKey);
-    if (cachedLocal && Date.now() - cachedLocal.updatedAt < LOCAL_TTL) {
-      selected = cachedLocal.items;
-      sourceUpdatedAt = cachedLocal.updatedAt;
-      if (selected.length) scope = "local";
-    } else {
+    let localItems: NewsItem[] = cachedLocal && Date.now() - cachedLocal.updatedAt < LOCAL_TTL
+      ? cachedLocal.items.filter((item) => isFresh(item))
+      : [];
+
+    if (!cachedLocal || Date.now() - cachedLocal.updatedAt >= LOCAL_TTL) {
       try {
-        const regionLanguage: Record<string, string> = { NL: "nl", BE: "nl", DE: "de", FR: "fr", ES: "es", IT: "it", PT: "pt", GB: "en", US: "en", CA: "en", RU: "ru", UA: "uk", PL: "pl", TR: "tr", IN: "en", JP: "ja", KR: "ko", CN: "zh" };
-        const feedLanguage = regionLanguage[country] || requested;
+        const feedLanguage = regionLanguageFor(country, requested);
         const feedUrl = new URL("https://news.google.com/rss/search");
         feedUrl.searchParams.set("q", [city, countryName || country].filter(Boolean).join(" ") + " when:3d");
         feedUrl.searchParams.set("hl", feedLanguage);
@@ -218,16 +226,11 @@ export async function handleWorldNews(req: http.IncomingMessage, res: http.Serve
         feedUrl.searchParams.set("ceid", country + ":" + feedLanguage);
         const response = await fetch(feedUrl, { signal: AbortSignal.timeout(8000), headers: { "User-Agent": "HiMeetWorld/1.0 (+https://himeet.online)", "Accept": "application/rss+xml, application/xml, text/xml" } });
         if (response.ok) {
-          const localItems = parseFeed(await response.text(), "Local news")
+          localItems = parseFeed(await response.text(), "Local news")
             .filter((item) => isFresh(item))
             .sort((a, b) => Date.parse(b.publishedAt) - Date.parse(a.publishedAt))
             .slice(0, 10);
-          if (localItems.length) {
-            selected = localItems;
-            scope = "local";
-            sourceUpdatedAt = Date.now();
-            localCache.set(cacheKey, { items: localItems, updatedAt: sourceUpdatedAt });
-          }
+          if (localItems.length) localCache.set(cacheKey, { items: localItems, updatedAt: Date.now() });
         } else {
           console.error("local-news: Google News HTTP", response.status);
         }
@@ -235,17 +238,73 @@ export async function handleWorldNews(req: http.IncomingMessage, res: http.Serve
         console.error("local-news:", (error as Error).message);
       }
     }
+
+    localCount = localItems.length;
+    selected.push(...localItems);
+    if (localItems.length) sourceUpdatedAt = Math.max(sourceUpdatedAt || 0, cachedLocal?.updatedAt || Date.now());
+
+    // City feeds are often sparse. Fill the remaining slots with country
+    // headlines first, then worldwide headlines, preserving local results.
+    if (selected.length < 10) {
+      const feedLanguage = regionLanguageFor(country, requested);
+      const countryKey = (country + "|" + (countryName || country) + "|" + feedLanguage).toLowerCase();
+      const cachedCountry = countryCache.get(countryKey);
+      let countryItems: NewsItem[] = cachedCountry && Date.now() - cachedCountry.updatedAt < LOCAL_TTL
+        ? cachedCountry.items.filter((item) => isFresh(item))
+        : [];
+      if (!cachedCountry || Date.now() - cachedCountry.updatedAt >= LOCAL_TTL) {
+        try {
+          const feedUrl = new URL("https://news.google.com/rss/search");
+          feedUrl.searchParams.set("q", (countryName || country) + " when:7d");
+          feedUrl.searchParams.set("hl", feedLanguage);
+          feedUrl.searchParams.set("gl", country);
+          feedUrl.searchParams.set("ceid", country + ":" + feedLanguage);
+          const response = await fetch(feedUrl, { signal: AbortSignal.timeout(8000), headers: { "User-Agent": "HiMeetWorld/1.0 (+https://himeet.online)", "Accept": "application/rss+xml, application/xml, text/xml" } });
+          if (response.ok) {
+            countryItems = parseFeed(await response.text(), "Country news")
+              .filter((item) => isFresh(item))
+              .sort((a, b) => Date.parse(b.publishedAt) - Date.parse(a.publishedAt))
+              .slice(0, 20);
+            if (countryItems.length) countryCache.set(countryKey, { items: countryItems, updatedAt: Date.now() });
+          } else {
+            console.error("country-news: Google News HTTP", response.status);
+          }
+        } catch (error) {
+          console.error("country-news:", (error as Error).message);
+        }
+      }
+      const seen = new Set(selected.map((item) => item.url));
+      for (const item of countryItems) {
+        if (selected.length >= 10) break;
+        if (!seen.has(item.url)) {
+          selected.push(item);
+          seen.add(item.url);
+          countryCount++;
+        }
+      }
+      if (countryCount) sourceUpdatedAt = Math.max(sourceUpdatedAt || 0, cachedCountry?.updatedAt || Date.now());
+    }
   }
 
-  // If the local query has no recent results, use the global feed. If the
-  // global cache was empty, wait for the in-flight refresh once before failing.
-  if (!selected.length && !cache.items.some((item) => isFresh(item))) {
-    await refresh();
-    selected = cache.items.filter((item) => isFresh(item))
-      .sort((a, b) => Date.parse(b.publishedAt) - Date.parse(a.publishedAt)).slice(0, 10);
-    scope = "world";
-    sourceUpdatedAt = cache.updatedAt || null;
+  if (selected.length < 10) {
+    if (!cache.items.some((item) => isFresh(item)) && Date.now() - cache.updatedAt >= TTL) {
+      await refresh();
+    }
+    const seen = new Set(selected.map((item) => item.url));
+    for (const item of cache.items.filter((entry) => isFresh(entry))
+      .sort((a, b) => Date.parse(b.publishedAt) - Date.parse(a.publishedAt))) {
+      if (selected.length >= 10) break;
+      if (!seen.has(item.url)) {
+        selected.push(item);
+        seen.add(item.url);
+      }
+    }
   }
+
+  if (localCount && selected.length > localCount) scope = "mixed";
+  else if (localCount) scope = "local";
+  else if (countryCount) scope = "country";
+  else scope = "world";
 
   if (!selected.length) {
     return send(503, { ok: false, error: "news_sources_unavailable", items: [], scope: "world", stale: true, retryAfter: 60, language: requested });
@@ -253,14 +312,15 @@ export async function handleWorldNews(req: http.IncomingMessage, res: http.Serve
 
   const items = await translateItems(selected.slice(0, 10), requested);
   while (localCache.size > 100) localCache.delete(localCache.keys().next().value as string);
+  while (countryCache.size > 100) countryCache.delete(countryCache.keys().next().value as string);
   return send(200, {
     ok: true,
     items,
     scope,
-    location: scope === "local" ? { city, country, countryName: countryName || country } : null,
+    location: scope === "local" || scope === "mixed" ? { city, country, countryName: countryName || country } : null,
     sourceUpdatedAt,
-    stale: scope === "local" ? false : (!cache.updatedAt || Date.now() - cache.updatedAt >= TTL || cache.warning === "stale"),
-    partial: scope === "local" ? false : cache.warning === "partial",
+    stale: scope === "world" || scope === "country" ? (!cache.updatedAt || Date.now() - cache.updatedAt >= TTL || cache.warning === "stale") : false,
+    partial: scope === "world" || scope === "country" ? cache.warning === "partial" : false,
     language: requested,
   });
 }

@@ -412,6 +412,7 @@ export async function handleDiary(req: http.IncomingMessage, res: http.ServerRes
         const stored = sensitive ? protectBytes(bytes) : bytes;
         const dir = diaryStorageDir();
         fs.mkdirSync(dir, { recursive: true, mode: 0o700 });
+        fs.chmodSync(dir, 0o700);
         fs.writeFileSync(path.join(dir, storageKey), stored, { flag: "wx", mode: 0o600 });
         try {
           database.prepare("INSERT INTO diary_attachments(id,entry_id,user_id,file_name,mime_type,size_bytes,storage_key,encrypted,created_at) VALUES(?,?,?,?,?,?,?,?,?)")

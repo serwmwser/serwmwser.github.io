@@ -232,14 +232,14 @@ export async function handleDiary(req: http.IncomingMessage, res: http.ServerRes
       const title = clean(body.title, 240);
       const bodyMd = clean(body.body_md, 40_000);
       const category = clean(body.category_key, 32) || "misc";
-      if (!SPHERES.some((s) => s[0] === category)) return send(res, 400, { ok: false, error: "bad_category" });
       const id = crypto.randomUUID();
       const tz = clean(body.tz, 80) || "UTC";
       try { new Intl.DateTimeFormat("en", { timeZone: tz }); } catch { return send(res, 400, { ok: false, error: "bad_timezone" }); }
       const sensitive = SPHERES.some((s) => s[0] === category && s[5] === "sensitive");\n      const safeTitle = protect(title, sensitive);\n      const safeBody = protect(bodyMd, sensitive);\n      const safePlain = protect(bodyMd.replace(/[#*_\\x60>\\[\\]()!-]/g, " ").slice(0, 40_000), sensitive);\n      const safePayload = protect(JSON.stringify(body.payload && typeof body.payload === "object" ? body.payload : {}), sensitive);\n      const insert = database.transaction(() => {
         database.prepare(`INSERT INTO diary_entries(id,user_id,type,title,body_md,body_plain,lang,category_key,payload_json,tz,
           due_at,start_at,end_at,priority,rrule,status,created_at,updated_at)
-          VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`).run(id, viewer, type, title, bodyMd, bodyMd.replace(/[#*_\x60>\\[\\]()!-]/g, " ").slice(0, 40_000),
+          VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`).run(id, viewer, type, safeTitle, safeBody, safePlain,
+          clean(body.lang, 8) || "en", category, safePayload,
           clean(body.lang, 8) || "en", category, JSON.stringify(body.payload && typeof body.payload === "object" ? body.payload : {}),
           tz, Number(body.due_at) || null, Number(body.start_at) || null, Number(body.end_at) || null,
           Math.max(0, Math.min(3, Number(body.priority) || 0)), clean(body.rrule, 500) || null, "open", now, now);
@@ -255,20 +255,25 @@ export async function handleDiary(req: http.IncomingMessage, res: http.ServerRes
       const id = match[1];
       const owned = database.prepare("SELECT * FROM diary_entries WHERE id=? AND user_id=? AND deleted_at IS NULL").get(id, viewer) as (Json & { title: string; body_md: string }) | undefined;
       if (!owned) return send(res, 404, { ok: false, error: "not_found" });
-      if (req.method === "GET") return send(res, 200, { ok: true, entry: owned });
+      const current = revealEntry(owned);
+      if (req.method === "GET") return send(res, 200, { ok: true, entry: current });
       if (req.method === "DELETE") {
         database.prepare("UPDATE diary_entries SET deleted_at=?,updated_at=? WHERE id=? AND user_id=?").run(now, now, id, viewer);
         return send(res, 200, { ok: true });
       }
       if (req.method === "PATCH") {
         const body = await readBody(req);
-        const title = body.title === undefined ? owned.title : clean(body.title, 240);
-        const bodyMd = body.body_md === undefined ? owned.body_md : clean(body.body_md, 40_000);
-        const category = body.category_key === undefined ? String(owned.category_key) : clean(body.category_key, 32);
+        const title = body.title === undefined ? String(current.title) : clean(body.title, 240);
+        const bodyMd = body.body_md === undefined ? String(current.body_md) : clean(body.body_md, 40_000);
+        const category = body.category_key === undefined ? String(current.category_key) : clean(body.category_key, 32);
         if (!SPHERES.some((s) => s[0] === category)) return send(res, 400, { ok: false, error: "bad_category" });
+        const sensitive = SPHERES.some((s) => s[0] === category && s[5] === "sensitive");
+        const safeTitle = protect(title, sensitive);
+        const safeBody = protect(bodyMd, sensitive);
+        const safePlain = protect(bodyMd.replace(/[#*_\\x60>\\[\\]()!-]/g, " ").slice(0, 40_000), sensitive);
         database.transaction(() => {
           database.prepare(`UPDATE diary_entries SET title=?,body_md=?,body_plain=?,category_key=?,pinned=?,archived=?,status=?,updated_at=?
-            WHERE id=? AND user_id=?`).run(title, bodyMd, bodyMd.replace(/[#*_\x60>\\[\\]()!-]/g, " ").slice(0, 40_000),
+            WHERE id=? AND user_id=?`).run(safeTitle, safeBody, safePlain,
             category, body.pinned === undefined ? Number(owned.pinned) : body.pinned ? 1 : 0,
             body.archived === undefined ? Number(owned.archived) : body.archived ? 1 : 0,
             body.status === undefined ? String(owned.status) : clean(body.status, 24), now, id, viewer);

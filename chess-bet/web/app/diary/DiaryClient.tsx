@@ -57,15 +57,15 @@ function timestamp(value: string) {
   const n = new Date(value).getTime();
   return Number.isFinite(n) ? n : null;
 }
-function monthDays(date: Date) {
+function monthDays(date: Date, weekStart = 1) {
   const first = new Date(date.getFullYear(), date.getMonth(), 1);
-  const offset = (first.getDay() + 6) % 7;
+  const offset = (first.getDay() - weekStart + 7) % 7;
   const start = new Date(first.getFullYear(), first.getMonth(), 1 - offset);
   return Array.from({ length: 42 }, (_, i) => new Date(start.getFullYear(), start.getMonth(), start.getDate() + i));
 }
-function weekDays(date: Date) {
+function weekDays(date: Date, weekStart = 1) {
   const start = new Date(date.getFullYear(), date.getMonth(), date.getDate());
-  start.setDate(start.getDate() - ((start.getDay() + 6) % 7));
+  start.setDate(start.getDate() - ((start.getDay() - weekStart + 7) % 7));
   return Array.from({ length: 7 }, (_, i) => new Date(start.getFullYear(), start.getMonth(), start.getDate() + i));
 }
 function when(entry: Entry) { return entry.start_at || entry.due_at || null; }
@@ -199,7 +199,7 @@ export default function DiaryClient() {
       if (sr?.ok && sr.settings) setSettings({ ui_lang: sr.settings.ui_lang || (isRu ? "ru" : "en"), tz: sr.settings.tz || Intl.DateTimeFormat().resolvedOptions().timeZone || "UTC", week_start: Number(sr.settings.week_start ?? 1), clock_format: sr.settings.clock_format === "12h" ? "12h" : "24h", quiet_hours_json: sr.settings.quiet_hours_json || "{}" });
     } catch (e) { setError((e as Error).message); }
     finally { setLoading(false); }
-  }, [headers, token]);
+  }, [headers, token, isRu]);
 
   useEffect(() => { void load(); }, [load]);
   useEffect(() => () => {
@@ -560,7 +560,7 @@ export default function DiaryClient() {
     const at = when(entry);
     if (view === "week") {
       if (!at) return false;
-      const days = weekDays(period);
+      const days = weekDays(period, settings.week_start);
       const start = new Date(days[0].getFullYear(), days[0].getMonth(), days[0].getDate()).getTime();
       const end = new Date(days[6].getFullYear(), days[6].getMonth(), days[6].getDate() + 1).getTime();
       return at >= start && at < end;
@@ -569,7 +569,8 @@ export default function DiaryClient() {
     return true;
   }), [entries, filter, tagFilter, query, view, period, showArchived]);
   const selectedEntries = filtered.filter(entry => when(entry) !== null && dateKey(new Date(when(entry)!)) === selected);
-  const cells = view === "week" ? weekDays(period) : monthDays(period);
+  const cells = view === "week" ? weekDays(period, settings.week_start) : monthDays(period, settings.week_start);
+  const weekdayLabels = settings.week_start === 0 ? [...t.weekdays.slice(6), ...t.weekdays.slice(0, 6)] : settings.week_start === 6 ? [...t.weekdays.slice(5), ...t.weekdays.slice(0, 5)] : t.weekdays;
   const periodLabel = period.toLocaleDateString(isRu ? "ru-RU" : "en-US", { month: "long", year: "numeric" });
   const today = new Date();
   const todayId = dateKey(today);
@@ -803,7 +804,7 @@ export default function DiaryClient() {
 
             {view !== "list" ? <>
               <div className="grid grid-cols-7 gap-1">
-                {t.weekdays.map(day => <div key={day} className="py-2 text-center text-xs font-semibold opacity-60">{day}</div>)}
+                {weekdayLabels.map(day => <div key={day} className="py-2 text-center text-xs font-semibold opacity-60">{day}</div>)}
                 {cells.map(day => {
                   const key = dateKey(day);
                   const dayEntries = filtered.filter(entry => when(entry) !== null && dateKey(new Date(when(entry)!)) === key);

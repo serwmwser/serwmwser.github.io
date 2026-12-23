@@ -317,8 +317,9 @@ async function askDiaryAssistant(viewer: string, text: string, lang: string, tz:
   const model = process.env.DIARY_AI_MODEL || "qwen2.5:7b-instruct";
   const apiKey = process.env.DIARY_AI_API_KEY || "";
   const system = lang === "ru"
-    ? "Ты голосовой AI-помощник личного ежедневника HiMeet. Отвечай кратко и полезно. Извлекай только явно сказанные пользователем задачи. Не выдумывай даты, сроки, участников или факты. Верни строго JSON без markdown: {\\"reply\\":string,\\"tasks\\":[{\\"title\\":string,\\"due_at\\":string|null}],\\"note\\":string|null}. due_at — ISO 8601 с часовым поясом только если срок явно определён; иначе null. Не создавай ничего сам, только предложи."
-    : "You are the HiMeet personal diary voice assistant. Be concise and useful. Extract only tasks explicitly stated by the user. Never invent dates, deadlines, people, or facts. Return strict JSON without markdown: {\\"reply\\":string,\\"tasks\\":[{\\"title\\":string,\\"due_at\\":string|null}],\\"note\\":string|null}. due_at must be ISO 8601 with timezone only when the user gave a clear deadline; otherwise null. Suggest actions only; do not claim they were saved.";
+    ? "Ты голосовой AI-помощник личного ежедневника HiMeet. Отвечай кратко и полезно. Извлекай только явно сказанные пользователем задачи. Не выдумывай даты, сроки, участников или факты. Верни строго JSON-объект с полями reply (строка), tasks (массив объектов title и due_at), note (строка или null). due_at — ISO 8601 с часовым поясом только если срок явно определён; иначе null. Не создавай ничего сам, только предложи."
+    : "You are the HiMeet personal diary voice assistant. Be concise and useful. Extract only tasks explicitly stated by the user. Never invent dates, deadlines, people, or facts. Return a strict JSON object with reply (string), tasks (array of objects with title and due_at), and note (string or null). due_at must be ISO 8601 with timezone only when the user gave a clear deadline; otherwise null. Suggest actions only; do not claim they were saved.";
+
   const response = await fetch(base + "/chat/completions", {
     method: "POST",
     headers: { "content-type": "application/json", ...(apiKey ? { authorization: "Bearer " + apiKey } : {}) },
@@ -331,7 +332,8 @@ async function askDiaryAssistant(viewer: string, text: string, lang: string, tz:
   if (!response.ok) throw new Error("diary_ai_provider_" + response.status);
   const result = await response.json() as { choices?: { message?: { content?: string } }[] };
   let content = String(result.choices?.[0]?.message?.content || "").trim();
-  content = content.replace(/^\`\`\`(?:json)?\\s*/i, "").replace(/\\s*\`\`\`$/, "");
+  content = content.replace(/^\s*```(?:json)?\s*/i, "").replace(/\s*```\s*$/, "");
+
   const first = content.indexOf("{"), last = content.lastIndexOf("}");
   if (first < 0 || last <= first) throw new Error("diary_ai_bad_response");
   const parsed = JSON.parse(content.slice(first, last + 1)) as Json;
@@ -492,7 +494,7 @@ export async function handleDiary(req: http.IncomingMessage, res: http.ServerRes
         .run(id, viewer, mode, seconds, now, now);
       return send(res, 201, { ok: true, session: { id, mode, status: "running", planned_seconds: seconds, elapsed_seconds: 0, remaining_seconds: seconds, current_started_at: now, started_at: now } });
     }
-    const pomodoroMatch = p.match(/^\\/api\\/diary\\/pomodoro\\/([a-f0-9-]{36})$/i);
+    const pomodoroMatch = p.match(/^\/api\/diary\/pomodoro\/([a-f0-9-]{36})$/i);
     if (pomodoroMatch && req.method === "PATCH") {
       const body = await readBody(req, 4_000);
       const action = clean(body.action, 16);

@@ -17,6 +17,7 @@ type Entry = {
   status: string; pinned: number; archived: number; updated_at: number; deleted_at?: number; tags?: Tag[]; attachments?: Attachment[];
 };
 type EntryVersion = { id: string; title: string; created_at: number };
+type DiaryTool = { id: string; type: "timer" | "alarm"; label: string; fire_at?: number | null; duration_ms?: number | null; time_of_day?: string | null; repeat_daily?: number; tz?: string; enabled: number };
 type Attachment = { id: string; file_name: string; mime_type: string; size_bytes: number; created_at: number; url: string };
 type View = "month" | "week" | "list";
 type DiaryTab = "today" | "notes" | "calendar" | "voice" | "clock" | "settings";
@@ -57,6 +58,22 @@ function weekDays(date: Date) {
   return Array.from({ length: 7 }, (_, i) => new Date(start.getFullYear(), start.getMonth(), start.getDate() + i));
 }
 function when(entry: Entry) { return entry.start_at || entry.due_at || null; }
+function nextAlarmTimestamp(time: string, tz: string, now: number) {
+  const [hour, minute] = time.split(":").map(Number);
+  const parts = new Intl.DateTimeFormat("en-US", { timeZone: tz, year: "numeric", month: "2-digit", day: "2-digit" }).formatToParts(new Date(now));
+  const values = Object.fromEntries(parts.map(part => [part.type, part.value]));
+  let day = new Date(Date.UTC(Number(values.year), Number(values.month) - 1, Number(values.day)));
+  for (let attempt = 0; attempt < 2; attempt++) {
+    const target = Date.UTC(day.getUTCFullYear(), day.getUTCMonth(), day.getUTCDate(), hour, minute);
+    const localParts = new Intl.DateTimeFormat("en-US", { timeZone: tz, year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit", hourCycle: "h23" }).formatToParts(new Date(target));
+    const local = Object.fromEntries(localParts.map(part => [part.type, part.value]));
+    const represented = Date.UTC(Number(local.year), Number(local.month) - 1, Number(local.day), Number(local.hour), Number(local.minute));
+    const result = target - (represented - target);
+    if (result > now) return result;
+    day = new Date(day.getTime() + 86400000);
+  }
+  return Date.now() + 60000;
+}
 type DiaryTemplate = { id: string; label: string; category: string; type: "note" | "task" | "event"; titleKey: string; bodyKey: string };
 const diaryTemplates: DiaryTemplate[] = [
   { id: "my-day", label: "templateMyDay", category: "misc", type: "note", titleKey: "templateMyDayTitle", bodyKey: "templateMyDayBody" },
@@ -78,6 +95,14 @@ export default function DiaryClient() {
   const [activeTab, setActiveTab] = useState<DiaryTab>("today");
   const [settings, setSettings] = useState<DiarySettings>({ ui_lang: "en", tz: Intl.DateTimeFormat().resolvedOptions().timeZone || "UTC", week_start: 1, clock_format: "24h", quiet_hours_json: "{}" });
   const [settingsSaving, setSettingsSaving] = useState(false);
+  const [tools, setTools] = useState<DiaryTool[]>([]);
+  const [timerLabel, setTimerLabel] = useState("");
+  const [timerMinutes, setTimerMinutes] = useState("5");
+  const [alarmLabel, setAlarmLabel] = useState("");
+  const [alarmTime, setAlarmTime] = useState("07:00");
+  const [alarmRepeats, setAlarmRepeats] = useState(true);
+  const [clockNow, setClockNow] = useState(Date.now());
+  const firedToolsRef = useRef<Record<string, number>>({});
   const [voiceConsent, setVoiceConsent] = useState(false);
   const [voiceListening, setVoiceListening] = useState(false);
   const [voiceTranscript, setVoiceTranscript] = useState("");
@@ -133,14 +158,16 @@ export default function DiaryClient() {
     setLoading(true);
     setError("");
     try {
-      const [cr, tr, srResponse] = await Promise.all([
+      const [cr, tr, srResponse, toolsResponse] = await Promise.all([
         fetch(API_URL + "/api/diary/categories", { headers, cache: "no-store" }),
         fetch(API_URL + "/api/diary/tags", { headers, cache: "no-store" }),
         fetch(API_URL + "/api/diary/settings", { headers, cache: "no-store" }),
+        fetch(API_URL + "/api/diary/tools", { headers, cache: "no-store" }),
       ]);
-      const [c, tagResult, sr] = await Promise.all([cr.json(), tr.json(), srResponse.json()]);
+      const [c, tagResult, sr, toolResult] = await Promise.all([cr.json(), tr.json(), srResponse.json(), toolsResponse.json()]);
       if (!cr.ok || !c.ok) throw new Error(c.error || "categories_load_failed");
       if (!tr.ok || !tagResult.ok) throw new Error(tagResult.error || "tags_load_failed");
+      if (!toolsResponse.ok || !toolResult.ok) throw new Error(toolResult.error || "tools_load_failed");
       const allEntries: Entry[] = [];
       let offset = 0;
       let hasMore = true;
@@ -156,12 +183,36 @@ export default function DiaryClient() {
       setCategories(c.categories || []);
       setEntries(allEntries);
       setTags(tagResult.tags || []);
+      setTools(toolResult.tools || []);
       if (sr?.ok && sr.settings) setSettings({ ui_lang: sr.settings.ui_lang || (isRu ? "ru" : "en"), tz: sr.settings.tz || Intl.DateTimeFormat().resolvedOptions().timeZone || "UTC", week_start: Number(sr.settings.week_start ?? 1), clock_format: sr.settings.clock_format === "12h" ? "12h" : "24h", quiet_hours_json: sr.settings.quiet_hours_json || "{}" });
     } catch (e) { setError((e as Error).message); }
     finally { setLoading(false); }
   }, [headers, token]);
 
   useEffect(() => { void load(); }, [load]);
+
+  useEffect(() => {
+    const tick = () => {
+      const now = Date.now();
+      setClockNow(now);
+      for (const tool of tools) {
+        const dueAt = tool.type === "timer" ? Number(tool.fire_at || 0) : nextAlarmTimestamp(String(tool.time_of_day || "00:00"), tool.tz || settings.tz, now);
+        if (!dueAt || dueAt > now || firedToolsRef.current[tool.id] === dueAt) continue;
+        firedToolsRef.current[tool.id] = dueAt;
+        const title = tool.type === "timer" ? t.timerFinished : t.alarmFired;
+        if ("Notification" in window && Notification.permission === "granted") new Notification(title, { body: tool.label });
+        if (tool.type === "timer" || !tool.repeat_daily) {
+          void fetch(API_URL + "/api/diary/tools/" + tool.id, { method: "DELETE", headers }).catch(() => undefined);
+          setTools(current => current.filter(item => item.id !== tool.id));
+        }
+      }
+    };
+    tick();
+    const id = window.setInterval(tick, 1000);
+    return () => window.clearInterval(id);
+  }, [tools, settings.tz, headers, t.timerFinished, t.alarmFired]);
+
+
 
   function applyTemplate(template: DiaryTemplate) {
     setEditing("");
@@ -271,6 +322,46 @@ export default function DiaryClient() {
       setCategories(previous);
       setError((e as Error).message);
     }
+  }
+
+  async function loadTools() {
+    if (!token) return;
+    const response = await fetch(API_URL + "/api/diary/tools", { headers, cache: "no-store" });
+    const result = await response.json();
+    if (!response.ok || !result.ok) throw new Error(result.error || "tools_load_failed");
+    setTools(result.tools || []);
+  }
+  async function createTimer() {
+    const minutes = Number(timerMinutes);
+    if (!Number.isFinite(minutes) || minutes <= 0 || minutes > 10080) { setError(t.badTimerDuration); return; }
+    try {
+      const response = await fetch(API_URL + "/api/diary/tools", { method: "POST", headers, body: JSON.stringify({ type: "timer", label: timerLabel, duration_seconds: Math.round(minutes * 60) }) });
+      const result = await response.json();
+      if (!response.ok || !result.ok) throw new Error(result.error || "timer_create_failed");
+      setTools(current => [result.tool, ...current]); setTimerLabel("");
+    } catch (e) { setError((e as Error).message); }
+  }
+  async function createAlarm() {
+    try {
+      const response = await fetch(API_URL + "/api/diary/tools", { method: "POST", headers, body: JSON.stringify({ type: "alarm", label: alarmLabel, time_of_day: alarmTime, repeat_daily: alarmRepeats, tz: settings.tz }) });
+      const result = await response.json();
+      if (!response.ok || !result.ok) throw new Error(result.error || "alarm_create_failed");
+      setTools(current => [result.tool, ...current]); setAlarmLabel("");
+    } catch (e) { setError((e as Error).message); }
+  }
+  async function deleteTool(tool: DiaryTool) {
+    try {
+      const response = await fetch(API_URL + "/api/diary/tools/" + tool.id, { method: "DELETE", headers });
+      const result = await response.json();
+      if (!response.ok || !result.ok) throw new Error(result.error || "tool_delete_failed");
+      setTools(current => current.filter(item => item.id !== tool.id));
+    } catch (e) { setError((e as Error).message); }
+  }
+  async function allowNotifications() {
+    if ("Notification" in window) {
+      const permission = await Notification.requestPermission();
+      if (permission !== "granted") setError(t.notificationsDenied);
+    } else setError(t.notificationsUnavailable);
   }
 
   async function saveSettings() {

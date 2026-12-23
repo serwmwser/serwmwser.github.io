@@ -125,5 +125,11 @@
   "archive": "В архив",
   "unarchive": "Вернуть",
   "showArchived": "Архив",
-  "showActive": "Активные записи"
+  "showActive": "Активные записи",
+  "dayView": "День",
+  "fullDayTimeline": "План дня по часам — от 00:00 до 23:00",
+  "backToCalendar": "Вернуться в календарь",
+  "newDayNote": "Новая заметка на день",
+  "addDayNote": "Добавить заметку",
+  "emptyHour": "Свободное время"
 }

@@ -14,6 +14,7 @@ type Entry = {
   category_key: string; due_at: number | null; start_at: number | null; end_at: number | null;
   status: string; pinned: number; archived: number; updated_at: number; tags?: Tag[];
 };
+type EntryVersion = { id: string; title: string; created_at: number };
 type View = "month" | "week" | "list";
 type Dictionary = typeof ru;
 const dictionaries: Record<"ru" | "en", Dictionary> = { ru, en };
@@ -90,6 +91,10 @@ export default function DiaryClient() {
   const [error, setError] = useState("");
   const [message, setMessage] = useState("");
   const [showTemplates, setShowTemplates] = useState(false);
+  const [historyEntry, setHistoryEntry] = useState<Entry | null>(null);
+  const [versions, setVersions] = useState<EntryVersion[]>([]);
+  const [historyLoading, setHistoryLoading] = useState(false);
+  const [restoringVersion, setRestoringVersion] = useState("");
 
   const headers = useMemo<HeadersInit>(() => {
     const [wallet, bearer] = token.split("|");
@@ -191,6 +196,34 @@ export default function DiaryClient() {
       if (tagFilter === tag.id) setTagFilter("");
       await load();
     } catch (e) { setError((e as Error).message); }
+  }
+
+  async function openHistory(entry: Entry) {
+    if (!token) return;
+    setHistoryEntry(entry); setVersions([]); setHistoryLoading(true); setError("");
+    try {
+      const response = await fetch(API_URL + "/api/diary/entries/" + entry.id + "/versions", { headers, cache: "no-store" });
+      const result = await response.json();
+      if (!response.ok || !result.ok) throw new Error(result.error || "history_load_failed");
+      setVersions(result.versions || []);
+    } catch (e) { setError((e as Error).message); }
+    finally { setHistoryLoading(false); }
+  }
+  async function restoreVersion(version: EntryVersion) {
+    if (!historyEntry || restoringVersion || !window.confirm(t.confirmRestore)) return;
+    setRestoringVersion(version.id); setError(""); setMessage("");
+    try {
+      const response = await fetch(API_URL + "/api/diary/entries/" + historyEntry.id + "/restore/" + version.id, {
+        method: "POST", headers,
+      });
+      const result = await response.json();
+      if (!response.ok || !result.ok) throw new Error(result.error || "restore_failed");
+      if (editing === historyEntry.id) clearEditor();
+      setHistoryEntry(null); setVersions([]);
+      setMessage(t.versionRestored);
+      await load();
+    } catch (e) { setError((e as Error).message); }
+    finally { setRestoringVersion(""); }
   }
 
   async function updateEntry(entry: Entry, patch: Record<string, unknown>) {
@@ -316,6 +349,23 @@ export default function DiaryClient() {
             </div>
           </section>
 
+          {historyEntry && <section className="rounded-2xl border p-4 sm:p-5">
+            <div className="mb-3 flex items-center justify-between gap-3">
+              <div><h2 className="font-semibold">{t.versionHistory}</h2><p className="text-sm opacity-60">{historyEntry.title || t.untitled}</p></div>
+              <button onClick={() => { setHistoryEntry(null); setVersions([]); }} className="rounded-lg border px-3 py-2 text-sm">{t.close}</button>
+            </div>
+            {historyLoading ? <p className="text-sm opacity-60">{t.loading}</p> : versions.length ? <div className="space-y-2">
+              {versions.map(version => <div key={version.id} className="flex min-w-0 flex-wrap items-center justify-between gap-3 rounded-xl border p-3">
+                <div className="min-w-0"><p className="break-words text-sm font-medium">{version.title || t.untitled}</p>
+                  <time className="text-xs opacity-60" dateTime={new Date(version.created_at).toISOString()}>{new Date(version.created_at).toLocaleString(isRu ? "ru-RU" : "en-US")}</time>
+                </div>
+                <button onClick={() => restoreVersion(version)} disabled={!!restoringVersion} className="shrink-0 rounded-lg border px-3 py-2 text-xs disabled:opacity-50">
+                  {restoringVersion === version.id ? t.restoring : t.restoreVersion}
+                </button>
+              </div>)}
+            </div> : <p className="text-sm opacity-60">{t.noVersions}</p>}
+          </section>}
+
           <section className="rounded-2xl border p-4 sm:p-5">
             <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
               <div><h2 className="text-lg font-semibold">{t.planner}</h2><p className="text-sm opacity-65">{periodLabel}</p></div>
@@ -360,12 +410,12 @@ export default function DiaryClient() {
               <div className="mt-5 border-t pt-4">
                 <h3 className="mb-3 font-semibold">{fromKey(selected).toLocaleDateString(isRu ? "ru-RU" : "en-US", { weekday: "long", day: "numeric", month: "long" })}</h3>
                 {selectedEntries.length ? <div className="space-y-2">{selectedEntries.map(entry =>
-                  <EntryRow key={entry.id} entry={entry} categories={categories} t={t} onEdit={editEntry} onDelete={deleteEntry}
+                  <EntryRow key={entry.id} entry={entry} categories={categories} t={t} onEdit={editEntry} onDelete={deleteEntry} onHistory={openHistory}
                     onToggle={done => updateEntry(entry, { status: done ? "done" : "open" })} />)}</div>
                   : <p className="text-sm opacity-60">{t.noEntriesForDay}</p>}
               </div>
             </> : <div className="space-y-2">{filtered.length ? filtered.map(entry =>
-              <EntryRow key={entry.id} entry={entry} categories={categories} t={t} onEdit={editEntry} onDelete={deleteEntry}
+              <EntryRow key={entry.id} entry={entry} categories={categories} t={t} onEdit={editEntry} onDelete={deleteEntry} onHistory={openHistory}
                 onToggle={done => updateEntry(entry, { status: done ? "done" : "open" })} />)
               : <p className="rounded-xl border p-5 text-sm opacity-60">{t.noEntries}</p>}</div>}
             {loading && <p className="mt-3 text-xs opacity-60">{t.loading}</p>}
@@ -409,9 +459,9 @@ export default function DiaryClient() {
 function Metric({ value, label }: { value: number; label: string }) {
   return <div className="rounded-xl bg-black/[.035] p-3 dark:bg-white/[.05]"><div className="text-2xl font-bold">{value}</div><div className="text-xs opacity-60">{label}</div></div>;
 }
-function EntryRow({ entry, categories, t, onEdit, onDelete, onToggle }: {
+function EntryRow({ entry, categories, t, onEdit, onDelete, onToggle, onHistory }: {
   entry: Entry; categories: Category[]; t: Dictionary; onEdit: (entry: Entry) => void;
-  onDelete: (entry: Entry) => void; onToggle: (done: boolean) => void;
+  onDelete: (entry: Entry) => void; onToggle: (done: boolean) => void; onHistory: (entry: Entry) => void;
 }) {
   const cat = categories.find(c => c.key === entry.category_key);
   const at = when(entry);
@@ -428,7 +478,8 @@ function EntryRow({ entry, categories, t, onEdit, onDelete, onToggle }: {
       {entry.body_md && <p className="mt-1 whitespace-pre-wrap break-words text-sm opacity-75">{entry.body_md}</p>}
       {!!entry.tags?.length && <div className="mt-2 flex flex-wrap gap-1.5">{entry.tags.map(tag => <span key={tag.id} className="rounded-full border px-2 py-0.5 text-[11px]" style={{ borderColor: tag.color, color: tag.color }}>{tag.name}</span>)}</div>}
     </div>
-    <div className="flex shrink-0 gap-1">
+    <div className="flex shrink-0 flex-wrap gap-1">
+      <button onClick={() => onHistory(entry)} aria-label={t.versionHistory} className="rounded-lg border px-2 py-1 text-xs">{t.history}</button>
       <button onClick={() => onEdit(entry)} aria-label={t.edit} className="rounded-lg border px-2 py-1 text-xs">{t.edit}</button>
       <button onClick={() => onDelete(entry)} aria-label={t.delete} className="rounded-lg border px-2 py-1 text-xs">{t.delete}</button>
     </div>

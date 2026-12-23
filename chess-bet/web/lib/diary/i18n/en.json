@@ -236,5 +236,7 @@
   "pomodoroUpdateFailed": "Could not update the Pomodoro session.",
   "listenToReply": "Listen to reply",
   "stopSpeaking": "Stop speaking",
-  "suggestedNote": "Suggested note"
+  "suggestedNote": "Suggested note",
+  "disableBackgroundPush": "Disable background notifications",
+  "pushDisabled": "Background notifications are disabled on this device."
 }

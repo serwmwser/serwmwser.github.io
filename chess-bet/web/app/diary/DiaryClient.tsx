@@ -207,6 +207,10 @@ export default function DiaryClient() {
   }, [headers, token, isRu]);
 
   useEffect(() => { void load(); }, [load]);
+  useEffect(() => {
+    if (activeTab !== "voice" && voiceListening) stopVoiceRecognition();
+  }, [activeTab, voiceListening]);
+
   useEffect(() => () => {
     recognitionRef.current?.stop();
     streamRef.current?.getTracks().forEach(track => track.stop());

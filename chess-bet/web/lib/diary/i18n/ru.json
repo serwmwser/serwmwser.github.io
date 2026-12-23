@@ -203,5 +203,6 @@
   "notificationsUnavailable": "Уведомления не поддерживаются этим браузером.",
   "createTasksFromLines": "Создать задачи из строк",
   "confirmCreateTasks": "Создать {count} задач из распознанных строк? Проверьте текст перед подтверждением.",
-  "voiceTasksCreated": "Создано задач: {count}"
+  "voiceTasksCreated": "Создано задач: {count}",
+  "voiceTasksPartial": "Успешно создано задач: {count}. В поле оставлены только остальные строки."
 }

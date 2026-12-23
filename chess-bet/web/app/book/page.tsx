@@ -36,7 +36,7 @@ const T = {
     h1: "30-Day Healthy Eating Plan: 5 Meal Plans and 120 Recipes", sub: "A practical digital healthy eating guide with 5 ready-to-use 30-day meal plans, 120 recipes with calories and nutrition information, step-by-step instructions, and weekly grocery lists. Choose a plan that fits your routine and make breakfasts, lunches, dinners, and snacks easier to organise without crash dieting.",
     badges: ["PDF book", "120 recipes", "5 plans for 30 days", "Shopping lists"],
     howH: "How the book works", how: "Next to every dish in the plan you will find a recipe number, for example №102. Tap the number and the book jumps straight to that recipe: ingredients, step-by-step method, a tip and macros per serving. A \"Back to index\" button takes you back. The book also has a clickable contents page and bookmarks. This is a digital book: there is no printed copy, and the file reads on your phone, tablet or computer.",
-    insideH: "What is inside", inside: ["5 meal plans for 30 days: keto, low-carb, Mediterranean, intermittent 16/8 and balanced classic", "120 recipes: breakfast, lunch, snack, dinner and dessert, with protein, fat, carbs and calories per serving", "Weekly shopping lists for every plan", "Tips on portion size and the structure of the day", "A festive New Year design, in Russian and English"],
+    insideH: "What is inside", inside: ["5 meal plans for 30 days: keto, low-carb, Mediterranean, intermittent 16/8 and balanced classic", "120 recipes: breakfast, lunch, snack, dinner and dessert, with protein, fat, carbs and calories per serving", "Weekly shopping lists for every plan", "Tips on portion size and the structure of the day", "A festive New Year design, in Russian, English and Spanish"],
     whyH: "Why you will like it", why: ["Plans without starving: regular meals rather than eating less", "Ready shopping lists save time and money", "Simple recipes: 5-25 minutes, everyday ingredients", "Pick the plan that fits your lifestyle and swap dishes of the same type", "Reads on your phone, nothing to print"],
     giftH: "A great gift", gift: "Treat yourself for the New Year or give it to friends and family who want to eat regularly and well. The gift is instant: buy it and send the link.",
     dlH: "Download", dl: "You can download the book once with the link. Save the file to your device and make a backup copy. If you are giving it as a gift, send the link to the recipient and do not download it yourself. If a download is interrupted, the attempt is not used up.",
@@ -53,6 +53,27 @@ const T = {
     waiting: "Waiting for confirmations…", okH: "Done: the book is yours", okP: "Your download link (works once). Copy and keep it:", copy: "Copy", copied: "Copied", open: "Open the download page",
     mineH: "My purchases", partnerLink: "Your partner link", left: "downloads left", checking: "Checking your payment…", cancel: "Close",
   },
+  es: {
+    h1: "Sabroso y saciante. Adelgaza en 30 días", sub: "Libro digital: tu camino de 30 días para adelgazar sin pasar hambre. 5 menús, 120 recetas con valores nutricionales y listas de compra semanales.",
+    badges: ["Libro PDF", "120 recetas", "5 menús de 30 días", "Listas de compra"],
+    howH: "Cómo funciona el libro", how: "Junto a cada plato del menú hay un número de receta, por ejemplo Nº102. Toca el número y el libro te lleva directamente a esa receta: ingredientes, preparación paso a paso, un consejo y los valores nutricionales por porción. El botón «Volver al índice» te devuelve al menú. El libro también tiene un contenido con enlaces y marcadores. Es un libro digital: no hay copia impresa, y el archivo se lee en el móvil, la tableta o el ordenador.",
+    insideH: "Qué incluye", inside: ["5 menús de 30 días: keto, low carb, mediterráneo, ayuno intermitente 16/8 y clásico equilibrado", "120 recetas: desayuno, comida, snack, cena y postre, con proteínas, grasas, carbohidratos y calorías por porción", "Listas de compra semanales para cada menú", "Consejos sobre el tamaño de las porciones y la estructura del día", "Un diseño festivo de Año Nuevo, en ruso, inglés y español"],
+    whyH: "Por qué te gustará", why: ["Menús sin pasar hambre: comidas regulares en lugar de comer menos", "Las listas de compra ya preparadas ahorran tiempo y dinero", "Recetas sencillas: 5–25 minutos, ingredientes de todos los días", "Elige el menú que encaja con tu estilo de vida e intercambia platos del mismo tipo", "Se lee en el móvil, no hay nada que imprimir"],
+    giftH: "Un gran regalo", gift: "Regálate el libro para Año Nuevo o dáselo a amigos y familiares que quieran comer con regularidad y rico. El regalo es instantáneo: lo compras y envías el enlace.",
+    dlH: "Descarga", dl: "Puedes descargar el libro una vez con el enlace. Guarda el archivo en tu dispositivo y haz una copia de seguridad. Si lo regalas, envía el enlace al destinatario y no lo descargues tú. Si una descarga se interrumpe, el intento no se gasta.",
+    accessH: "Dónde encontrar tu libro tras el pago", access: "Tras el pago, el libro aparecerá automáticamente en tu perfil de HiMeet → «Mis compras». Abre tu perfil, ve a «Mis compras» y elige «Descargar». No hace falta pagar de nuevo.", backApp: "Volver a HiMeet",
+    pricesH: "Elige tu precio", partnerT: "Precio de socio", partnerD: "Compras el libro a mitad de precio y te conviertes en socio: recibes un enlace personal y una comisión por las compras pagadas a través de él.",
+    regularT: "Precio normal", regularD: "Solo el libro. Sin estatus de socio ni enlace personal.",
+    buyPartner: "Comprar como socio", buyRegular: "Comprar al precio normal", soon: "El pago estará disponible pronto", signin: "Tu cartera conectada aún no está autorizada para comprar. Confirma el inicio de sesión.", signInBtn: "Confirmar inicio de sesión", signingIn: "Iniciando sesión…",
+    partH: "Programa de socios", partP: "Un socio gana una comisión por las compras pagadas del libro hechas con su enlace: 5 niveles, 50% del precio en total. No se paga nada por registros ni por traer a personas que no compran el libro.",
+    lvl: ["Nivel 1: socio directo", "Nivel 2", "Nivel 3", "Nivel 4", "Nivel 5"], pct: ["30%", "10%", "5%", "3%", "2%"],
+    partW: "La comisión se confirma 7 días después del pago (plazo de devolución) y se paga una vez por semana, los lunes. Si un nivel no tiene socio, esa parte se queda con el organizador. Si una compra se reembolsa, la comisión se cancela.",
+    partE: (a: string, c: string, d: string) => `Ejemplo de cálculo, no una promesa de ingresos: para recuperar ${a} necesitarías, por ejemplo, 2 compras a precio normal a través de tu enlace (${c} cada una) o 4 compras a precio de socio (${d} cada una). Muchos socios no hacen ninguna venta.`,
+    samplesH: "Páginas del libro", warn: "Este libro es informativo y no sustituye la consulta con un médico o nutricionista. El resultado depende de tu salud, tu estilo de vida y tu actividad, y no prometemos una pérdida de peso concreta. Antes de cambiar tu alimentación, consulta con un médico, sobre todo si estás embarazada o en periodo de lactancia, tienes una enfermedad crónica, diabetes o has tenido un trastorno de la conducta alimentaria. Este libro no está dirigido a niños ni adolescentes.",
+    payH: "Pagar con USDC", payS: ["Abre tu cartera", "Envía exactamente", "en la red Polygon a la dirección", "desde la cartera con la que has iniciado sesión:", "Pega el hash de la transacción", "Comprobar pago"], hashPh: "0x… hash de la transacción",
+    waiting: "Esperando confirmaciones…", okH: "Listo: el libro es tuyo", okP: "Tu enlace de descarga (funciona una vez). Cópialo y guárdalo:", copy: "Copiar", copied: "Copiado", open: "Abrir la página de descarga",
+    mineH: "Mis compras", partnerLink: "Tu enlace de socio", left: "descargas restantes", checking: "Comprobando tu pago…", cancel: "Cerrar",
+  },
 };
 
 const usd = (n: number) => (n / 1e6).toFixed(2) + " USDC";
@@ -65,12 +86,13 @@ const IMG = ["cover", "menu", "list", "recipe"];
 export default function BookPage() {
   const { lang, toast } = useApp();
   const { token, addr, signIn, busy: authBusy } = useSocial();
-  const [pl, setPl] = useState<"ru" | "en" | null>(null);
+  const [pl, setPl] = useState<"ru" | "en" | "es" | null>(null);
   const [curSel, setCurSel] = useState<"RUB" | "USDC" | null>(null);
   const ru = (pl ?? lang) === "ru";
   const rubMode = curSel ? curSel === "RUB" : ru;
-  const t = ru ? T.ru : T.en;
-  const L = ru ? "ru" : "en";
+  const lg: "ru" | "en" | "es" = (pl ?? lang) === "ru" ? "ru" : (pl ?? lang) === "es" ? "es" : "en";
+  const t = T[lg];
+  const L = lg;
   const [cfg, setCfg] = useState<BookConfig | null>(null);
   const [pay, setPay] = useState<"full" | "partner" | null>(null);
   const [hash, setHash] = useState("");
@@ -101,7 +123,7 @@ export default function BookPage() {
     try {
       const sp = new URLSearchParams(window.location.search);
       const l = sp.get("lang");
-      if (l === "ru" || l === "en") setPl(l);
+      if (l === "ru" || l === "en" || l === "es") setPl(l);
       const p = (sp.get("pay") || "").toLowerCase();
       if (p === "usdc") setCurSel("USDC"); else if (p === "rub") setCurSel("RUB");
     } catch { /* без параметров */ }
@@ -295,7 +317,7 @@ export default function BookPage() {
         <div className="flex flex-wrap items-center justify-between gap-2">
           <h2 className="text-xl font-bold">{t.pricesH}</h2>
           <div className="flex flex-wrap gap-2 text-xs">
-            <span className="inline-flex overflow-hidden rounded-lg border border-black/15 dark:border-white/20">{(["ru", "en"] as const).map((x) => <button key={x} className={`px-2.5 py-1 font-semibold ${(ru ? "ru" : "en") === x ? "bg-black/10 dark:bg-white/15" : ""}`} onClick={() => setPl(x)}>{x.toUpperCase()}</button>)}</span>
+            <span className="inline-flex overflow-hidden rounded-lg border border-black/15 dark:border-white/20">{(["ru", "en", "es"] as const).map((x) => <button key={x} className={`px-2.5 py-1 font-semibold ${lg === x ? "bg-black/10 dark:bg-white/15" : ""}`} onClick={() => setPl(x)}>{x.toUpperCase()}</button>)}</span>
             <span className="inline-flex overflow-hidden rounded-lg border border-black/15 dark:border-white/20">{(["RUB", "USDC"] as const).map((c) => <button key={c} className={`px-2.5 py-1 font-semibold ${(rubMode ? "RUB" : "USDC") === c ? "bg-black/10 dark:bg-white/15" : ""}`} onClick={() => { setCurSel(c); setPay(null); }}>{c === "RUB" ? "₽ RUB" : "USDC"}</button>)}</span>
           </div>
         </div>

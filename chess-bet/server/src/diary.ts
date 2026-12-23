@@ -3,6 +3,7 @@ import path from "node:path";
 import fs from "node:fs";
 import crypto from "node:crypto";
 import Database from "better-sqlite3";
+import { pushTo } from "./push.js";
 
 type Json = Record<string, unknown>;
 
@@ -132,6 +133,30 @@ function db(): Database.Database {
       database!.prepare("INSERT OR IGNORE INTO diary_schema_migrations(version,applied_at) VALUES (4,?)").run(Date.now());
     })();
   }
+  if (version < 5) {
+    database.transaction(() => {
+      const columns = database!.prepare("PRAGMA table_info(diary_tools)").all() as { name: string }[];
+      if (!columns.some(column => column.name === "last_fired_at")) database!.exec("ALTER TABLE diary_tools ADD COLUMN last_fired_at INTEGER NOT NULL DEFAULT 0");
+      if (!columns.some(column => column.name === "next_fire_at")) database!.exec("ALTER TABLE diary_tools ADD COLUMN next_fire_at INTEGER");
+      database!.exec("INSERT OR IGNORE INTO diary_schema_migrations(version,applied_at) VALUES (5,strftime('%s','now')*1000)");
+    })();
+  }
+  if (version < 6) {
+    database.transaction(() => {
+      database!.exec(`
+        CREATE TABLE IF NOT EXISTS diary_pomodoro_sessions (
+          id TEXT PRIMARY KEY, user_id TEXT NOT NULL,
+          mode TEXT NOT NULL CHECK(mode IN ('focus','short_break','long_break')),
+          status TEXT NOT NULL CHECK(status IN ('running','paused','completed','cancelled')),
+          planned_seconds INTEGER NOT NULL, elapsed_seconds INTEGER NOT NULL DEFAULT 0,
+          current_started_at INTEGER, started_at INTEGER NOT NULL, ended_at INTEGER
+        );
+        CREATE INDEX IF NOT EXISTS diary_pomodoro_owner_status ON diary_pomodoro_sessions(user_id,status,started_at DESC);
+        CREATE INDEX IF NOT EXISTS diary_pomodoro_owner_started ON diary_pomodoro_sessions(user_id,started_at DESC);
+        INSERT OR IGNORE INTO diary_schema_migrations(version,applied_at) VALUES (6,strftime('%s','now')*1000);
+      `);
+    })();
+  }
   return database;
 }
 
@@ -246,8 +271,131 @@ function syncEntryTags(database: Database.Database, entryId: string, ids: string
   for (const tagId of ids) insert.run(entryId, tagId);
 }
 
+
+function localDateParts(timestamp: number, tz: string): { year: number; month: number; day: number } {
+  const parts = new Intl.DateTimeFormat("en-US", { timeZone: tz, year: "numeric", month: "2-digit", day: "2-digit" }).formatToParts(new Date(timestamp));
+  const values = Object.fromEntries(parts.map(part => [part.type, part.value]));
+  return { year: Number(values.year), month: Number(values.month), day: Number(values.day) };
+}
+
+function localTimeToEpoch(year: number, month: number, day: number, hour: number, minute: number, tz: string): number {
+  const target = Date.UTC(year, month - 1, day, hour, minute, 0, 0);
+  let guess = target;
+  for (let attempt = 0; attempt < 4; attempt++) {
+    const parts = new Intl.DateTimeFormat("en-US", { timeZone: tz, year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit", second: "2-digit", hourCycle: "h23" }).formatToParts(new Date(guess));
+    const values = Object.fromEntries(parts.map(part => [part.type, part.value]));
+    const represented = Date.UTC(Number(values.year), Number(values.month) - 1, Number(values.day), Number(values.hour), Number(values.minute), Number(values.second));
+    const delta = target - represented;
+    if (!delta) break;
+    guess += delta;
+  }
+  return guess;
+}
+
+function nextAlarmAfter(time: string, tzValue: string, after: number): number {
+  let tz = tzValue || "UTC";
+  try { new Intl.DateTimeFormat("en", { timeZone: tz }); } catch { tz = "UTC"; }
+  const [hour, minute] = time.split(":").map(Number);
+  const local = localDateParts(after, tz);
+  const day = new Date(Date.UTC(local.year, local.month - 1, local.day));
+  for (let offset = 0; offset < 3; offset++) {
+    const candidateDay = new Date(day.getTime() + offset * 86400000);
+    const candidate = localTimeToEpoch(candidateDay.getUTCFullYear(), candidateDay.getUTCMonth() + 1, candidateDay.getUTCDate(), hour, minute, tz);
+    if (candidate > after) return candidate;
+  }
+  return after + 86400000;
+}
+
+const diaryAiHits = new Map<string, number[]>();
+async function askDiaryAssistant(viewer: string, text: string, lang: string, tz: string): Promise<Json> {
+  const now = Date.now();
+  const recent = (diaryAiHits.get(viewer) || []).filter(value => now - value < 60_000);
+  if (recent.length >= 8) throw new Error("diary_ai_rate_limited");
+  recent.push(now); diaryAiHits.set(viewer, recent);
+  if (diaryAiHits.size > 10_000) diaryAiHits.clear();
+  const base = (process.env.DIARY_AI_BASE_URL || "http://127.0.0.1:11434/v1").replace(/\\/+$/, "");
+  const model = process.env.DIARY_AI_MODEL || "qwen2.5:7b-instruct";
+  const apiKey = process.env.DIARY_AI_API_KEY || "";
+  const system = lang === "ru"
+    ? "Ты голосовой AI-помощник личного ежедневника HiMeet. Отвечай кратко и полезно. Извлекай только явно сказанные пользователем задачи. Не выдумывай даты, сроки, участников или факты. Верни строго JSON без markdown: {\\"reply\\":string,\\"tasks\\":[{\\"title\\":string,\\"due_at\\":string|null}],\\"note\\":string|null}. due_at — ISO 8601 с часовым поясом только если срок явно определён; иначе null. Не создавай ничего сам, только предложи."
+    : "You are the HiMeet personal diary voice assistant. Be concise and useful. Extract only tasks explicitly stated by the user. Never invent dates, deadlines, people, or facts. Return strict JSON without markdown: {\\"reply\\":string,\\"tasks\\":[{\\"title\\":string,\\"due_at\\":string|null}],\\"note\\":string|null}. due_at must be ISO 8601 with timezone only when the user gave a clear deadline; otherwise null. Suggest actions only; do not claim they were saved.";
+  const response = await fetch(base + "/chat/completions", {
+    method: "POST",
+    headers: { "content-type": "application/json", ...(apiKey ? { authorization: "Bearer " + apiKey } : {}) },
+    signal: AbortSignal.timeout(35_000),
+    body: JSON.stringify({ model, temperature: 0.2, messages: [
+      { role: "system", content: system },
+      { role: "user", content: JSON.stringify({ current_time: new Date(now).toISOString(), timezone: tz, language: lang, request: text }) },
+    ] }),
+  });
+  if (!response.ok) throw new Error("diary_ai_provider_" + response.status);
+  const result = await response.json() as { choices?: { message?: { content?: string } }[] };
+  let content = String(result.choices?.[0]?.message?.content || "").trim();
+  content = content.replace(/^\`\`\`(?:json)?\\s*/i, "").replace(/\\s*\`\`\`$/, "");
+  const first = content.indexOf("{"), last = content.lastIndexOf("}");
+  if (first < 0 || last <= first) throw new Error("diary_ai_bad_response");
+  const parsed = JSON.parse(content.slice(first, last + 1)) as Json;
+  const tasks = Array.isArray(parsed.tasks) ? parsed.tasks.slice(0, 12).flatMap((item) => {
+    if (!item || typeof item !== "object") return [];
+    const row = item as Json, title = clean(row.title, 180);
+    if (!title) return [];
+    let due_at: number | null = null;
+    if (typeof row.due_at === "string" && row.due_at.length <= 64) {
+      const parsedDate = Date.parse(row.due_at);
+      if (Number.isFinite(parsedDate) && parsedDate > now - 60_000 && parsedDate < now + 5 * 366 * 86400000) due_at = parsedDate;
+    }
+    return [{ title, due_at }];
+  }) : [];
+  return { reply: clean(parsed.reply, 3000), tasks, note: typeof parsed.note === "string" ? clean(parsed.note, 5000) : null };
+}
+
 function featureEnabled(): boolean {
   return process.env.FEATURE_DIARY === "true";
+}
+
+
+let diaryScheduler: ReturnType<typeof setInterval> | null = null;
+
+function processDiaryDue(): void {
+  if (!featureEnabled()) return;
+  const database = db();
+  const now = Date.now();
+  const timers = database.prepare("SELECT id,user_id,label FROM diary_tools WHERE type='timer' AND enabled=1 AND fire_at IS NOT NULL AND fire_at<=?").all(now) as { id: string; user_id: string; label: string }[];
+  for (const timer of timers) {
+    const result = database.prepare("UPDATE diary_tools SET enabled=0,last_fired_at=?,updated_at=? WHERE id=? AND user_id=? AND type='timer' AND enabled=1 AND fire_at<=?")
+      .run(now, now, timer.id, timer.user_id, now);
+    if (result.changes) pushTo(timer.user_id, { title: "HiMeet · Timer finished", body: timer.label || "Your timer has finished.", url: "/diary/", tag: "diary-timer-" + timer.id });
+  }
+  const alarms = database.prepare("SELECT id,user_id,label,time_of_day,tz,repeat_daily,next_fire_at FROM diary_tools WHERE type='alarm' AND enabled=1").all() as { id: string; user_id: string; label: string; time_of_day: string; tz: string; repeat_daily: number; next_fire_at: number | null }[];
+  for (const alarm of alarms) {
+    const dueAt = Number(alarm.next_fire_at || 0) || nextAlarmAfter(alarm.time_of_day, alarm.tz || "UTC", now - 86400000);
+    if (!alarm.next_fire_at) {
+      database.prepare("UPDATE diary_tools SET next_fire_at=? WHERE id=? AND user_id=? AND enabled=1 AND next_fire_at IS NULL").run(dueAt, alarm.id, alarm.user_id);
+    }
+    if (dueAt > now) continue;
+    const next = alarm.repeat_daily ? nextAlarmAfter(alarm.time_of_day, alarm.tz || "UTC", dueAt + 60_000) : null;
+    const result = database.prepare("UPDATE diary_tools SET last_fired_at=?,next_fire_at=?,enabled=?,updated_at=? WHERE id=? AND user_id=? AND enabled=1 AND next_fire_at=?")
+      .run(dueAt, next, alarm.repeat_daily ? 1 : 0, now, alarm.id, alarm.user_id, dueAt);
+    if (result.changes) pushTo(alarm.user_id, { title: "HiMeet · Alarm", body: alarm.label || "Your alarm is ringing.", url: "/diary/", tag: "diary-alarm-" + alarm.id });
+  }
+  const sessions = database.prepare("SELECT id,user_id,mode,planned_seconds,elapsed_seconds,current_started_at FROM diary_pomodoro_sessions WHERE status='running'").all() as { id: string; user_id: string; mode: string; planned_seconds: number; elapsed_seconds: number; current_started_at: number | null }[];
+  for (const session of sessions) {
+    const elapsed = Number(session.elapsed_seconds || 0) + Math.max(0, Math.floor((now - Number(session.current_started_at || now)) / 1000));
+    if (elapsed < session.planned_seconds) continue;
+    const result = database.prepare("UPDATE diary_pomodoro_sessions SET status='completed',elapsed_seconds=planned_seconds,current_started_at=NULL,ended_at=? WHERE id=? AND user_id=? AND status='running'").run(now, session.id, session.user_id);
+    if (result.changes) {
+      const title = session.mode === "focus" ? "HiMeet · Focus session complete" : "HiMeet · Break complete";
+      pushTo(session.user_id, { title, body: "Your Pomodoro timer has finished.", url: "/diary/", tag: "diary-pomodoro-" + session.id });
+    }
+  }
+}
+
+export function startDiaryScheduler(): void {
+  if (diaryScheduler || !featureEnabled()) return;
+  const tick = () => { try { processDiaryDue(); } catch (error) { console.error("diary scheduler:", (error as Error).message); } };
+  tick();
+  diaryScheduler = setInterval(tick, 10_000);
+  diaryScheduler.unref?.();
 }
 
 export async function handleDiary(req: http.IncomingMessage, res: http.ServerResponse, url: URL, viewer: string): Promise<void> {
@@ -257,6 +405,23 @@ export async function handleDiary(req: http.IncomingMessage, res: http.ServerRes
     const database = db();
     const p = url.pathname.replace(/\/+$/, "") || "/";
     const now = Date.now();
+
+    if (p === "/api/diary/assistant" && req.method === "POST") {
+      const body = await readBody(req, 20_000);
+      const text = clean(body.text, 12_000);
+      const lang = body.lang === "ru" ? "ru" : "en";
+      const tz = clean(body.tz, 80) || "UTC";
+      if (!text) return send(res, 400, { ok: false, error: "diary_ai_empty_text" });
+      try { new Intl.DateTimeFormat("en", { timeZone: tz }); } catch { return send(res, 400, { ok: false, error: "bad_timezone" }); }
+      try {
+        const assistant = await askDiaryAssistant(viewer, text, lang, tz);
+        return send(res, 200, { ok: true, assistant });
+      } catch (error) {
+        const message = (error as Error).message;
+        const status = message === "diary_ai_rate_limited" ? 429 : message.startsWith("diary_ai_provider_") ? 502 : message === "diary_ai_bad_response" ? 502 : 503;
+        return send(res, status, { ok: false, error: message === "diary_ai_rate_limited" || message.startsWith("diary_ai_provider_") || message === "diary_ai_bad_response" ? message : "diary_ai_unavailable" });
+      }
+    }
 
     if (p === "/api/diary/categories" && req.method === "GET") {
       const rows = database.prepare("SELECT c.key,c.title,c.icon,c.color,c.privacy,COALESCE(u.enabled,c.enabled) AS enabled,c.position FROM diary_categories c LEFT JOIN diary_user_categories u ON u.category_key=c.key AND u.user_id=? WHERE c.user_id IS NULL OR c.user_id=? ORDER BY c.position").all(viewer, viewer);
@@ -300,8 +465,55 @@ export async function handleDiary(req: http.IncomingMessage, res: http.ServerRes
       return send(res, 200, { ok: true });
     }
 
+    if (p === "/api/diary/pomodoro" && req.method === "GET") {
+      const tz = clean(url.searchParams.get("tz"), 80) || "UTC";
+      try { new Intl.DateTimeFormat("en", { timeZone: tz }); } catch { return send(res, 400, { ok: false, error: "bad_timezone" }); }
+      const day = localDateParts(now, tz);
+      const dayStart = localTimeToEpoch(day.year, day.month, day.day, 0, 0, tz);
+      const active = database.prepare("SELECT * FROM diary_pomodoro_sessions WHERE user_id=? AND status IN ('running','paused') ORDER BY started_at DESC LIMIT 1").get(viewer) as Json | undefined;
+      const recent = database.prepare("SELECT id,mode,status,planned_seconds,elapsed_seconds,started_at,ended_at FROM diary_pomodoro_sessions WHERE user_id=? ORDER BY started_at DESC LIMIT 12").all(viewer);
+      const focus = database.prepare("SELECT COALESCE(SUM(elapsed_seconds),0) AS seconds FROM diary_pomodoro_sessions WHERE user_id=? AND mode='focus' AND status='completed' AND ended_at>=?").get(viewer, dayStart) as { seconds: number };
+      let activeSession: Json | null = null;
+      if (active) {
+        const elapsed = Number(active.elapsed_seconds || 0) + (active.status === "running" ? Math.max(0, Math.floor((now - Number(active.current_started_at || now)) / 1000)) : 0);
+        activeSession = { ...active, elapsed_seconds: elapsed, remaining_seconds: Math.max(0, Number(active.planned_seconds) - elapsed) };
+      }
+      return send(res, 200, { ok: true, active: activeSession, today_focus_seconds: Number(focus.seconds || 0), recent });
+    }
+    if (p === "/api/diary/pomodoro" && req.method === "POST") {
+      const body = await readBody(req, 4_000);
+      const mode = ["focus","short_break","long_break"].includes(String(body.mode)) ? String(body.mode) : "";
+      const seconds = Number(body.planned_seconds);
+      if (!mode || !Number.isSafeInteger(seconds) || seconds < 60 || seconds > 4 * 60 * 60) return send(res, 400, { ok: false, error: "bad_pomodoro_session" });
+      const active = database.prepare("SELECT id FROM diary_pomodoro_sessions WHERE user_id=? AND status IN ('running','paused') LIMIT 1").get(viewer);
+      if (active) return send(res, 409, { ok: false, error: "pomodoro_already_active" });
+      const id = crypto.randomUUID();
+      database.prepare("INSERT INTO diary_pomodoro_sessions(id,user_id,mode,status,planned_seconds,elapsed_seconds,current_started_at,started_at,ended_at) VALUES(?,?,?,'running',?,0,?,?,NULL)")
+        .run(id, viewer, mode, seconds, now, now);
+      return send(res, 201, { ok: true, session: { id, mode, status: "running", planned_seconds: seconds, elapsed_seconds: 0, remaining_seconds: seconds, current_started_at: now, started_at: now } });
+    }
+    const pomodoroMatch = p.match(/^\\/api\\/diary\\/pomodoro\\/([a-f0-9-]{36})$/i);
+    if (pomodoroMatch && req.method === "PATCH") {
+      const body = await readBody(req, 4_000);
+      const action = clean(body.action, 16);
+      const session = database.prepare("SELECT * FROM diary_pomodoro_sessions WHERE id=? AND user_id=?").get(pomodoroMatch[1], viewer) as Json | undefined;
+      if (!session) return send(res, 404, { ok: false, error: "not_found" });
+      if (!["running","paused"].includes(String(session.status))) return send(res, 409, { ok: false, error: "pomodoro_not_active" });
+      let elapsed = Number(session.elapsed_seconds || 0);
+      if (session.status === "running") elapsed += Math.max(0, Math.floor((now - Number(session.current_started_at || now)) / 1000));
+      if (action === "pause" && session.status === "running") {
+        database.prepare("UPDATE diary_pomodoro_sessions SET status='paused',elapsed_seconds=?,current_started_at=NULL WHERE id=? AND user_id=?").run(elapsed, pomodoroMatch[1], viewer);
+      } else if (action === "resume" && session.status === "paused") {
+        database.prepare("UPDATE diary_pomodoro_sessions SET status='running',current_started_at=? WHERE id=? AND user_id=?").run(now, pomodoroMatch[1], viewer);
+      } else if (action === "complete" || action === "cancel") {
+        database.prepare("UPDATE diary_pomodoro_sessions SET status=?,elapsed_seconds=?,current_started_at=NULL,ended_at=? WHERE id=? AND user_id=?")
+          .run(action === "complete" ? "completed" : "cancelled", elapsed, now, pomodoroMatch[1], viewer);
+      } else return send(res, 400, { ok: false, error: "bad_pomodoro_action" });
+      return send(res, 200, { ok: true });
+    }
+
     if (p === "/api/diary/tools" && req.method === "GET") {
-      const tools = database.prepare("SELECT id,type,label,fire_at,duration_ms,time_of_day,repeat_daily,tz,enabled,created_at,updated_at FROM diary_tools WHERE user_id=? AND enabled=1 ORDER BY created_at DESC").all(viewer);
+      const tools = database.prepare("SELECT id,type,label,fire_at,duration_ms,time_of_day,repeat_daily,tz,enabled,last_fired_at,next_fire_at,created_at,updated_at FROM diary_tools WHERE user_id=? AND enabled=1 ORDER BY created_at DESC").all(viewer);
       return send(res, 200, { ok: true, tools });
     }
 
@@ -322,9 +534,11 @@ export async function handleDiary(req: http.IncomingMessage, res: http.ServerRes
         const tz = clean(body.tz, 80) || "UTC";
         if (!/^([01]\\d|2[0-3]):[0-5]\\d$/.test(timeOfDay)) return send(res, 400, { ok: false, error: "bad_alarm_time" });
         try { new Intl.DateTimeFormat("en", { timeZone: tz }); } catch { return send(res, 400, { ok: false, error: "bad_timezone" }); }
-        database.prepare("INSERT INTO diary_tools(id,user_id,type,label,fire_at,duration_ms,time_of_day,tz,enabled,created_at,updated_at) VALUES(?,?, 'alarm',?,NULL,NULL,?,?,1,?,?)")
-          .run(id, viewer, label || "Alarm", timeOfDay, body.repeat_daily === false ? 0 : 1, tz, now, now);
-        return send(res, 201, { ok: true, tool: { id, type, label: label || "Alarm", time_of_day: timeOfDay, repeat_daily: body.repeat_daily === false ? 0 : 1, tz, enabled: 1 } });
+        const repeatDaily = body.repeat_daily === false ? 0 : 1;
+        const nextFireAt = nextAlarmAfter(timeOfDay, tz, now);
+        database.prepare("INSERT INTO diary_tools(id,user_id,type,label,fire_at,duration_ms,time_of_day,repeat_daily,tz,enabled,last_fired_at,next_fire_at,created_at,updated_at) VALUES(?,?, 'alarm',?,NULL,NULL,?,?,?,1,0,?,?,?)")
+          .run(id, viewer, label || "Alarm", timeOfDay, repeatDaily, tz, nextFireAt, now, now);
+        return send(res, 201, { ok: true, tool: { id, type, label: label || "Alarm", time_of_day: timeOfDay, repeat_daily: repeatDaily, tz, next_fire_at: nextFireAt, enabled: 1 } });
       }
       return send(res, 400, { ok: false, error: "bad_tool_type" });
     }
@@ -631,7 +845,7 @@ export async function handleDiary(req: http.IncomingMessage, res: http.ServerRes
       }
     }
 
-    if (p === "/api/diary/entries" || p === "/api/diary/categories" || p === "/api/diary/settings" || p === "/api/diary/tags" || p === "/api/diary/tools") {
+    if (p === "/api/diary/entries" || p === "/api/diary/categories" || p === "/api/diary/settings" || p === "/api/diary/tags" || p === "/api/diary/tools" || p === "/api/diary/pomodoro") {
       res.setHeader("Allow", "GET, POST, PUT, PATCH, DELETE");
       return send(res, 405, { ok: false, error: "method_not_allowed" });
     }

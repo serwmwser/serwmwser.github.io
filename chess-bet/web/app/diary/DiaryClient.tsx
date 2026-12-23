@@ -17,7 +17,9 @@ type Entry = {
   status: string; pinned: number; archived: number; updated_at: number; deleted_at?: number; tags?: Tag[]; attachments?: Attachment[];
 };
 type EntryVersion = { id: string; title: string; created_at: number };
-type DiaryTool = { id: string; type: "timer" | "alarm"; label: string; fire_at?: number | null; duration_ms?: number | null; time_of_day?: string | null; repeat_daily?: number; tz?: string; enabled: number };
+type DiaryTool = { id: string; type: "timer" | "alarm"; label: string; fire_at?: number | null; duration_ms?: number | null; time_of_day?: string | null; repeat_daily?: number; tz?: string; next_fire_at?: number | null; enabled: number };
+type DiaryAssistantTask = { title: string; due_at: number | null };
+type PomodoroSession = { id: string; mode: "focus" | "short_break" | "long_break"; status: "running" | "paused"; planned_seconds: number; elapsed_seconds: number; current_started_at: number | null; started_at: number; remaining_seconds?: number };
 type Attachment = { id: string; file_name: string; mime_type: string; size_bytes: number; created_at: number; url: string };
 type View = "month" | "week" | "list";
 type DiaryTab = "today" | "notes" | "calendar" | "voice" | "clock" | "settings";
@@ -110,7 +112,7 @@ export default function DiaryClient() {
   const [activeTab, setActiveTab] = useState<DiaryTab>("today");
   const [settings, setSettings] = useState<DiarySettings>({ ui_lang: "en", tz: Intl.DateTimeFormat().resolvedOptions().timeZone || "UTC", week_start: 1, clock_format: "24h", quiet_hours_json: "{}" });
   const [settingsSaving, setSettingsSaving] = useState(false);
-  const [tools, setTools] = useState<DiaryTool[]>([]);
+  const [tools, setTools] = useState<DiaryTool[]>([]);\n  const [pomodoroMode, setPomodoroMode] = useState<"focus" | "short_break" | "long_break">("focus");\n  const [pomodoroActive, setPomodoroActive] = useState<PomodoroSession | null>(null);\n  const [pomodoroTodayFocus, setPomodoroTodayFocus] = useState(0);\n  const [pomodoroNow, setPomodoroNow] = useState(Date.now());\n  const [pomodoroBusy, setPomodoroBusy] = useState(false);\n  const [pomodoroRecent, setPomodoroRecent] = useState<{id:string;mode:string;status:string;planned_seconds:number;elapsed_seconds:number;started_at:number;ended_at:number|null}[]>([]);
   const [timerLabel, setTimerLabel] = useState("");
   const [timerMinutes, setTimerMinutes] = useState("5");
   const [alarmLabel, setAlarmLabel] = useState("");
@@ -122,7 +124,7 @@ export default function DiaryClient() {
   const alarmNextRef = useRef<Record<string, number>>({});
   const [voiceConsent, setVoiceConsent] = useState(false);
   const [voiceListening, setVoiceListening] = useState(false);
-  const [voiceTranscript, setVoiceTranscript] = useState("");
+  const [voiceTranscript, setVoiceTranscript] = useState("");\n  const [voiceAiConsent, setVoiceAiConsent] = useState(false);\n  const [voiceAiLoading, setVoiceAiLoading] = useState(false);\n  const [voiceAiReply, setVoiceAiReply] = useState("");\n  const [voiceAiNote, setVoiceAiNote] = useState("");\n  const [voiceAiTasks, setVoiceAiTasks] = useState<DiaryAssistantTask[]>([]);\n  const [pushEnabled, setPushEnabled] = useState(false);\n  const [pushBusy, setPushBusy] = useState(false);\n  const [pushStatus, setPushStatus] = useState("");
   const recognitionRef = useRef<{ stop: () => void } | null>(null);
   const [entries, setEntries] = useState<Entry[]>([]);
   const [trashEntries, setTrashEntries] = useState<Entry[]>([]);
@@ -392,11 +394,73 @@ export default function DiaryClient() {
     } catch (e) { setError((e as Error).message); }
   }
   async function allowNotifications() {
-    if ("Notification" in window) {
-      const permission = await Notification.requestPermission();
-      if (permission !== "granted") setError(t.notificationsDenied);
-    } else setError(t.notificationsUnavailable);
+    if (!("Notification" in window) || !("serviceWorker" in navigator) || !("PushManager" in window)) {
+      setPushStatus(t.notificationsUnavailable); return;
+    }
+    setPushBusy(true); setPushStatus("");
+    try {
+      const permission = Notification.permission === "granted" ? "granted" : await Notification.requestPermission();
+      if (permission !== "granted") throw new Error("permission");
+      const keyResponse = await fetch(API_URL + "/api/push/key");
+      const keyResult = await keyResponse.json();
+      if (!keyResponse.ok || !keyResult.key) throw new Error("push_off");
+      const registration = await navigator.serviceWorker.ready;
+      let subscription = await registration.pushManager.getSubscription();
+      if (!subscription) {
+        const key = String(keyResult.key).replace(/-/g, "+").replace(/_/g, "/");
+        const raw = atob(key + "=".repeat((4 - key.length % 4) % 4));
+        const applicationServerKey = Uint8Array.from(raw, char => char.charCodeAt(0)).buffer as ArrayBuffer;
+        subscription = await registration.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey });
+      }
+      const response = await fetch(API_URL + "/api/push/subscribe", { method: "POST", headers, body: JSON.stringify(subscription.toJSON()) });
+      const result = await response.json();
+      if (!response.ok || !result.ok) throw new Error(result.error || "push_subscribe_failed");
+      setPushEnabled(true); setPushStatus(t.pushEnabled);
+    } catch (e) {
+      setPushEnabled(false);
+      const message = (e as Error).message;
+      setPushStatus(message === "permission" ? t.notificationsDenied : message === "push_off" ? t.pushNotConfigured : t.pushSubscribeFailed);
+    } finally { setPushBusy(false); }
   }
+
+  async function refreshPomodoro() {
+    if (!token) return;
+    try {
+      const response = await fetch(API_URL + "/api/diary/pomodoro?tz=" + encodeURIComponent(settings.tz), { headers });
+      const result = await response.json();
+      if (!response.ok || !result.ok) return;
+      setPomodoroActive(result.active || null);
+      setPomodoroTodayFocus(Number(result.today_focus_seconds || 0));
+      setPomodoroRecent(Array.isArray(result.recent) ? result.recent : []);
+    } catch { /* keep last known session while offline */ }
+  }
+
+  async function startPomodoro() {
+    if (pomodoroBusy || pomodoroActive) return;
+    const planned_seconds = pomodoroMode === "focus" ? 25 * 60 : pomodoroMode === "short_break" ? 5 * 60 : 15 * 60;
+    setPomodoroBusy(true); setError("");
+    try {
+      const response = await fetch(API_URL + "/api/diary/pomodoro", { method: "POST", headers, body: JSON.stringify({ mode: pomodoroMode, planned_seconds }) });
+      const result = await response.json();
+      if (!response.ok || !result.ok) throw new Error(result.error || "pomodoro_start_failed");
+      await refreshPomodoro();
+    } catch (e) { setError((e as Error).message); }
+    finally { setPomodoroBusy(false); }
+  }
+
+  async function updatePomodoro(action: "pause" | "resume" | "complete" | "cancel") {
+    if (!pomodoroActive || pomodoroBusy) return;
+    setPomodoroBusy(true); setError("");
+    try {
+      const response = await fetch(API_URL + "/api/diary/pomodoro/" + pomodoroActive.id, { method: "PATCH", headers, body: JSON.stringify({ action }) });
+      const result = await response.json();
+      if (!response.ok || !result.ok) throw new Error(result.error || "pomodoro_update_failed");
+      await refreshPomodoro();
+    } catch (e) { setError((e as Error).message); await refreshPomodoro(); }
+    finally { setPomodoroBusy(false); }
+  }
+
+
 
   async function saveSettings() {
     if (!token || settingsSaving) return;
@@ -487,6 +551,56 @@ export default function DiaryClient() {
       } else setError((e as Error).message);
     }
     finally { setSaving(false); }
+  }
+
+  async function analyzeVoiceTranscript() {
+    const text = voiceTranscript.trim();
+    if (!text || !voiceAiConsent || voiceAiLoading) return;
+    setVoiceAiLoading(true); setError(""); setVoiceAiReply(""); setVoiceAiTasks([]); setVoiceAiNote("");
+    try {
+      const response = await fetch(API_URL + "/api/diary/assistant", {
+        method: "POST", headers,
+        body: JSON.stringify({ text, lang: isRu ? "ru" : "en", tz: settings.tz }),
+      });
+      const result = await response.json();
+      if (!response.ok || !result.ok) throw new Error(result.error || "diary_ai_unavailable");
+      setVoiceAiReply(String(result.assistant?.reply || ""));
+      setVoiceAiTasks(Array.isArray(result.assistant?.tasks) ? result.assistant.tasks : []);
+      setVoiceAiNote(String(result.assistant?.note || ""));
+    } catch (e) {
+      const message = (e as Error).message;
+      setError(message === "diary_ai_rate_limited" ? t.aiRateLimited : t.aiUnavailable);
+    } finally { setVoiceAiLoading(false); }
+  }
+
+  async function createAssistantTasks() {
+    if (!voiceAiTasks.length || saving) return;
+    if (!window.confirm(t.confirmCreateTasks.replace("{count}", String(voiceAiTasks.length)))) return;
+    setSaving(true); setError("");
+    let created = 0;
+    try {
+      for (const task of voiceAiTasks) {
+        const response = await fetch(API_URL + "/api/diary/entries", {
+          method: "POST", headers,
+          body: JSON.stringify({ type: "task", title: task.title, body_md: "", category_key: "misc", lang: isRu ? "ru" : "en", tz: settings.tz, due_at: task.due_at, start_at: null, tag_ids: [] }),
+        });
+        const result = await response.json();
+        if (!response.ok || !result.ok) throw new Error(result.error || "voice_task_create_failed");
+        created++;
+      }
+      setVoiceAiTasks([]); setMessage(t.voiceTasksCreated.replace("{count}", String(created)));
+      setActiveTab("notes"); await load();
+    } catch {
+      setVoiceAiTasks(current => current.slice(created));
+      setError(t.voiceTasksPartial.replace("{count}", String(created)));
+    } finally { setSaving(false); }
+  }
+
+  function useAssistantNote() {
+    const note = voiceAiNote.trim();
+    if (!note) return;
+    setTitle(note.split("\\n")[0].slice(0, 240)); setBody(note); setKind("note"); setCategory("misc"); setDate("");
+    setActiveTab("notes"); setMessage(t.voiceDraftReady);
   }
 
   async function createTag() {

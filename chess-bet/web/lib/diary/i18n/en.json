@@ -112,5 +112,9 @@
   "templateMedicineTitle": "Medication record",
   "templateMedicineBody": "Medication name:\nDate and time:\nPrescriber's instructions (enter exactly as provided):\nNotes:",
   "templateBirthdayTitle": "Birthday",
-  "templateBirthdayBody": "Person:\nDate:\nGift idea:\nPreparation:"
+  "templateBirthdayBody": "Person:\nDate:\nGift idea:\nPreparation:",
+  "archive": "Archive",
+  "unarchive": "Restore",
+  "showArchived": "Archived",
+  "showActive": "Active entries"
 }

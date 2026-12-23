@@ -535,6 +535,10 @@ export async function handleDiary(req: http.IncomingMessage, res: http.ServerRes
         const updated = database.prepare("UPDATE diary_pomodoro_sessions SET status=?,elapsed_seconds=?,current_started_at=NULL,ended_at=? WHERE id=? AND user_id=? AND status IN ('running','paused')")
           .run(action === "complete" ? "completed" : "cancelled", elapsed, now, pomodoroMatch[1], viewer);
         if (!updated.changes) return send(res, 409, { ok: false, error: "pomodoro_not_active" });
+        if (action === "complete" && elapsed >= Number(session.planned_seconds) && hasPush(viewer)) {
+          const title = session.mode === "focus" ? "HiMeet · Focus session complete" : "HiMeet · Break complete";
+          pushTo(viewer, { title, body: "Your Pomodoro timer has finished.", url: "/diary/", tag: "diary-pomodoro-" + pomodoroMatch[1] });
+        }
       } else return send(res, 400, { ok: false, error: "bad_pomodoro_action" });
       return send(res, 200, { ok: true });
     }

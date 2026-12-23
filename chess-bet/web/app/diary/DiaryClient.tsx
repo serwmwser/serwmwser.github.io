@@ -117,7 +117,8 @@ export default function DiaryClient() {
   const [pomodoroActive, setPomodoroActive] = useState<PomodoroSession | null>(null);
   const [pomodoroTodayFocus, setPomodoroTodayFocus] = useState(0);
   const [pomodoroNow, setPomodoroNow] = useState(Date.now());
-  const [pomodoroBusy, setPomodoroBusy] = useState(false);\n  const pomodoroAutoCompleteRef = useRef("");
+  const [pomodoroBusy, setPomodoroBusy] = useState(false);
+  const pomodoroAutoCompleteRef = useRef("");
   const [pomodoroRecent, setPomodoroRecent] = useState<{id:string;mode:string;status:string;planned_seconds:number;elapsed_seconds:number;started_at:number;ended_at:number|null}[]>([]);
   const [timerLabel, setTimerLabel] = useState("");
   const [timerMinutes, setTimerMinutes] = useState("5");

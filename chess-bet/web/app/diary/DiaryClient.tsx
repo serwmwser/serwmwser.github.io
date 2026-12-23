@@ -18,7 +18,8 @@ type Entry = {
 };
 type EntryVersion = { id: string; title: string; created_at: number };
 type DiaryTool = { id: string; type: "timer" | "alarm"; label: string; fire_at?: number | null; duration_ms?: number | null; time_of_day?: string | null; repeat_daily?: number; tz?: string; next_fire_at?: number | null; enabled: number };
-type DiaryAssistantTask = { title: string; due_at: number | null };\ntype DiaryAssistantMessage = { role: "user" | "assistant"; content: string };
+type DiaryAssistantTask = { title: string; due_at: number | null };
+type DiaryAssistantMessage = { role: "user" | "assistant"; content: string };
 type PomodoroSession = { id: string; mode: "focus" | "short_break" | "long_break"; status: "running" | "paused"; planned_seconds: number; elapsed_seconds: number; current_started_at: number | null; started_at: number; remaining_seconds?: number };
 type Attachment = { id: string; file_name: string; mime_type: string; size_bytes: number; created_at: number; url: string };
 type View = "month" | "week" | "list";
@@ -135,7 +136,8 @@ export default function DiaryClient() {
   const [voiceAiConsent, setVoiceAiConsent] = useState(false);
   const [voiceAiLoading, setVoiceAiLoading] = useState(false);
   const [voiceSpeaking, setVoiceSpeaking] = useState(false);
-  const [voiceAiReply, setVoiceAiReply] = useState("");\n  const [voiceAiHistory, setVoiceAiHistory] = useState<DiaryAssistantMessage[]>([]);
+  const [voiceAiReply, setVoiceAiReply] = useState("");
+  const [voiceAiHistory, setVoiceAiHistory] = useState<DiaryAssistantMessage[]>([]);
   const [voiceAiNote, setVoiceAiNote] = useState("");
   const [voiceAiTasks, setVoiceAiTasks] = useState<DiaryAssistantTask[]>([]);
   const [pushEnabled, setPushEnabled] = useState(false);
@@ -633,7 +635,10 @@ export default function DiaryClient() {
       });
       const result = await response.json();
       if (!response.ok || !result.ok) throw new Error(result.error || "diary_ai_unavailable");
-      setVoiceAiReply(String(result.assistant?.reply || ""));
+      const reply = String(result.assistant?.reply || "");
+      setVoiceAiReply(reply);
+      setVoiceAiHistory(current => [...current, { role: "user", content: text }, { role: "assistant", content: reply }].slice(-8));
+      setVoiceTranscript("");
       setVoiceAiTasks(Array.isArray(result.assistant?.tasks) ? result.assistant.tasks : []);
       setVoiceAiNote(String(result.assistant?.note || ""));
     } catch (e) {
@@ -689,7 +694,7 @@ export default function DiaryClient() {
   function useAssistantNote() {
     const note = voiceAiNote.trim();
     if (!note) return;
-    setEditing(""); setTagIds([]); setTitle(note.split("\\n")[0].slice(0, 240)); setBody(note); setKind("note"); setCategory("misc"); setDate("");
+    setEditing(""); setTagIds([]); setTitle(note.split("\n")[0].slice(0, 240)); setBody(note); setKind("note"); setCategory("misc"); setDate("");
     setActiveTab("notes"); setMessage(t.voiceDraftReady);
   }
 

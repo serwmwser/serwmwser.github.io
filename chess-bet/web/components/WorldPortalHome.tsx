@@ -330,7 +330,7 @@ export default function WorldPortalHome() {
           <div className="mb-3 flex flex-wrap items-end justify-between gap-2">
             <div>
               <p className="text-xs font-bold uppercase tracking-[.16em] text-violet-600 dark:text-violet-300">HiMeet World · Live</p>
-              <h2 id="hm-world-news" className="text-xl font-black text-slate-900 dark:text-white">{news?.scope === "local" ? (ru ? "Новости рядом" : "Local news") : news?.scope === "country" ? (ru ? "Новости страны" : "Country news") : news?.scope === "mixed" ? (ru ? "Местные, страновые и мировые новости" : "Local, country & world news") : (ru ? "Новости мира" : "World news")}</h2>
+              <h2 id="hm-world-news" className="text-xl font-black text-slate-900 dark:text-white">{news?.scope === "local" ? (ru ? "Новости рядом" : "Local news") : news?.scope === "country" ? (ru ? "Новости страны" : "Country news") : news?.scope === "mixed" ? (ru ? (news.location ? "Новости рядом и по стране/миру" : "Новости страны и мира") : (news.location ? "Local, country & world news" : "Country & world news")) : (ru ? "Новости мира" : "World news")}</h2>
             </div>
             <span className="text-xs text-slate-500 dark:text-slate-400">{news?.sourceUpdatedAt ? (ru ? "Обновлено " : "Updated ") + new Date(news.sourceUpdatedAt).toLocaleTimeString(lang || "en", { hour: "2-digit", minute: "2-digit" }) : newsLoading ? (ru ? "Загрузка…" : "Loading…") : (ru ? "Нет обновления" : "No update")}</span>
           </div>

@@ -237,7 +237,9 @@ export default function DiaryClient() {
   }, [pomodoroActive?.id, pomodoroActive?.status]);
   useEffect(() => {
     let alive = true;
-    if (!token) { setPushEnabled(false); return () => { alive = false; }; }
+    if (!token || !("Notification" in window) || Notification.permission !== "granted") {
+      setPushEnabled(false); return () => { alive = false; };
+    }
     if ("serviceWorker" in navigator) {
       navigator.serviceWorker.ready.then(registration => registration.pushManager.getSubscription()).then(async subscription => {
         if (!alive || !subscription) { if (alive) setPushEnabled(false); return; }

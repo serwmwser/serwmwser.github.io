@@ -3,7 +3,7 @@ import path from "node:path";
 import fs from "node:fs";
 import crypto from "node:crypto";
 import Database from "better-sqlite3";
-import { pushTo } from "./push.js";
+import { hasPush, pushTo } from "./push.js";
 
 type Json = Record<string, unknown>;
 

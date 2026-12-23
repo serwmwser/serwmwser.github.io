@@ -50,6 +50,17 @@ function weekDays(date: Date) {
   return Array.from({ length: 7 }, (_, i) => new Date(start.getFullYear(), start.getMonth(), start.getDate() + i));
 }
 function when(entry: Entry) { return entry.start_at || entry.due_at || null; }
+type DiaryTemplate = { id: string; label: string; category: string; type: "note" | "task" | "event"; titleKey: string; bodyKey: string };
+const diaryTemplates: DiaryTemplate[] = [
+  { id: "my-day", label: "templateMyDay", category: "misc", type: "note", titleKey: "templateMyDayTitle", bodyKey: "templateMyDayBody" },
+  { id: "workout", label: "templateWorkout", category: "sport", type: "task", titleKey: "templateWorkoutTitle", bodyKey: "templateWorkoutBody" },
+  { id: "shopping", label: "templateShopping", category: "misc", type: "task", titleKey: "templateShoppingTitle", bodyKey: "templateShoppingBody" },
+  { id: "trip", label: "templateTrip", category: "travel", type: "event", titleKey: "templateTripTitle", bodyKey: "templateTripBody" },
+  { id: "work-week", label: "templateWorkWeek", category: "work", type: "note", titleKey: "templateWorkWeekTitle", bodyKey: "templateWorkWeekBody" },
+  { id: "expenses", label: "templateExpenses", category: "finance", type: "note", titleKey: "templateExpensesTitle", bodyKey: "templateExpensesBody" },
+  { id: "medicine", label: "templateMedicine", category: "medicine", type: "note", titleKey: "templateMedicineTitle", bodyKey: "templateMedicineBody" },
+  { id: "birthday", label: "templateBirthday", category: "holidays", type: "event", titleKey: "templateBirthdayTitle", bodyKey: "templateBirthdayBody" },
+];
 
 export default function DiaryClient() {
   const { lang } = useApp();
@@ -73,6 +84,7 @@ export default function DiaryClient() {
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
   const [message, setMessage] = useState("");
+  const [showTemplates, setShowTemplates] = useState(false);
 
   const headers = useMemo<HeadersInit>(() => {
     const [wallet, bearer] = token.split("|");
@@ -101,6 +113,13 @@ export default function DiaryClient() {
 
   useEffect(() => { void load(); }, [load]);
 
+  function applyTemplate(template: DiaryTemplate) {
+    setEditing("");
+    setTitle(t[template.titleKey as keyof Dictionary] as string);
+    setBody(t[template.bodyKey as keyof Dictionary] as string);
+    setCategory(template.category); setKind(template.type); setDate("");
+    setShowTemplates(false); setMessage("");
+  }
   function clearEditor() {
     setEditing(""); setTitle(""); setBody(""); setKind("note"); setCategory("misc"); setDate("");
   }
@@ -207,6 +226,17 @@ export default function DiaryClient() {
             <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
               <h2 className="text-lg font-semibold">{editing ? t.editEntry : t.newEntry}</h2>
               {editing && <button onClick={clearEditor} className="text-sm underline opacity-70">{t.cancelEdit}</button>}
+            </div>
+            <div className="mb-4">
+              <button type="button" onClick={() => setShowTemplates(value => !value)} aria-expanded={showTemplates} className="rounded-xl border px-3 py-2 text-sm font-medium">
+                {showTemplates ? "−" : "+"} {t.templates}
+              </button>
+              {showTemplates && <div className="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-4">
+                {diaryTemplates.map(template => <button key={template.id} type="button" onClick={() => applyTemplate(template)} className="min-w-0 rounded-xl border p-3 text-left text-sm hover:border-emerald-500 hover:bg-emerald-500/5">
+                  <span className="block font-medium">{t[template.label as keyof Dictionary] as string}</span>
+                  <span className="mt-1 block text-xs opacity-60">{t.spheres[template.category as keyof typeof t.spheres]}</span>
+                </button>)}
+              </div>}
             </div>
             <div className="grid gap-3 sm:grid-cols-2">
               <label className="text-sm"><span className="mb-1 block opacity-70">{t.entryType}</span>

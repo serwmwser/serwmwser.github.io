@@ -313,23 +313,20 @@ export async function handleDiary(req: http.IncomingMessage, res: http.ServerRes
     }
     if (p === "/api/diary/entries" && req.method === "GET") {
       const limit = Math.min(100, Math.max(1, Number(url.searchParams.get("limit")) || 50));
+      const offset = Math.min(1_000_000, Math.max(0, Number(url.searchParams.get("offset")) || 0));
       const before = Number(url.searchParams.get("before")) || Number.MAX_SAFE_INTEGER;
       const category = clean(url.searchParams.get("category"), 32);
       const tagId = clean(url.searchParams.get("tag"), 36);
-      const search = clean(url.searchParams.get("q"), 200).toLocaleLowerCase();
-      const fetchLimit = search ? 500 : limit;
       const rows = database.prepare(`SELECT id,type,title,body_md,body_plain,lang,category_key,payload_json,pinned,archived,
         due_at,start_at,end_at,tz,priority,rrule,status,parent_id,position,created_at,updated_at
         FROM diary_entries WHERE user_id=? AND deleted_at IS NULL AND updated_at<?
         AND (?='' OR category_key=?)
         AND (?='' OR EXISTS (SELECT 1 FROM diary_entry_tags et JOIN diary_tags t ON t.id=et.tag_id WHERE et.entry_id=diary_entries.id AND t.user_id=? AND et.tag_id=?))
-        ORDER BY pinned DESC, updated_at DESC LIMIT ?`)
-        .all(viewer, before, category, category, tagId, viewer, tagId, fetchLimit) as Json[];
-      const visible = rows.map((row) => revealEntry(row));
-      const filtered = search
-        ? visible.filter((row) => (String(row.title ?? "") + " " + String(row.body_plain ?? "") + " " + String(row.body_md ?? "")).toLocaleLowerCase().includes(search))
-        : visible;
-      const entries = filtered.slice(0, limit);
+        ORDER BY pinned DESC, updated_at DESC, id DESC LIMIT ? OFFSET ?`)
+        .all(viewer, before, category, category, tagId, viewer, tagId, limit + 1, offset) as Json[];
+      const hasMore = rows.length > limit;
+      const visible = rows.slice(0, limit).map((row) => revealEntry(row));
+      const entries = visible;
       const entryIds = entries.map((entry) => String(entry.id));
       const tagMap = new Map<string, { id: string; name: string; color: string }[]>();
       if (entryIds.length) {
@@ -343,7 +340,37 @@ export async function handleDiary(req: http.IncomingMessage, res: http.ServerRes
         const attachments = database.prepare("SELECT a.id,a.entry_id,a.file_name,a.mime_type,a.size_bytes,a.created_at,e.category_key FROM diary_attachments a JOIN diary_entries e ON e.id=a.entry_id WHERE a.user_id=? AND e.user_id=? AND e.deleted_at IS NULL AND a.entry_id IN (" + placeholders + ") ORDER BY a.created_at").all(viewer, viewer, ...entryIds) as { id: string; entry_id: string; file_name: string; mime_type: string; size_bytes: number; created_at: number; category_key: string }[];
         for (const item of attachments) { const list = attachmentMap.get(item.entry_id) || []; const sensitive = SPHERES.some(s => s[0] === item.category_key && s[5] === "sensitive"); list.push({ id: item.id, file_name: reveal(item.file_name, sensitive), mime_type: item.mime_type, size_bytes: item.size_bytes, created_at: item.created_at, url: "/api/diary/attachments/" + item.id }); attachmentMap.set(item.entry_id, list); }
       }
-      return send(res, 200, { ok: true, entries: entries.map((entry) => ({ ...entry, tags: tagMap.get(String(entry.id)) || [], attachments: attachmentMap.get(String(entry.id)) || [] })) });
+      return send(res, 200, { ok: true, entries: entries.map((entry) => ({ ...entry, tags: tagMap.get(String(entry.id)) || [], attachments: attachmentMap.get(String(entry.id)) || [] })), has_more: hasMore, next_offset: offset + entries.length });
+    }
+
+    if (p === "/api/diary/trash" && req.method === "GET") {
+      const cutoff = now - 30 * 24 * 60 * 60 * 1000;
+      const expired = database.prepare("SELECT id FROM diary_entries WHERE user_id=? AND deleted_at IS NOT NULL AND deleted_at<=?").all(viewer, cutoff) as { id: string }[];
+      if (expired.length) {
+        const ids = expired.map(item => item.id);
+        const placeholders = ids.map(() => "?").join(",");
+        const files = database.prepare("SELECT storage_key FROM diary_attachments WHERE user_id=? AND entry_id IN (" + placeholders + ")").all(viewer, ...ids) as { storage_key: string }[];
+        database.transaction(() => {
+          database.prepare("DELETE FROM diary_entries WHERE user_id=? AND deleted_at IS NOT NULL AND deleted_at<=?").run(viewer, cutoff);
+        })();
+        for (const file of files) if (/^[a-f0-9-]{36}\\.bin$/i.test(file.storage_key)) {
+          try { fs.unlinkSync(path.join(diaryStorageDir(), file.storage_key)); } catch {}
+        }
+      }
+      const rows = database.prepare(`SELECT id,type,title,body_md,body_plain,lang,category_key,payload_json,pinned,archived,
+        due_at,start_at,end_at,tz,priority,rrule,status,parent_id,position,created_at,updated_at,deleted_at
+        FROM diary_entries WHERE user_id=? AND deleted_at IS NOT NULL AND deleted_at>? ORDER BY deleted_at DESC,id DESC LIMIT 200`)
+        .all(viewer, cutoff) as Json[];
+      return send(res, 200, { ok: true, entries: rows.map(row => ({ ...revealEntry(row), tags: [], attachments: [] })) });
+    }
+
+    const restoreDeletedMatch = p.match(/^\\/api\\/diary\\/entries\\/([a-f0-9-]{36})\\/restore$/i);
+    if (restoreDeletedMatch && req.method === "POST") {
+      const id = restoreDeletedMatch[1];
+      const cutoff = now - 30 * 24 * 60 * 60 * 1000;
+      const result = database.prepare("UPDATE diary_entries SET deleted_at=NULL,updated_at=? WHERE id=? AND user_id=? AND deleted_at>?").run(now, id, viewer, cutoff);
+      if (!result.changes) return send(res, 404, { ok: false, error: "not_found_or_expired" });
+      return send(res, 200, { ok: true });
     }
 
     if (p === "/api/diary/entries" && req.method === "POST") {

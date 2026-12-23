@@ -475,6 +475,23 @@ export default function DiaryClient() {
     } finally { setPushBusy(false); }
   }
 
+  async function disableBackgroundPush() {
+    if (pushBusy) return;
+    setPushBusy(true); setPushStatus("");
+    try {
+      const registration = await navigator.serviceWorker.ready;
+      const subscription = await registration.pushManager.getSubscription();
+      if (subscription) {
+        const response = await fetch(API_URL + "/api/push/unsubscribe", { method: "POST", headers, body: JSON.stringify({ endpoint: subscription.endpoint }) });
+        const result = await response.json();
+        if (!response.ok || !result.ok) throw new Error("unsubscribe_failed");
+        await subscription.unsubscribe();
+      }
+      setPushEnabled(false); setPushStatus(t.pushDisabled);
+    } catch { setPushStatus(t.pushSubscribeFailed); }
+    finally { setPushBusy(false); }
+  }
+
   async function refreshPomodoro() {
     if (!token) return;
     try {
@@ -1238,7 +1255,7 @@ export default function DiaryClient() {
           </section>
         </div>
         <div className="mt-4 rounded-xl border p-3">
-          <button type="button" onClick={() => void allowNotifications()} disabled={pushBusy || pushEnabled} className="rounded-full border px-4 py-2 text-sm disabled:opacity-50">{pushBusy ? t.saving : pushEnabled ? t.pushEnabled : t.enableBackgroundPush}</button>
+          <button type="button" onClick={() => void (pushEnabled ? disableBackgroundPush() : allowNotifications())} disabled={pushBusy} className="rounded-full border px-4 py-2 text-sm disabled:opacity-50">{pushBusy ? t.saving : pushEnabled ? t.disableBackgroundPush : t.enableBackgroundPush}</button>
           <p className="mt-2 text-xs opacity-60">{pushStatus || t.alarmLimitNotice}</p>
         </div>
       </section>}

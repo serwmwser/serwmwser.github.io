@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 
-type HiMeetLocation = { latitude: number; longitude: number; city?: string; region?: string; country?: string; countryCode?: string; source?: "gps" | "ip"; updatedAt: number };
+type HiMeetLocation = { latitude: number; longitude: number; accuracy?: number; city?: string; region?: string; country?: string; countryCode?: string; source?: "gps" | "ip"; updatedAt: number };
 const KEY = "himeet_location_v1";
 const EVENT = "himeet-location-updated";
 
@@ -13,12 +13,12 @@ function publishLocation(value: HiMeetLocation) {
   try { localStorage.setItem(KEY, JSON.stringify(value)); } catch { /* storage may be disabled */ }
   window.dispatchEvent(new CustomEvent(EVENT, { detail: value }));
 }
-async function resolveLocation(latitude: number, longitude: number): Promise<HiMeetLocation> {
-  const value: HiMeetLocation = { latitude, longitude, source: "gps", updatedAt: Date.now() };
+async function resolveLocation(latitude: number, longitude: number, accuracy?: number): Promise<HiMeetLocation> {
+  const value: HiMeetLocation = { latitude, longitude, ...(Number.isFinite(accuracy) ? { accuracy } : {}), source: "gps", updatedAt: Date.now() };
   publishLocation(value);
   try {
     const response = await fetch(
-      `https://api.bigdatacloud.net/data/reverse-geocode-client?latitude=${latitude}&longitude=${longitude}&localityLanguage=en`,
+      `https://api.bigdatacloud.net/data/reverse-geocode-client?latitude=${latitude}&longitude=${longitude}&localityLanguage=ru`,
       { signal: AbortSignal.timeout(6000), cache: "no-store" }
     );
     if (response.ok) {
@@ -36,6 +36,8 @@ async function resolveLocation(latitude: number, longitude: number): Promise<HiM
   return value;
 }
 async function resolveIpLocation(): Promise<HiMeetLocation> {
+  const saved = readLocation();
+  if (saved?.source === "gps") return saved;
   const response = await fetch("https://ipwho.is/", {
     signal: AbortSignal.timeout(6000),
     cache: "no-store",
@@ -45,6 +47,8 @@ async function resolveIpLocation(): Promise<HiMeetLocation> {
   if (data.success === false || !Number.isFinite(Number(data.latitude)) || !Number.isFinite(Number(data.longitude))) {
     throw new Error("ip_location_invalid");
   }
+  const latest = readLocation();
+  if (latest?.source === "gps") return latest;
   const value: HiMeetLocation = {
     latitude: Number(data.latitude),
     longitude: Number(data.longitude),
@@ -58,6 +62,8 @@ async function resolveIpLocation(): Promise<HiMeetLocation> {
   publishLocation(value);
   return value;
 }
+export async function refreshHiMeetLocation(): Promise<HiMeetLocation> { return requestLocation(); }
+
 function requestLocation(): Promise<HiMeetLocation> {
   return new Promise((resolve, reject) => {
     const fallback = () => {
@@ -65,9 +71,9 @@ function requestLocation(): Promise<HiMeetLocation> {
     };
     if (!navigator.geolocation) { fallback(); return; }
     navigator.geolocation.getCurrentPosition(
-      position => { void resolveLocation(position.coords.latitude, position.coords.longitude).then(resolve).catch(reject); },
+      position => { void resolveLocation(position.coords.latitude, position.coords.longitude, position.coords.accuracy).then(resolve).catch(reject); },
       fallback,
-      { enableHighAccuracy: false, timeout: 12000, maximumAge: 0 }
+      { enableHighAccuracy: true, timeout: 20000, maximumAge: 0 }
     );
   });
 }
@@ -77,7 +83,7 @@ export function LocationSync() {
     let active = true;
     const fallbackToNetworkLocation = async () => {
       try {
-        await resolveIpLocation();
+        if (active) await resolveIpLocation();
       } catch {
         /* Keep the last saved location if both GPS and network lookup fail. */
       }
@@ -85,10 +91,10 @@ export function LocationSync() {
     if (navigator.geolocation) {
       navigator.geolocation.getCurrentPosition(
         position => {
-          if (active) void resolveLocation(position.coords.latitude, position.coords.longitude).catch(() => undefined);
+          if (active) void resolveLocation(position.coords.latitude, position.coords.longitude, position.coords.accuracy).catch(() => undefined);
         },
         () => { if (active) void fallbackToNetworkLocation(); },
-        { enableHighAccuracy: false, timeout: 8000, maximumAge: 10 * 60 * 1000 }
+        { enableHighAccuracy: true, timeout: 20000, maximumAge: 0 }
       );
     } else {
       void fallbackToNetworkLocation();
@@ -124,7 +130,7 @@ export function LocationSettings({ lang }: { lang: string }) {
       <h2><span aria-hidden="true">📍</span>{ru ? "Местоположение" : "Location"}</h2>
       <p className="mb-3 text-sm opacity-75">{ru ? "HiMeet автоматически определяет местоположение. При разрешении браузера используются точные координаты; если доступ запрещён, определяется примерный регион по IP." : "HiMeet detects your location automatically. With browser permission it uses precise coordinates; otherwise it estimates your region from your IP address."}</p>
       <div className="mb-3 rounded-xl bg-slate-100 p-3 text-sm dark:bg-white/5">
-        {location ? <><strong>{[location.city, location.region, location.country].filter(Boolean).join(", ") || (ru ? "Местоположение определено" : "Location detected")}</strong><p className="mt-1 text-xs opacity-60">{location.source === "ip" ? (ru ? "Приблизительно по интернет-подключению · " : "Approximate network location · ") : ""}{ru ? "Обновлено: " : "Updated: "}{new Date(location.updatedAt).toLocaleString(lang || "en")}</p></> : <span>{ru ? "Местоположение ещё не определено" : "Location not detected yet"}</span>}
+        {location ? <><strong>{[location.city, location.region, location.country].filter(Boolean).join(", ") || (ru ? "Местоположение определено" : "Location detected")}</strong><p className="mt-1 text-xs opacity-60">{location.source === "ip" ? (ru ? "Приблизительно по интернет-подключению · " : "Approximate network location · ") : (location.accuracy ? (ru ? "Точность GPS около " + Math.round(location.accuracy) + " м · " : "GPS accuracy about " + Math.round(location.accuracy) + " m · ") : "")}{ru ? "Обновлено: " : "Updated: "}{new Date(location.updatedAt).toLocaleString(lang || "en")}</p></> : <span>{ru ? "Местоположение ещё не определено" : "Location not detected yet"}</span>}
       </div>
       <button type="button" onClick={detect} disabled={busy} className="btn btn-primary">{busy ? (ru ? "Определяем…" : "Detecting…") : (ru ? "Определить местоположение" : "Detect my location")}</button>
       {error && <p role="status" className="mt-2 text-sm text-rose-600">{error}</p>}

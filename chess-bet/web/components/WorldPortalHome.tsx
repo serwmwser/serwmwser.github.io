@@ -126,7 +126,7 @@ export default function WorldPortalHome() {
     let active = true;
     setNewsError(false);
     const params = new URLSearchParams({ lang: lang || "en" });
-    const localArea = newsLocation?.city || newsLocation?.region || newsLocation?.country;
+    const localArea = [newsLocation?.city, newsLocation?.region].filter(Boolean).join(" ") || newsLocation?.country;
     if (localArea && newsLocation?.countryCode) {
       params.set("city", localArea);
       params.set("country", newsLocation.countryCode);

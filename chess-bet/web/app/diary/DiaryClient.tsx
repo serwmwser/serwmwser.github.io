@@ -69,14 +69,18 @@ function weekDays(date: Date, weekStart = 1) {
   return Array.from({ length: 7 }, (_, i) => new Date(start.getFullYear(), start.getMonth(), start.getDate() + i));
 }
 function when(entry: Entry) { return entry.start_at || entry.due_at || null; }
+function safeTimezone(value: string) {
+  try { new Intl.DateTimeFormat("en", { timeZone: value }); return value; }
+  catch { return Intl.DateTimeFormat().resolvedOptions().timeZone || "UTC"; }
+}
 function nextAlarmTimestamp(time: string, tz: string, now: number) {
   const [hour, minute] = time.split(":").map(Number);
-  const parts = new Intl.DateTimeFormat("en-US", { timeZone: tz, year: "numeric", month: "2-digit", day: "2-digit" }).formatToParts(new Date(now));
+  const parts = new Intl.DateTimeFormat("en-US", { timeZone: safeTimezone(tz), year: "numeric", month: "2-digit", day: "2-digit" }).formatToParts(new Date(now));
   const values = Object.fromEntries(parts.map(part => [part.type, part.value]));
   let day = new Date(Date.UTC(Number(values.year), Number(values.month) - 1, Number(values.day)));
   for (let attempt = 0; attempt < 2; attempt++) {
     const target = Date.UTC(day.getUTCFullYear(), day.getUTCMonth(), day.getUTCDate(), hour, minute);
-    const localParts = new Intl.DateTimeFormat("en-US", { timeZone: tz, year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit", hourCycle: "h23" }).formatToParts(new Date(target));
+    const localParts = new Intl.DateTimeFormat("en-US", { timeZone: safeTimezone(tz), year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit", hourCycle: "h23" }).formatToParts(new Date(target));
     const local = Object.fromEntries(localParts.map(part => [part.type, part.value]));
     const represented = Date.UTC(Number(local.year), Number(local.month) - 1, Number(local.day), Number(local.hour), Number(local.minute));
     const result = target - (represented - target);
@@ -896,8 +900,8 @@ export default function DiaryClient() {
         <h2 className="mt-1 text-2xl font-bold">{t.timers} & {t.alarms}</h2>
         <div className="mt-4 rounded-2xl border p-4 text-center">
           <p className="text-xs opacity-60">{settings.tz}</p>
-          <p className="mt-1 text-4xl font-bold tabular-nums">{new Intl.DateTimeFormat(isRu ? "ru-RU" : "en-US", { timeZone: settings.tz, hour: "2-digit", minute: "2-digit", second: "2-digit", hour12: settings.clock_format === "12h" }).format(new Date(clockNow))}</p>
-          <p className="mt-1 text-sm opacity-60">{new Intl.DateTimeFormat(isRu ? "ru-RU" : "en-US", { timeZone: settings.tz, dateStyle: "full" }).format(new Date(clockNow))}</p>
+          <p className="mt-1 text-4xl font-bold tabular-nums">{new Intl.DateTimeFormat(isRu ? "ru-RU" : "en-US", { timeZone: safeTimezone(settings.tz), hour: "2-digit", minute: "2-digit", second: "2-digit", hour12: settings.clock_format === "12h" }).format(new Date(clockNow))}</p>
+          <p className="mt-1 text-sm opacity-60">{new Intl.DateTimeFormat(isRu ? "ru-RU" : "en-US", { timeZone: safeTimezone(settings.tz), dateStyle: "full" }).format(new Date(clockNow))}</p>
         </div>
         <div className="mt-4 grid grid-cols-2 gap-2 sm:grid-cols-4">
           {([{name:"Warsaw",zone:"Europe/Warsaw"},{name:"London",zone:"Europe/London"},{name:"New York",zone:"America/New_York"},{name:"Tokyo",zone:"Asia/Tokyo"}] as const).map(city => <div key={city.zone} className="rounded-xl border p-3 text-center">

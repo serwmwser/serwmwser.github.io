@@ -53,6 +53,8 @@ export default function WorldPortalHome() {
   const ru = lang === "ru";
   const [news, setNews] = useState<NewsResponse | null>(null);
   const [newsError, setNewsError] = useState(false);
+  const [newsLoading, setNewsLoading] = useState(true);
+  const [newsRetry, setNewsRetry] = useState(0);
   const [newsLocation, setNewsLocation] = useState<PortalLocation | null>(null);
   const [weather, setWeather] = useState<{ temperature: number; code: number; city: string } | null>(null);
   const [rates, setRates] = useState<Record<string, number> | null>(null);
@@ -124,7 +126,9 @@ export default function WorldPortalHome() {
   }, []);
   useEffect(() => {
     let active = true;
+    setNews(null);
     setNewsError(false);
+    setNewsLoading(true);
     const params = new URLSearchParams({ lang: lang || "en" });
     const localArea = [newsLocation?.city, newsLocation?.region].filter(Boolean).join(" ") || newsLocation?.country;
     if (localArea && newsLocation?.countryCode) {
@@ -132,12 +136,30 @@ export default function WorldPortalHome() {
       params.set("country", newsLocation.countryCode);
       if (newsLocation.country) params.set("countryName", newsLocation.country);
     }
-    fetch(`${API_URL.replace(/\/+$/, "")}/api/world-news?${params.toString()}`, { cache: "no-store", headers: { "Cache-Control": "no-cache" } })
-      .then(async (response) => { if (!response.ok) throw new Error("news unavailable"); return response.json() as Promise<NewsResponse>; })
-      .then((data) => { if (!active) return; const now = Date.now(); const freshItems = Array.isArray(data.items) ? data.items.filter((item) => { const published = Date.parse(item.publishedAt); return Number.isFinite(published) && published <= now + 10 * 60_000 && now - published <= 72 * 60 * 60_000; }) : []; if (data.ok) { setNews({ ...data, items: freshItems }); setNewsError(freshItems.length === 0); } else { setNewsError(true); } })
-      .catch(() => { if (active) setNewsError(true); });
+    fetch(`${API_URL.replace(/\\/+$/, "")}/api/world-news?${params.toString()}`, {
+      cache: "no-store",
+      headers: { "Cache-Control": "no-cache" },
+      signal: AbortSignal.timeout(18000),
+    })
+      .then(async (response) => {
+        const data = await response.json() as NewsResponse;
+        if (!response.ok || !data.ok) throw new Error("news unavailable");
+        return data;
+      })
+      .then((data) => {
+        if (!active) return;
+        const now = Date.now();
+        const freshItems = Array.isArray(data.items) ? data.items.filter((item) => {
+          const published = Date.parse(item.publishedAt);
+          return Number.isFinite(published) && published <= now + 10 * 60_000 && now - published <= 72 * 60 * 60_000;
+        }) : [];
+        setNews({ ...data, items: freshItems });
+        setNewsError(freshItems.length === 0);
+      })
+      .catch(() => { if (active) setNewsError(true); })
+      .finally(() => { if (active) setNewsLoading(false); });
     return () => { active = false; };
-  }, [lang, newsLocation?.city, newsLocation?.region, newsLocation?.country, newsLocation?.countryCode]);
+  }, [lang, newsLocation?.city, newsLocation?.region, newsLocation?.country, newsLocation?.countryCode, newsRetry]);
   useEffect(() => {
     let active = true;
     const countryCode = newsLocation?.countryCode?.toUpperCase();
@@ -310,7 +332,7 @@ export default function WorldPortalHome() {
               <p className="text-xs font-bold uppercase tracking-[.16em] text-violet-600 dark:text-violet-300">HiMeet World · Live</p>
               <h2 id="hm-world-news" className="text-xl font-black text-slate-900 dark:text-white">{news?.scope === "local" ? (ru ? "Новости рядом" : "Local news") : (ru ? "Новости мира" : "World news")}</h2>
             </div>
-            <span className="text-xs text-slate-500 dark:text-slate-400">{news?.sourceUpdatedAt ? (ru ? "Обновлено " : "Updated ") + new Date(news.sourceUpdatedAt).toLocaleTimeString(lang || "en", { hour: "2-digit", minute: "2-digit" }) : (ru ? "Загрузка…" : "Loading…")}</span>
+            <span className="text-xs text-slate-500 dark:text-slate-400">{news?.sourceUpdatedAt ? (ru ? "Обновлено " : "Updated ") + new Date(news.sourceUpdatedAt).toLocaleTimeString(lang || "en", { hour: "2-digit", minute: "2-digit" }) : newsLoading ? (ru ? "Загрузка…" : "Loading…") : (ru ? "Нет обновления" : "No update")}</span>
           </div>
           {news?.items?.length ? <ol className="divide-y divide-slate-200 dark:divide-white/10">
             {news.items.slice(0, 10).map((item, index) => <li key={item.id} className="group flex min-w-0 items-start gap-3 py-3 first:pt-1">
@@ -318,7 +340,7 @@ export default function WorldPortalHome() {
               <div className="min-w-0 flex-1"><h3 className="text-sm font-bold leading-6 text-slate-800 dark:text-slate-100"><Link href={`/news/?${new URLSearchParams({ id: item.id, ...(news?.scope === "local" && news.location ? { city: news.location.city, country: news.location.country, countryName: news.location.countryName || news.location.country } : {}) }).toString()}`} className="decoration-violet-400 decoration-2 underline-offset-4 group-hover:text-violet-700 group-hover:underline dark:group-hover:text-violet-300">{item.title}</Link></h3><time dateTime={item.publishedAt} className="mt-1 block text-[11px] font-medium text-slate-500 dark:text-slate-400">{new Date(item.publishedAt).toLocaleString(lang || "en", { day: "2-digit", month: "short", hour: "2-digit", minute: "2-digit" })} · {item.source}</time></div>
               <span aria-hidden="true" className="pt-1 text-violet-500 opacity-0 transition group-hover:opacity-100">↗</span>
             </li>)}
-          </ol> : <p className="rounded-xl bg-slate-50 p-4 text-sm text-slate-600 dark:bg-white/5 dark:text-slate-300">{newsError ? (ru ? "Новости временно недоступны. Попробуйте позже." : "News are temporarily unavailable.") : (ru ? "Загружаем свежие заголовки…" : "Loading latest headlines…")}</p>}
+          </ol> : <div className="rounded-xl bg-slate-50 p-4 text-sm text-slate-600 dark:bg-white/5 dark:text-slate-300"><p>{newsError ? (ru ? "Новости временно недоступны. Проверьте соединение и попробуйте ещё раз." : "News are temporarily unavailable. Check your connection and try again.") : (ru ? "Загружаем свежие заголовки…" : "Loading latest headlines…")}</p>{newsError && <button type="button" onClick={() => setNewsRetry(value => value + 1)} className="mt-3 inline-flex min-h-9 items-center rounded-lg bg-violet-600 px-3 text-xs font-bold text-white">{ru ? "Повторить загрузку" : "Retry loading"}</button>}</div>}
           {news?.scope === "local" && news.location && <p className="mb-2 text-[11px] text-slate-500 dark:text-slate-400">{ru ? "По вашему местоположению: " : "Based on your location: "}{news.location.city}, {news.location.countryName || news.location.country}</p>}
           {(news?.stale || news?.partial) && <p className="mt-3 text-[11px] text-amber-700 dark:text-amber-300">{ru ? "Некоторые источники обновляются с задержкой." : "Some sources are updating with a delay."}</p>}
           <div className="mt-4"><HomeAdSlot placement="center-feed" lang={lang} /></div>

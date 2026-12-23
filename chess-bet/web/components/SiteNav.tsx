@@ -8,7 +8,7 @@ import { SESSION_EVENT, tokenFor } from "@/lib/social";
 import { useUnread } from "@/lib/dm";
 import { useAdminInfo } from "./AdminPanel";
 
-type Item = { href: string; ru: string; en: string; icon: string; also?: string[] };
+type Item = { href: string; ru: string; en: string; icon: string; also?: string[]; feature?: string };
 
 const ITEMS: Item[] = [
   { href: ROUTES.messages, ru: "Мессенджер", en: "Messenger", icon: "💬" },
@@ -19,6 +19,7 @@ const ITEMS: Item[] = [
   { href: "/play/#games", ru: "Играть", en: "Play", icon: "♞", also: [ROUTES.chess, ROUTES.crypto, ROUTES.puzzles, ROUTES.tournaments, ROUTES.cartoon, ROUTES.cartoon3d] },
   { href: ROUTES.nft, ru: "NFT студия", en: "NFT Studio", icon: "🎨" },
   { href: ROUTES.token, ru: "Заработать", en: "Earn", icon: "💰", also: [ROUTES.affiliates, ROUTES.roadmap, ROUTES.whitepaper] },
+  { href: ROUTES.diaryApp, ru: "Ежедневник", en: "Diary", icon: "📔", feature: "diary" },
 ];
 
 const norm = (p: string) => (p.endsWith("/") ? p : p + "/");
@@ -45,8 +46,8 @@ export default function SiteNav() {
       aria-label={ru ? "Разделы сайта" : "Site sections"}
       className="hm-site-nav mx-auto w-full max-w-6xl px-3 pt-3 sm:px-5"
     >
-      <ul className="grid grid-cols-2 gap-2 sm:grid-cols-3 xl:grid-cols-7">
-        {ITEMS.map((it) => {
+      <ul className="grid grid-cols-2 gap-2 sm:grid-cols-3 xl:grid-cols-8">
+        {ITEMS.filter((it) => !it.feature || (it.feature === "diary" && process.env.NEXT_PUBLIC_FEATURE_DIARY === "1")).map((it) => {
           const on = [it.href, ...(it.also ?? [])]
             .map((h) => norm(h.split("#")[0]))
             .some((h) => (h === norm(ROUTES.home) ? path === h : path.startsWith(h)));

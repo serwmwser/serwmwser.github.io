@@ -637,7 +637,7 @@ export default function DiaryClient() {
       if (!response.ok || !result.ok) throw new Error(result.error || "diary_ai_unavailable");
       const reply = String(result.assistant?.reply || "");
       setVoiceAiReply(reply);
-      setVoiceAiHistory(current => [...current, { role: "user", content: text }, { role: "assistant", content: reply }].slice(-8));
+      setVoiceAiHistory(current => [...current, { role: "user" as const, content: text }, { role: "assistant" as const, content: reply }].slice(-8));
       setVoiceTranscript("");
       setVoiceAiTasks(Array.isArray(result.assistant?.tasks) ? result.assistant.tasks : []);
       setVoiceAiNote(String(result.assistant?.note || ""));

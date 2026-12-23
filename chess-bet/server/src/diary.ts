@@ -153,6 +153,7 @@ function db(): Database.Database {
         );
         CREATE INDEX IF NOT EXISTS diary_pomodoro_owner_status ON diary_pomodoro_sessions(user_id,status,started_at DESC);
         CREATE INDEX IF NOT EXISTS diary_pomodoro_owner_started ON diary_pomodoro_sessions(user_id,started_at DESC);
+        CREATE UNIQUE INDEX IF NOT EXISTS diary_pomodoro_one_active ON diary_pomodoro_sessions(user_id) WHERE status IN ('running','paused');
         INSERT OR IGNORE INTO diary_schema_migrations(version,applied_at) VALUES (6,strftime('%s','now')*1000);
       `);
     })();
@@ -508,6 +509,7 @@ export async function handleDiary(req: http.IncomingMessage, res: http.ServerRes
       } else if (action === "resume" && session.status === "paused") {
         database.prepare("UPDATE diary_pomodoro_sessions SET status='running',current_started_at=? WHERE id=? AND user_id=?").run(now, pomodoroMatch[1], viewer);
       } else if (action === "complete" || action === "cancel") {
+        if (action === "complete") elapsed = Math.min(Number(session.planned_seconds), elapsed);
         database.prepare("UPDATE diary_pomodoro_sessions SET status=?,elapsed_seconds=?,current_started_at=NULL,ended_at=? WHERE id=? AND user_id=?")
           .run(action === "complete" ? "completed" : "cancelled", elapsed, now, pomodoroMatch[1], viewer);
       } else return send(res, 400, { ok: false, error: "bad_pomodoro_action" });

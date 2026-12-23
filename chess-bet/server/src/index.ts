@@ -30,7 +30,7 @@ import { handleServices, setServiceEscrowVerifier, setServiceOrderAuthorizer, se
 import { handleTranslate, handlePageTranslate } from "./translate.js";
 import { handleWorldNews, startWorldNewsRefresh } from "./worldNews.js";
 import { handleUnifiedSearch } from "./search.js";
-import { handleDiary } from "./diary.js";
+import { handleDiary, startDiaryScheduler } from "./diary.js";
 import { handleGuest, setGuestNotify } from "./guest.js";
 import { handleRefs, recordRef } from "./refs.js";
 import { handleFunnel } from "./funnel.js";
@@ -1155,6 +1155,7 @@ async function main() {
   ev("GameCancelled", (id: bigint) => { open.delete(Number(id)); });
   setInterval(() => void sync().catch((e) => console.error("sync:", e.message)), Math.max(1000, Number(SYNC_MS) || 60_000));
   startWorldNewsRefresh();
+  startDiaryScheduler();
   startTg();
   startMemberPay(); // доводит до конца платежи ЮKassa, по которым покупатель не вернулся на сайт
   setFinishHook((i) => { recordGame(i); onGameFinished(i); tchOnGame(i); }); // окончание бесплатной партии: задания, очки, турниры

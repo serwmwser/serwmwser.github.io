@@ -210,6 +210,26 @@ export default function DiaryClient() {
 
   useEffect(() => { void load(); }, [load]);
   useEffect(() => {
+    if (!token || activeTab !== "clock") return;
+    void refreshPomodoro();
+    const id = window.setInterval(() => void refreshPomodoro(), 10_000);
+    return () => window.clearInterval(id);
+  }, [token, headers, settings.tz, activeTab]);
+  useEffect(() => {
+    if (!pomodoroActive) return;
+    const id = window.setInterval(() => setPomodoroNow(Date.now()), 1000);
+    return () => window.clearInterval(id);
+  }, [pomodoroActive?.id, pomodoroActive?.status]);
+  useEffect(() => {
+    let alive = true;
+    if ("serviceWorker" in navigator) {
+      navigator.serviceWorker.ready.then(registration => registration.pushManager.getSubscription()).then(subscription => {
+        if (alive && subscription) setPushEnabled(true);
+      }).catch(() => undefined);
+    }
+    return () => { alive = false; };
+  }, []);
+  useEffect(() => {
     if (activeTab !== "voice" && voiceListening) {
       recognitionRef.current?.stop();
       recognitionRef.current = null;
@@ -239,7 +259,7 @@ export default function DiaryClient() {
         firedToolsRef.current[tool.id] = dueAt;
         const title = tool.type === "timer" ? t.timerFinished : t.alarmFired;
         setToolAlert(title + ": " + tool.label);
-        if ("Notification" in window && Notification.permission === "granted") new Notification(title, { body: tool.label });
+
         if (tool.type === "alarm" && tool.repeat_daily) {
           alarmNextRef.current[tool.id] = nextAlarmTimestamp(String(tool.time_of_day || "00:00"), tool.tz || settings.tz, now + 60000);
         } else {
@@ -1074,6 +1094,20 @@ export default function DiaryClient() {
             : <button type="button" onClick={stopVoiceRecognition} className="rounded-full bg-rose-600 px-5 py-3 font-semibold text-white">{t.stopListening}</button>}
           <button type="button" onClick={() => setVoiceTranscript("")} className="rounded-full border px-4 py-3 text-sm">{t.clear}</button>
         </div>
+        <label className="mt-4 flex items-start gap-3 rounded-xl border p-3 text-sm">
+          <input type="checkbox" checked={voiceAiConsent} onChange={event => setVoiceAiConsent(event.target.checked)} className="mt-1 h-4 w-4 accent-violet-600" />
+          <span>{t.voiceAiConsent}</span>
+        </label>
+        <button type="button" onClick={() => void analyzeVoiceTranscript()} disabled={!voiceTranscript.trim() || !voiceAiConsent || voiceAiLoading} className="diary-primary mt-3 rounded-full px-5 py-3 text-sm font-semibold text-white disabled:opacity-40">
+          {voiceAiLoading ? t.aiThinking : t.askVoiceAi}
+        </button>
+        {voiceAiReply && <div className="mt-4 rounded-xl border p-4"><h3 className="font-semibold">{t.voiceAssistant}</h3><p className="mt-2 whitespace-pre-wrap text-sm">{voiceAiReply}</p></div>}
+        {voiceAiNote && <div className="mt-3 rounded-xl border p-4"><h3 className="font-semibold">{t.suggestedTasks}</h3><p className="mt-2 whitespace-pre-wrap text-sm">{voiceAiNote}</p><button type="button" onClick={useAssistantNote} className="mt-3 rounded-full border px-4 py-2 text-sm">{t.useAssistantNote}</button></div>}
+        {voiceAiTasks.length > 0 && <div className="mt-3 rounded-xl border p-4">
+          <h3 className="font-semibold">{t.suggestedTasks} ({voiceAiTasks.length})</h3>
+          <ul className="mt-2 list-disc space-y-2 pl-5 text-sm">{voiceAiTasks.map((task, index) => <li key={index}>{task.title}{task.due_at ? <span className="ml-2 opacity-60">{new Date(task.due_at).toLocaleString(isRu ? "ru-RU" : "en-US")}</span> : null}</li>)}</ul>
+          <button type="button" onClick={() => void createAssistantTasks()} disabled={saving} className="diary-primary mt-3 rounded-full px-4 py-2.5 text-sm font-semibold text-white disabled:opacity-40">{t.createSuggestedTasks}</button>
+        </div>}
         <textarea value={voiceTranscript} onChange={event => setVoiceTranscript(event.target.value)} rows={8} placeholder={t.voicePlaceholder} className="mt-4 w-full rounded-xl border bg-transparent p-3 text-sm" />
         <div className="mt-3 flex flex-wrap gap-2">
           <button type="button" onClick={() => useVoiceTranscript(false)} disabled={!voiceTranscript.trim()} className="rounded-full border px-4 py-2.5 text-sm disabled:opacity-40">{t.makeVoiceNote}</button>
@@ -1095,6 +1129,30 @@ export default function DiaryClient() {
             <p className="mt-1 text-lg font-bold tabular-nums">{new Intl.DateTimeFormat("en-GB", { timeZone: city.zone, hour:"2-digit", minute:"2-digit", hour12:false }).format(new Date(clockNow))}</p>
           </div>)}
         </div>
+        <section className="mt-5 rounded-2xl border p-4">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <h3 className="text-lg font-semibold">{t.pomodoro}</h3>
+            <p className="text-sm opacity-70">{t.pomodoroTodayFocus}: <strong className="tabular-nums">{Math.floor(pomodoroTodayFocus / 3600)}h {Math.floor((pomodoroTodayFocus % 3600) / 60)}m</strong></p>
+          </div>
+          {!pomodoroActive ? <>
+            <div className="mt-3 flex flex-wrap gap-2">
+              {([{value:"focus",label:t.pomodoroFocus},{value:"short_break",label:t.pomodoroShortBreak},{value:"long_break",label:t.pomodoroLongBreak}] as const).map(item => <button key={item.value} type="button" onClick={() => setPomodoroMode(item.value)} className={"rounded-full border px-3 py-2 text-sm " + (pomodoroMode === item.value ? "border-violet-500 bg-violet-500/10" : "")}>{item.label}</button>)}
+            </div>
+            <button type="button" onClick={() => void startPomodoro()} disabled={pomodoroBusy} className="diary-primary mt-3 rounded-full px-5 py-3 text-sm font-semibold text-white disabled:opacity-40">{pomodoroBusy ? t.saving : t.pomodoroStart}</button>
+          </> : <>
+            <p className="mt-3 text-sm opacity-70">{t.pomodoroActive} · {pomodoroActive.mode === "focus" ? t.pomodoroFocus : pomodoroActive.mode === "short_break" ? t.pomodoroShortBreak : t.pomodoroLongBreak}</p>
+            <p className="mt-1 text-center text-5xl font-bold tabular-nums">{formatRemaining(Math.max(0, pomodoroActive.planned_seconds - pomodoroActive.elapsed_seconds - (pomodoroActive.status === "running" ? Math.max(0, Math.floor((pomodoroNow - Number(pomodoroActive.current_started_at || pomodoroNow)) / 1000)) : 0)) * 1000)}</p>
+            <div className="mt-3 flex flex-wrap justify-center gap-2">
+              {pomodoroActive.status === "running" ? <button type="button" onClick={() => void updatePomodoro("pause")} disabled={pomodoroBusy} className="rounded-full border px-4 py-2 text-sm">{t.pomodoroPause}</button> : <button type="button" onClick={() => void updatePomodoro("resume")} disabled={pomodoroBusy} className="rounded-full border px-4 py-2 text-sm">{t.pomodoroResume}</button>}
+              <button type="button" onClick={() => void updatePomodoro("complete")} disabled={pomodoroBusy} className="diary-primary rounded-full px-4 py-2 text-sm font-semibold text-white">{t.pomodoroComplete}</button>
+              <button type="button" onClick={() => void updatePomodoro("cancel")} disabled={pomodoroBusy} className="rounded-full border px-4 py-2 text-sm">{t.pomodoroCancel}</button>
+            </div>
+          </>}
+          <div className="mt-4 border-t pt-3">
+            <h4 className="text-sm font-semibold">{t.pomodoroRecent}</h4>
+            {pomodoroRecent.length ? <ul className="mt-2 space-y-1 text-xs opacity-70">{pomodoroRecent.slice(0,5).map(session => <li key={session.id}>{session.mode === "focus" ? t.pomodoroFocus : session.mode === "short_break" ? t.pomodoroShortBreak : t.pomodoroLongBreak} · {Math.floor(session.elapsed_seconds / 60)} min · {new Date(session.started_at).toLocaleDateString(isRu ? "ru-RU" : "en-US")}</li>)}</ul> : <p className="mt-2 text-xs opacity-60">{t.pomodoroNoSessions}</p>}
+          </div>
+        </section>
         <div className="mt-5 grid gap-4 lg:grid-cols-2">
           <section className="rounded-2xl border p-4">
             <h3 className="font-semibold">{t.timers}</h3>
@@ -1132,8 +1190,8 @@ export default function DiaryClient() {
           </section>
         </div>
         <div className="mt-4 rounded-xl border p-3">
-          <button type="button" onClick={() => void allowNotifications()} className="rounded-full border px-4 py-2 text-sm">{t.notificationPermission}</button>
-          <p className="mt-2 text-xs opacity-60">{t.alarmLimitNotice}</p>
+          <button type="button" onClick={() => void allowNotifications()} disabled={pushBusy || pushEnabled} className="rounded-full border px-4 py-2 text-sm disabled:opacity-50">{pushBusy ? t.saving : pushEnabled ? t.pushEnabled : t.enableBackgroundPush}</button>
+          <p className="mt-2 text-xs opacity-60">{pushStatus || t.alarmLimitNotice}</p>
         </div>
       </section>}
       {activeTab === "settings" && <section className="diary-panel mb-5 max-w-2xl rounded-2xl border p-4 sm:p-6">

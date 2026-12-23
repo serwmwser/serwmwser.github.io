@@ -415,7 +415,7 @@ export async function handleDiary(req: http.IncomingMessage, res: http.ServerRes
     const now = Date.now();
 
     if (p === "/api/diary/assistant" && req.method === "POST") {
-      const body = await readBody(req, 20_000);
+      const body = await readBody(req, 32_000);
       const text = clean(body.text, 12_000);
       const lang = body.lang === "ru" ? "ru" : "en";
       const tz = clean(body.tz, 80) || "UTC";
@@ -425,7 +425,7 @@ export async function handleDiary(req: http.IncomingMessage, res: http.ServerRes
         if (!item || typeof item !== "object") return [];
         const row = item as Json;
         const role = row.role === "assistant" ? "assistant" : row.role === "user" ? "user" : "";
-        const content = clean(row.content, 3000);
+        const content = clean(row.content, 1500);
         return role && content ? [{ role, content } as { role: "user" | "assistant"; content: string }] : [];
       }) : [];
       try {

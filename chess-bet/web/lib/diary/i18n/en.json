@@ -205,5 +205,6 @@
   "confirmCreateTasks": "Create {count} tasks from the recognized lines? Review the text before confirming.",
   "voiceTasksCreated": "Tasks created: {count}",
   "voiceTasksPartial": "Tasks created: {count}. Only the remaining lines were kept in the editor.",
-  "myNotes": "My notes"
+  "myNotes": "My notes",
+  "badTimezone": "Enter a valid IANA time zone, for example Europe/Warsaw."
 }

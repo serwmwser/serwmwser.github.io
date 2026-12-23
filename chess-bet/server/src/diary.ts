@@ -171,7 +171,7 @@ export async function handleDiary(req: http.IncomingMessage, res: http.ServerRes
   if (!viewer) return send(res, 401, { ok: false, error: "auth" });
   try {
     const database = db();
-    const p = url.pathname.replace(/\\/+$/, "") || "/";
+    const p = url.pathname.replace(/\/+$/, "") || "/";
     const now = Date.now();
 
     if (p === "/api/diary/categories" && req.method === "GET") {

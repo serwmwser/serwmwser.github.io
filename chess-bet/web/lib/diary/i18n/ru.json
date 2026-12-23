@@ -233,5 +233,7 @@
   "pushSubscribeFailed": "Не удалось включить фоновые уведомления.",
   "enableBackgroundPush": "Включить фоновые будильники и уведомления",
   "pomodoroStartFailed": "Не удалось начать Pomodoro-сессию.",
-  "pomodoroUpdateFailed": "Не удалось обновить Pomodoro-сессию."
+  "pomodoroUpdateFailed": "Не удалось обновить Pomodoro-сессию.",
+  "listenToReply": "Прослушать ответ",
+  "stopSpeaking": "Остановить озвучивание"
 }

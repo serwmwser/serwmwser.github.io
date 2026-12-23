@@ -330,8 +330,8 @@ export default function DiaryClient() {
   }
 
   if (!signedIn) return (
-    <main className="mx-auto max-w-4xl px-4 py-12">
-      <section className="mx-auto max-w-xl rounded-3xl border p-8 text-center shadow-sm">
+    <main className="diary-page mx-auto max-w-4xl px-4 py-12">
+      <section className="diary-panel mx-auto max-w-xl rounded-3xl border p-8 text-center shadow-sm">
         <div className="mb-4 text-5xl">📔</div>
         <p className="text-sm font-semibold uppercase tracking-[.18em] text-emerald-600">HiMeet</p>
         <h1 className="mt-2 text-3xl font-bold">{t.title}</h1>
@@ -422,14 +422,14 @@ export default function DiaryClient() {
               <input type="datetime-local" value={date} onChange={e => setDate(e.target.value)} className="w-full rounded-xl border bg-transparent px-3 py-3" />
             </label>
             <div className="mt-4 flex flex-wrap gap-2">
-              <button onClick={saveEntry} disabled={saving || recording || (!title.trim() && !body.trim() && pendingFiles.length === 0)} className="rounded-xl bg-emerald-600 px-5 py-3 font-semibold text-white disabled:opacity-50">
+              <button onClick={saveEntry} disabled={saving || recording || (!title.trim() && !body.trim() && pendingFiles.length === 0)} className="diary-primary rounded-full px-5 py-3 font-semibold text-white disabled:opacity-50">
                 {saving ? t.saving : editing ? t.saveChanges : t.save}
               </button>
               {!editing && <button onClick={clearEditor} className="rounded-xl border px-4 py-3 text-sm">{t.clear}</button>}
             </div>
           </section>
 
-          {historyEntry && <section className="rounded-2xl border p-4 sm:p-5">
+          {historyEntry && <section className="diary-panel rounded-2xl border p-4 sm:p-5">
             <div className="mb-3 flex items-center justify-between gap-3">
               <div><h2 className="font-semibold">{t.versionHistory}</h2><p className="text-sm opacity-60">{historyEntry.title || t.untitled}</p></div>
               <button onClick={() => { setHistoryEntry(null); setVersions([]); }} className="rounded-lg border px-3 py-2 text-sm">{t.close}</button>
@@ -506,7 +506,7 @@ export default function DiaryClient() {
         </div>
 
         <aside className="min-w-0 space-y-4">
-          <section className="rounded-2xl border p-4"><h2 className="mb-3 font-semibold">{t.lifeSpheres}</h2>
+          <section className="diary-panel rounded-2xl border p-4"><h2 className="mb-3 font-semibold">{t.lifeSpheres}</h2>
             <div className="grid grid-cols-2 gap-2">{categories.map(c =>
               <button key={c.key} onClick={() => { setCategory(c.key); setFilter(c.key); }}
                 className={"flex min-w-0 items-center gap-2 rounded-xl border p-2 text-left text-sm " + (category === c.key ? "border-emerald-500 bg-emerald-500/10" : "")}>
@@ -514,7 +514,7 @@ export default function DiaryClient() {
               </button>)}</div>
             <button onClick={() => setFilter("all")} className="mt-3 text-xs underline opacity-70">{t.showAll}</button>
           </section>
-          <section className="rounded-2xl border p-4"><h2 className="mb-3 font-semibold">{t.manageTags}</h2>
+          <section className="diary-panel rounded-2xl border p-4"><h2 className="mb-3 font-semibold">{t.manageTags}</h2>
             {tags.length ? <div className="space-y-2">{tags.map(tag => <div key={tag.id} className="flex min-w-0 items-center gap-2 text-sm">
               <button onClick={() => setTagFilter(tagFilter === tag.id ? "" : tag.id)} className={"min-w-0 flex-1 truncate rounded-lg border px-2 py-2 text-left " + (tagFilter === tag.id ? "border-emerald-500 bg-emerald-500/10" : "")}>
                 <span className="mr-2 inline-block h-2 w-2 rounded-full" style={{ backgroundColor: tag.color }} />{tag.name}
@@ -523,7 +523,7 @@ export default function DiaryClient() {
               <button onClick={() => deleteTag(tag)} aria-label={t.delete} className="rounded-lg border px-2 py-2 text-xs">{t.delete}</button>
             </div>)}</div> : <p className="text-sm opacity-60">{t.noTags}</p>}
           </section>
-          <section className="rounded-2xl border p-4"><h2 className="mb-3 font-semibold">{t.summary}</h2>
+          <section className="diary-panel rounded-2xl border p-4"><h2 className="mb-3 font-semibold">{t.summary}</h2>
             <div className="grid grid-cols-2 gap-3">
               <Metric value={entries.length} label={t.totalEntries} />
               <Metric value={entries.filter(e => e.type === "task" && e.status !== "done").length} label={t.openTasks} />
@@ -566,7 +566,7 @@ function EntryRow({ entry, categories, t, headers, onEdit, onDelete, onToggle, o
 }) {
   const cat = categories.find(c => c.key === entry.category_key);
   const at = when(entry);
-  return <article className="flex min-w-0 items-start gap-3 rounded-xl border p-3">
+  return <article className="diary-entry-card flex min-w-0 items-start gap-3 rounded-2xl border p-3">
     {entry.type === "task" && <input type="checkbox" checked={entry.status === "done"} onChange={e => onToggle(e.target.checked)}
       aria-label={t.markDone} className="mt-1 h-4 w-4 shrink-0 accent-emerald-600" />}
     <div className="min-w-0 flex-1">

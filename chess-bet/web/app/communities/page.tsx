@@ -50,6 +50,11 @@ export default function CommunitiesPage() {
   const fRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
+    const initialQuery = new URLSearchParams(window.location.search).get("q") || "";
+    if (initialQuery) setQ(initialQuery.slice(0, 40));
+  }, []);
+
+  useEffect(() => {
     listCommunities(token || "").then(setAll).catch(() => setFailed(true));
     listFilters().then((f) => { setCats(f.categories); setLangs(f.languages); }).catch(() => { /* без категорий каталог тоже работает */ });
   }, [token]);

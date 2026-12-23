@@ -221,6 +221,10 @@ export default function DiaryClient() {
   }, []);
 
   useEffect(() => {
+    alarmNextRef.current = {};
+  }, [settings.tz]);
+
+  useEffect(() => {
     if (activeTab !== "clock" && tools.length === 0) return;
     const tick = () => {
       const now = Date.now();

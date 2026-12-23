@@ -115,16 +115,26 @@ export function useSocial() {
   const [authReady, setAuthReady] = useState(false);
   const [authError, setAuthError] = useState("");
   const refresh = useCallback(() => {
-    if (connectionStatus === "connecting") { setAuthReady(false); return; }
+    if (connectionStatus === "connecting" || connectionStatus === "unknown") { setAuthReady(false); return; }
+    // A cached HiMeet token is not proof that the HiMeet profile is still logged in.
+    // Require a live Thirdweb connection; for in-app/social auth, also require its current JWT.
+    if (connectionStatus !== "connected" || !addr) {
+      setToken(""); setMe(null); setAuthError(""); setAuthReady(true); return;
+    }
     const saved = tokenFor(addr);
-    if (saved) { setToken(saved); setAuthError(""); setAuthReady(true); getMe(saved).then(setMe).catch(() => setMe(null)); return; }
+    if (!isInAppWallet && saved) {
+      setToken(saved); setAuthError(""); setAuthReady(true);
+      getMe(saved).then(setMe).catch(() => { setMe(null); dropToken(addr); setToken(""); });
+      return;
+    }
     setToken(""); setMe(null);
     let optedOut = false;
     try { optedOut = sessionStorage.getItem(AUTO_OFF) === "1"; } catch {}
-    if (isInAppWallet && !thirdwebAuthToken && !optedOut) {
-      setAuthError("social_auth_unavailable"); setAuthReady(true); return;
+    // An in-app wallet without a current auth JWT is not an authenticated HiMeet profile.
+    if (isInAppWallet && !thirdwebAuthToken) {
+      setAuthError(""); setAuthReady(true); return;
     }
-    if (thirdwebAuthToken && addr && !optedOut) {
+    if (thirdwebAuthToken && !optedOut) {
       const marker = addr.toLowerCase() + ":" + thirdwebAuthToken.slice(-24);
       setAuthReady(false);
       if (exchangeInFlight.current === marker) return;

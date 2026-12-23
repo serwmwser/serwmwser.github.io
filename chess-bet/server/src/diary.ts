@@ -314,7 +314,8 @@ async function askDiaryAssistant(viewer: string, text: string, lang: string, tz:
   if (recent.length >= 8) throw new Error("diary_ai_rate_limited");
   recent.push(now); diaryAiHits.set(viewer, recent);
   if (diaryAiHits.size > 10_000) diaryAiHits.clear();
-  const base = (process.env.DIARY_AI_BASE_URL || "http://127.0.0.1:11434/v1").replace(/\/+$/, "");
+  const baseValue = process.env.DIARY_AI_BASE_URL || "http://127.0.0.1:11434/v1";
+  const base = baseValue.endsWith("/") ? baseValue.slice(0, -1) : baseValue;
   const model = process.env.DIARY_AI_MODEL || "qwen2.5:7b-instruct";
   const apiKey = process.env.DIARY_AI_API_KEY || "";
   const system = lang === "ru"

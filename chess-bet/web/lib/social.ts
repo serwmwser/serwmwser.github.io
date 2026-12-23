@@ -1,7 +1,7 @@
 "use client";
 // Общая сессия профиля HiMeet: соцвход подтверждается JWT Thirdweb, внешний кошелёк может использовать SIWE.
 import { useCallback, useEffect, useRef, useState } from "react";
-import { useActiveAccount, useActiveWalletConnectionStatus, useAuthToken } from "thirdweb/react";
+import { useActiveAccount, useActiveWallet, useActiveWalletConnectionStatus, useAuthToken } from "thirdweb/react";
 import { API_URL } from "./config";
 import { dropToken, ensureToken, getToken, saveToken } from "./session";
 
@@ -94,7 +94,7 @@ export function errText(e: unknown, ru: boolean): string {
   return t[m] ? t[m][ru ? 0 : 1] : m.slice(0, 120);
 }
 
-/** Хук: текущий кошелёк, токен входа, «Войти» и «Выйти». Вход один на весь сайт (одна подпись на 14 дней) */
+/** Обмен подтверждённого JWT социального входа на внутреннюю сессию HiMeet. */
 async function exchangeSocialAuth(authToken: string): Promise<{ address: string; token: string; exp: number }> {
   const response = await fetch(API_URL + "/session/social", { method: "POST", headers: { "content-type": "application/json" }, cache: "no-store", body: JSON.stringify({ authToken }) });
   const result = await response.json() as { ok?: boolean; address?: string; token?: string; exp?: number; error?: string };
@@ -104,6 +104,8 @@ async function exchangeSocialAuth(authToken: string): Promise<{ address: string;
 export function useSocial() {
   const account = useActiveAccount();
   const connectionStatus = useActiveWalletConnectionStatus();
+  const activeWallet = useActiveWallet();
+  const isInAppWallet = activeWallet?.id === "inApp";
   const thirdwebAuthToken = useAuthToken();
   const addr = account?.address;
   const exchangeInFlight = useRef("");
@@ -119,6 +121,9 @@ export function useSocial() {
     setToken(""); setMe(null);
     let optedOut = false;
     try { optedOut = sessionStorage.getItem(AUTO_OFF) === "1"; } catch {}
+    if (isInAppWallet && !thirdwebAuthToken && !optedOut) {
+      setAuthError("social_auth_unavailable"); setAuthReady(true); return;
+    }
     if (thirdwebAuthToken && addr && !optedOut) {
       const marker = addr.toLowerCase() + ":" + thirdwebAuthToken.slice(-24);
       setAuthReady(false);
@@ -139,7 +144,7 @@ export function useSocial() {
       return;
     }
     setAuthError(""); setAuthReady(true);
-  }, [addr, connectionStatus, thirdwebAuthToken]);
+  }, [addr, connectionStatus, isInAppWallet, thirdwebAuthToken]);
   useEffect(() => {
     refresh();
     window.addEventListener(SESSION_EVENT, refresh);
@@ -151,6 +156,7 @@ export function useSocial() {
     try {
       try { sessionStorage.removeItem(AUTO_OFF); } catch {}
       let full: string;
+      if (isInAppWallet && !thirdwebAuthToken) throw new Error("social_auth_unavailable");
       if (thirdwebAuthToken) {
         const session = await exchangeSocialAuth(thirdwebAuthToken);
         if (session.address.toLowerCase() !== account.address.toLowerCase()) throw new Error("auth_identity_mismatch");
@@ -166,7 +172,7 @@ export function useSocial() {
       return full;
     } catch (error) { setAuthError((error as Error).message || "auth"); throw error; }
     finally { setBusy(false); }
-  }, [account, thirdwebAuthToken]);
+  }, [account, isInAppWallet, thirdwebAuthToken]);
   const signOut = useCallback(() => {
     if (addr) dropToken(addr);
     try { sessionStorage.setItem(AUTO_OFF, "1"); } catch {}

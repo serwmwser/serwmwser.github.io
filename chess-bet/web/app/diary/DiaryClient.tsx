@@ -1,7 +1,9 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { API_URL } from "@/lib/config";
+import { ConnectButton } from "thirdweb/react";
+import { API_URL, chain, client } from "@/lib/config";
+import { wallets } from "@/components/Header";
 import { useApp } from "@/lib/ctx";
 import { useSocial } from "@/lib/social";
 import ru from "@/lib/diary/i18n/ru.json";
@@ -66,7 +68,7 @@ const diaryTemplates: DiaryTemplate[] = [
 
 export default function DiaryClient() {
   const { lang } = useApp();
-  const { token, signIn, signedIn, busy: authBusy } = useSocial();
+  const { addr, token, signIn, signedIn, busy: authBusy } = useSocial();
   const isRu = lang === "ru";
   const t = isRu ? dictionaries.ru : dictionaries.en;
   const [categories, setCategories] = useState<Category[]>([]);
@@ -282,10 +284,23 @@ export default function DiaryClient() {
         <p className="text-sm font-semibold uppercase tracking-[.18em] text-emerald-600">HiMeet</p>
         <h1 className="mt-2 text-3xl font-bold">{t.title}</h1>
         <p className="mt-3 text-sm opacity-70">{t.subtitle}</p>
-        <button onClick={() => signIn().catch(e => setError((e as Error).message))}
-          disabled={authBusy} className="mt-6 rounded-xl bg-emerald-600 px-6 py-3 font-semibold text-white disabled:opacity-50">
-          {authBusy ? t.signingIn : t.signIn}
-        </button>
+        {addr ? (
+          <button onClick={() => signIn().catch(e => setError((e as Error).message))}
+            disabled={authBusy} className="mt-6 rounded-xl bg-emerald-600 px-6 py-3 font-semibold text-white disabled:opacity-50">
+            {authBusy ? t.signingIn : t.signIn}
+          </button>
+        ) : (
+          <div className="mt-6 flex justify-center">
+            <ConnectButton
+              client={client}
+              chain={chain}
+              wallets={wallets}
+              autoConnect={{ timeout: 5000 }}
+              connectButton={{ label: isRu ? "Войти через HiMeet" : "Sign in with HiMeet", style: { borderRadius: 12, minHeight: 48, padding: "0 24px", fontWeight: 700 } }}
+              connectModal={{ size: "compact", title: "HiMeet" }}
+            />
+          </div>
+        )}
         {error && <p role="alert" className="mt-4 text-sm text-red-600">{error}</p>}
       </section>
     </main>

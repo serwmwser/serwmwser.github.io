@@ -685,9 +685,11 @@ export default function DiaryClient() {
       }
       setVoiceAiTasks([]); setMessage(t.voiceTasksCreated.replace("{count}", String(created)));
       setActiveTab("notes"); await load();
-    } catch {
-      setVoiceAiTasks(current => current.slice(created));
-      setError(t.voiceTasksPartial.replace("{count}", String(created)));
+    } catch (error) {
+      if (created > 0) {
+        setVoiceAiTasks(current => current.slice(created));
+        setError(t.voiceTasksPartial.replace("{count}", String(created)));
+      } else setError((error as Error).message);
     } finally { setSaving(false); }
   }
 

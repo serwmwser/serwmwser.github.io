@@ -686,7 +686,7 @@ export default function DiaryClient() {
         </div>
         {todayEntries.length > 0 && <div className="mt-3 flex flex-wrap gap-2">
           {todayEntries.slice(0, 4).map(entry => <button key={entry.id} type="button" onClick={() => editEntry(entry)} className="max-w-full truncate rounded-full border px-3 py-1.5 text-xs">
-            {when(entry) ? new Date(when(entry)!).toLocaleTimeString(isRu ? "ru-RU" : "en-US", { hour: "2-digit", minute: "2-digit" }) + " · " : ""}{entry.title || t.untitled}
+            {when(entry) ? new Date(when(entry)!).toLocaleTimeString(isRu ? "ru-RU" : "en-US", { hour: "2-digit", minute: "2-digit", hour12: settings.clock_format === "12h", timeZone: settings.tz }) + " · " : ""}{entry.title || t.untitled}
           </button>)}
         </div>}
       </section>
@@ -821,7 +821,7 @@ export default function DiaryClient() {
                     <span className="text-xs font-medium">{day.getDate()}</span>
                     <span className="mt-1 flex flex-col gap-1">{dayEntries.slice(0, 2).map(entry =>
                       <span key={entry.id} className="diary-calendar-entry block w-full min-w-0 truncate rounded px-1 py-0.5 text-left text-[10px]" style={{ backgroundColor: (categories.find(c => c.key === entry.category_key)?.color || "#94A3B8") + "25" }}>
-                        {when(entry) ? new Date(when(entry)!).toLocaleTimeString(isRu ? "ru-RU" : "en-US", { hour: "2-digit", minute: "2-digit" }) + " " : ""}{entry.type === "task" ? "☑ " : entry.type === "event" ? "◷ " : "• "}{entry.title || t.untitled}
+                        {when(entry) ? new Date(when(entry)!).toLocaleTimeString(isRu ? "ru-RU" : "en-US", { hour: "2-digit", minute: "2-digit", hour12: settings.clock_format === "12h", timeZone: settings.tz }) + " " : ""}{entry.type === "task" ? "☑ " : entry.type === "event" ? "◷ " : "• "}{entry.title || t.untitled}
                       </span>)}
                       {dayEntries.length > 2 && <span className="text-[10px] opacity-60">+{dayEntries.length - 2}</span>}</span>
                   </button>;

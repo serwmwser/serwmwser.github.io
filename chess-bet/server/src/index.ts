@@ -5,7 +5,7 @@ import crypto from "node:crypto";
 import { WebSocketServer, WebSocket } from "ws";
 import { Chess } from "chess.js";
 import { ethers } from "ethers";
-import { createSession, checkSession } from "./session.js";
+import { createSession, createSocialSession, checkSession } from "./session.js";
 import { roomsWss, setFinishHook } from "./rooms.js";
 import { handleQuests, recordGame } from "./quests.js";
 import { handleTournaments, onGameFinished, startTournaments } from "./tournaments.js";
@@ -822,6 +822,20 @@ const server = http.createServer((req, res) => {
       try { m = JSON.parse(body); } catch { return out({ ok: false, error: "bad_json" }); }
       const e = saveProfile(m);
       out(e ? { ok: false, error: e } : { ok: true });
+    });
+    return;
+  }
+  if (req.method === "POST" && parts[0] === "session" && parts[1] === "social") {
+    if (origins.length && !originOk(origin)) { res.writeHead(403).end("{}"); return; }
+    let body = "";
+    req.on("data", (c) => { body += c; if (body.length > 16_000) req.destroy(); });
+    req.on("end", async () => {
+      try {
+        const m = JSON.parse(body);
+        const result = await createSocialSession(m.authToken);
+        if (typeof result === "string") console.log("social session fail:", result, origin ?? "-");
+        out(typeof result === "string" ? { ok: false, error: result } : { ok: true, address: result.address, token: result.token, exp: result.exp });
+      } catch { out({ ok: false, error: "bad_request" }); }
     });
     return;
   }

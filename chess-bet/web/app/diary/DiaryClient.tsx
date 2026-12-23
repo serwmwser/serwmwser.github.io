@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { ConnectButton } from "thirdweb/react";
 import { API_URL, chain, client } from "@/lib/config";
 import { wallets } from "@/components/Header";
@@ -14,9 +14,10 @@ type Tag = { id: string; name: string; color: string };
 type Entry = {
   id: string; type: "note" | "task" | "event"; title: string; body_md: string;
   category_key: string; due_at: number | null; start_at: number | null; end_at: number | null;
-  status: string; pinned: number; archived: number; updated_at: number; tags?: Tag[];
+  status: string; pinned: number; archived: number; updated_at: number; tags?: Tag[]; attachments?: Attachment[];
 };
 type EntryVersion = { id: string; title: string; created_at: number };
+type Attachment = { id: string; file_name: string; mime_type: string; size_bytes: number; created_at: number; url: string };
 type View = "month" | "week" | "list";
 type Dictionary = typeof ru;
 const dictionaries: Record<"ru" | "en", Dictionary> = { ru, en };
@@ -68,7 +69,7 @@ const diaryTemplates: DiaryTemplate[] = [
 
 export default function DiaryClient() {
   const { lang } = useApp();
-  const { addr, token, signIn, signedIn, busy: authBusy } = useSocial();
+  const { addr, token, signIn, signedIn, busy: authBusy, authReady, authError } = useSocial();
   const isRu = lang === "ru";
   const t = isRu ? dictionaries.ru : dictionaries.en;
   const [categories, setCategories] = useState<Category[]>([]);
@@ -86,6 +87,9 @@ export default function DiaryClient() {
   const [view, setView] = useState<View>("month");
   const [period, setPeriod] = useState(() => new Date());
   const [selected, setSelected] = useState(() => dateKey(new Date()));
+  const [dayOpen, setDayOpen] = useState(false);
+  const [dayComposerOpen, setDayComposerOpen] = useState(false);
+  const [dayHour, setDayHour] = useState(9);
   const [query, setQuery] = useState("");
   const [filter, setFilter] = useState("all");
   const [loading, setLoading] = useState(false);
@@ -98,6 +102,11 @@ export default function DiaryClient() {
   const [versions, setVersions] = useState<EntryVersion[]>([]);
   const [historyLoading, setHistoryLoading] = useState(false);
   const [restoringVersion, setRestoringVersion] = useState("");
+  const [pendingFiles, setPendingFiles] = useState<File[]>([]);
+  const [recording, setRecording] = useState(false);
+  const recorderRef = useRef<MediaRecorder | null>(null);
+  const streamRef = useRef<MediaStream | null>(null);
+  const chunksRef = useRef<Blob[]>([]);
 
   const headers = useMemo<HeadersInit>(() => {
     const [wallet, bearer] = token.split("|");
@@ -137,7 +146,7 @@ export default function DiaryClient() {
     setShowTemplates(false); setMessage("");
   }
   function clearEditor() {
-    setEditing(""); setTitle(""); setBody(""); setKind("note"); setCategory("misc"); setDate(""); setTagIds([]);
+    setEditing(""); setTitle(""); setBody(""); setKind("note"); setCategory("misc"); setDate(""); setTagIds([]); setPendingFiles([]);
   }
   function editEntry(entry: Entry) {
     setEditing(entry.id); setTitle(entry.title || ""); setBody(entry.body_md || "");
@@ -145,14 +154,53 @@ export default function DiaryClient() {
     setTagIds((entry.tags || []).map(tag => tag.id));
     window.scrollTo({ top: 0, behavior: "smooth" });
   }
+  async function fileToBase64(file: File): Promise<string> {
+    return await new Promise((resolve, reject) => {
+      const reader = new FileReader();
+      reader.onload = () => resolve(String(reader.result || "").split(",")[1] || "");
+      reader.onerror = () => reject(new Error("file_read_failed"));
+      reader.readAsDataURL(file);
+    });
+  }
+  async function uploadAttachment(entryId: string, file: File) {
+    const data_base64 = await fileToBase64(file);
+    const response = await fetch(API_URL + "/api/diary/entries/" + entryId + "/attachments", {
+      method: "POST", headers, body: JSON.stringify({ file_name: file.name, mime_type: file.type || "application/octet-stream", data_base64 }),
+    });
+    const result = await response.json();
+    if (!response.ok || !result.ok) throw new Error(result.error || "attachment_upload_failed");
+  }
+  async function toggleRecording() {
+    if (recording) { recorderRef.current?.stop(); return; }
+    try {
+      if (!navigator.mediaDevices?.getUserMedia || typeof MediaRecorder === "undefined") throw new Error("voice_unavailable");
+      const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+      streamRef.current = stream;
+      const mimeType = ["audio/webm;codecs=opus", "audio/ogg;codecs=opus", "audio/webm"].find(type => MediaRecorder.isTypeSupported(type));
+      const recorder = new MediaRecorder(stream, mimeType ? { mimeType } : undefined);
+      chunksRef.current = [];
+      recorder.ondataavailable = event => { if (event.data.size) chunksRef.current.push(event.data); };
+      recorder.onstop = () => {
+        const blob = new Blob(chunksRef.current, { type: recorder.mimeType || "audio/webm" });
+        if (blob.size > 4 * 1024 * 1024) setError(t.fileTooLarge);
+        else if (blob.size) setPendingFiles(current => [...current, new File([blob], "voice-note-" + Date.now() + ".webm", { type: blob.type })]);
+        stream.getTracks().forEach(track => track.stop());
+        streamRef.current = null; recorderRef.current = null; setRecording(false);
+      };
+      recorderRef.current = recorder; recorder.start(); setRecording(true); setError("");
+    } catch (error) {
+      streamRef.current?.getTracks().forEach(track => track.stop()); streamRef.current = null;
+      setError((error as Error).message === "voice_unavailable" ? t.voiceUnavailable : (error as Error).message);
+    }
+  }
   async function saveEntry() {
-    if (!token || (!title.trim() && !body.trim()) || saving) return;
+    if (!token || (!title.trim() && !body.trim() && pendingFiles.length === 0) || saving) return;
     setSaving(true); setError(""); setMessage("");
     const at = timestamp(date);
     const payload = {
       type: kind, title: title.trim(), body_md: body, category_key: category,
       lang: isRu ? "ru" : "en", tz: Intl.DateTimeFormat().resolvedOptions().timeZone,
-      due_at: kind === "task" ? at : null, start_at: kind === "event" ? at : null, tag_ids: tagIds,
+      due_at: kind === "task" ? at : null, start_at: kind !== "task" ? at : null, tag_ids: tagIds,
     };
     try {
       const response = await fetch(API_URL + (editing ? "/api/diary/entries/" + editing : "/api/diary/entries"), {
@@ -160,8 +208,16 @@ export default function DiaryClient() {
       });
       const result = await response.json();
       if (!response.ok || !result.ok) throw new Error(result.error || "save_failed");
+      const entryId = editing || String(result.id || "");
+      if (!entryId) throw new Error("entry_id_missing");
+      if (!editing) setEditing(entryId);
+      for (const file of pendingFiles) {
+        await uploadAttachment(entryId, file);
+        setPendingFiles(current => current.filter(item => item !== file));
+      }
       const wasEditing = !!editing;
       clearEditor();
+      setDayComposerOpen(false);
       setMessage(wasEditing ? t.updated : t.saved);
       await load();
     } catch (e) { setError((e as Error).message); }
@@ -277,16 +333,55 @@ export default function DiaryClient() {
       : new Date(old.getFullYear(), old.getMonth() + delta, 1));
   }
 
-  if (!signedIn) return (
-    <main className="mx-auto max-w-4xl px-4 py-12">
-      <section className="mx-auto max-w-xl rounded-3xl border p-8 text-center shadow-sm">
+  function openDay(key: string) {
+    setSelected(key);
+    setPeriod(fromKey(key));
+    setDayComposerOpen(false);
+    setDayOpen(true);
+  }
+
+  function startDayNote(hour: number) {
+    const [year, month, day] = selected.split("-").map(Number);
+    const dateAtHour = new Date(year, month - 1, day, hour, 0, 0, 0);
+    clearEditor();
+    setKind("note");
+    setCategory("misc");
+    setDate(inputDate(dateAtHour.getTime()));
+    setDayHour(hour);
+    setDayComposerOpen(true);
+    setError("");
+  }
+
+  if (!authReady) return (
+    <main className="diary-page mx-auto max-w-4xl px-4 py-12" aria-busy="true">
+      <p className="text-center text-sm opacity-70">{isRu ? "Проверяем вход в HiMeet…" : "Checking your HiMeet session…"}</p>
+    </main>
+  );
+
+  if (!signedIn && authError) return (
+    <main className="diary-page mx-auto max-w-4xl px-4 py-12">
+      <section className="diary-panel mx-auto max-w-xl rounded-3xl border p-8 text-center shadow-sm">
         <div className="mb-4 text-5xl">📔</div>
-        <p className="text-sm font-semibold uppercase tracking-[.18em] text-emerald-600">HiMeet</p>
+        <h1 className="mt-2 text-2xl font-bold">{t.title}</h1>
+        <p role="alert" className="mt-3 text-sm text-red-600">{isRu ? "Не удалось подтвердить уже открытую сессию HiMeet." : "Could not verify your existing HiMeet session."}</p>
+        <button onClick={() => signIn().catch(() => undefined)} disabled={authBusy}
+          className="mt-6 rounded-xl bg-violet-600 px-6 py-3 font-semibold text-white disabled:opacity-50">
+          {authBusy ? t.signingIn : (isRu ? "Повторить проверку" : "Retry session check")}
+        </button>
+      </section>
+    </main>
+  );
+
+  if (!signedIn) return (
+    <main className="diary-page mx-auto max-w-4xl px-4 py-12">
+      <section className="diary-panel mx-auto max-w-xl rounded-3xl border p-8 text-center shadow-sm">
+        <div className="mb-4 text-5xl">📔</div>
+        <p className="text-sm font-semibold uppercase tracking-[.18em] text-violet-600">HiMeet</p>
         <h1 className="mt-2 text-3xl font-bold">{t.title}</h1>
         <p className="mt-3 text-sm opacity-70">{t.subtitle}</p>
         {addr ? (
           <button onClick={() => signIn().catch(e => setError((e as Error).message))}
-            disabled={authBusy} className="mt-6 rounded-xl bg-emerald-600 px-6 py-3 font-semibold text-white disabled:opacity-50">
+            disabled={authBusy} className="mt-6 rounded-xl bg-violet-600 px-6 py-3 font-semibold text-white disabled:opacity-50">
             {authBusy ? t.signingIn : t.signIn}
           </button>
         ) : (
@@ -307,16 +402,16 @@ export default function DiaryClient() {
   );
 
   return (
-    <main className="mx-auto w-full max-w-7xl px-3 py-6 sm:px-6 sm:py-8">
+    <main className="diary-page mx-auto w-full max-w-7xl px-3 py-6 sm:px-6 sm:py-8">
       <header className="mb-6 flex flex-wrap items-end justify-between gap-3">
-        <div><p className="text-xs font-semibold uppercase tracking-[.2em] text-emerald-600">HiMeet</p>
+        <div><p className="text-xs font-semibold uppercase tracking-[.2em] text-violet-600">HiMeet</p>
           <h1 className="mt-1 text-3xl font-bold">{t.title}</h1><p className="mt-1 text-sm opacity-70">{t.subtitle}</p></div>
         <span className="rounded-full border px-3 py-2 text-xs opacity-70">● {t.privateSpace}</span>
       </header>
 
       <div className="grid gap-5 lg:grid-cols-[minmax(0,1fr)_310px]">
         <div className="min-w-0 space-y-5">
-          <section className="rounded-2xl border p-4 sm:p-5">
+          <section className="diary-panel rounded-2xl border p-4 sm:p-5">
             <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
               <h2 className="text-lg font-semibold">{editing ? t.editEntry : t.newEntry}</h2>
               {editing && <button onClick={clearEditor} className="text-sm underline opacity-70">{t.cancelEdit}</button>}
@@ -326,7 +421,7 @@ export default function DiaryClient() {
                 {showTemplates ? "−" : "+"} {t.templates}
               </button>
               {showTemplates && <div className="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-4">
-                {diaryTemplates.map(template => <button key={template.id} type="button" onClick={() => applyTemplate(template)} className="min-w-0 rounded-xl border p-3 text-left text-sm hover:border-emerald-500 hover:bg-emerald-500/5">
+                {diaryTemplates.map(template => <button key={template.id} type="button" onClick={() => applyTemplate(template)} className="min-w-0 rounded-xl border p-3 text-left text-sm hover:border-violet-500 hover:bg-violet-500/5">
                   <span className="block font-medium">{t[template.label as keyof Dictionary] as string}</span>
                   <span className="mt-1 block text-xs opacity-60">{t.spheres[template.category as keyof typeof t.spheres]}</span>
                 </button>)}
@@ -346,6 +441,17 @@ export default function DiaryClient() {
             </div>
             <input value={title} onChange={e => setTitle(e.target.value)} maxLength={240} placeholder={t.entryTitle} className="mt-3 w-full rounded-xl border bg-transparent px-3 py-3" />
             <textarea value={body} onChange={e => setBody(e.target.value)} maxLength={40000} rows={4} placeholder={t.entryBody} className="mt-3 w-full resize-y rounded-xl border bg-transparent px-3 py-3" />
+            <div className="diary-attachments mt-3 rounded-2xl border p-3 sm:p-4">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <p className="text-sm font-semibold">{t.attachments}</p>
+                <div className="flex flex-wrap gap-2">
+                  <label className="cursor-pointer rounded-full border px-3 py-2 text-xs font-semibold">{t.addFiles}<input type="file" multiple className="sr-only" accept="image/*,application/pdf,text/plain,text/csv,application/msword,application/vnd.openxmlformats-officedocument.wordprocessingml.document,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,application/vnd.openxmlformats-officedocument.presentationml.presentation,audio/*" onChange={e => { const selected = Array.from(e.target.files || []); const valid = selected.filter(file => file.size <= 4 * 1024 * 1024); if (valid.length !== selected.length) setError(t.fileTooLarge); setPendingFiles(current => [...current, ...valid]); e.currentTarget.value = ""; }} /></label>
+                  <button type="button" onClick={() => void toggleRecording()} className={"rounded-full px-3 py-2 text-xs font-semibold text-white " + (recording ? "bg-rose-600" : "bg-violet-600")}>{recording ? t.stopRecording : t.recordVoice}</button>
+                </div>
+              </div>
+              {pendingFiles.length > 0 && <ul className="mt-3 space-y-2">{pendingFiles.map((file, index) => <li key={file.name + file.lastModified + index} className="flex min-w-0 items-center justify-between gap-2 rounded-xl bg-violet-500/5 px-3 py-2 text-xs"><span className="min-w-0 truncate">{file.name} · {(file.size / 1024).toFixed(0)} KB</span><button type="button" onClick={() => setPendingFiles(current => current.filter(item => item !== file))} className="shrink-0 rounded-lg border px-2 py-1">{t.removeFile}</button></li>)}</ul>}
+              <p className="mt-2 text-xs opacity-60">{t.attachmentHint}</p>
+            </div>
             <div className="mt-3 rounded-xl border p-3">
               <p className="mb-2 text-sm font-medium">{t.tags}</p>
               {tags.length ? <div className="flex flex-wrap gap-2">{tags.map(tag => <label key={tag.id} className="flex cursor-pointer items-center gap-2 rounded-full border px-3 py-1.5 text-xs">
@@ -355,18 +461,18 @@ export default function DiaryClient() {
               <div className="mt-3 flex gap-2"><input value={newTagName} onChange={e => setNewTagName(e.target.value)} maxLength={40} placeholder={t.newTag} className="min-w-0 flex-1 rounded-lg border bg-transparent px-3 py-2 text-sm" />
                 <button type="button" onClick={createTag} disabled={!newTagName.trim()} className="rounded-lg border px-3 py-2 text-sm disabled:opacity-40">{t.addTag}</button></div>
             </div>
-            {kind !== "note" && <label className="mt-3 block max-w-sm text-sm"><span className="mb-1 block opacity-70">{kind === "task" ? t.dueDate : t.eventDate}</span>
+            <label className="mt-3 block max-w-sm text-sm"><span className="mb-1 block opacity-70">{t.dateTime}</span>
               <input type="datetime-local" value={date} onChange={e => setDate(e.target.value)} className="w-full rounded-xl border bg-transparent px-3 py-3" />
-            </label>}
+            </label>
             <div className="mt-4 flex flex-wrap gap-2">
-              <button onClick={saveEntry} disabled={saving || (!title.trim() && !body.trim())} className="rounded-xl bg-emerald-600 px-5 py-3 font-semibold text-white disabled:opacity-50">
+              <button onClick={saveEntry} disabled={saving || recording || (!title.trim() && !body.trim() && pendingFiles.length === 0)} className="diary-primary rounded-full px-5 py-3 font-semibold text-white disabled:opacity-50">
                 {saving ? t.saving : editing ? t.saveChanges : t.save}
               </button>
               {!editing && <button onClick={clearEditor} className="rounded-xl border px-4 py-3 text-sm">{t.clear}</button>}
             </div>
           </section>
 
-          {historyEntry && <section className="rounded-2xl border p-4 sm:p-5">
+          {historyEntry && <section className="diary-panel rounded-2xl border p-4 sm:p-5">
             <div className="mb-3 flex items-center justify-between gap-3">
               <div><h2 className="font-semibold">{t.versionHistory}</h2><p className="text-sm opacity-60">{historyEntry.title || t.untitled}</p></div>
               <button onClick={() => { setHistoryEntry(null); setVersions([]); }} className="rounded-lg border px-3 py-2 text-sm">{t.close}</button>
@@ -383,16 +489,16 @@ export default function DiaryClient() {
             </div> : <p className="text-sm opacity-60">{t.noVersions}</p>}
           </section>}
 
-          <section className="rounded-2xl border p-4 sm:p-5">
+          <section className="diary-panel rounded-2xl border p-4 sm:p-5">
             <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
-              <div><h2 className="text-lg font-semibold">{t.planner}</h2><p className="text-sm opacity-65">{periodLabel}</p></div>
+              <div><p className="text-xs font-bold uppercase tracking-[.16em] text-violet-500">{t.planner}</p><h2 className="diary-period-title mt-1 text-2xl font-extrabold sm:text-3xl">{periodLabel}</h2></div>
               <div className="flex flex-wrap gap-2">
                 <button onClick={() => shiftPeriod(-1)} aria-label={t.previous} className="rounded-lg border px-3 py-2">‹</button>
-                <button onClick={() => { const now = new Date(); setPeriod(now); setSelected(dateKey(now)); }} className="rounded-lg border px-3 py-2 text-sm">{t.today}</button>
+                <button onClick={() => { const now = new Date(); setPeriod(now); setSelected(dateKey(now)); setDayOpen(false); }} className="rounded-lg border px-3 py-2 text-sm">{t.today}</button>
                 <button onClick={() => shiftPeriod(1)} aria-label={t.next} className="rounded-lg border px-3 py-2">›</button>
                 <button onClick={() => setShowArchived(value => !value)} className="rounded-lg border px-3 py-2 text-sm">{showArchived ? t.showActive : t.showArchived}</button>
                 <div className="flex rounded-lg border p-1">{(["month", "week", "list"] as View[]).map(v =>
-                  <button key={v} onClick={() => setView(v)} className={"rounded-md px-3 py-1.5 text-sm " + (view === v ? "bg-emerald-600 text-white" : "opacity-70")}>{t.views[v]}</button>)}</div>
+                  <button key={v} onClick={() => setView(v)} className={"rounded-md px-3 py-1.5 text-sm " + (view === v ? "bg-violet-600 text-white" : "opacity-70")}>{t.views[v]}</button>)}</div>
               </div>
             </div>
             <div className="mb-3 grid gap-2 sm:grid-cols-[minmax(0,1fr)_220px]">
@@ -412,28 +518,24 @@ export default function DiaryClient() {
                   const key = dateKey(day);
                   const dayEntries = filtered.filter(entry => when(entry) !== null && dateKey(new Date(when(entry)!)) === key);
                   const otherMonth = day.getMonth() !== period.getMonth();
-                  return <button key={key} onClick={() => { setSelected(key); setPeriod(day); }}
-                    className={"min-h-20 min-w-0 rounded-lg border p-1.5 text-left sm:min-h-24 sm:p-2 " +
-                      (selected === key ? "border-emerald-500 bg-emerald-500/10 " : "border-transparent bg-black/[.025] dark:bg-white/[.035] ") +
-                      (otherMonth && view === "month" ? "opacity-35" : "")}>
+                  return <button key={key} onClick={() => openDay(key)}
+                    data-selected={selected === key}
+                    data-today={key === dateKey(new Date())}
+                    data-other-month={otherMonth && view === "month"}
+                    data-has-entries={dayEntries.length > 0}
+                    className={"diary-calendar-day min-h-20 min-w-0 rounded-xl border p-1.5 text-left sm:min-h-24 sm:p-2 " + (selected === key ? "is-selected " : "") + (otherMonth && view === "month" ? "is-other-month" : "")}>
                     <span className="text-xs font-medium">{day.getDate()}</span>
                     <span className="mt-1 flex flex-col gap-1">{dayEntries.slice(0, 2).map(entry =>
                       <span key={entry.id} className="block truncate rounded px-1 py-0.5 text-[10px]" style={{ backgroundColor: (categories.find(c => c.key === entry.category_key)?.color || "#94A3B8") + "25" }}>
-                        {entry.type === "task" ? "☑ " : entry.type === "event" ? "◷ " : "• "}{entry.title || t.untitled}
+                        {when(entry) ? new Date(when(entry)!).toLocaleTimeString(isRu ? "ru-RU" : "en-US", { hour: "2-digit", minute: "2-digit" }) + " " : ""}{entry.type === "task" ? "☑ " : entry.type === "event" ? "◷ " : "• "}{entry.title || t.untitled}
                       </span>)}
                       {dayEntries.length > 2 && <span className="text-[10px] opacity-60">+{dayEntries.length - 2}</span>}</span>
                   </button>;
                 })}
               </div>
-              <div className="mt-5 border-t pt-4">
-                <h3 className="mb-3 font-semibold">{fromKey(selected).toLocaleDateString(isRu ? "ru-RU" : "en-US", { weekday: "long", day: "numeric", month: "long" })}</h3>
-                {selectedEntries.length ? <div className="space-y-2">{selectedEntries.map(entry =>
-                  <EntryRow key={entry.id} entry={entry} categories={categories} t={t} onEdit={editEntry} onDelete={deleteEntry} onHistory={openHistory}
-                    onToggle={done => updateEntry(entry, { status: done ? "done" : "open" })} onArchive={item => updateEntry(item, { archived: item.archived ? 0 : 1 })} />)}</div>
-                  : <p className="text-sm opacity-60">{t.noEntriesForDay}</p>}
-              </div>
+
             </> : <div className="space-y-2">{filtered.length ? filtered.map(entry =>
-              <EntryRow key={entry.id} entry={entry} categories={categories} t={t} onEdit={editEntry} onDelete={deleteEntry} onHistory={openHistory}
+              <EntryRow key={entry.id} entry={entry} categories={categories} t={t} headers={headers} onEdit={editEntry} onDelete={deleteEntry} onHistory={openHistory}
                 onToggle={done => updateEntry(entry, { status: done ? "done" : "open" })} onArchive={item => updateEntry(item, { archived: item.archived ? 0 : 1 })} />)
               : <p className="rounded-xl border p-5 text-sm opacity-60">{t.noEntries}</p>}</div>}
             {loading && <p className="mt-3 text-xs opacity-60">{t.loading}</p>}
@@ -441,24 +543,24 @@ export default function DiaryClient() {
         </div>
 
         <aside className="min-w-0 space-y-4">
-          <section className="rounded-2xl border p-4"><h2 className="mb-3 font-semibold">{t.lifeSpheres}</h2>
+          <section className="diary-panel rounded-2xl border p-4"><h2 className="mb-3 font-semibold">{t.lifeSpheres}</h2>
             <div className="grid grid-cols-2 gap-2">{categories.map(c =>
               <button key={c.key} onClick={() => { setCategory(c.key); setFilter(c.key); }}
-                className={"flex min-w-0 items-center gap-2 rounded-xl border p-2 text-left text-sm " + (category === c.key ? "border-emerald-500 bg-emerald-500/10" : "")}>
+                className={"flex min-w-0 items-center gap-2 rounded-xl border p-2 text-left text-sm " + (category === c.key ? "border-violet-500 bg-violet-500/10" : "")}>
                 <span>{emoji[c.key] || "📌"}</span><span className="truncate">{t.spheres[c.key as keyof typeof t.spheres] || c.title}</span>
               </button>)}</div>
             <button onClick={() => setFilter("all")} className="mt-3 text-xs underline opacity-70">{t.showAll}</button>
           </section>
-          <section className="rounded-2xl border p-4"><h2 className="mb-3 font-semibold">{t.manageTags}</h2>
+          <section className="diary-panel rounded-2xl border p-4"><h2 className="mb-3 font-semibold">{t.manageTags}</h2>
             {tags.length ? <div className="space-y-2">{tags.map(tag => <div key={tag.id} className="flex min-w-0 items-center gap-2 text-sm">
-              <button onClick={() => setTagFilter(tagFilter === tag.id ? "" : tag.id)} className={"min-w-0 flex-1 truncate rounded-lg border px-2 py-2 text-left " + (tagFilter === tag.id ? "border-emerald-500 bg-emerald-500/10" : "")}>
+              <button onClick={() => setTagFilter(tagFilter === tag.id ? "" : tag.id)} className={"min-w-0 flex-1 truncate rounded-lg border px-2 py-2 text-left " + (tagFilter === tag.id ? "border-violet-500 bg-violet-500/10" : "")}>
                 <span className="mr-2 inline-block h-2 w-2 rounded-full" style={{ backgroundColor: tag.color }} />{tag.name}
               </button>
               <button onClick={() => editTag(tag)} aria-label={t.renameTag} className="rounded-lg border px-2 py-2 text-xs">{t.edit}</button>
               <button onClick={() => deleteTag(tag)} aria-label={t.delete} className="rounded-lg border px-2 py-2 text-xs">{t.delete}</button>
             </div>)}</div> : <p className="text-sm opacity-60">{t.noTags}</p>}
           </section>
-          <section className="rounded-2xl border p-4"><h2 className="mb-3 font-semibold">{t.summary}</h2>
+          <section className="diary-panel rounded-2xl border p-4"><h2 className="mb-3 font-semibold">{t.summary}</h2>
             <div className="grid grid-cols-2 gap-3">
               <Metric value={entries.length} label={t.totalEntries} />
               <Metric value={entries.filter(e => e.type === "task" && e.status !== "done").length} label={t.openTasks} />
@@ -468,8 +570,51 @@ export default function DiaryClient() {
           </section>
         </aside>
       </div>
+      {dayOpen && <div className="fixed inset-0 z-[100] flex items-start justify-center overflow-y-auto bg-black/60 p-3 backdrop-blur-sm sm:p-6" role="presentation" onMouseDown={event => { if (event.target === event.currentTarget) { setDayOpen(false); setDayComposerOpen(false); } }}>
+        <section role="dialog" aria-modal="true" aria-labelledby="diary-day-title" className="diary-panel my-auto w-full max-w-3xl rounded-3xl border p-4 shadow-2xl sm:p-6">
+          <header className="mb-4 flex flex-wrap items-center justify-between gap-3">
+            <div><p className="text-xs font-bold uppercase tracking-[.16em] text-violet-500">{t.dayView}</p>
+              <h2 id="diary-day-title" className="mt-1 text-xl font-extrabold sm:text-2xl">{fromKey(selected).toLocaleDateString(isRu ? "ru-RU" : "en-US", { weekday: "long", day: "numeric", month: "long", year: "numeric" })}</h2>
+              <p className="mt-1 text-xs opacity-60">{t.fullDayTimeline}</p>
+            </div>
+            <button type="button" onClick={() => { setDayOpen(false); setDayComposerOpen(false); }} className="rounded-xl border px-3 py-2 text-sm">{t.backToCalendar}</button>
+          </header>
+          {dayComposerOpen && <section className="mb-4 rounded-2xl border border-violet-400/40 bg-violet-500/5 p-3 sm:p-4">
+            <div className="mb-3 flex items-center justify-between gap-2"><h3 className="font-semibold">{t.newDayNote} · {String(dayHour).padStart(2, "0")}:00</h3>
+              <button type="button" onClick={() => { setDayComposerOpen(false); clearEditor(); }} className="text-sm underline opacity-70">{t.cancelEdit}</button></div>
+            <label className="mb-2 block text-sm"><span className="mb-1 block opacity-70">{t.sphere}</span>
+              <select value={category} onChange={event => setCategory(event.target.value)} className="w-full rounded-xl border bg-transparent px-3 py-2.5">
+                {categories.map(item => <option key={item.key} value={item.key}>{emoji[item.key] || "📌"} {t.spheres[item.key as keyof typeof t.spheres] || item.title}</option>)}
+              </select>
+            </label>
+            <input value={title} onChange={event => setTitle(event.target.value)} maxLength={240} placeholder={t.entryTitle} className="mb-2 w-full rounded-xl border bg-transparent px-3 py-3" />
+            <textarea value={body} onChange={event => setBody(event.target.value)} maxLength={40000} rows={3} placeholder={t.entryBody} className="w-full resize-y rounded-xl border bg-transparent px-3 py-3" />
+            <div className="mt-3 flex flex-wrap gap-2">
+              <label className="cursor-pointer rounded-full border px-3 py-2 text-xs font-semibold">{t.addFiles}<input type="file" multiple className="sr-only" accept="image/*,application/pdf,text/plain,text/csv,application/msword,application/vnd.openxmlformats-officedocument.wordprocessingml.document,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,application/vnd.openxmlformats-officedocument.presentationml.presentation,audio/*" onChange={event => { const chosen = Array.from(event.target.files || []); const valid = chosen.filter(file => file.size <= 4 * 1024 * 1024); if (valid.length !== chosen.length) setError(t.fileTooLarge); setPendingFiles(current => [...current, ...valid]); event.currentTarget.value = ""; }} /></label>
+              <button type="button" onClick={() => void toggleRecording()} className={"rounded-full px-3 py-2 text-xs font-semibold text-white " + (recording ? "bg-rose-600" : "bg-violet-600")}>{recording ? t.stopRecording : t.recordVoice}</button>
+              <button type="button" onClick={saveEntry} disabled={saving || recording || (!title.trim() && !body.trim() && pendingFiles.length === 0)} className="diary-primary rounded-full px-4 py-2 text-xs font-semibold text-white disabled:opacity-50">{saving ? t.saving : t.save}</button>
+            </div>
+            {pendingFiles.length > 0 && <ul className="mt-3 space-y-1 text-xs">{pendingFiles.map((file, index) => <li key={file.name + file.lastModified + index} className="flex items-center justify-between gap-2"><span className="min-w-0 truncate">{file.name}</span><button type="button" onClick={() => setPendingFiles(current => current.filter(item => item !== file))} className="shrink-0 underline">{t.removeFile}</button></li>)}</ul>}
+            <p className="mt-2 text-xs opacity-60">{t.attachmentHint}</p>
+          </section>}
+          <div className="space-y-2">
+            {Array.from({ length: 24 }, (_, hour) => {
+              const hourEntries = selectedEntries.filter(entry => new Date(when(entry)!).getHours() === hour);
+              return <div key={hour} className="grid grid-cols-[58px_minmax(0,1fr)] gap-2 rounded-xl border p-2 sm:grid-cols-[72px_minmax(0,1fr)] sm:p-3">
+                <div className="pt-2 text-sm font-bold tabular-nums text-violet-600">{String(hour).padStart(2, "0")}:00</div>
+                <div className="min-w-0 space-y-2">
+                  {hourEntries.length ? hourEntries.map(entry => <EntryRow key={entry.id} entry={entry} categories={categories} t={t} headers={headers} onEdit={item => { setDayOpen(false); editEntry(item); }} onDelete={deleteEntry} onHistory={openHistory}
+                    onToggle={done => updateEntry(entry, { status: done ? "done" : "open" })} onArchive={item => updateEntry(item, { archived: item.archived ? 0 : 1 })} />)
+                    : <p className="py-2 text-xs opacity-40">{t.emptyHour}</p>}
+                  <button type="button" onClick={() => startDayNote(hour)} className="rounded-lg border border-dashed border-violet-400/40 px-2.5 py-1.5 text-xs font-semibold text-violet-600 hover:bg-violet-500/5">+ {t.addDayNote}</button>
+                </div>
+              </div>;
+            })}
+          </div>
+        </section>
+      </div>}
       {error && <p role="alert" className="mt-5 rounded-xl border border-red-500/40 p-3 text-sm text-red-600">{t.error}: {error}</p>}
-      {message && <p role="status" className="mt-5 rounded-xl border border-emerald-500/40 p-3 text-sm text-emerald-700">{message}</p>}
+      {message && <p role="status" className="mt-5 rounded-xl border border-violet-500/40 p-3 text-sm text-violet-700">{message}</p>}
     </main>
   );
 }
@@ -477,27 +622,58 @@ export default function DiaryClient() {
 function Metric({ value, label }: { value: number; label: string }) {
   return <div className="rounded-xl bg-black/[.035] p-3 dark:bg-white/[.05]"><div className="text-2xl font-bold">{value}</div><div className="text-xs opacity-60">{label}</div></div>;
 }
-function EntryRow({ entry, categories, t, onEdit, onDelete, onToggle, onHistory, onArchive }: {
-  entry: Entry; categories: Category[]; t: Dictionary; onEdit: (entry: Entry) => void;
+function PrivateAttachment({ attachment, headers, t }: { attachment: Attachment; headers: HeadersInit; t: Dictionary }) {
+  const [src, setSrc] = useState("");
+  const [loading, setLoading] = useState(false);
+  const [failed, setFailed] = useState(false);
+  useEffect(() => () => { if (src) URL.revokeObjectURL(src); }, [src]);
+  async function loadAttachment() {
+    if (src || loading) return;
+    setLoading(true);
+    try {
+      const response = await fetch(API_URL + attachment.url, { headers, cache: "no-store" });
+      if (!response.ok) throw new Error("attachment_load_failed");
+      const blob = await response.blob();
+      const objectUrl = URL.createObjectURL(blob);
+      setSrc(objectUrl);
+      if (!attachment.mime_type.startsWith("audio/")) {
+        const link = document.createElement("a");
+        link.href = objectUrl; link.download = attachment.file_name; link.click();
+      }
+    } catch { setFailed(true); }
+    finally { setLoading(false); }
+  }
+  if (failed) return <span className="rounded-full border px-3 py-2 text-xs opacity-60">{attachment.file_name}</span>;
+  if (attachment.mime_type.startsWith("audio/") && src) return <audio className="max-w-full" controls preload="none" src={src} aria-label={attachment.file_name} />;
+  return src
+    ? <a className="rounded-full border border-violet-300/50 bg-violet-500/5 px-3 py-2 text-xs font-semibold text-violet-700 dark:text-violet-200" href={src} download={attachment.file_name}>{attachment.file_name} · {(attachment.size_bytes / 1024).toFixed(0)} KB</a>
+    : <button type="button" onClick={() => void loadAttachment()} disabled={loading} className="rounded-full border border-violet-300/50 bg-violet-500/5 px-3 py-2 text-xs font-semibold text-violet-700 disabled:opacity-50 dark:text-violet-200">{loading ? t.loading : attachment.file_name + " · " + (attachment.size_bytes / 1024).toFixed(0) + " KB"}</button>;
+}
+
+function EntryRow({ entry, categories, t, headers, onEdit, onDelete, onToggle, onHistory, onArchive }: {
+  entry: Entry; categories: Category[]; t: Dictionary; headers: HeadersInit; onEdit: (entry: Entry) => void;
   onDelete: (entry: Entry) => void; onToggle: (done: boolean) => void; onHistory: (entry: Entry) => void;
   onArchive: (entry: Entry) => void;
 }) {
   const cat = categories.find(c => c.key === entry.category_key);
   const at = when(entry);
-  return <article className="flex min-w-0 items-start gap-3 rounded-xl border p-3">
-    {entry.type === "task" && <input type="checkbox" checked={entry.status === "done"} onChange={e => onToggle(e.target.checked)}
-      aria-label={t.markDone} className="mt-1 h-4 w-4 shrink-0 accent-emerald-600" />}
-    <div className="min-w-0 flex-1">
-      <div className="mb-1 flex flex-wrap items-center gap-2 text-xs opacity-60">
-        <span>{emoji[entry.category_key] || "📌"} {cat ? (t.spheres[entry.category_key as keyof typeof t.spheres] || cat.title) : entry.category_key}</span>
-        <span>·</span><span>{entry.type === "task" ? t.task : entry.type === "event" ? t.event : t.note}</span>
-        {at && <><span>·</span><time dateTime={new Date(at).toISOString()}>{new Date(at).toLocaleString()}</time></>}
+  return <article className="diary-entry-card flex min-w-0 flex-col gap-3 rounded-2xl border p-3 sm:flex-row sm:items-start">
+    <div className="flex min-w-0 flex-1 items-start gap-3">
+      {entry.type === "task" && <input type="checkbox" checked={entry.status === "done"} onChange={e => onToggle(e.target.checked)}
+        aria-label={t.markDone} className="mt-1 h-4 w-4 shrink-0 accent-violet-600" />}
+      <div className="min-w-0 flex-1 [overflow-wrap:anywhere]">
+        <div className="mb-1 flex flex-wrap items-center gap-2 text-xs opacity-60">
+          <span>{emoji[entry.category_key] || "📌"} {cat ? (t.spheres[entry.category_key as keyof typeof t.spheres] || cat.title) : entry.category_key}</span>
+          <span>·</span><span>{entry.type === "task" ? t.task : entry.type === "event" ? t.event : t.note}</span>
+          {at && <><span>·</span><time dateTime={new Date(at).toISOString()}>{new Date(at).toLocaleString()}</time></>}
+        </div>
+        <h3 className={"break-words font-semibold [overflow-wrap:anywhere] " + (entry.status === "done" ? "line-through opacity-55" : "")}>{entry.title || t.untitled}</h3>
+        {entry.body_md && <p className="mt-1 whitespace-pre-wrap break-words text-sm opacity-75 [overflow-wrap:anywhere]">{entry.body_md}</p>}
+        {!!entry.tags?.length && <div className="mt-2 flex flex-wrap gap-1.5">{entry.tags.map(tag => <span key={tag.id} className="rounded-full border px-2 py-0.5 text-[11px]" style={{ borderColor: tag.color, color: tag.color }}>{tag.name}</span>)}</div>}
+        {!!entry.attachments?.length && <div className="mt-3 flex flex-wrap items-center gap-2">{entry.attachments.map(attachment => <PrivateAttachment key={attachment.id} attachment={attachment} headers={headers} t={t} />)}</div>}
       </div>
-      <h3 className={"break-words font-semibold " + (entry.status === "done" ? "line-through opacity-55" : "")}>{entry.title || t.untitled}</h3>
-      {entry.body_md && <p className="mt-1 whitespace-pre-wrap break-words text-sm opacity-75">{entry.body_md}</p>}
-      {!!entry.tags?.length && <div className="mt-2 flex flex-wrap gap-1.5">{entry.tags.map(tag => <span key={tag.id} className="rounded-full border px-2 py-0.5 text-[11px]" style={{ borderColor: tag.color, color: tag.color }}>{tag.name}</span>)}</div>}
     </div>
-    <div className="flex shrink-0 flex-wrap gap-1">
+    <div className="flex w-full shrink-0 flex-wrap gap-1 sm:w-auto sm:justify-end">
       <button onClick={() => onArchive(entry)} aria-label={entry.archived ? t.unarchive : t.archive} className="rounded-lg border px-2 py-1 text-xs">{entry.archived ? t.unarchive : t.archive}</button>
       <button onClick={() => onHistory(entry)} aria-label={t.versionHistory} className="rounded-lg border px-2 py-1 text-xs">{t.history}</button>
       <button onClick={() => onEdit(entry)} aria-label={t.edit} className="rounded-lg border px-2 py-1 text-xs">{t.edit}</button>

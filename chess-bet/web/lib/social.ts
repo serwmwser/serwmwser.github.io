@@ -1,9 +1,9 @@
 "use client";
-// Запросы сайта к соцсети на сервере. Вход общий с сайтом: одна подпись кошелька даёт токен на 14 дней (lib/session.ts).
-import { useCallback, useEffect, useState } from "react";
-import { useActiveAccount } from "thirdweb/react";
+// Общая сессия профиля HiMeet: соцвход подтверждается JWT Thirdweb, внешний кошелёк может использовать SIWE.
+import { useCallback, useEffect, useRef, useState } from "react";
+import { useActiveAccount, useActiveWallet, useActiveWalletConnectionStatus, useAuthToken } from "thirdweb/react";
 import { API_URL } from "./config";
-import { dropToken, ensureToken, getToken } from "./session";
+import { dropToken, ensureToken, getToken, saveToken } from "./session";
 
 export type SUser = {
   name: string; bio: string; country: string; link: string; avatar: string; banner: string; joined: number; langs?: string[]; interests?: string[]; socials?: Record<string, string>;
@@ -72,7 +72,7 @@ export const removePost = (token: string, id: number) => call<unknown>("/api/del
 export function errText(e: unknown, ru: boolean): string {
   const m = (e as Error)?.message || "error";
   const t: Record<string, [string, string]> = {
-    auth: ["Войдите, подписав сообщение кошельком", "Sign in with your wallet first"],
+    auth: ["Войдите в профиль HiMeet", "Sign in to your HiMeet profile"],
     bad_name: ["Ник: 3–20 символов, латиница, цифры и _", "Name: 3–20 chars, letters, digits and _"],
     name_taken: ["Этот ник занят", "This name is taken"],
     bad_social: ["Не удалось распознать ссылку: укажите @имя или ссылку на профиль (Telegram, VK, X, Instagram)", "Could not read the link: enter @name or a profile link (Telegram, VK, X, Instagram)"],
@@ -81,56 +81,113 @@ export function errText(e: unknown, ru: boolean): string {
     slow_down: ["Слишком часто, подождите минуту", "Too fast, wait a minute"],
     not_found: ["Не найдено", "Not found"],
     banned: ["Аккаунт заблокирован", "Account is blocked"],
-    stale: ["Кошелёк не ответил: подключение устарело. Подключите кошелёк заново и подтвердите подпись", "The wallet did not respond: the connection is stale. Connect your wallet again and confirm the signature"],
+    stale: ["Подключение устарело. Повторите вход в HiMeet", "The session expired. Sign in to HiMeet again"],
     expired: ["Время подписи вышло, повторите", "Signature expired, try again"],
     bad_signature: ["Сервер не принял подпись этого кошелька. Попробуйте другой кошелёк или вход по почте", "The server did not accept this wallet's signature. Try another wallet or email sign-in"],
     bad_time: ["Часы на устройстве неверны: включите автоматическое время и повторите", "Your device clock is wrong: turn on automatic time and try again"],
     origin: ["Сайт открыт с неразрешённого адреса. Откройте https://himeet.online", "The site is opened from a disallowed address. Open https://himeet.online"],
     network: ["Нет связи с сервером. Проверьте интернет и повторите", "Cannot reach the server. Check your connection and try again"],
+    social_auth_unavailable: ["Не удалось проверить сессию HiMeet. Повторите попытку позже", "Could not verify your HiMeet session. Please try again later"],
+    bad_auth_token: ["Сессия HiMeet недействительна. Войдите в профиль снова", "Your HiMeet session is invalid. Sign in again"],
+    auth_identity_mismatch: ["Не удалось сопоставить сессию с текущим профилем", "Could not match the session to the current profile"],
   };
   return t[m] ? t[m][ru ? 0 : 1] : m.slice(0, 120);
 }
 
-/** Хук: текущий кошелёк, токен входа, «Войти» и «Выйти». Вход один на весь сайт (одна подпись на 14 дней) */
+/** Обмен подтверждённого JWT социального входа на внутреннюю сессию HiMeet. */
+async function exchangeSocialAuth(authToken: string): Promise<{ address: string; token: string; exp: number }> {
+  const response = await fetch(API_URL + "/session/social", { method: "POST", headers: { "content-type": "application/json" }, cache: "no-store", body: JSON.stringify({ authToken }) });
+  const result = await response.json() as { ok?: boolean; address?: string; token?: string; exp?: number; error?: string };
+  if (!response.ok || !result.ok || !result.address || !result.token || !result.exp) throw new Error(result.error || "social_auth_unavailable");
+  return { address: result.address, token: result.token, exp: result.exp };
+}
 export function useSocial() {
   const account = useActiveAccount();
+  const connectionStatus = useActiveWalletConnectionStatus();
+  const activeWallet = useActiveWallet();
+  const isInAppWallet = activeWallet?.id === "inApp";
+  const thirdwebAuthToken = useAuthToken();
   const addr = account?.address;
+  const exchangeInFlight = useRef("");
   const [token, setToken] = useState("");
   const [me, setMe] = useState<SUser | null>(null);
   const [busy, setBusy] = useState(false);
-
+  const [authReady, setAuthReady] = useState(false);
+  const [authError, setAuthError] = useState("");
   const refresh = useCallback(() => {
-    const t = tokenFor(addr);
-    setToken(t);
-    if (!t) { setMe(null); return; }
-    getMe(t).then(setMe).catch(() => { setMe(null); });
-  }, [addr]);
+    if (connectionStatus === "connecting" || connectionStatus === "unknown") { setAuthReady(false); return; }
+    // A cached HiMeet token is not proof that the HiMeet profile is still logged in.
+    // Require a live Thirdweb connection; for in-app/social auth, also require its current JWT.
+    if (connectionStatus !== "connected" || !addr) {
+      setToken(""); setMe(null); setAuthError(""); setAuthReady(true); return;
+    }
+    const saved = tokenFor(addr);
+    if (!isInAppWallet && saved) {
+      setToken(saved); setAuthError(""); setAuthReady(true);
+      getMe(saved).then(setMe).catch(() => { setMe(null); dropToken(addr); setToken(""); });
+      return;
+    }
+    setToken(""); setMe(null);
+    let optedOut = false;
+    try { optedOut = sessionStorage.getItem(AUTO_OFF) === "1"; } catch {}
+    // An in-app wallet without a current auth JWT is not an authenticated HiMeet profile.
+    if (isInAppWallet && !thirdwebAuthToken) {
+      setAuthError(""); setAuthReady(true); return;
+    }
+    if (thirdwebAuthToken && !optedOut) {
+      const marker = addr.toLowerCase() + ":" + thirdwebAuthToken.slice(-24);
+      setAuthReady(false);
+      if (exchangeInFlight.current === marker) return;
+      exchangeInFlight.current = marker;
+      void exchangeSocialAuth(thirdwebAuthToken).then(async (session) => {
+        if (session.address.toLowerCase() !== addr.toLowerCase()) throw new Error("auth_identity_mismatch");
+        saveToken(session.address, session.token, session.exp);
+        const full = pack(session.address, session.token);
+        setToken(full); setAuthError(""); setAuthReady(true);
+        try { setMe(await getMe(full)); } catch { setMe(null); }
+        window.dispatchEvent(new Event(SESSION_EVENT));
+      }).catch((error) => {
+        exchangeInFlight.current = "";
+        setAuthError((error as Error).message || "social_auth_unavailable");
+        setAuthReady(true);
+      });
+      return;
+    }
+    setAuthError(""); setAuthReady(true);
+  }, [addr, connectionStatus, isInAppWallet, thirdwebAuthToken]);
   useEffect(() => {
     refresh();
     window.addEventListener(SESSION_EVENT, refresh);
     return () => window.removeEventListener(SESSION_EVENT, refresh);
   }, [refresh]);
-
   const signIn = useCallback(async () => {
     if (!account) throw new Error("auth");
-    setBusy(true);
+    setBusy(true); setAuthError("");
     try {
-      try { sessionStorage.removeItem(AUTO_OFF); } catch { /* без хранилища */ }
-      const t = await ensureToken(account); // одна подпись на 14 дней
-      if (!t) throw new Error("auth");
-      const full = pack(account.address, t);
-      setToken(full);
-      setMe(await getMe(full));
+      try { sessionStorage.removeItem(AUTO_OFF); } catch {}
+      let full: string;
+      if (isInAppWallet && !thirdwebAuthToken) throw new Error("social_auth_unavailable");
+      if (thirdwebAuthToken) {
+        const session = await exchangeSocialAuth(thirdwebAuthToken);
+        if (session.address.toLowerCase() !== account.address.toLowerCase()) throw new Error("auth_identity_mismatch");
+        saveToken(session.address, session.token, session.exp);
+        full = pack(session.address, session.token);
+      } else {
+        const signedToken = await ensureToken(account);
+        if (!signedToken) throw new Error("auth");
+        full = pack(account.address, signedToken);
+      }
+      setToken(full); setMe(await getMe(full)); setAuthReady(true);
       window.dispatchEvent(new Event(SESSION_EVENT));
       return full;
-    } finally { setBusy(false); }
-  }, [account]);
+    } catch (error) { setAuthError((error as Error).message || "auth"); throw error; }
+    finally { setBusy(false); }
+  }, [account, isInAppWallet, thirdwebAuthToken]);
   const signOut = useCallback(() => {
     if (addr) dropToken(addr);
-    try { sessionStorage.setItem(AUTO_OFF, "1"); } catch { /* без хранилища */ }
-    setToken(""); setMe(null);
+    try { sessionStorage.setItem(AUTO_OFF, "1"); } catch {}
+    setToken(""); setMe(null); setAuthError("");
     window.dispatchEvent(new Event(SESSION_EVENT));
   }, [addr]);
-
-  return { addr, token, me, setMe, busy, signIn, signOut, signedIn: !!token };
+  return { addr, token, me, setMe, busy, authReady, authError, signIn, signOut, signedIn: !!token };
 }

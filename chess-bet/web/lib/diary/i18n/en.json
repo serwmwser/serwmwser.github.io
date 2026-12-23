@@ -200,5 +200,8 @@
   "daily": "Daily",
   "badTimerDuration": "Enter a duration from 0.1 minutes to 7 days.",
   "notificationsDenied": "Notification permission was not granted.",
-  "notificationsUnavailable": "Notifications are not supported by this browser."
+  "notificationsUnavailable": "Notifications are not supported by this browser.",
+  "createTasksFromLines": "Create tasks from lines",
+  "confirmCreateTasks": "Create {count} tasks from the recognized lines? Review the text before confirming.",
+  "voiceTasksCreated": "Tasks created: {count}"
 }

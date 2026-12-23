@@ -136,7 +136,7 @@ export default function WorldPortalHome() {
       params.set("country", newsLocation.countryCode);
       if (newsLocation.country) params.set("countryName", newsLocation.country);
     }
-    fetch(`${API_URL.replace(/\\/+$/, "")}/api/world-news?${params.toString()}`, {
+    fetch(`${API_URL.replace(/\/+$/, "")}/api/world-news?${params.toString()}`, {
       cache: "no-store",
       headers: { "Cache-Control": "no-cache" },
       signal: AbortSignal.timeout(18000),

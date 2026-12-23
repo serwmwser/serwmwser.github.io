@@ -2807,3 +2807,19 @@ input:not([type=checkbox]):not([type=radio]),select,textarea{max-width:100%;min-
 .diary-page .diary-primary { background: linear-gradient(100deg,#7c3aed,#9333ea 58%,#c026d3); box-shadow: 0 5px 0 rgba(91,33,182,.24),0 10px 20px -9px rgba(124,58,237,.6); }
 .diary-page .diary-primary:hover { filter: brightness(1.06); transform: translateY(-1px); }
 .diary-page .diary-primary:active { transform: translateY(2px); box-shadow: 0 2px 0 rgba(91,33,182,.24); }
+
+/* Diary note text must remain horizontal in both list rows and compact calendar chips. */
+.diary-page .diary-entry-card,
+.diary-page .diary-entry-copy,
+.diary-page .diary-entry-title,
+.diary-page .diary-entry-body,
+.diary-page .diary-calendar-entry {
+  writing-mode: horizontal-tb !important;
+  text-orientation: mixed !important;
+  direction: ltr;
+}
+.diary-page .diary-entry-card { width: 100%; max-width: 100%; min-width: 0; }
+.diary-page .diary-entry-copy { display: block; flex: 1 1 0%; width: 100%; max-width: 100%; min-width: 0; }
+.diary-page .diary-entry-title,
+.diary-page .diary-entry-body { white-space: pre-wrap; overflow-wrap: anywhere; word-break: normal; }
+.diary-page .diary-calendar-entry { display: block; width: 100%; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }

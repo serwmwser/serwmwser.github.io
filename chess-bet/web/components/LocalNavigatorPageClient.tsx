@@ -1,9 +1,9 @@
 "use client";
 import Link from "next/link";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useState } from "react";
 import { getSavedHiMeetLocation, HIMEET_LOCATION_EVENT } from "@/components/LocationManager";
 import { useApp } from "@/lib/ctx";
-type LocationValue = { latitude:number; longitude:number; city?:string; country?:string; source?:"gps"|"ip" };
+type LocationValue = { latitude:number; longitude:number; city?:string; region?:string; country?:string; source?:"gps"|"ip" };
 const PLACES = [
  {slug:"shops",icon:"🛒",ru:"Магазины",en:"Shops",query:"supermarket"},
  {slug:"cafes",icon:"☕",ru:"Кафе",en:"Cafes",query:"cafe"},
@@ -17,16 +17,16 @@ const PLACES = [
 export default function LocalNavigatorPageClient(){
  const {lang}=useApp(); const ru=lang==="ru"; const [location,setLocation]=useState<LocationValue|null>(null);
  useEffect(()=>{setLocation(getSavedHiMeetLocation());const update=(e:Event)=>setLocation((e as CustomEvent<LocationValue>).detail||null);window.addEventListener(HIMEET_LOCATION_EVENT,update);return()=>window.removeEventListener(HIMEET_LOCATION_EVENT,update)},[]);
- const mapUrl=useMemo(()=>{if(!location)return "";const {latitude:lat,longitude:lon}=location;const bbox=[lon-.025,lat-.015,lon+.025,lat+.015].join("%2C");return `https://www.openstreetmap.org/export/embed.html?bbox=${bbox}&layer=mapnik&marker=${lat}%2C${lon}`},[location]);
+ const mapUrl=location?`https://www.openstreetmap.org/?mlat=${location.latitude}&mlon=${location.longitude}#map=15/${location.latitude}/${location.longitude}`:"";
  return <main className="mx-auto min-h-[65vh] w-full max-w-5xl min-w-0 overflow-x-clip px-3 py-8 sm:px-5">
   <Link href="/" className="text-sm font-bold text-violet-700 hover:underline dark:text-violet-300">← {ru?"Назад в HiMeet World":"Back to HiMeet World"}</Link>
   <article className="mt-5 min-w-0 max-w-full overflow-hidden rounded-3xl border border-violet-200/70 bg-white/95 shadow-xl dark:border-white/10 dark:bg-slate-900/80">
    <header className="p-5 sm:p-8"><p className="text-xs font-bold uppercase tracking-[.16em] text-violet-700 dark:text-violet-300">HiMeet Local · Navigator</p>
     <h1 className="mt-2 text-3xl font-black text-slate-950 dark:text-white">{ru?"Навигатор рядом":"Explore nearby"}</h1>
-    <p className="mt-2 text-sm text-slate-600 dark:text-slate-300">{location?[location.city,location.country].filter(Boolean).join(", ")||(ru?"Ваше местоположение":"Your location"):(ru?"Местоположение пока не определено":"Location is not available yet")}</p>
+    <p className="mt-2 text-sm text-slate-600 dark:text-slate-300">{location?[location.city,location.region,location.country].filter(Boolean).join(", ")||(ru?"Ваше местоположение":"Your location"):(ru?"Местоположение пока не определено":"Location is not available yet")}</p>
     {location?.source==="ip"&&<p className="mt-2 text-xs text-amber-700 dark:text-amber-300">{ru?"Местоположение определено приблизительно по IP. Для точности разрешите GPS.":"Location is approximate from IP. Allow GPS for better accuracy."}</p>}
    </header>
-   {location?<div className="px-3 sm:px-5"><iframe title={ru?"Карта местности":"Local area map"} src={mapUrl} className="h-[360px] w-full rounded-2xl border-0 bg-slate-100" loading="lazy" referrerPolicy="no-referrer-when-downgrade"/></div>:<section className="p-5 sm:p-8"><p className="rounded-xl bg-slate-50 p-4 text-sm text-slate-600 dark:bg-white/5 dark:text-slate-300">{ru?"Разрешите доступ к местоположению в браузере или настройте его в HiMeet.":"Allow location access in your browser or configure it in HiMeet."}</p><Link href="/settings/" className="mt-3 inline-flex min-h-11 items-center rounded-xl bg-violet-600 px-4 text-sm font-bold text-white">{ru?"Настроить геолокацию":"Set up location"}</Link></section>}
+   {location?<div className="px-5 pb-2 sm:px-8"><a href={mapUrl} target="_blank" rel="noopener noreferrer" className="flex min-h-14 items-center justify-center rounded-2xl border border-violet-200 bg-violet-50 px-4 text-center text-sm font-bold text-violet-800 transition hover:bg-violet-100 dark:border-violet-300/20 dark:bg-violet-400/10 dark:text-violet-200">{ru?"Открыть карту моего района ↗":"Open my area map ↗"}</a></div>:<section className="p-5 sm:p-8"><p className="rounded-xl bg-slate-50 p-4 text-sm text-slate-600 dark:bg-white/5 dark:text-slate-300">{ru?"Разрешите доступ к местоположению в браузере или настройте его в HiMeet.":"Allow location access in your browser or configure it in HiMeet."}</p><Link href="/settings/" className="mt-3 inline-flex min-h-11 items-center rounded-xl bg-violet-600 px-4 text-sm font-bold text-white">{ru?"Настроить геолокацию":"Set up location"}</Link></section>}
    <section className="p-5 sm:p-8"><h2 className="mb-3 text-lg font-extrabold text-slate-900 dark:text-white">{ru?"Что находится рядом":"Find places nearby"}</h2>
     <div className="grid min-w-0 grid-cols-2 gap-2 sm:grid-cols-4">{PLACES.map(p=><Link key={p.slug} href={`/navigator/${p.slug}/`} className="flex min-h-12 w-full min-w-0 items-center gap-2 overflow-hidden rounded-xl bg-slate-50 px-3 py-2 text-sm font-bold text-slate-700 transition hover:bg-violet-50 dark:bg-white/5 dark:text-slate-200 dark:hover:bg-violet-400/10"><span className="shrink-0" aria-hidden="true">{p.icon}</span><span className="min-w-0 flex-1 break-words leading-snug [overflow-wrap:anywhere]">{ru?p.ru:p.en}</span></Link>)}</div>
     {location&&<a href={`https://www.google.com/maps/dir/?api=1&origin=${location.latitude}%2C${location.longitude}`} target="_blank" rel="noreferrer" className="mt-4 flex min-h-12 items-center justify-center rounded-xl bg-violet-600 px-4 text-sm font-bold text-white">{ru?"Построить маршрут от меня →":"Plan a route from my location →"}</a>}

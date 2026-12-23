@@ -1,11 +1,11 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useState } from "react";
 import { getSavedHiMeetLocation, HIMEET_LOCATION_EVENT } from "@/components/LocationManager";
 import { useApp } from "@/lib/ctx";
 
-type LocationValue = { latitude: number; longitude: number; city?: string; country?: string; source?: "gps" | "ip" };
+type LocationValue = { latitude: number; longitude: number; city?: string; region?: string; country?: string; source?: "gps" | "ip" };
 
 const PLACES = [
   { slug: "shops", icon: "🛒", ru: "Магазины", en: "Shops", query: "supermarket", ruDesc: "Найдите супермаркеты, продуктовые магазины и торговые точки рядом с вами.", enDesc: "Find supermarkets, grocery stores and shops near your location." },
@@ -32,12 +32,8 @@ export default function LocalNavigatorCategoryPageClient({ category }: { categor
   }, []);
 
   const coordinates = location ? `${location.latitude},${location.longitude}` : "";
-  const placeName = [location?.city, location?.country].filter(Boolean).join(", ");
+  const placeName = [location?.city, location?.region, location?.country].filter(Boolean).join(", ");
   const mapQuery = item ? (location ? `${item.query} near ${coordinates}` : item.query) : "";
-  const mapUrl = useMemo(
-    () => `https://www.google.com/maps?q=${encodeURIComponent(mapQuery)}&output=embed`,
-    [mapQuery],
-  );
   const searchUrl = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(mapQuery)}`;
   const directionsUrl = location && item
     ? `https://www.google.com/maps/dir/?api=1&origin=${encodeURIComponent(coordinates)}&destination=${encodeURIComponent(`${item.query} near ${coordinates}`)}`
@@ -69,14 +65,8 @@ export default function LocalNavigatorCategoryPageClient({ category }: { categor
 
         {location ? (
           <>
-            <div className="mt-6 w-full min-w-0 max-w-full overflow-hidden rounded-2xl border border-slate-200 dark:border-white/10">
-              <iframe
-                title={ru ? `Карта: ${item.ru}` : `Map: ${item.en}`}
-                src={mapUrl}
-                className="block h-[380px] w-full max-w-full border-0 bg-slate-100"
-                loading="lazy"
-                referrerPolicy="no-referrer-when-downgrade"
-              />
+            <div className="mt-6 rounded-2xl border border-violet-200/70 bg-violet-50/70 p-4 text-sm leading-6 text-slate-700 dark:border-violet-300/15 dark:bg-violet-400/10 dark:text-slate-200">
+              {ru ? "Результаты и маршрут откроются в картах в отдельной вкладке. Навигатор HiMeet останется доступен и не будет ждать загрузки внешней карты." : "Search results and directions open in a separate maps tab. HiMeet Navigator stays available without waiting for an embedded map to load."}
             </div>
             <div className="mt-5 flex flex-col gap-3 sm:flex-row">
               <a href={searchUrl} target="_blank" rel="noopener noreferrer" className="flex min-h-12 min-w-0 w-full flex-1 items-center justify-center rounded-xl bg-violet-600 px-4 text-center text-sm font-bold text-white hover:bg-violet-700">

@@ -158,7 +158,7 @@ async function translateItems(items: NewsItem[], language: string): Promise<News
 export async function handleWorldNews(req: http.IncomingMessage, res: http.ServerResponse, url: URL): Promise<boolean> {
   if (url.pathname !== "/api/world-news") return false;
   const send = (status: number, data: unknown) => {
-    res.writeHead(status, { "Content-Type": "application/json; charset=utf-8", "Cache-Control": "public, max-age=60, stale-while-revalidate=300" });
+    res.writeHead(status, { "Content-Type": "application/json; charset=utf-8", "Cache-Control": "no-store, no-cache, must-revalidate, proxy-revalidate", "Pragma": "no-cache", "Expires": "0", "Surrogate-Control": "no-store" });
     res.end(JSON.stringify(data));
     return true;
   };

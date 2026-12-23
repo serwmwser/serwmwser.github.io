@@ -131,9 +131,9 @@ export default function WorldPortalHome() {
       params.set("country", newsLocation.countryCode);
       if (newsLocation.country) params.set("countryName", newsLocation.country);
     }
-    fetch(`${API_URL.replace(/\/+$/, "")}/api/world-news?${params.toString()}`, { cache: "no-store" })
+    fetch(`${API_URL.replace(/\/+$/, "")}/api/world-news?${params.toString()}`, { cache: "no-store", headers: { "Cache-Control": "no-cache" } })
       .then(async (response) => { if (!response.ok) throw new Error("news unavailable"); return response.json() as Promise<NewsResponse>; })
-      .then((data) => { if (active && data.ok) setNews(data); else if (active) setNewsError(true); })
+      .then((data) => { if (!active) return; const now = Date.now(); const freshItems = Array.isArray(data.items) ? data.items.filter((item) => { const published = Date.parse(item.publishedAt); return Number.isFinite(published) && published <= now + 10 * 60_000 && now - published <= 72 * 60 * 60_000; }) : []; if (data.ok) { setNews({ ...data, items: freshItems }); setNewsError(freshItems.length === 0); } else { setNewsError(true); } })
       .catch(() => { if (active) setNewsError(true); });
     return () => { active = false; };
   }, [lang, newsLocation?.city, newsLocation?.region, newsLocation?.country, newsLocation?.countryCode]);

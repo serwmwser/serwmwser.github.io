@@ -240,7 +240,6 @@ export async function handleDiary(req: http.IncomingMessage, res: http.ServerRes
           due_at,start_at,end_at,priority,rrule,status,created_at,updated_at)
           VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`).run(id, viewer, type, safeTitle, safeBody, safePlain,
           clean(body.lang, 8) || "en", category, safePayload,
-          clean(body.lang, 8) || "en", category, JSON.stringify(body.payload && typeof body.payload === "object" ? body.payload : {}),
           tz, Number(body.due_at) || null, Number(body.start_at) || null, Number(body.end_at) || null,
           Math.max(0, Math.min(3, Number(body.priority) || 0)), clean(body.rrule, 500) || null, "open", now, now);
         database.prepare("INSERT INTO diary_versions(id,entry_id,user_id,title,body_md,created_at) VALUES(?,?,?,?,?,?)")

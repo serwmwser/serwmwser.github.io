@@ -124,7 +124,7 @@ export default function DiaryClient() {
   const alarmNextRef = useRef<Record<string, number>>({});
   const [voiceConsent, setVoiceConsent] = useState(false);
   const [voiceListening, setVoiceListening] = useState(false);
-  const [voiceTranscript, setVoiceTranscript] = useState("");\n  const [voiceAiConsent, setVoiceAiConsent] = useState(false);\n  const [voiceAiLoading, setVoiceAiLoading] = useState(false);\n  const [voiceAiReply, setVoiceAiReply] = useState("");\n  const [voiceAiNote, setVoiceAiNote] = useState("");\n  const [voiceAiTasks, setVoiceAiTasks] = useState<DiaryAssistantTask[]>([]);\n  const [pushEnabled, setPushEnabled] = useState(false);\n  const [pushBusy, setPushBusy] = useState(false);\n  const [pushStatus, setPushStatus] = useState("");
+  const [voiceTranscript, setVoiceTranscript] = useState("");\n  const [voiceAiConsent, setVoiceAiConsent] = useState(false);\n  const [voiceAiLoading, setVoiceAiLoading] = useState(false);\n  const [voiceSpeaking, setVoiceSpeaking] = useState(false);\n  const [voiceAiReply, setVoiceAiReply] = useState("");\n  const [voiceAiNote, setVoiceAiNote] = useState("");\n  const [voiceAiTasks, setVoiceAiTasks] = useState<DiaryAssistantTask[]>([]);\n  const [pushEnabled, setPushEnabled] = useState(false);\n  const [pushBusy, setPushBusy] = useState(false);\n  const [pushStatus, setPushStatus] = useState("");
   const recognitionRef = useRef<{ stop: () => void } | null>(null);
   const [entries, setEntries] = useState<Entry[]>([]);
   const [trashEntries, setTrashEntries] = useState<Entry[]>([]);
@@ -593,6 +593,22 @@ export default function DiaryClient() {
     } finally { setVoiceAiLoading(false); }
   }
 
+  function speakAssistantReply() {
+    if (!voiceAiReply || !("speechSynthesis" in window)) return;
+    window.speechSynthesis.cancel();
+    const utterance = new SpeechSynthesisUtterance(voiceAiReply);
+    utterance.lang = isRu ? "ru-RU" : "en-US";
+    utterance.onend = () => setVoiceSpeaking(false);
+    utterance.onerror = () => setVoiceSpeaking(false);
+    setVoiceSpeaking(true);
+    window.speechSynthesis.speak(utterance);
+  }
+
+  function stopAssistantSpeech() {
+    if ("speechSynthesis" in window) window.speechSynthesis.cancel();
+    setVoiceSpeaking(false);
+  }
+
   async function createAssistantTasks() {
     if (!voiceAiTasks.length || saving) return;
     if (!window.confirm(t.confirmCreateTasks.replace("{count}", String(voiceAiTasks.length)))) return;
@@ -619,7 +635,7 @@ export default function DiaryClient() {
   function useAssistantNote() {
     const note = voiceAiNote.trim();
     if (!note) return;
-    setTitle(note.split("\\n")[0].slice(0, 240)); setBody(note); setKind("note"); setCategory("misc"); setDate("");
+    setEditing(""); setTagIds([]); setTitle(note.split("\\n")[0].slice(0, 240)); setBody(note); setKind("note"); setCategory("misc"); setDate("");
     setActiveTab("notes"); setMessage(t.voiceDraftReady);
   }
 
@@ -1101,7 +1117,7 @@ export default function DiaryClient() {
         <button type="button" onClick={() => void analyzeVoiceTranscript()} disabled={!voiceTranscript.trim() || !voiceAiConsent || voiceAiLoading} className="diary-primary mt-3 rounded-full px-5 py-3 text-sm font-semibold text-white disabled:opacity-40">
           {voiceAiLoading ? t.aiThinking : t.askVoiceAi}
         </button>
-        {voiceAiReply && <div className="mt-4 rounded-xl border p-4"><h3 className="font-semibold">{t.voiceAssistant}</h3><p className="mt-2 whitespace-pre-wrap text-sm">{voiceAiReply}</p></div>}
+        {voiceAiReply && <div className="mt-4 rounded-xl border p-4"><h3 className="font-semibold">{t.voiceAssistant}</h3><p className="mt-2 whitespace-pre-wrap text-sm">{voiceAiReply}</p><div className="mt-3 flex gap-2"><button type="button" onClick={speakAssistantReply} className="rounded-full border px-3 py-2 text-xs">{t.listenToReply}</button>{voiceSpeaking && <button type="button" onClick={stopAssistantSpeech} className="rounded-full border px-3 py-2 text-xs">{t.stopSpeaking}</button>}</div></div>}
         {voiceAiNote && <div className="mt-3 rounded-xl border p-4"><h3 className="font-semibold">{t.suggestedTasks}</h3><p className="mt-2 whitespace-pre-wrap text-sm">{voiceAiNote}</p><button type="button" onClick={useAssistantNote} className="mt-3 rounded-full border px-4 py-2 text-sm">{t.useAssistantNote}</button></div>}
         {voiceAiTasks.length > 0 && <div className="mt-3 rounded-xl border p-4">
           <h3 className="font-semibold">{t.suggestedTasks} ({voiceAiTasks.length})</h3>

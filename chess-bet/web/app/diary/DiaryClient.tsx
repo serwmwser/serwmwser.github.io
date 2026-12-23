@@ -899,6 +899,12 @@ export default function DiaryClient() {
           <p className="mt-1 text-4xl font-bold tabular-nums">{new Intl.DateTimeFormat(isRu ? "ru-RU" : "en-US", { timeZone: settings.tz, hour: "2-digit", minute: "2-digit", second: "2-digit", hour12: settings.clock_format === "12h" }).format(new Date(clockNow))}</p>
           <p className="mt-1 text-sm opacity-60">{new Intl.DateTimeFormat(isRu ? "ru-RU" : "en-US", { timeZone: settings.tz, dateStyle: "full" }).format(new Date(clockNow))}</p>
         </div>
+        <div className="mt-4 grid grid-cols-2 gap-2 sm:grid-cols-4">
+          {([{name:"Warsaw",zone:"Europe/Warsaw"},{name:"London",zone:"Europe/London"},{name:"New York",zone:"America/New_York"},{name:"Tokyo",zone:"Asia/Tokyo"}] as const).map(city => <div key={city.zone} className="rounded-xl border p-3 text-center">
+            <p className="text-xs opacity-60">{city.name}</p>
+            <p className="mt-1 text-lg font-bold tabular-nums">{new Intl.DateTimeFormat("en-GB", { timeZone: city.zone, hour:"2-digit", minute:"2-digit", hour12:false }).format(new Date(clockNow))}</p>
+          </div>)}
+        </div>
         <div className="mt-5 grid gap-4 lg:grid-cols-2">
           <section className="rounded-2xl border p-4">
             <h3 className="font-semibold">{t.timers}</h3>
@@ -908,6 +914,7 @@ export default function DiaryClient() {
             <label className="mt-3 block text-sm"><span className="mb-1 block opacity-70">{t.timerMinutes}</span>
               <input type="number" min="0.1" max="10080" step="0.1" value={timerMinutes} onChange={event => setTimerMinutes(event.target.value)} className="w-full rounded-xl border bg-transparent px-3 py-2.5" />
             </label>
+            <div className="mt-2 flex flex-wrap gap-2">{[25,5,15].map(minutes => <button key={minutes} type="button" onClick={() => setTimerMinutes(String(minutes))} className="rounded-full border px-3 py-1.5 text-xs">{minutes} min</button>)}</div>
             <button type="button" onClick={() => void createTimer()} className="diary-primary mt-3 rounded-full px-4 py-2.5 text-sm font-semibold text-white">{t.startTimer}</button>
             <h4 className="mt-5 text-sm font-semibold">{t.activeTimers}</h4>
             <div className="mt-2 space-y-2">{tools.filter(tool => tool.type === "timer").map(tool => <div key={tool.id} className="flex items-center justify-between gap-3 rounded-xl border p-3">

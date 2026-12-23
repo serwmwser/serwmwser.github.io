@@ -547,14 +547,21 @@ export default function DiaryClient() {
   );
 
   return (
-    <main className="diary-page mx-auto w-full max-w-7xl px-3 py-6 sm:px-6 sm:py-8">
+    <main className="diary-page mx-auto w-full max-w-7xl px-3 pt-6 pb-24 sm:px-6 sm:pt-8 md:pb-8">
       <header className="mb-6 flex flex-wrap items-end justify-between gap-3">
         <div><p className="text-xs font-semibold uppercase tracking-[.2em] text-violet-600">HiMeet</p>
           <h1 className="mt-1 text-3xl font-bold">{t.title}</h1><p className="mt-1 text-sm opacity-70">{t.subtitle}</p></div>
         <span className="rounded-full border px-3 py-2 text-xs opacity-70">● {t.privateSpace}</span>
       </header>
+      <nav aria-label={t.diaryNavigation} className="fixed inset-x-0 bottom-0 z-50 flex justify-around gap-1 border-t bg-white/95 px-1 pb-[env(safe-area-inset-bottom)] pt-2 shadow-lg backdrop-blur dark:bg-slate-950/95 md:static md:mb-5 md:justify-start md:rounded-2xl md:border md:bg-transparent md:p-2 md:shadow-none md:dark:bg-transparent">
+        {(["today","notes","calendar","voice","clock","settings"] as DiaryTab[]).map(tab => <button key={tab} type="button" onClick={() => setActiveTab(tab)} aria-current={activeTab === tab ? "page" : undefined}
+          className={"flex min-w-0 flex-1 flex-col items-center gap-1 rounded-xl px-1 py-2 text-[10px] font-semibold sm:text-xs md:flex-row md:flex-none md:gap-2 md:px-4 " + (activeTab === tab ? "bg-violet-600 text-white" : "opacity-70 hover:bg-violet-500/10")}>
+          <span aria-hidden="true">{({today:"☀️",notes:"📝",calendar:"📅",voice:"🎙️",clock:"⏱️",settings:"⚙️"} as Record<DiaryTab,string>)[tab]}</span>
+          <span className="truncate">{t.nav[tab]}</span>
+        </button>)}
+      </nav>
 
-      <section className="diary-panel mb-5 rounded-2xl border p-4 sm:p-5">
+      <section className={"diary-panel mb-5 rounded-2xl border p-4 sm:p-5 " + (activeTab === "today" ? "" : "hidden")}>
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
             <p className="text-xs font-bold uppercase tracking-[.16em] text-violet-500">{t.todayOverview}</p>
@@ -576,7 +583,7 @@ export default function DiaryClient() {
 
       <div className="grid gap-5 lg:grid-cols-[minmax(0,1fr)_310px]">
         <div className="min-w-0 space-y-5">
-          <section className="diary-panel rounded-2xl border p-4 sm:p-5">
+          <section className={"diary-panel rounded-2xl border p-4 sm:p-5 " + (activeTab === "notes" ? "" : "hidden")}>
             <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
               <h2 className="text-lg font-semibold">{editing ? t.editEntry : t.newEntry}</h2>
               {editing && <button onClick={clearEditor} className="text-sm underline opacity-70">{t.cancelEdit}</button>}
@@ -637,7 +644,7 @@ export default function DiaryClient() {
             </div>
           </section>
 
-          {historyEntry && <section className="diary-panel rounded-2xl border p-4 sm:p-5">
+          {historyEntry && <section className={"diary-panel rounded-2xl border p-4 sm:p-5 " + (activeTab === "notes" ? "" : "hidden")}>
             <div className="mb-3 flex items-center justify-between gap-3">
               <div><h2 className="font-semibold">{t.versionHistory}</h2><p className="text-sm opacity-60">{historyEntry.title || t.untitled}</p></div>
               <button onClick={() => { setHistoryEntry(null); setVersions([]); }} className="rounded-lg border px-3 py-2 text-sm">{t.close}</button>
@@ -719,7 +726,7 @@ export default function DiaryClient() {
           </section>
         </div>
 
-        <aside className="min-w-0 space-y-4">
+        <aside className={"min-w-0 space-y-4 " + (activeTab === "notes" ? "" : "hidden")}>
           <section className="diary-panel rounded-2xl border p-4"><div className="mb-3 flex items-center justify-between gap-2"><h2 className="font-semibold">{t.lifeSpheres}</h2>
             <button type="button" onClick={() => setShowSphereSettings(value => !value)} aria-expanded={showSphereSettings} className="text-xs underline opacity-70">{t.manageSpheres}</button></div>
             <div className="grid grid-cols-2 gap-2">{enabledCategories.map(c =>
@@ -755,6 +762,43 @@ export default function DiaryClient() {
           </section>
         </aside>
       </div>
+      {activeTab === "voice" && <section className="diary-panel mb-5 rounded-2xl border p-4 sm:p-6">
+        <p className="text-xs font-bold uppercase tracking-[.16em] text-violet-500">{t.nav.voice}</p>
+        <h2 className="mt-1 text-2xl font-bold">{t.voiceAssistant}</h2>
+        <p className="mt-2 text-sm opacity-70">{t.voicePrivacy}</p>
+        <label className="mt-4 flex items-start gap-3 rounded-xl border p-3 text-sm">
+          <input type="checkbox" checked={voiceConsent} onChange={event => setVoiceConsent(event.target.checked)} className="mt-1 h-4 w-4 accent-violet-600" />
+          <span>{t.voiceConsent}</span>
+        </label>
+        <div className="mt-4 flex flex-wrap gap-2">
+          {!voiceListening ? <button type="button" onClick={startVoiceRecognition} disabled={!voiceConsent} className="diary-primary rounded-full px-5 py-3 font-semibold text-white disabled:opacity-40">{t.startListening}</button>
+            : <button type="button" onClick={stopVoiceRecognition} className="rounded-full bg-rose-600 px-5 py-3 font-semibold text-white">{t.stopListening}</button>}
+          <button type="button" onClick={() => setVoiceTranscript("")} className="rounded-full border px-4 py-3 text-sm">{t.clear}</button>
+        </div>
+        <textarea value={voiceTranscript} onChange={event => setVoiceTranscript(event.target.value)} rows={8} placeholder={t.voicePlaceholder} className="mt-4 w-full rounded-xl border bg-transparent p-3 text-sm" />
+        <div className="mt-3 flex flex-wrap gap-2">
+          <button type="button" onClick={() => useVoiceTranscript(false)} disabled={!voiceTranscript.trim()} className="rounded-full border px-4 py-2.5 text-sm disabled:opacity-40">{t.makeVoiceNote}</button>
+          <button type="button" onClick={() => useVoiceTranscript(true)} disabled={!voiceTranscript.trim()} className="rounded-full border px-4 py-2.5 text-sm disabled:opacity-40">{t.makeVoiceTask}</button>
+        </div>
+      </section>}
+      {activeTab === "settings" && <section className="diary-panel mb-5 max-w-2xl rounded-2xl border p-4 sm:p-6">
+        <p className="text-xs font-bold uppercase tracking-[.16em] text-violet-500">{t.nav.settings}</p>
+        <h2 className="mt-1 text-2xl font-bold">{t.diarySettings}</h2>
+        <label className="mt-4 block text-sm"><span className="mb-1 block opacity-70">{t.timezone}</span>
+          <input value={settings.tz} onChange={event => setSettings(current => ({ ...current, tz: event.target.value }))} placeholder="Europe/Warsaw" className="w-full rounded-xl border bg-transparent px-3 py-3" />
+        </label>
+        <label className="mt-4 block text-sm"><span className="mb-1 block opacity-70">{t.weekStart}</span>
+          <select value={settings.week_start} onChange={event => setSettings(current => ({ ...current, week_start: Number(event.target.value) }))} className="w-full rounded-xl border bg-transparent px-3 py-3">
+            <option value={1}>{t.monday}</option><option value={0}>{t.sunday}</option><option value={6}>{t.saturday}</option>
+          </select>
+        </label>
+        <label className="mt-4 block text-sm"><span className="mb-1 block opacity-70">{t.clockFormat}</span>
+          <select value={settings.clock_format} onChange={event => setSettings(current => ({ ...current, clock_format: event.target.value as "12h" | "24h" }))} className="w-full rounded-xl border bg-transparent px-3 py-3">
+            <option value="24h">24h</option><option value="12h">12h</option>
+          </select>
+        </label>
+        <button type="button" onClick={saveSettings} disabled={settingsSaving} className="diary-primary mt-5 rounded-full px-5 py-3 font-semibold text-white disabled:opacity-50">{settingsSaving ? t.saving : t.saveSettings}</button>
+      </section>}
       {dayOpen && <div className="fixed inset-0 z-[100] flex items-start justify-center overflow-y-auto bg-black/60 p-3 backdrop-blur-sm sm:p-6" role="presentation" onMouseDown={event => { if (event.target === event.currentTarget) { setDayOpen(false); setDayComposerOpen(false); } }}>
         <section role="dialog" aria-modal="true" aria-labelledby="diary-day-title" className="diary-panel my-auto w-full max-w-3xl rounded-3xl border p-4 shadow-2xl sm:p-6">
           <header className="mb-4 flex flex-wrap items-center justify-between gap-3">

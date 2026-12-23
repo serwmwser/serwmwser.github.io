@@ -117,7 +117,7 @@ export default function DiaryClient() {
   const [pomodoroActive, setPomodoroActive] = useState<PomodoroSession | null>(null);
   const [pomodoroTodayFocus, setPomodoroTodayFocus] = useState(0);
   const [pomodoroNow, setPomodoroNow] = useState(Date.now());
-  const [pomodoroBusy, setPomodoroBusy] = useState(false);
+  const [pomodoroBusy, setPomodoroBusy] = useState(false);\n  const pomodoroAutoCompleteRef = useRef("");
   const [pomodoroRecent, setPomodoroRecent] = useState<{id:string;mode:string;status:string;planned_seconds:number;elapsed_seconds:number;started_at:number;ended_at:number|null}[]>([]);
   const [timerLabel, setTimerLabel] = useState("");
   const [timerMinutes, setTimerMinutes] = useState("5");
@@ -235,6 +235,15 @@ export default function DiaryClient() {
     const id = window.setInterval(() => setPomodoroNow(Date.now()), 1000);
     return () => window.clearInterval(id);
   }, [pomodoroActive?.id, pomodoroActive?.status]);
+  useEffect(() => {
+    if (!pomodoroActive) { pomodoroAutoCompleteRef.current = ""; return; }
+    if (pomodoroActive.status !== "running") return;
+    const elapsed = pomodoroActive.elapsed_seconds + Math.max(0, Math.floor((pomodoroNow - Number(pomodoroActive.current_started_at || pomodoroNow)) / 1000));
+    if (elapsed >= pomodoroActive.planned_seconds && pomodoroAutoCompleteRef.current !== pomodoroActive.id) {
+      pomodoroAutoCompleteRef.current = pomodoroActive.id;
+      void updatePomodoro("complete");
+    }
+  }, [pomodoroActive, pomodoroNow]);
   useEffect(() => {
     let alive = true;
     if (!token || !("Notification" in window) || Notification.permission !== "granted") {

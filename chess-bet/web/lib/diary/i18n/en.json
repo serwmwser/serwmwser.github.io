@@ -235,5 +235,6 @@
   "pomodoroStartFailed": "Could not start the Pomodoro session.",
   "pomodoroUpdateFailed": "Could not update the Pomodoro session.",
   "listenToReply": "Listen to reply",
-  "stopSpeaking": "Stop speaking"
+  "stopSpeaking": "Stop speaking",
+  "suggestedNote": "Suggested note"
 }

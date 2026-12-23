@@ -68,7 +68,7 @@ const diaryTemplates: DiaryTemplate[] = [
 
 export default function DiaryClient() {
   const { lang } = useApp();
-  const { addr, token, signIn, signedIn, busy: authBusy, authReady } = useSocial();
+  const { addr, token, signIn, signedIn, busy: authBusy, authReady, authError } = useSocial();
   const isRu = lang === "ru";
   const t = isRu ? dictionaries.ru : dictionaries.en;
   const [categories, setCategories] = useState<Category[]>([]);
@@ -280,6 +280,20 @@ export default function DiaryClient() {
   if (!authReady) return (
     <main className="mx-auto max-w-4xl px-4 py-12" aria-busy="true">
       <p className="text-center text-sm opacity-70">{isRu ? "Проверяем вход в HiMeet…" : "Checking your HiMeet session…"}</p>
+    </main>
+  );
+
+  if (!signedIn && authError) return (
+    <main className="mx-auto max-w-4xl px-4 py-12">
+      <section className="mx-auto max-w-xl rounded-3xl border p-8 text-center shadow-sm">
+        <div className="mb-4 text-5xl">📔</div>
+        <h1 className="mt-2 text-2xl font-bold">{t.title}</h1>
+        <p role="alert" className="mt-3 text-sm text-red-600">{isRu ? "Не удалось подтвердить уже открытую сессию HiMeet." : "Could not verify your existing HiMeet session."}</p>
+        <button onClick={() => signIn().catch(() => undefined)} disabled={authBusy}
+          className="mt-6 rounded-xl bg-emerald-600 px-6 py-3 font-semibold text-white disabled:opacity-50">
+          {authBusy ? t.signingIn : (isRu ? "Повторить проверку" : "Retry session check")}
+        </button>
+      </section>
     </main>
   );
 

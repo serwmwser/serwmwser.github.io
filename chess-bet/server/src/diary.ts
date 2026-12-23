@@ -125,7 +125,11 @@ function db(): Database.Database {
   }
   if (version < 4) {
     database.transaction(() => {
-      database!.exec("ALTER TABLE diary_tools ADD COLUMN repeat_daily INTEGER NOT NULL DEFAULT 1; INSERT OR IGNORE INTO diary_schema_migrations(version,applied_at) VALUES (4,strftime('%s','now')*1000);");
+      const columns = database!.prepare("PRAGMA table_info(diary_tools)").all() as { name: string }[];
+      if (!columns.some(column => column.name === "repeat_daily")) {
+        database!.exec("ALTER TABLE diary_tools ADD COLUMN repeat_daily INTEGER NOT NULL DEFAULT 1");
+      }
+      database!.prepare("INSERT OR IGNORE INTO diary_schema_migrations(version,applied_at) VALUES (4,?)").run(Date.now());
     })();
   }
   return database;

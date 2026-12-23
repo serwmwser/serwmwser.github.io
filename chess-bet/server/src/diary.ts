@@ -308,7 +308,7 @@ function nextAlarmAfter(time: string, tzValue: string, after: number): number {
 }
 
 const diaryAiHits = new Map<string, number[]>();
-async function askDiaryAssistant(viewer: string, text: string, lang: string, tz: string): Promise<Json> {
+async function askDiaryAssistant(viewer: string, text: string, lang: string, tz: string, history: { role: "user" | "assistant"; content: string }[]): Promise<Json> {
   const now = Date.now();
   const recent = (diaryAiHits.get(viewer) || []).filter(value => now - value < 60_000);
   if (recent.length >= 8) throw new Error("diary_ai_rate_limited");
@@ -328,6 +328,7 @@ async function askDiaryAssistant(viewer: string, text: string, lang: string, tz:
     signal: AbortSignal.timeout(35_000),
     body: JSON.stringify({ model, temperature: 0.2, response_format: { type: "json_object" }, messages: [
       { role: "system", content: system },
+      ...history,
       { role: "user", content: JSON.stringify({ current_time: new Date(now).toISOString(), timezone: tz, language: lang, request: text }) },
     ] }),
   });
@@ -420,8 +421,15 @@ export async function handleDiary(req: http.IncomingMessage, res: http.ServerRes
       const tz = clean(body.tz, 80) || "UTC";
       if (!text) return send(res, 400, { ok: false, error: "diary_ai_empty_text" });
       try { new Intl.DateTimeFormat("en", { timeZone: tz }); } catch { return send(res, 400, { ok: false, error: "bad_timezone" }); }
+      const history = Array.isArray(body.history) ? body.history.slice(-8).flatMap(item => {
+        if (!item || typeof item !== "object") return [];
+        const row = item as Json;
+        const role = row.role === "assistant" ? "assistant" : row.role === "user" ? "user" : "";
+        const content = clean(row.content, 3000);
+        return role && content ? [{ role, content } as { role: "user" | "assistant"; content: string }] : [];
+      }) : [];
       try {
-        const assistant = await askDiaryAssistant(viewer, text, lang, tz);
+        const assistant = await askDiaryAssistant(viewer, text, lang, tz, history);
         return send(res, 200, { ok: true, assistant });
       } catch (error) {
         const message = (error as Error).message;

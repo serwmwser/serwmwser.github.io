@@ -97,6 +97,7 @@ export default function DiaryClient() {
   const [error, setError] = useState("");
   const [message, setMessage] = useState("");
   const [showTemplates, setShowTemplates] = useState(false);
+  const [showSphereSettings, setShowSphereSettings] = useState(false);
   const [showArchived, setShowArchived] = useState(false);
   const [historyEntry, setHistoryEntry] = useState<Entry | null>(null);
   const [versions, setVersions] = useState<EntryVersion[]>([]);
@@ -223,6 +224,31 @@ export default function DiaryClient() {
     } catch (e) { setError((e as Error).message); }
     finally { setSaving(false); }
   }
+  async function toggleSphere(categoryItem: Category) {
+    const previous = categories;
+    const enabled = !Boolean(categoryItem.enabled);
+    if (!enabled && previous.filter(item => Boolean(item.enabled)).length <= 1) {
+      setError(t.keepOneSphere);
+      return;
+    }
+    const next = previous.map(item => item.key === categoryItem.key ? { ...item, enabled: enabled ? 1 : 0 } : item);
+    setCategories(next);
+    if (!enabled && category === categoryItem.key) setCategory("misc");
+    if (!enabled && filter === categoryItem.key) setFilter("all");
+    setError("");
+    try {
+      const response = await fetch(API_URL + "/api/diary/categories", {
+        method: "PUT", headers,
+        body: JSON.stringify({ categories: next.map(item => ({ key: item.key, enabled: Boolean(item.enabled) })) }),
+      });
+      const result = await response.json();
+      if (!response.ok || !result.ok) throw new Error(result.error || "categories_save_failed");
+    } catch (e) {
+      setCategories(previous);
+      setError((e as Error).message);
+    }
+  }
+
   async function createTag() {
     const name = newTagName.trim();
     if (!name || !token) return;
@@ -326,6 +352,11 @@ export default function DiaryClient() {
   const selectedEntries = filtered.filter(entry => when(entry) !== null && dateKey(new Date(when(entry)!)) === selected);
   const cells = view === "week" ? weekDays(period) : monthDays(period);
   const periodLabel = period.toLocaleDateString(isRu ? "ru-RU" : "en-US", { month: "long", year: "numeric" });
+  const today = new Date();
+  const todayId = dateKey(today);
+  const todayEntries = entries.filter(entry => when(entry) !== null && dateKey(new Date(when(entry)!)) === todayId && !entry.archived);
+  const overdueTasks = entries.filter(entry => entry.type === "task" && entry.status !== "done" && entry.due_at !== null && entry.due_at < new Date(today.getFullYear(), today.getMonth(), today.getDate()).getTime() && !entry.archived);
+  const enabledCategories = categories.filter(item => Boolean(item.enabled));
 
   function shiftPeriod(delta: number) {
     setPeriod(old => view === "week"
@@ -389,6 +420,26 @@ export default function DiaryClient() {
         <span className="rounded-full border px-3 py-2 text-xs opacity-70">● {t.privateSpace}</span>
       </header>
 
+      <section className="diary-panel mb-5 rounded-2xl border p-4 sm:p-5">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <p className="text-xs font-bold uppercase tracking-[.16em] text-violet-500">{t.todayOverview}</p>
+            <h2 className="mt-1 text-xl font-extrabold">{today.toLocaleDateString(isRu ? "ru-RU" : "en-US", { weekday: "long", day: "numeric", month: "long" })}</h2>
+          </div>
+          <button type="button" onClick={() => openDay(todayId)} className="diary-primary rounded-full px-4 py-2.5 text-sm font-semibold text-white">{t.openToday}</button>
+        </div>
+        <div className="mt-4 grid grid-cols-3 gap-2">
+          <Metric value={overdueTasks.length} label={t.overdue} />
+          <Metric value={todayEntries.filter(entry => entry.type === "task" && entry.status !== "done").length} label={t.dueToday} />
+          <Metric value={todayEntries.filter(entry => entry.type === "event").length} label={t.todayEvents} />
+        </div>
+        {todayEntries.length > 0 && <div className="mt-3 flex flex-wrap gap-2">
+          {todayEntries.slice(0, 4).map(entry => <button key={entry.id} type="button" onClick={() => editEntry(entry)} className="max-w-full truncate rounded-full border px-3 py-1.5 text-xs">
+            {when(entry) ? new Date(when(entry)!).toLocaleTimeString(isRu ? "ru-RU" : "en-US", { hour: "2-digit", minute: "2-digit" }) + " · " : ""}{entry.title || t.untitled}
+          </button>)}
+        </div>}
+      </section>
+
       <div className="grid gap-5 lg:grid-cols-[minmax(0,1fr)_310px]">
         <div className="min-w-0 space-y-5">
           <section className="diary-panel rounded-2xl border p-4 sm:p-5">
@@ -415,7 +466,7 @@ export default function DiaryClient() {
               </label>
               <label className="text-sm"><span className="mb-1 block opacity-70">{t.sphere}</span>
                 <select value={category} onChange={e => setCategory(e.target.value)} className="w-full rounded-xl border bg-transparent px-3 py-3">
-                  {categories.map(c => <option key={c.key} value={c.key}>{emoji[c.key] || "📌"} {t.spheres[c.key as keyof typeof t.spheres] || c.title}</option>)}
+                  {enabledCategories.map(c => <option key={c.key} value={c.key}>{emoji[c.key] || "📌"} {t.spheres[c.key as keyof typeof t.spheres] || c.title}</option>)}
                 </select>
               </label>
             </div>
@@ -523,13 +574,21 @@ export default function DiaryClient() {
         </div>
 
         <aside className="min-w-0 space-y-4">
-          <section className="diary-panel rounded-2xl border p-4"><h2 className="mb-3 font-semibold">{t.lifeSpheres}</h2>
-            <div className="grid grid-cols-2 gap-2">{categories.map(c =>
+          <section className="diary-panel rounded-2xl border p-4"><div className="mb-3 flex items-center justify-between gap-2"><h2 className="font-semibold">{t.lifeSpheres}</h2>
+            <button type="button" onClick={() => setShowSphereSettings(value => !value)} aria-expanded={showSphereSettings} className="text-xs underline opacity-70">{t.manageSpheres}</button></div>
+            <div className="grid grid-cols-2 gap-2">{enabledCategories.map(c =>
               <button key={c.key} onClick={() => { setCategory(c.key); setFilter(c.key); }}
                 className={"flex min-w-0 items-center gap-2 rounded-xl border p-2 text-left text-sm " + (category === c.key ? "border-violet-500 bg-violet-500/10" : "")}>
                 <span>{emoji[c.key] || "📌"}</span><span className="truncate">{t.spheres[c.key as keyof typeof t.spheres] || c.title}</span>
               </button>)}</div>
             <button onClick={() => setFilter("all")} className="mt-3 text-xs underline opacity-70">{t.showAll}</button>
+            {showSphereSettings && <div className="mt-4 space-y-2 border-t pt-3">
+              <p className="text-xs opacity-60">{t.sphereSettingsHint}</p>
+              {categories.map(c => <label key={c.key} className="flex items-center justify-between gap-3 rounded-lg px-1 py-1.5 text-sm">
+                <span className="flex min-w-0 items-center gap-2"><span>{emoji[c.key] || "📌"}</span><span className="truncate">{t.spheres[c.key as keyof typeof t.spheres] || c.title}</span></span>
+                <input type="checkbox" checked={Boolean(c.enabled)} onChange={() => void toggleSphere(c)} aria-label={(t.spheres[c.key as keyof typeof t.spheres] || c.title) + ": " + t.enabled} className="h-4 w-4 shrink-0 accent-violet-600" />
+              </label>)}
+            </div>}
           </section>
           <section className="diary-panel rounded-2xl border p-4"><h2 className="mb-3 font-semibold">{t.manageTags}</h2>
             {tags.length ? <div className="space-y-2">{tags.map(tag => <div key={tag.id} className="flex min-w-0 items-center gap-2 text-sm">
@@ -564,7 +623,7 @@ export default function DiaryClient() {
               <button type="button" onClick={() => { setDayComposerOpen(false); clearEditor(); }} className="text-sm underline opacity-70">{t.cancelEdit}</button></div>
             <label className="mb-2 block text-sm"><span className="mb-1 block opacity-70">{t.sphere}</span>
               <select value={category} onChange={event => setCategory(event.target.value)} className="w-full rounded-xl border bg-transparent px-3 py-2.5">
-                {categories.map(item => <option key={item.key} value={item.key}>{emoji[item.key] || "📌"} {t.spheres[item.key as keyof typeof t.spheres] || item.title}</option>)}
+                {enabledCategories.map(item => <option key={item.key} value={item.key}>{emoji[item.key] || "📌"} {t.spheres[item.key as keyof typeof t.spheres] || item.title}</option>)}
               </select>
             </label>
             <input value={title} onChange={event => setTitle(event.target.value)} maxLength={240} placeholder={t.entryTitle} className="mb-2 w-full rounded-xl border bg-transparent px-3 py-3" />

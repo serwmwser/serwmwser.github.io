@@ -16,6 +16,10 @@ export function getToken(addr: string): string | null {
   return null;
 }
 
+export function saveToken(addr: string, token: string, exp: number) {
+  try { localStorage.setItem(key(addr), JSON.stringify({ token, exp })); } catch {}
+}
+
 export function dropToken(addr: string) {
   try { localStorage.removeItem(key(addr)); } catch {}
 }
@@ -82,7 +86,7 @@ async function create(account: Acc): Promise<string | null> {
     if (j && !j.ok && j.error) { alog("ошибка сервера: " + j.error); throw new Error(j.error); }
     if (j && j.ok && j.token && j.exp) {
       alog("вход выполнен");
-      try { localStorage.setItem(key(account.address), JSON.stringify({ token: j.token, exp: j.exp })); } catch {}
+      saveToken(account.address, j.token, j.exp)
       return j.token;
     }
   } catch (e) { if ((e as Error).message !== "Unexpected end of JSON input" && /^[a-z_]+$/.test((e as Error).message)) throw e; }

@@ -62,6 +62,8 @@ async function resolveIpLocation(): Promise<HiMeetLocation> {
   publishLocation(value);
   return value;
 }
+export async function refreshHiMeetLocation(): Promise<HiMeetLocation> { return requestLocation(); }
+
 function requestLocation(): Promise<HiMeetLocation> {
   return new Promise((resolve, reject) => {
     const fallback = () => {

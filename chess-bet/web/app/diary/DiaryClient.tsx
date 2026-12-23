@@ -228,6 +228,14 @@ export default function DiaryClient() {
 
   useEffect(() => { void load(); }, [load]);
   useEffect(() => {
+    recognitionRef.current?.stop();
+    recognitionRef.current = null;
+    setVoiceListening(false);
+    stopAssistantSpeech();
+    setVoiceConsent(false); setVoiceAiConsent(false); setVoiceTranscript("");
+    setVoiceAiHistory([]); setVoiceAiReply(""); setVoiceAiTasks([]); setVoiceAiNote("");
+  }, [addr, token]);
+  useEffect(() => {
     if (!token || activeTab !== "clock") return;
     void refreshPomodoro();
     const id = window.setInterval(() => void refreshPomodoro(), 10_000);

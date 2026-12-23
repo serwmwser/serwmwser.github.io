@@ -238,5 +238,7 @@
   "stopSpeaking": "Stop speaking",
   "suggestedNote": "Suggested note",
   "disableBackgroundPush": "Disable background notifications",
-  "pushDisabled": "Background notifications are disabled on this device."
+  "pushDisabled": "Background notifications are disabled on this device.",
+  "clearConversation": "Clear conversation",
+  "you": "You"
 }

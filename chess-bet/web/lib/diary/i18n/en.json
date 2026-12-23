@@ -1,0 +1,30 @@
+{
+  "title": "Diary",
+  "subtitle": "Your private space for notes, plans and 12 areas of life.",
+  "signIn": "Sign in to HiMeet",
+  "signInHint": "Use your usual HiMeet sign-in to access your private diary.",
+  "quickNote": "Quick note",
+  "noteTitle": "Title",
+  "noteBody": "Capture a thought, plan or event…",
+  "saving": "Saving…",
+  "save": "Save",
+  "spheresTitle": "Life spheres",
+  "recentNotes": "Recent notes",
+  "empty": "No notes yet. Create your first entry above.",
+  "untitled": "Untitled",
+  "error": "Error",
+  "spheres": {
+    "health": "Health",
+    "sport": "Sport",
+    "medicine": "Medicine",
+    "travel": "Travel",
+    "leisure": "Leisure",
+    "finance": "Finance",
+    "gifts": "Gifts",
+    "investments": "Investments",
+    "work": "Work",
+    "hobby": "Hobby",
+    "holidays": "Holidays",
+    "misc": "Miscellaneous"
+  }
+}

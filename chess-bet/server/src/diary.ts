@@ -122,6 +122,42 @@ function clean(value: unknown, max: number): string {
   return String(value ?? "").trim().slice(0, max);
 }
 
+function encryptionKey(): Buffer {
+  const secret = process.env.DIARY_ENCRYPTION_KEY || "";
+  if (secret.length < 32) throw new Error("diary_encryption_unconfigured");
+  return crypto.createHash("sha256").update(secret, "utf8").digest();
+}
+
+function protect(value: string, sensitive: boolean): string {
+  if (!sensitive) return value;
+  const iv = crypto.randomBytes(12);
+  const cipher = crypto.createCipheriv("aes-256-gcm", encryptionKey(), iv);
+  const encrypted = Buffer.concat([cipher.update(value, "utf8"), cipher.final()]);
+  const tag = cipher.getAuthTag();
+  return "enc:v1:" + Buffer.concat([iv, tag, encrypted]).toString("base64");
+}
+
+function reveal(value: string, sensitive: boolean): string {
+  if (!sensitive || !value.startsWith("enc:v1:")) return value;
+  const packed = Buffer.from(value.slice(7), "base64");
+  if (packed.length < 29) throw new Error("diary_ciphertext_invalid");
+  const decipher = crypto.createDecipheriv("aes-256-gcm", encryptionKey(), packed.subarray(0, 12));
+  decipher.setAuthTag(packed.subarray(12, 28));
+  return Buffer.concat([decipher.update(packed.subarray(28)), decipher.final()]).toString("utf8");
+}
+
+function revealEntry<T extends Json>(row: T): T {
+  const sensitive = SPHERES.some((s) => s[0] === row.category_key && s[5] === "sensitive");
+  if (!sensitive) return row;
+  return {
+    ...row,
+    title: reveal(String(row.title ?? ""), true),
+    body_md: reveal(String(row.body_md ?? ""), true),
+    body_plain: reveal(String(row.body_plain ?? ""), true),
+    payload_json: reveal(String(row.payload_json ?? "{}"), true),
+  };
+}
+
 function featureEnabled(): boolean {
   return process.env.FEATURE_DIARY === "true";
 }
@@ -187,7 +223,7 @@ export async function handleDiary(req: http.IncomingMessage, res: http.ServerRes
         AND (?='' OR category_key=?) AND (?='' OR title LIKE '%'||?||'%' OR body_plain LIKE '%'||?||'%')
         ORDER BY pinned DESC, updated_at DESC LIMIT ?`)
         .all(viewer, before, category, category, search, search, search, limit);
-      return send(res, 200, { ok: true, entries: rows });
+      return send(res, 200, { ok: true, entries: rows.map((row) => revealEntry(row as Json)) });
     }
 
     if (p === "/api/diary/entries" && req.method === "POST") {
@@ -200,7 +236,7 @@ export async function handleDiary(req: http.IncomingMessage, res: http.ServerRes
       const id = crypto.randomUUID();
       const tz = clean(body.tz, 80) || "UTC";
       try { new Intl.DateTimeFormat("en", { timeZone: tz }); } catch { return send(res, 400, { ok: false, error: "bad_timezone" }); }
-      const insert = database.transaction(() => {
+      const sensitive = SPHERES.some((s) => s[0] === category && s[5] === "sensitive");\n      const safeTitle = protect(title, sensitive);\n      const safeBody = protect(bodyMd, sensitive);\n      const safePlain = protect(bodyMd.replace(/[#*_\\x60>\\[\\]()!-]/g, " ").slice(0, 40_000), sensitive);\n      const safePayload = protect(JSON.stringify(body.payload && typeof body.payload === "object" ? body.payload : {}), sensitive);\n      const insert = database.transaction(() => {
         database.prepare(`INSERT INTO diary_entries(id,user_id,type,title,body_md,body_plain,lang,category_key,payload_json,tz,
           due_at,start_at,end_at,priority,rrule,status,created_at,updated_at)
           VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`).run(id, viewer, type, title, bodyMd, bodyMd.replace(/[#*_\x60>\\[\\]()!-]/g, " ").slice(0, 40_000),
@@ -208,7 +244,7 @@ export async function handleDiary(req: http.IncomingMessage, res: http.ServerRes
           tz, Number(body.due_at) || null, Number(body.start_at) || null, Number(body.end_at) || null,
           Math.max(0, Math.min(3, Number(body.priority) || 0)), clean(body.rrule, 500) || null, "open", now, now);
         database.prepare("INSERT INTO diary_versions(id,entry_id,user_id,title,body_md,created_at) VALUES(?,?,?,?,?,?)")
-          .run(crypto.randomUUID(), id, viewer, title, bodyMd, now);
+          .run(crypto.randomUUID(), id, viewer, safeTitle, safeBody, now);
       });
       insert();
       return send(res, 201, { ok: true, id });
@@ -238,7 +274,7 @@ export async function handleDiary(req: http.IncomingMessage, res: http.ServerRes
             body.status === undefined ? String(owned.status) : clean(body.status, 24), now, id, viewer);
           if (body.title !== undefined || body.body_md !== undefined) {
             database.prepare("INSERT INTO diary_versions(id,entry_id,user_id,title,body_md,created_at) VALUES(?,?,?,?,?,?)")
-              .run(crypto.randomUUID(), id, viewer, title, bodyMd, now);
+              .run(crypto.randomUUID(), id, viewer, safeTitle, safeBody, now);
             database.prepare("DELETE FROM diary_versions WHERE entry_id=? AND user_id=? AND id NOT IN (SELECT id FROM diary_versions WHERE entry_id=? AND user_id=? ORDER BY created_at DESC LIMIT 10)")
               .run(id, viewer, id, viewer);
           }

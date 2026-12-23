@@ -419,7 +419,7 @@ export default function DiaryClient() {
         if (finalText) setVoiceTranscript(current => (current ? current + "\n" : "") + finalText.trim());
       };
       recognition.onerror = (event: { error: string }) => { setError(t.speechError + ": " + String(event.error || "unknown")); setVoiceListening(false); };
-      recognition.onend = () => setVoiceListening(false);
+      recognition.onend = () => { setVoiceListening(false); recognitionRef.current = null; };
       recognitionRef.current = recognition;
       recognition.start();
       setVoiceListening(true); setError("");
@@ -881,7 +881,7 @@ export default function DiaryClient() {
         <h2 className="mt-1 text-2xl font-bold">{t.voiceAssistant}</h2>
         <p className="mt-2 text-sm opacity-70">{t.voicePrivacy}</p>
         <label className="mt-4 flex items-start gap-3 rounded-xl border p-3 text-sm">
-          <input type="checkbox" checked={voiceConsent} onChange={event => setVoiceConsent(event.target.checked)} className="mt-1 h-4 w-4 accent-violet-600" />
+          <input type="checkbox" checked={voiceConsent} onChange={event => { const allowed = event.target.checked; setVoiceConsent(allowed); if (!allowed) stopVoiceRecognition(); }} className="mt-1 h-4 w-4 accent-violet-600" />
           <span>{t.voiceConsent}</span>
         </label>
         <div className="mt-4 flex flex-wrap gap-2">

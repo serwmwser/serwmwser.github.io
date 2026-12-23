@@ -96,6 +96,19 @@ function db(): Database.Database {
     });
     migrate();
   }
+  if (version < 2) {
+    database.transaction(() => {
+      database!.exec(
+        "CREATE TABLE IF NOT EXISTS diary_attachments (" +
+        "id TEXT PRIMARY KEY, entry_id TEXT NOT NULL REFERENCES diary_entries(id) ON DELETE CASCADE, " +
+        "user_id TEXT NOT NULL, file_name TEXT NOT NULL, mime_type TEXT NOT NULL, " +
+        "size_bytes INTEGER NOT NULL, storage_key TEXT NOT NULL UNIQUE, encrypted INTEGER NOT NULL DEFAULT 0, " +
+        "created_at INTEGER NOT NULL); " +
+        "CREATE INDEX IF NOT EXISTS diary_attachments_owner_entry ON diary_attachments(user_id,entry_id,created_at); " +
+        "INSERT OR IGNORE INTO diary_schema_migrations(version,applied_at) VALUES (2,strftime('%s','now')*1000);"
+      );
+    })();
+  }
   return database;
 }
 
@@ -140,6 +153,33 @@ function protect(value: string, sensitive: boolean): string {
   const tag = cipher.getAuthTag();
   return "enc:v1:" + Buffer.concat([iv, tag, encrypted]).toString("base64");
 }
+
+function protectBytes(value: Buffer): Buffer {
+  const iv = crypto.randomBytes(12);
+  const cipher = crypto.createCipheriv("aes-256-gcm", encryptionKey(), iv);
+  const encrypted = Buffer.concat([cipher.update(value), cipher.final()]);
+  return Buffer.concat([Buffer.from("HMD1"), iv, cipher.getAuthTag(), encrypted]);
+}
+
+function revealBytes(value: Buffer): Buffer {
+  if (value.length < 32 || value.subarray(0, 4).toString("ascii") !== "HMD1") throw new Error("diary_attachment_ciphertext_invalid");
+  const decipher = crypto.createDecipheriv("aes-256-gcm", encryptionKey(), value.subarray(4, 16));
+  decipher.setAuthTag(value.subarray(16, 32));
+  return Buffer.concat([decipher.update(value.subarray(32)), decipher.final()]);
+}
+
+function diaryStorageDir(): string {
+  const dbFile = process.env.SOCIAL_DB || "./data/social.db";
+  return path.resolve(process.env.DIARY_STORAGE_DIR || path.join(path.dirname(dbFile), "diary-private"));
+}
+
+const DIARY_FILE_TYPES = new Set([
+  "image/jpeg","image/png","image/webp","image/gif","application/pdf","text/plain","text/csv",
+  "application/msword","application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+  "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+  "application/vnd.openxmlformats-officedocument.presentationml.presentation",
+  "audio/webm","audio/ogg","audio/mp4","audio/mpeg","audio/wav","audio/x-wav"
+]);
 
 function reveal(value: string, sensitive: boolean): string {
   if (!sensitive || !value.startsWith("enc:v1:")) return value;
@@ -297,7 +337,13 @@ export async function handleDiary(req: http.IncomingMessage, res: http.ServerRes
         const links = database.prepare("SELECT et.entry_id,t.id,t.name,t.color FROM diary_entry_tags et JOIN diary_tags t ON t.id=et.tag_id WHERE t.user_id=? AND et.entry_id IN (" + placeholders + ") ORDER BY t.name COLLATE NOCASE").all(viewer, ...entryIds) as { entry_id: string; id: string; name: string; color: string }[];
         for (const tag of links) { const list = tagMap.get(tag.entry_id) || []; list.push({ id: tag.id, name: tag.name, color: tag.color }); tagMap.set(tag.entry_id, list); }
       }
-      return send(res, 200, { ok: true, entries: entries.map((entry) => ({ ...entry, tags: tagMap.get(String(entry.id)) || [] })) });
+      const attachmentMap = new Map<string, { id: string; file_name: string; mime_type: string; size_bytes: number; created_at: number; url: string }[]>();
+      if (entryIds.length) {
+        const placeholders = entryIds.map(() => "?").join(",");
+        const attachments = database.prepare("SELECT id,entry_id,file_name,mime_type,size_bytes,created_at FROM diary_attachments WHERE user_id=? AND entry_id IN (" + placeholders + ") ORDER BY created_at").all(viewer, ...entryIds) as { id: string; entry_id: string; file_name: string; mime_type: string; size_bytes: number; created_at: number }[];
+        for (const item of attachments) { const list = attachmentMap.get(item.entry_id) || []; list.push({ id: item.id, file_name: item.file_name, mime_type: item.mime_type, size_bytes: item.size_bytes, created_at: item.created_at, url: "/api/diary/attachments/" + item.id }); attachmentMap.set(item.entry_id, list); }
+      }
+      return send(res, 200, { ok: true, entries: entries.map((entry) => ({ ...entry, tags: tagMap.get(String(entry.id)) || [], attachments: attachmentMap.get(String(entry.id)) || [] })) });
     }
 
     if (p === "/api/diary/entries" && req.method === "POST") {
@@ -338,6 +384,62 @@ export async function handleDiary(req: http.IncomingMessage, res: http.ServerRes
       });
       insert();
       return send(res, 201, { ok: true, id });
+    }
+
+    const attachmentCollection = p.match(/^\/api\/diary\/entries\/([a-f0-9-]{36})\/attachments$/i);
+    if (attachmentCollection) {
+      const entryId = attachmentCollection[1];
+      const ownedEntry = database.prepare("SELECT id,category_key FROM diary_entries WHERE id=? AND user_id=? AND deleted_at IS NULL").get(entryId, viewer) as { id: string; category_key: string } | undefined;
+      if (!ownedEntry) return send(res, 404, { ok: false, error: "not_found" });
+      if (req.method === "GET") {
+        const attachments = database.prepare("SELECT id,file_name,mime_type,size_bytes,created_at FROM diary_attachments WHERE entry_id=? AND user_id=? ORDER BY created_at").all(entryId, viewer) as { id: string; file_name: string; mime_type: string; size_bytes: number; created_at: number }[];
+        return send(res, 200, { ok: true, attachments: attachments.map(item => ({ ...item, url: "/api/diary/attachments/" + item.id })) });
+      }
+      if (req.method === "POST") {
+        const body = await readBody(req, 6_000_000);
+        const fileName = clean(body.file_name, 180).replace(/[\\/:*?"<>|]/g, "_").replace(/[\u0000-\u001f]/g, "") || "attachment";
+        const mimeType = clean(body.mime_type, 120).toLowerCase().split(";")[0];
+        const encoded = String(body.data_base64 ?? "");
+        if (!DIARY_FILE_TYPES.has(mimeType) || !encoded) return send(res, 400, { ok: false, error: "bad_attachment" });
+        if (encoded.length > 5_600_000) return send(res, 413, { ok: false, error: "attachment_too_large" });
+        const bytes = Buffer.from(encoded, "base64");
+        if (!bytes.length || bytes.length > 4 * 1024 * 1024 || bytes.toString("base64") !== encoded) return send(res, 413, { ok: false, error: "attachment_too_large_or_invalid" });
+        const quota = database.prepare("SELECT COUNT(*) AS count,COALESCE(SUM(size_bytes),0) AS total FROM diary_attachments WHERE entry_id=? AND user_id=?").get(entryId, viewer) as { count: number; total: number };
+        if (quota.count >= 10 || quota.total + bytes.length > 20 * 1024 * 1024) return send(res, 413, { ok: false, error: "attachment_quota_exceeded" });
+        const id = crypto.randomUUID();
+        const storageKey = id + ".bin";
+        const sensitive = SPHERES.some(s => s[0] === ownedEntry.category_key && s[5] === "sensitive");
+        const stored = sensitive ? protectBytes(bytes) : bytes;
+        const dir = diaryStorageDir();
+        fs.mkdirSync(dir, { recursive: true, mode: 0o700 });
+        fs.writeFileSync(path.join(dir, storageKey), stored, { flag: "wx", mode: 0o600 });
+        try {
+          database.prepare("INSERT INTO diary_attachments(id,entry_id,user_id,file_name,mime_type,size_bytes,storage_key,encrypted,created_at) VALUES(?,?,?,?,?,?,?,?,?)")
+            .run(id, entryId, viewer, fileName, mimeType, bytes.length, storageKey, sensitive ? 1 : 0, now);
+        } catch (error) { try { fs.unlinkSync(path.join(dir, storageKey)); } catch {} throw error; }
+        return send(res, 201, { ok: true, attachment: { id, file_name: fileName, mime_type: mimeType, size_bytes: bytes.length, created_at: now, url: "/api/diary/attachments/" + id } });
+      }
+      res.setHeader("Allow", "GET, POST");
+      return send(res, 405, { ok: false, error: "method_not_allowed" });
+    }
+
+    const attachmentMatch = p.match(/^\/api\/diary\/attachments\/([a-f0-9-]{36})$/i);
+    if (attachmentMatch) {
+      const id = attachmentMatch[1];
+      const item = database.prepare("SELECT a.id,a.file_name,a.mime_type,a.size_bytes,a.storage_key,a.encrypted FROM diary_attachments a JOIN diary_entries e ON e.id=a.entry_id WHERE a.id=? AND a.user_id=? AND e.user_id=? AND e.deleted_at IS NULL").get(id, viewer, viewer) as { id: string; file_name: string; mime_type: string; size_bytes: number; storage_key: string; encrypted: number } | undefined;
+      if (!item || !/^[a-f0-9-]{36}\.bin$/i.test(item.storage_key)) return send(res, 404, { ok: false, error: "not_found" });
+      if (req.method === "DELETE") {
+        database.prepare("DELETE FROM diary_attachments WHERE id=? AND user_id=?").run(id, viewer);
+        try { fs.unlinkSync(path.join(diaryStorageDir(), item.storage_key)); } catch {}
+        return send(res, 200, { ok: true });
+      }
+      if (req.method !== "GET") { res.setHeader("Allow", "GET, DELETE"); return send(res, 405, { ok: false, error: "method_not_allowed" }); }
+      let content = fs.readFileSync(path.join(diaryStorageDir(), item.storage_key));
+      if (item.encrypted) content = revealBytes(content);
+      const disposition = "inline; filename*=UTF-8''" + encodeURIComponent(item.file_name);
+      res.writeHead(200, { "Content-Type": item.mime_type, "Content-Length": content.length, "Content-Disposition": disposition, "Cache-Control": "private, no-store", "X-Content-Type-Options": "nosniff", "Content-Security-Policy": "sandbox" });
+      res.end(content);
+      return;
     }
 
     const versionsMatch = p.match(/^\/api\/diary\/entries\/([a-f0-9-]{36})\/versions$/i);

@@ -78,6 +78,10 @@ export default function DiaryClient() {
   const [activeTab, setActiveTab] = useState<DiaryTab>("today");
   const [settings, setSettings] = useState<DiarySettings>({ ui_lang: "en", tz: Intl.DateTimeFormat().resolvedOptions().timeZone || "UTC", week_start: 1, clock_format: "24h", quiet_hours_json: "{}" });
   const [settingsSaving, setSettingsSaving] = useState(false);
+  const [voiceConsent, setVoiceConsent] = useState(false);
+  const [voiceListening, setVoiceListening] = useState(false);
+  const [voiceTranscript, setVoiceTranscript] = useState("");
+  const recognitionRef = useRef<{ stop: () => void } | null>(null);
   const [entries, setEntries] = useState<Entry[]>([]);
   const [trashEntries, setTrashEntries] = useState<Entry[]>([]);
   const [showTrash, setShowTrash] = useState(false);
@@ -267,6 +271,65 @@ export default function DiaryClient() {
       setCategories(previous);
       setError((e as Error).message);
     }
+  }
+
+  async function saveSettings() {
+    if (!token || settingsSaving) return;
+    setSettingsSaving(true); setError(""); setMessage("");
+    try {
+      const response = await fetch(API_URL + "/api/diary/settings", {
+        method: "PUT", headers,
+        body: JSON.stringify({ ui_lang: isRu ? "ru" : "en", tz: settings.tz, week_start: settings.week_start, clock_format: settings.clock_format }),
+      });
+      const result = await response.json();
+      if (!response.ok || !result.ok) throw new Error(result.error || "settings_save_failed");
+      setMessage(t.settingsSaved);
+    } catch (e) { setError((e as Error).message); }
+    finally { setSettingsSaving(false); }
+  }
+
+  function startVoiceRecognition() {
+    if (!voiceConsent) { setError(t.voiceConsentRequired); return; }
+    const Speech = (window as Window & { SpeechRecognition?: new () => any; webkitSpeechRecognition?: new () => any }).SpeechRecognition
+      || (window as Window & { webkitSpeechRecognition?: new () => any }).webkitSpeechRecognition;
+    if (!Speech) { setError(t.speechUnavailable); return; }
+    try {
+      const recognition = new Speech();
+      recognition.lang = isRu ? "ru-RU" : "en-US";
+      recognition.continuous = true;
+      recognition.interimResults = true;
+      recognition.onresult = (event: any) => {
+        let finalText = "";
+        for (let i = event.resultIndex; i < event.results.length; i++) {
+          const item = event.results[i];
+          if (item.isFinal) finalText += item[0]?.transcript || "";
+        }
+        if (finalText) setVoiceTranscript(current => (current ? current + "\\n" : "") + finalText.trim());
+      };
+      recognition.onerror = (event: any) => { setError(t.speechError + ": " + String(event.error || "unknown")); setVoiceListening(false); };
+      recognition.onend = () => setVoiceListening(false);
+      recognitionRef.current = recognition;
+      recognition.start();
+      setVoiceListening(true); setError("");
+    } catch (e) { setVoiceListening(false); setError((e as Error).message); }
+  }
+
+  function stopVoiceRecognition() {
+    recognitionRef.current?.stop();
+    recognitionRef.current = null;
+    setVoiceListening(false);
+  }
+
+  function useVoiceTranscript(asTask: boolean) {
+    const text = voiceTranscript.trim();
+    if (!text) return;
+    setTitle(text.split("\\n")[0].slice(0, 240));
+    setBody(text);
+    setKind(asTask ? "task" : "note");
+    setCategory("misc");
+    setDate("");
+    setActiveTab("notes");
+    setMessage(t.voiceDraftReady);
   }
 
   async function createTag() {

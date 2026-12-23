@@ -436,7 +436,8 @@ export async function handleDiary(req: http.IncomingMessage, res: http.ServerRes
       if (req.method !== "GET") { res.setHeader("Allow", "GET, POST, DELETE"); return send(res, 405, { ok: false, error: "method_not_allowed" }); }
       const storedContent = fs.readFileSync(path.join(diaryStorageDir(), item.storage_key));
       const content = item.encrypted ? Buffer.from(revealBytes(storedContent)) : storedContent;
-      const disposition = "inline; filename*=UTF-8''" + encodeURIComponent(item.file_name);
+      const fileName = reveal(item.file_name, SPHERES.some(s => s[0] === item.category_key && s[5] === "sensitive"));
+      const disposition = "inline; filename*=UTF-8''" + encodeURIComponent(fileName);
       res.writeHead(200, { "Content-Type": item.mime_type, "Content-Length": content.length, "Content-Disposition": disposition, "Cache-Control": "private, no-store", "X-Content-Type-Options": "nosniff", "Content-Security-Policy": "sandbox" });
       res.end(content);
       return;

@@ -6,8 +6,8 @@
   "scripts": {
     "build:web": "node scripts/build-web.mjs",
     "cap:add:android": "cap add android",
-    "cap:add:ios": "cap add ios",
-    "cap:sync": "cap sync",
+    "cap:add:ios": "cap add ios && node scripts/patch-ios-plist.mjs",
+    "cap:sync": "cap sync && node scripts/patch-ios-plist.mjs",
     "cap:open:android": "cap open android",
     "cap:open:ios": "cap open ios"
   },

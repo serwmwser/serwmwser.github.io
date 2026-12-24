@@ -401,7 +401,12 @@ export default function DiaryClient() {
       setDayComposerOpen(false);
       setMessage(wasEditing ? t.updated : t.saved);
       await load();
-    } catch (e) { setError((e as Error).message); }
+    } catch (e) {
+      const code = (e as Error).message;
+      setError(code === "attachments_require_reupload"
+        ? (isRu ? "Чтобы перенести запись в сферу с другим уровнем приватности, сначала удалите вложения. Затем смените сферу и загрузите файлы заново." : "To move this entry across privacy levels, first remove its attachments. Then change the sphere and upload the files again.")
+        : code);
+    }
     finally { setSaving(false); }
   }
   async function toggleSphere(categoryItem: Category) {

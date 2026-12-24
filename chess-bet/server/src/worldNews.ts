@@ -14,6 +14,8 @@ const FEEDS = [
   { url: "https://feeds.bbci.co.uk/news/world/rss.xml", source: "BBC News" },
   { url: "https://rss.dw.com/rdf/rss-en-world", source: "DW" },
   { url: "https://news.un.org/feed/subscribe/en/news/all/rss.xml", source: "UN News" },
+  { url: "https://tass.ru/rss/v2.xml", source: "ТАСС" },
+  { url: "https://ria.ru/export/rss2/index.xml", source: "РИА Новости" },
 ];
 let cache: NewsCache = { items: [], updatedAt: 0 };
 let refreshing: Promise<void> | null = null;

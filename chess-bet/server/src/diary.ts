@@ -894,9 +894,14 @@ export async function handleDiary(req: http.IncomingMessage, res: http.ServerRes
         }
         try {
           database.transaction(() => {
+            if (wasSensitive !== willBeSensitive) {
+              const currentCount = (database.prepare("SELECT COUNT(*) AS count FROM diary_attachments WHERE entry_id=? AND user_id=?").get(id, viewer) as { count: number }).count;
+              if (currentCount !== stagedAttachments.length) throw new Error("diary_attachments_changed_during_privacy_update");
+            }
             for (const attachment of stagedAttachments) {
-              database.prepare("UPDATE diary_attachments SET storage_key=?,encrypted=?,file_name=? WHERE id=? AND entry_id=? AND user_id=?")
-                .run(attachment.newStorageKey, willBeSensitive ? 1 : 0, attachment.fileName, attachment.id, id, viewer);
+              const updated = database.prepare("UPDATE diary_attachments SET storage_key=?,encrypted=?,file_name=? WHERE id=? AND entry_id=? AND user_id=? AND storage_key=?")
+                .run(attachment.newStorageKey, willBeSensitive ? 1 : 0, attachment.fileName, attachment.id, id, viewer, attachment.oldStorageKey);
+              if (updated.changes !== 1) throw new Error("diary_attachments_changed_during_privacy_update");
             }
             database.prepare(`UPDATE diary_entries SET type=?,title=?,body_md=?,body_plain=?,category_key=?,due_at=?,start_at=?,end_at=?,pinned=?,archived=?,status=?,updated_at=?
               WHERE id=? AND user_id=?`).run(type, safeTitle, safeBody, safePlain, category, dueAt, startAt, endAt,

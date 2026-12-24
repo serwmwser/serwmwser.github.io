@@ -255,5 +255,7 @@
   "voiceMemoBoth": "Audio and text together",
   "voiceMemoTranscriptionHint": "Allow speech recognition to create a transcript. The text appears below and can be edited before saving.",
   "voiceMemoSave": "Save voice memo",
-  "voiceMemoSaved": "Voice memo saved to your diary."
+  "voiceMemoSaved": "Voice memo saved to your diary.",
+  "timerHours": "Hours",
+  "timerClockFace": "Choose hours on the 24-hour dial"
 }

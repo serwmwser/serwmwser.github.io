@@ -122,6 +122,7 @@ export default function DiaryClient() {
   const pomodoroAutoCompleteRef = useRef("");
   const [pomodoroRecent, setPomodoroRecent] = useState<{id:string;mode:string;status:string;planned_seconds:number;elapsed_seconds:number;started_at:number;ended_at:number|null}[]>([]);
   const [timerLabel, setTimerLabel] = useState("");
+  const [timerHours, setTimerHours] = useState("0");
   const [timerMinutes, setTimerMinutes] = useState("5");
   const [alarmLabel, setAlarmLabel] = useState("");
   const [alarmTime, setAlarmTime] = useState("07:00");
@@ -493,13 +494,14 @@ export default function DiaryClient() {
   }
 
   async function createTimer() {
-    const minutes = Number(timerMinutes);
-    if (!Number.isFinite(minutes) || minutes <= 0 || minutes > 10080) { setError(t.badTimerDuration); return; }
+    const hours = Number(timerHours), minutes = Number(timerMinutes);
+    const totalMinutes = hours * 60 + minutes;
+    if (!Number.isInteger(hours) || hours < 0 || hours > 24 || !Number.isInteger(minutes) || minutes < 0 || minutes > 59 || totalMinutes < 1 || totalMinutes > 1440) { setError(t.badTimerDuration); return; }
     try {
-      const response = await fetch(API_URL + "/api/diary/tools", { method: "POST", headers, body: JSON.stringify({ type: "timer", label: timerLabel, duration_seconds: Math.round(minutes * 60) }) });
+      const response = await fetch(API_URL + "/api/diary/tools", { method: "POST", headers, body: JSON.stringify({ type: "timer", label: timerLabel, duration_seconds: totalMinutes * 60 }) });
       const result = await response.json();
       if (!response.ok || !result.ok) throw new Error(result.error || "timer_create_failed");
-      setTools(current => [result.tool, ...current]); setTimerLabel("");
+      setTools(current => [result.tool, ...current]); setTimerLabel(""); setTimerHours("0"); setTimerMinutes("5");
     } catch (e) { setError((e as Error).message); }
   }
   async function createAlarm() {
@@ -1321,10 +1323,27 @@ export default function DiaryClient() {
             <label className="mt-3 block text-sm"><span className="mb-1 block opacity-70">{t.timerLabel}</span>
               <input value={timerLabel} onChange={event => setTimerLabel(event.target.value)} maxLength={80} className="w-full rounded-xl border bg-transparent px-3 py-2.5" placeholder={t.timers} />
             </label>
+            <div className="mt-3">
+              <p className="mb-2 text-sm opacity-70">{t.timerClockFace}</p>
+              <div className="relative mx-auto aspect-square w-full max-w-[280px] rounded-full border-2 border-violet-500/30 bg-violet-500/5">
+                <div className="absolute inset-[14%] rounded-full border border-violet-500/20" />
+                {Array.from({ length: 24 }, (_, index) => {
+                  const hour = index + 1;
+                  const angle = (hour / 24) * Math.PI * 2;
+                  return <button key={hour} type="button" onClick={() => setTimerHours(String(hour))} aria-label={String(hour) + " " + t.timerHours} aria-pressed={Number(timerHours) === hour}
+                    style={{ left: (50 + 39 * Math.sin(angle)) + "%", top: (50 - 39 * Math.cos(angle)) + "%", transform: "translate(-50%, -50%)" }}
+                    className={"absolute flex h-8 w-8 items-center justify-center rounded-full text-xs font-semibold " + (Number(timerHours) === hour ? "bg-violet-600 text-white shadow" : "border bg-white/80 text-current dark:bg-black/40")}>{hour}</button>;
+                })}
+                <div className="absolute inset-0 flex flex-col items-center justify-center">
+                  <button type="button" onClick={() => setTimerHours("0")} className={"rounded-full px-3 py-1 text-2xl font-bold tabular-nums " + (Number(timerHours) === 0 ? "bg-violet-600 text-white" : "border")}>{timerHours.padStart(2, "0")}</button>
+                  <span className="mt-1 text-xs opacity-60">{t.timerHours}</span>
+                </div>
+              </div>
+            </div>
             <label className="mt-3 block text-sm"><span className="mb-1 block opacity-70">{t.timerMinutes}</span>
-              <input type="number" min="0.1" max="10080" step="0.1" value={timerMinutes} onChange={event => setTimerMinutes(event.target.value)} className="w-full rounded-xl border bg-transparent px-3 py-2.5" />
+              <input type="number" min="0" max="59" step="1" value={timerMinutes} onChange={event => setTimerMinutes(event.target.value)} className="w-full rounded-xl border bg-transparent px-3 py-2.5" />
             </label>
-            <div className="mt-2 flex flex-wrap gap-2">{[25,5,15].map(minutes => <button key={minutes} type="button" onClick={() => setTimerMinutes(String(minutes))} className="rounded-full border px-3 py-1.5 text-xs">{minutes} min</button>)}</div>
+            <div className="mt-2 flex flex-wrap gap-2">{[25,60,90,120,240,480,1440].map(total => <button key={total} type="button" onClick={() => { setTimerHours(String(Math.floor(total / 60))); setTimerMinutes(String(total % 60)); }} className="rounded-full border px-3 py-1.5 text-xs">{total < 60 ? total + " min" : total / 60 + " h"}</button>)}</div>
             <button type="button" onClick={() => void createTimer()} className="diary-primary mt-3 rounded-full px-4 py-2.5 text-sm font-semibold text-white">{t.startTimer}</button>
             <h4 className="mt-5 text-sm font-semibold">{t.activeTimers}</h4>
             <div className="mt-2 space-y-2">{tools.filter(tool => tool.type === "timer").map(tool => <div key={tool.id} className="flex items-center justify-between gap-3 rounded-xl border p-3">

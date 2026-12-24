@@ -115,7 +115,7 @@ export default function DiaryClient() {
   const [settings, setSettings] = useState<DiarySettings>({ ui_lang: "en", tz: Intl.DateTimeFormat().resolvedOptions().timeZone || "UTC", week_start: 1, clock_format: "24h", quiet_hours_json: "{}" });
   const [settingsSaving, setSettingsSaving] = useState(false);
   const [tools, setTools] = useState<DiaryTool[]>([]);
-  const [toolsReady, setToolsReady] = useState(false);
+  const [toolsLoadedForToken, setToolsLoadedForToken] = useState("");
   const [pomodoroMode, setPomodoroMode] = useState<"focus" | "short_break" | "long_break">("focus");
   const [pomodoroActive, setPomodoroActive] = useState<PomodoroSession | null>(null);
   const [pomodoroTodayFocus, setPomodoroTodayFocus] = useState(0);
@@ -201,7 +201,7 @@ export default function DiaryClient() {
   const load = useCallback(async () => {
     if (!token) return;
     setLoading(true);
-    setToolsReady(false);
+    setToolsLoadedForToken("");
     setError("");
     try {
       const [cr, tr, srResponse, toolsResponse] = await Promise.all([
@@ -230,7 +230,7 @@ export default function DiaryClient() {
       setEntries(allEntries);
       setTags(tagResult.tags || []);
       setTools(toolResult.tools || []);
-      setToolsReady(true);
+      setToolsLoadedForToken(token);
       if (sr?.ok && sr.settings) setSettings({ ui_lang: sr.settings.ui_lang || (isRu ? "ru" : "en"), tz: sr.settings.tz || Intl.DateTimeFormat().resolvedOptions().timeZone || "UTC", week_start: Number(sr.settings.week_start ?? 1), clock_format: sr.settings.clock_format === "12h" ? "12h" : "24h", quiet_hours_json: sr.settings.quiet_hours_json || "{}" });
     } catch (e) { setError((e as Error).message); }
     finally { setLoading(false); }
@@ -245,7 +245,7 @@ export default function DiaryClient() {
       setToolsReady(false);
       return;
     }
-    if (!toolsReady) return;
+    if (toolsLoadedForToken !== token) return;
     const alarms = tools.filter(tool => tool.type === "alarm" && tool.enabled === 1).map(tool => ({
       id: tool.id,
       label: tool.label || "HiMeet",
@@ -261,7 +261,7 @@ export default function DiaryClient() {
         : "Could not sync system alarms. Check device permissions.");
       console.error("Native diary alarm sync failed", error);
     });
-  }, [tools, toolsReady, token, settings.tz, isRu]);
+  }, [tools, toolsLoadedForToken, token, settings.tz, isRu]);
   useEffect(() => {
     recognitionRef.current?.stop();
     recognitionRef.current = null;

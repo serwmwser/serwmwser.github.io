@@ -429,6 +429,7 @@ export default function DiaryClient() {
       else if (!saveVoiceAudio) setRecording(false);
       return;
     }
+    if (!saveVoiceAudio && !saveVoiceTranscript) { setError(t.voiceSaveModeRequired); return; }
     if (saveVoiceTranscript && !voiceConsent) { setError(t.voiceConsentRequired); return; }
     setError("");
     if (saveVoiceTranscript && !saveVoiceAudio) {
@@ -1076,7 +1077,7 @@ export default function DiaryClient() {
                 <p className="text-sm font-semibold">{t.attachments}</p>
                 <div className="flex flex-wrap gap-2">
                   <label className="cursor-pointer rounded-full border px-3 py-2 text-xs font-semibold">{t.addFiles}<input type="file" multiple className="sr-only" accept="image/*,application/pdf,text/plain,text/csv,application/msword,application/vnd.openxmlformats-officedocument.wordprocessingml.document,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,application/vnd.openxmlformats-officedocument.presentationml.presentation,audio/*" onChange={e => { const selected = Array.from(e.target.files || []); const valid = selected.filter(file => file.size <= 4 * 1024 * 1024); if (valid.length !== selected.length) setError(t.fileTooLarge); setPendingFiles(current => [...current, ...valid]); e.currentTarget.value = ""; }} /></label>
-                  <button type="button" onClick={() => void toggleRecording()} className={"rounded-full px-3 py-2 text-xs font-semibold text-white " + (recording ? "bg-rose-600" : "bg-violet-600")}>{recording ? t.stopRecording : t.recordVoice}</button>
+                  <button type="button" onClick={() => void toggleRecording()} disabled={!recording && !saveVoiceAudio && !saveVoiceTranscript} className={"rounded-full px-3 py-2 text-xs font-semibold text-white disabled:opacity-40 " + (recording ? "bg-rose-600" : "bg-violet-600")}>{recording ? t.stopRecording : t.recordVoice}</button>
                 </div>
               </div>
               <div className="mt-3 flex flex-wrap gap-3 text-xs">

@@ -24,4 +24,4 @@ The native bridge is packaged as a local Capacitor plugin in `plugins/diary-alar
 - iOS AlarmKit/local-notification plugin and podspec are included in the plugin package. `cap:add:ios` and `cap:sync` automatically add `NSAlarmKitUsageDescription` to the generated app Info.plist.
 - The web diary bridge is in `chess-bet/web/lib/diaryNativeAlarms.ts` and syncs only authenticated alarm metadata; it never stores the bearer token natively.
 
-Generated platform projects have not yet been built with Android SDK/Xcode or tested on physical devices. Do not treat the current source branch as a distributable mobile app. Do not switch the existing production web app to remote WebView loading, change its static-export configuration, or alter the current Pages deployment workflow.
+The PR workflow .github/workflows/native-mobile.yml generates and compiles Android and iOS simulator projects. Generated platform projects still require successful CI and physical-device tests before this is a distributable mobile app. Do not switch the existing production web app to remote WebView loading, change its static-export configuration, or alter the current Pages deployment workflow.

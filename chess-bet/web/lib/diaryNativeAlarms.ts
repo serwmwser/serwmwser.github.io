@@ -19,6 +19,7 @@ type DiaryAlarmsBridge = {
     alarmKitAuthorized?: boolean;
   }>;
   requestExactAlarmPermission?(): Promise<void>;
+  requestNotificationPermission?(): Promise<{ granted: boolean }>;
   requestAuthorization?(): Promise<{ alarmKitAuthorized?: boolean; notificationsAllowed?: boolean }>;
   sync(options: { alarms: NativeDiaryAlarm[] }): Promise<{
     scheduled: number;
@@ -43,6 +44,7 @@ export async function requestNativeDiaryAlarmAuthorization() {
   const status = await bridge.status();
   if (status.platform === "android") {
     await bridge.requestExactAlarmPermission?.();
+    await bridge.requestNotificationPermission?.();
     return bridge.status();
   }
   return bridge.requestAuthorization?.() ?? null;

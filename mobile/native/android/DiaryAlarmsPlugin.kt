@@ -12,7 +12,7 @@ import com.getcapacitor.annotation.CapacitorPlugin
 import org.json.JSONArray
 import org.json.JSONObject
 
-@CapacitorPlugin(name = "DiaryAlarms")
+@CapacitorPlugin(name = "DiaryAlarms", permissions = [Permission(alias = "notifications", strings = [Manifest.permission.POST_NOTIFICATIONS])])
 class DiaryAlarmsPlugin : Plugin() {
     @PluginMethod
     fun status(call: PluginCall) {
@@ -36,6 +36,21 @@ class DiaryAlarmsPlugin : Plugin() {
             }
         }
         call.resolve()
+    }
+
+    @PluginMethod
+    fun requestNotificationPermission(call: PluginCall) {
+        if (Build.VERSION.SDK_INT < 33 || context.checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) == android.content.pm.PackageManager.PERMISSION_GRANTED) {
+            call.resolve(JSObject().put("granted", true))
+            return
+        }
+        requestPermissionForAlias("notifications", call, "notificationPermissionCallback")
+    }
+
+    @PermissionCallback
+    private fun notificationPermissionCallback(call: PluginCall) {
+        val granted = context.checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) == android.content.pm.PackageManager.PERMISSION_GRANTED
+        call.resolve(JSObject().put("granted", granted))
     }
 
     @PluginMethod

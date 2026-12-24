@@ -1,0 +1,14 @@
+{
+  "name": "@himeet/diary-alarms",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Native Android and iOS diary alarm bridge for HiMeet",
+  "capacitor": {
+    "android": {
+      "src": "android"
+    },
+    "ios": {
+      "src": "ios"
+    }
+  }
+}

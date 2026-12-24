@@ -198,7 +198,11 @@ export async function handleWorldNews(req: http.IncomingMessage, res: http.Serve
   if (req.method !== "GET") return send(405, { ok: false, error: "method" });
   if (!cache.updatedAt) loadCache();
   if (Date.now() - cache.updatedAt >= TTL) {
-    if (!cache.items.length) await refresh();
+    // An old non-empty cache can still contain zero items inside the 72-hour
+    // freshness window. Await refresh in that case instead of returning an
+    // empty news panel while the background refresh is still running.
+    const hasFreshCache = cache.items.some((item) => isFresh(item));
+    if (!hasFreshCache) await refresh();
     else void refresh();
   }
   const requested = (url.searchParams.get("lang") || "en").toLowerCase().slice(0, 2);

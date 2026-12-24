@@ -875,13 +875,14 @@ export async function handleDiary(req: http.IncomingMessage, res: http.ServerRes
               const stored = fs.readFileSync(oldPath);
               const plain = attachment.encrypted ? revealBytes(stored) : stored;
               const nextStored = willBeSensitive ? protectBytes(plain) : plain;
+              const nextFileName = protect(reveal(attachment.file_name, wasSensitive), willBeSensitive);
               const newStorageKey = crypto.randomUUID() + ".bin";
               fs.writeFileSync(path.join(dir, newStorageKey), nextStored, { flag: "wx", mode: 0o600 });
               stagedAttachments.push({
                 id: attachment.id,
                 oldStorageKey: attachment.storage_key,
                 newStorageKey,
-                fileName: protect(reveal(attachment.file_name, wasSensitive), willBeSensitive),
+                fileName: nextFileName,
               });
             }
           } catch (error) {

@@ -1,0 +1,3 @@
+<!-- Add to the generated iOS app Info.plist. Required for AlarmKit on iOS 26+. -->
+<key>NSAlarmKitUsageDescription</key>
+<string>HiMeet schedules the alarms you create in your diary.</string>

@@ -10,7 +10,10 @@ db.pragma("busy_timeout = 3000");
 
 type Result = { id: string; type: string; title: string; description: string; url: string; source: string };
 const clean = (v: unknown, n: number) => String(v ?? "").replace(/[\u0000-\u001f\u007f]/g, " ").replace(/\s+/g, " ").trim().slice(0, n);
-const decode = (s: string) => s.replace(/&amp;/g, "&").replace(/&quot;/g, '"').replace(/&#39;|&apos;/g, "'").replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&#(\d+);/g, (_, n) => String.fromCodePoint(Number(n))).replace(/<[^>]*>/g, "").trim();
+const decode = (s: string) => s.replace(/&amp;/g, "&").replace(/&quot;/g, '"').replace(/&#39;|&apos;/g, "'").replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&#(\d+);/g, (_, n) => {
+  const code = Number(n);
+  return Number.isInteger(code) && code >= 0 && code <= 0x10ffff ? String.fromCodePoint(code) : " ";
+}).replace(/<[^>]*>/g, "").trim();
 const ipHits = new Map<string, { at: number; count: number }>();
 
 async function searchWeb(query: string, lang: string): Promise<Result[]> {
@@ -60,17 +63,33 @@ async function searchWeb(query: string, lang: string): Promise<Result[]> {
 }
 
 function searchInternal(q: string): Record<string, Result[]> {
-  const like = "%" + q.replace(/[\\%_]/g, "") + "%";
-  const profiles = db.prepare("SELECT name,bio FROM users WHERE banned=0 AND (name LIKE ? OR bio LIKE ?) ORDER BY created DESC LIMIT 8").all(like, like) as Array<{name:string;bio:string}>;
-  const posts = db.prepare("SELECT p.id,p.text,u.name FROM posts p JOIN users u ON u.addr=p.addr WHERE p.deleted=0 AND u.banned=0 AND p.text LIKE ? ORDER BY p.id DESC LIMIT 8").all(like) as Array<{id:number;text:string;name:string}>;
-  const communities = db.prepare("SELECT slug,name,descr FROM communities WHERE status='active' AND visibility='open' AND (name LIKE ? OR descr LIKE ? OR slug LIKE ?) ORDER BY updated DESC LIMIT 8").all(like, like, like) as Array<{slug:string;name:string;descr:string}>;
-  const ads = db.prepare("SELECT id,title,body,city,country FROM ads WHERE status='active' AND expires>? AND (title LIKE ? OR body LIKE ?) ORDER BY (pinned_until>?) DESC,id DESC LIMIT 8").all(Date.now(), like, like, Date.now()) as Array<{id:number;title:string;body:string;city:string;country:string}>;
-  const services = db.prepare("SELECT id,kind,title,body,category FROM service_listings WHERE status='active' AND (title LIKE ? OR body LIKE ? OR category LIKE ?) ORDER BY created DESC LIMIT 8").all(like, like, like) as Array<{id:number;kind:string;title:string;body:string;category:string}>;
+  const tokens = [...new Set(q.toLowerCase().split(/\s+/).map((value) =>
+    value.replace(/[^\p{L}\p{N}-]/gu, "")
+  ).filter((value) => value.length >= 2))].slice(0, 6);
+  const match = (columns: string[]) => ({
+    sql: tokens.length
+      ? tokens.map(() => "(" + columns.map((column) => "COALESCE(" + column + ",'') LIKE ?").join(" OR ") + ")").join(" AND ")
+      : "1=0",
+    params: tokens.flatMap((token) => columns.map(() => "%" + token.replace(/[\\%_]/g, "") + "%")),
+  });
+
+  const profileMatch = match(["name", "bio"]);
+  const postMatch = match(["p.text", "u.name"]);
+  const communityMatch = match(["name", "descr", "slug"]);
+  const adMatch = match(["title", "body", "city", "country"]);
+  const serviceMatch = match(["title", "body", "category"]);
+
+  const profiles = db.prepare("SELECT name,bio FROM users WHERE banned=0 AND " + profileMatch.sql + " ORDER BY created DESC LIMIT 8").all(...profileMatch.params) as Array<{name:string;bio:string}>;
+  const posts = db.prepare("SELECT p.id,p.text,u.name FROM posts p JOIN users u ON u.addr=p.addr WHERE p.deleted=0 AND u.banned=0 AND " + postMatch.sql + " ORDER BY p.id DESC LIMIT 8").all(...postMatch.params) as Array<{id:number;text:string;name:string}>;
+  const communities = db.prepare("SELECT slug,name,descr FROM communities WHERE status='active' AND visibility='open' AND " + communityMatch.sql + " ORDER BY updated DESC LIMIT 8").all(...communityMatch.params) as Array<{slug:string;name:string;descr:string}>;
+  const ads = db.prepare("SELECT id,title,body,city,country FROM ads WHERE status='active' AND expires>? AND " + adMatch.sql + " ORDER BY (pinned_until>?) DESC,id DESC LIMIT 8").all(Date.now(), ...adMatch.params, Date.now()) as Array<{id:number;title:string;body:string;city:string;country:string}>;
+  const services = db.prepare("SELECT id,kind,title,body,category FROM service_listings WHERE status='active' AND " + serviceMatch.sql + " ORDER BY created DESC LIMIT 8").all(...serviceMatch.params) as Array<{id:number;kind:string;title:string;body:string;category:string}>;
+
   return {
     profiles: profiles.map((x) => ({ id:"profile-"+x.name, type:"profile", title:"@"+x.name, description:clean(x.bio,240), url:"/u/?name="+encodeURIComponent(x.name), source:"HiMeet" })),
-    posts: posts.map((x) => ({ id:"post-"+x.id, type:"post", title:"Публикация · @"+x.name, description:clean(x.text,260), url:"/feed/", source:"HiMeet" })),
+    posts: posts.map((x) => ({ id:"post-"+x.id, type:"post", title:"Публикация · @"+x.name, description:clean(x.text,260), url:"/post/?id="+x.id, source:"HiMeet" })),
     communities: communities.map((x) => ({ id:"community-"+x.slug, type:"community", title:x.name, description:clean(x.descr,240), url:"/communities/?q="+encodeURIComponent(x.name), source:"HiMeet" })),
-    ads: ads.map((x) => ({ id:"ad-"+x.id, type:"ad", title:x.title, description:clean([x.city,x.country,x.body].filter(Boolean).join(" · "),260), url:"/ads/?q="+encodeURIComponent(x.title), source:"HiMeet" })),
+    ads: ads.map((x) => ({ id:"ad-"+x.id, type:"ad", title:x.title, description:clean([x.city,x.country,x.body].filter(Boolean).join(" · "),260), url:"/ads/item/?id="+x.id, source:"HiMeet" })),
     services: services.map((x) => ({ id:"service-"+x.id, type:"service", title:x.title, description:clean([x.category,x.body].filter(Boolean).join(" · "),260), url:"/services/?q="+encodeURIComponent(x.title), source:"HiMeet" })),
   };
 }

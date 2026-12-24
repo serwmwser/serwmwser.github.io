@@ -1537,7 +1537,7 @@ PR #71 was updated after reviewing the actual search page routes:
 - ad results open the exact ad at `/ads/item/?id=...`;
 - malformed numeric HTML entities from external search results are safely ignored.
 
-The server TypeScript check passed for the updated PR commit. Frontend validation is still running on GitHub Actions. Do not merge until the full required checks complete successfully.
+At the time this section was written, frontend validation was still running. This status was superseded by §13.60: PR #71 was subsequently merged, required checks passed, and the Pages build/deploy workflow completed successfully.
 
 ### 13.60. Unified Search PR #71: merge, Pages deployment and VPS backend sync (25.12.2026)
 

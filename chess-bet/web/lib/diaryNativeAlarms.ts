@@ -1,0 +1,59 @@
+import { Capacitor, registerPlugin } from "@capacitor/core";
+
+export type NativeDiaryAlarm = {
+  id: string;
+  label: string;
+  enabled: boolean;
+  nextFireAt: number;
+  timeOfDay: string;
+  repeatDaily: boolean;
+  timeZone: string;
+};
+
+type DiaryAlarmsBridge = {
+  status(): Promise<{
+    platform: "android" | "ios";
+    exactAlarmAllowed?: boolean;
+    notificationsAllowed?: boolean;
+    alarmKitAvailable?: boolean;
+    alarmKitAuthorized?: boolean;
+  }>;
+  requestExactAlarmPermission?(): Promise<void>;
+  requestAuthorization?(): Promise<{ alarmKitAuthorized?: boolean; notificationsAllowed?: boolean }>;
+  sync(options: { alarms: NativeDiaryAlarm[] }): Promise<{
+    scheduled: number;
+    alarmKit?: number;
+    fallback?: number;
+    authorizationRequired?: boolean;
+  }>;
+  clear(): Promise<void>;
+};
+
+const bridge = registerPlugin<DiaryAlarmsBridge>("DiaryAlarms");
+
+export const isNativeDiaryApp = () => Capacitor.isNativePlatform();
+
+export async function getNativeDiaryAlarmStatus() {
+  if (!isNativeDiaryApp()) return null;
+  return bridge.status();
+}
+
+export async function requestNativeDiaryAlarmAuthorization() {
+  if (!isNativeDiaryApp()) return null;
+  const status = await bridge.status();
+  if (status.platform === "android") {
+    await bridge.requestExactAlarmPermission?.();
+    return bridge.status();
+  }
+  return bridge.requestAuthorization?.() ?? null;
+}
+
+export async function syncNativeDiaryAlarms(alarms: NativeDiaryAlarm[]) {
+  if (!isNativeDiaryApp()) return null;
+  return bridge.sync({ alarms });
+}
+
+export async function clearNativeDiaryAlarms() {
+  if (!isNativeDiaryApp()) return;
+  await bridge.clear();
+}

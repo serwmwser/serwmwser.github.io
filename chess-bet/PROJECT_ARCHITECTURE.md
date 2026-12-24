@@ -1471,3 +1471,13 @@ Diary не позиционировать как ещё один список д
 - No changes to Google/Telegram auth/session, wallet/payment, calls, Services/escrow, chess gameplay, book files/paths or production DB.
 - CORS preflight now allows GET/POST/PUT/PATCH/DELETE/OPTIONS so Diary entry edits and attachment deletion can reach their owner-checked API handlers.
 - Required CI: server typecheck, frontend typecheck and production build. Browser acceptance: save audio only, transcript only and both; edit transcript without losing audio; remove audio separately; refresh location after VPN disconnect; verify local and world news after VPS backend deployment.
+
+### 13.55. Безопасная синхронизация локального VPS с GitHub (24.12.2026)
+
+- GitHub-репозиторий `serwmwser/serwmwser.github.io`, ветка `main`, является основным источником CI/CD и версий приложения. Перед обновлением VPS необходимо учитывать, что на сервере могут находиться локальные исправления, ещё не перенесённые в GitHub.
+- Перед любым `git pull`, переключением ветки или иной синхронизацией сначала выполнить read-only проверку из корня Git-репозитория: `git status --short`, затем изучить `git diff` для затрагиваемых файлов. Проверять также staged-изменения (`git diff --cached`) и неотслеживаемые файлы, если они относятся к задаче.
+- Сопоставить локальные изменения с соответствующими коммитами/PR в GitHub. Локальные изменения, которых нет в GitHub, сначала сохранить отдельным безопасным способом (например, резервной копией вне рабочего дерева или отдельным коммитом/веткой после согласования); не перезаписывать их удалённой версией.
+- Запрещено выполнять `git reset --hard`, `git clean`, принудительное переключение ветки или `git pull` до проверки и сохранения локального состояния. Не удалять и не перезаписывать неизвестные файлы. Не считать пустой diff по одному пути доказательством, что все VPS-файлы синхронизированы: учитывать фактический Git root и точные относительные пути.
+- После сохранения локальных изменений обновлять только нужную ветку и проверять итоговый diff. Не затрагивать файлы книги, её каталог и пути.
+- Frontend HiMeet собирается на GitHub-hosted runner через основной Pages workflow. Не запускать `next build`/frontend production build на текущем VPS с ограниченной памятью (960 MiB RAM): предыдущая сборка завершилась V8 heap OOM и повторная попытка исчерпала доступную память. Для frontend использовать GitHub Actions; VPS оставлять для backend/API и согласованных операций.
+- Успешный Pages workflow обновляет статический frontend, но не разворачивает backend и не перезапускает `chessbet.service`. Backend deployment и его проверка — отдельный этап с предварительным сохранением локального состояния VPS.

@@ -32,7 +32,7 @@ class DiaryAlarmReceiver : BroadcastReceiver() {
         val notification = NotificationCompat.Builder(context, channelId)
             .setSmallIcon(context.applicationInfo.icon)
             .setContentTitle("HiMeet")
-            .setContentText("Your diary alarm")
+            .setContentText(DiaryAlarmStore.label(context, id))
             .setCategory(NotificationCompat.CATEGORY_ALARM)
             .setPriority(NotificationCompat.PRIORITY_MAX)
             .setAutoCancel(true)

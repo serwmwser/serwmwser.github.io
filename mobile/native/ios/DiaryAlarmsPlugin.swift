@@ -133,10 +133,10 @@ public class DiaryAlarmsPlugin: CAPPlugin, CAPBridgedPlugin {
                         time: .init(hour: parts[0], minute: parts[1]),
                         repeats: .weekly([.monday, .tuesday, .wednesday, .thursday, .friday, .saturday, .sunday])
                     ))
-                    configuration = .alarm(schedule: schedule, attributes: attributes, sound: .default)
+                    configuration = .alarm(schedule: schedule, attributes: attributes, stopIntent: nil, secondaryIntent: nil, sound: .default)
                 } else if let millis = item["nextFireAt"] as? Double {
                     configuration = .alarm(schedule: .fixed(Date(timeIntervalSince1970: millis / 1000)),
-                                            attributes: attributes, sound: .default)
+                                            attributes: attributes, stopIntent: nil, secondaryIntent: nil, sound: .default)
                 } else { continue }
                 try await AlarmManager.shared.schedule(id: id, configuration: configuration)
                 scheduled += 1
@@ -158,9 +158,15 @@ public class DiaryAlarmsPlugin: CAPPlugin, CAPBridgedPlugin {
                 content.body = label
                 content.sound = .default
                 let date = Date(timeIntervalSince1970: millis / 1000)
-                let components = Calendar.current.dateComponents([.year, .month, .day, .hour, .minute, .second], from: date)
-                let trigger = UNCalendarNotificationTrigger(dateMatching: components,
-                    repeats: (item["repeatDaily"] as? Bool) == true)
+                let repeatDaily = (item["repeatDaily"] as? Bool) == true
+                var components = Calendar.current.dateComponents(
+                    repeatDaily ? [.hour, .minute, .second] : [.year, .month, .day, .hour, .minute, .second],
+                    from: date
+                )
+                if let zoneName = item["timeZone"] as? String {
+                    components.timeZone = TimeZone(identifier: zoneName)
+                }
+                let trigger = UNCalendarNotificationTrigger(dateMatching: components, repeats: repeatDaily)
                 try await center.add(UNNotificationRequest(identifier: id, content: content, trigger: trigger))
                 scheduled += 1
                 fallbackCount += 1

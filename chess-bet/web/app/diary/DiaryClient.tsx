@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { ConnectButton } from "thirdweb/react";
+import { clearNativeDiaryAlarms, isNativeDiaryApp, requestNativeDiaryAlarmAuthorization, syncNativeDiaryAlarms } from "@/lib/diaryNativeAlarms";
 import { API_URL, chain, client } from "@/lib/config";
 import { wallets } from "@/components/Header";
 import { useApp } from "@/lib/ctx";
@@ -114,6 +115,7 @@ export default function DiaryClient() {
   const [settings, setSettings] = useState<DiarySettings>({ ui_lang: "en", tz: Intl.DateTimeFormat().resolvedOptions().timeZone || "UTC", week_start: 1, clock_format: "24h", quiet_hours_json: "{}" });
   const [settingsSaving, setSettingsSaving] = useState(false);
   const [tools, setTools] = useState<DiaryTool[]>([]);
+  const [toolsReady, setToolsReady] = useState(false);
   const [pomodoroMode, setPomodoroMode] = useState<"focus" | "short_break" | "long_break">("focus");
   const [pomodoroActive, setPomodoroActive] = useState<PomodoroSession | null>(null);
   const [pomodoroTodayFocus, setPomodoroTodayFocus] = useState(0);
@@ -199,6 +201,7 @@ export default function DiaryClient() {
   const load = useCallback(async () => {
     if (!token) return;
     setLoading(true);
+    setToolsReady(false);
     setError("");
     try {
       const [cr, tr, srResponse, toolsResponse] = await Promise.all([
@@ -227,12 +230,38 @@ export default function DiaryClient() {
       setEntries(allEntries);
       setTags(tagResult.tags || []);
       setTools(toolResult.tools || []);
+      setToolsReady(true);
       if (sr?.ok && sr.settings) setSettings({ ui_lang: sr.settings.ui_lang || (isRu ? "ru" : "en"), tz: sr.settings.tz || Intl.DateTimeFormat().resolvedOptions().timeZone || "UTC", week_start: Number(sr.settings.week_start ?? 1), clock_format: sr.settings.clock_format === "12h" ? "12h" : "24h", quiet_hours_json: sr.settings.quiet_hours_json || "{}" });
     } catch (e) { setError((e as Error).message); }
     finally { setLoading(false); }
   }, [headers, token, isRu]);
 
+
   useEffect(() => { void load(); }, [load]);
+  useEffect(() => {
+    if (!isNativeDiaryApp()) return;
+    if (!token) {
+      void clearNativeDiaryAlarms().catch(() => undefined);
+      setToolsReady(false);
+      return;
+    }
+    if (!toolsReady) return;
+    const alarms = tools.filter(tool => tool.type === "alarm" && tool.enabled === 1).map(tool => ({
+      id: tool.id,
+      label: tool.label || "HiMeet",
+      enabled: true,
+      nextFireAt: Number(tool.next_fire_at || tool.fire_at || 0),
+      timeOfDay: String(tool.time_of_day || "00:00"),
+      repeatDaily: Number(tool.repeat_daily || 0) === 1,
+      timeZone: tool.tz || settings.tz || "UTC"
+    })).filter(alarm => alarm.nextFireAt > Date.now());
+    void syncNativeDiaryAlarms(alarms).catch(error => {
+      setToolAlert(isRu
+        ? "Не удалось синхронизировать системный будильник. Проверьте разрешения устройства."
+        : "Could not sync system alarms. Check device permissions.");
+      console.error("Native diary alarm sync failed", error);
+    });
+  }, [tools, toolsReady, token, settings.tz, isRu]);
   useEffect(() => {
     recognitionRef.current?.stop();
     recognitionRef.current = null;
@@ -545,6 +574,24 @@ export default function DiaryClient() {
       setTools(current => current.filter(item => item.id !== tool.id));
     } catch (e) { setError((e as Error).message); }
   }
+
+  async function enableNativeAlarms() {
+    try {
+      const status = await requestNativeDiaryAlarmAuthorization();
+      if (status?.platform === "android" && status.exactAlarmAllowed === false) {
+        setToolAlert(isRu ? "Разрешите точные будильники HiMeet в настройках Android." : "Allow HiMeet exact alarms in Android settings.");
+        return;
+      }
+      if (status?.platform === "ios" && status.alarmKitAvailable && status.alarmKitAuthorized === false) {
+        setToolAlert(isRu ? "Разрешите будильники HiMeet в системном запросе iOS." : "Allow HiMeet alarms in the iOS system prompt.");
+        return;
+      }
+      setToolAlert(isRu ? "Разрешения системного будильника проверены." : "System alarm permissions checked.");
+    } catch (e) {
+      setToolAlert((e as Error).message);
+    }
+  }
+
   async function allowNotifications() {
     if (!("Notification" in window) || !("serviceWorker" in navigator) || !("PushManager" in window)) {
       setPushStatus(t.notificationsUnavailable); return;
@@ -1349,6 +1396,9 @@ export default function DiaryClient() {
             </label>
             <label className="mt-3 flex items-center gap-2 text-sm"><input type="checkbox" checked={alarmRepeats} onChange={event => setAlarmRepeats(event.target.checked)} className="h-4 w-4 accent-violet-600" />{t.repeatDaily}</label>
             <button type="button" onClick={() => void createAlarm()} className="diary-primary mt-3 rounded-full px-4 py-2.5 text-sm font-semibold text-white">{t.addAlarm}</button>
+            {isNativeDiaryApp() && <button type="button" onClick={() => void enableNativeAlarms()} className="mt-2 rounded-full border px-4 py-2 text-sm font-semibold">
+              {isRu ? "Разрешить системный будильник" : "Enable system alarms"}
+            </button>}
             <h4 className="mt-5 text-sm font-semibold">{t.activeAlarms}</h4>
             <div className="mt-2 space-y-2">{tools.filter(tool => tool.type === "alarm").map(tool => <div key={tool.id} className="flex items-center justify-between gap-3 rounded-xl border p-3">
               <div className="min-w-0"><p className="truncate text-sm font-medium">{tool.label}</p><p className="text-lg font-bold tabular-nums">{tool.time_of_day} <span className="text-xs font-normal opacity-60">{tool.repeat_daily ? t.daily : t.once}</span></p></div>

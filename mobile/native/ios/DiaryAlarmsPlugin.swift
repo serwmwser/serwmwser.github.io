@@ -1,0 +1,172 @@
+import Foundation
+import Capacitor
+import UserNotifications
+import SwiftUI
+import AlarmKit
+
+@available(iOS 26.0, *)
+private struct DiaryAlarmMetadata: AlarmMetadata {}
+
+@objc(DiaryAlarmsPlugin)
+public class DiaryAlarmsPlugin: CAPPlugin, CAPBridgedPlugin {
+    public let identifier = "DiaryAlarmsPlugin"
+    public let jsName = "DiaryAlarms"
+    public let pluginMethods: [CAPPluginMethod] = [
+        CAPPluginMethod(name: "status", returnType: CAPPluginReturnPromise),
+        CAPPluginMethod(name: "requestAuthorization", returnType: CAPPluginReturnPromise),
+        CAPPluginMethod(name: "sync", returnType: CAPPluginReturnPromise),
+        CAPPluginMethod(name: "clear", returnType: CAPPluginReturnPromise)
+    ]
+
+    private let storageKey = "himeet.diary.nativeAlarms"
+
+    @objc public func status(_ call: CAPPluginCall) {
+        if #available(iOS 26.0, *) {
+            Task {
+                let state = AlarmManager.shared.authorizationState
+                let notifications = await UNUserNotificationCenter.current().notificationSettings()
+                call.resolve([
+                    "platform": "ios",
+                    "alarmKitAvailable": true,
+                    "alarmKitAuthorized": state == .authorized,
+                    "notificationsAllowed": notifications.authorizationStatus == .authorized ||
+                        notifications.authorizationStatus == .provisional
+                ])
+            }
+        } else {
+            Task {
+                let settings = await UNUserNotificationCenter.current().notificationSettings()
+                call.resolve([
+                    "platform": "ios",
+                    "alarmKitAvailable": false,
+                    "alarmKitAuthorized": false,
+                    "notificationsAllowed": settings.authorizationStatus == .authorized ||
+                        settings.authorizationStatus == .provisional
+                ])
+            }
+        }
+    }
+
+    @objc public func requestAuthorization(_ call: CAPPluginCall) {
+        Task {
+            if #available(iOS 26.0, *) {
+                do {
+                    let state = try await AlarmManager.shared.requestAuthorization()
+                    call.resolve(["alarmKitAuthorized": state == .authorized])
+                } catch {
+                    call.reject("alarmkit_authorization_failed", nil, error)
+                }
+            } else {
+                do {
+                    let granted = try await UNUserNotificationCenter.current()
+                        .requestAuthorization(options: [.alert, .sound, .badge])
+                    call.resolve(["alarmKitAuthorized": false, "notificationsAllowed": granted])
+                } catch {
+                    call.reject("notification_authorization_failed", nil, error)
+                }
+            }
+        }
+    }
+
+    @objc public func sync(_ call: CAPPluginCall) {
+        guard let alarms = call.getArray("alarms") as? [[String: Any]] else {
+            call.reject("alarms_required")
+            return
+        }
+        UserDefaults.standard.set(alarms, forKey: storageKey)
+        Task {
+            do {
+                let result = try await apply(alarms)
+                call.resolve(result)
+            } catch {
+                call.reject("alarm_sync_failed", nil, error)
+            }
+        }
+    }
+
+    @objc public func clear(_ call: CAPPluginCall) {
+        UserDefaults.standard.removeObject(forKey: storageKey)
+        Task {
+            await UNUserNotificationCenter.current().removeAllPendingNotificationRequests()
+            if #available(iOS 26.0, *) {
+                for alarm in AlarmManager.shared.alarms {
+                    try? await AlarmManager.shared.cancel(id: alarm.id)
+                }
+            }
+            call.resolve()
+        }
+    }
+
+    public override func load() {
+        super.load()
+        guard let alarms = UserDefaults.standard.array(forKey: storageKey) as? [[String: Any]] else { return }
+        Task { _ = try? await apply(alarms) }
+    }
+
+    private func apply(_ alarms: [[String: Any]]) async throws -> [String: Any] {
+        await UNUserNotificationCenter.current().removeAllPendingNotificationRequests()
+        var scheduled = 0
+        var alarmKitCount = 0
+        var fallbackCount = 0
+
+        if #available(iOS 26.0, *), AlarmManager.shared.authorizationState == .authorized {
+            for item in alarms {
+                guard let idText = item["id"] as? String,
+                      let id = UUID(uuidString: idText),
+                      let label = item["label"] as? String else { continue }
+                let repeatDaily = (item["repeatDaily"] as? Bool) ?? false
+                let alert = AlarmPresentation.Alert(
+                    title: LocalizedStringResource(stringLiteral: label),
+                    stopButton: AlarmButton(text: "Stop", textColor: .white, systemImageName: "stop.fill")
+                )
+                let attributes = AlarmAttributes(
+                    presentation: AlarmPresentation(alert: alert),
+                    metadata: DiaryAlarmMetadata(),
+                    tintColor: Color.blue
+                )
+                let configuration: AlarmManager.AlarmConfiguration<DiaryAlarmMetadata>
+                if repeatDaily,
+                   let time = item["timeOfDay"] as? String {
+                    let parts = time.split(separator: ":").compactMap { Int($0) }
+                    guard parts.count == 2 else { continue }
+                    let schedule = Alarm.Schedule.relative(.init(
+                        time: .init(hour: parts[0], minute: parts[1]),
+                        repeats: .weekly([.monday, .tuesday, .wednesday, .thursday, .friday, .saturday, .sunday])
+                    ))
+                    configuration = .alarm(schedule: schedule, attributes: attributes, sound: .default)
+                } else if let millis = item["nextFireAt"] as? Double {
+                    configuration = .alarm(schedule: .fixed(Date(timeIntervalSince1970: millis / 1000)),
+                                            attributes: attributes, sound: .default)
+                } else { continue }
+                try await AlarmManager.shared.schedule(id: id, configuration: configuration)
+                scheduled += 1
+                alarmKitCount += 1
+            }
+        } else {
+            let center = UNUserNotificationCenter.current()
+            let settings = await center.notificationSettings()
+            guard settings.authorizationStatus == .authorized ||
+                    settings.authorizationStatus == .provisional else {
+                return ["scheduled": 0, "alarmKit": 0, "fallback": 0, "authorizationRequired": true]
+            }
+            for item in alarms {
+                guard let id = item["id"] as? String,
+                      let label = item["label"] as? String,
+                      let millis = item["nextFireAt"] as? Double else { continue }
+                let content = UNMutableNotificationContent()
+                content.title = "HiMeet"
+                content.body = label
+                content.sound = .default
+                let date = Date(timeIntervalSince1970: millis / 1000)
+                let components = Calendar.current.dateComponents([.year, .month, .day, .hour, .minute, .second], from: date)
+                let trigger = UNCalendarNotificationTrigger(dateMatching: components,
+                    repeats: (item["repeatDaily"] as? Bool) == true)
+                try await center.add(UNNotificationRequest(identifier: id, content: content, trigger: trigger))
+                scheduled += 1
+                fallbackCount += 1
+            }
+        }
+        return ["scheduled": scheduled, "alarmKit": alarmKitCount, "fallback": fallbackCount,
+                "authorizationRequired": false]
+    }
+}

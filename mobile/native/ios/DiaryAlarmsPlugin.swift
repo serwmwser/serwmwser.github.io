@@ -117,6 +117,8 @@ public class DiaryAlarmsPlugin: CAPPlugin, CAPBridgedPlugin {
         var scheduled = 0
         var alarmKitCount = 0
         var fallbackCount = 0
+        var notificationAuthorizationRequired = false
+        let center = UNUserNotificationCenter.current()
 
         if #available(iOS 26.0, *), AlarmManager.shared.authorizationState == .authorized {
             for item in alarms {
@@ -124,6 +126,32 @@ public class DiaryAlarmsPlugin: CAPPlugin, CAPBridgedPlugin {
                       let id = UUID(uuidString: idText),
                       let label = item["label"] as? String else { continue }
                 let repeatDaily = (item["repeatDaily"] as? Bool) ?? false
+                let zoneName = item["timeZone"] as? String ?? TimeZone.current.identifier
+                if repeatDaily && TimeZone(identifier: zoneName)?.identifier != TimeZone.current.identifier {
+                    let settings = await center.notificationSettings()
+                    guard settings.authorizationStatus == .authorized || settings.authorizationStatus == .provisional else {
+                        notificationAuthorizationRequired = true
+                        continue
+                    }
+                    let content = UNMutableNotificationContent()
+                    content.title = "HiMeet"
+                    content.body = label
+                    content.sound = .default
+                    let parts = (item["timeOfDay"] as? String ?? "00:00").split(separator: ":").compactMap { Int($0) }
+                    guard parts.count == 2 else { continue }
+                    var components = DateComponents()
+                    components.hour = parts[0]
+                    components.minute = parts[1]
+                    components.timeZone = TimeZone(identifier: zoneName)
+                    try await center.add(UNNotificationRequest(
+                        identifier: "himeet-diary-" + idText,
+                        content: content,
+                        trigger: UNCalendarNotificationTrigger(dateMatching: components, repeats: true)
+                    ))
+                    scheduled += 1
+                    fallbackCount += 1
+                    continue
+                }
                 let alert = AlarmPresentation.Alert(
                     title: LocalizedStringResource(stringLiteral: label),
                     stopButton: AlarmButton(text: "Stop", textColor: .white, systemImageName: "stop.fill")
@@ -152,7 +180,6 @@ public class DiaryAlarmsPlugin: CAPPlugin, CAPBridgedPlugin {
                 alarmKitCount += 1
             }
         } else {
-            let center = UNUserNotificationCenter.current()
             let settings = await center.notificationSettings()
             guard settings.authorizationStatus == .authorized ||
                     settings.authorizationStatus == .provisional else {
@@ -182,6 +209,6 @@ public class DiaryAlarmsPlugin: CAPPlugin, CAPBridgedPlugin {
             }
         }
         return ["scheduled": scheduled, "alarmKit": alarmKitCount, "fallback": fallbackCount,
-                "authorizationRequired": false]
+                "authorizationRequired": notificationAuthorizationRequired]
     }
 }

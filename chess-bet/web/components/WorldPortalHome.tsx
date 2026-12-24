@@ -150,6 +150,11 @@ export default function WorldPortalHome() {
     return () => window.removeEventListener(HIMEET_LOCATION_EVENT, updateLocation);
   }, []);
   useEffect(() => {
+    if ("serviceWorker" in navigator) {
+      void navigator.serviceWorker.register("/sw.js", { scope: "/" }).catch(() => undefined);
+    }
+  }, []);
+  useEffect(() => {
     const updateNetwork = () => setNewsOffline(!navigator.onLine);
     updateNetwork();
     window.addEventListener("online", updateNetwork);

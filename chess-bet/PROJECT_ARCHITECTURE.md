@@ -1558,3 +1558,11 @@ At the time this section was written, frontend validation was still running. Thi
 - World news keeps the last usable cached headlines when the API temporarily returns an empty feed or fails, marking retained items stale instead of replacing them with an empty list. A fresh API response still replaces and refreshes the cache.
 - GitHub Actions for PR head `51ed36a383e31c2ffa2346c39811b6373f191f34`: `server` and `web` checks completed successfully. This confirms CI validation only; production browser acceptance and live news/geolocation behavior remain to be verified after deployment.
 - No VPS update is required for this frontend-only PR. Do not claim production deployment until the GitHub Pages build and deploy workflow for the merge commit has completed successfully.
+
+
+### 13.62. Diary calendar day composer: task and event creation (25.12.2026)
+
+- Root cause found in `web/app/diary/DiaryClient.tsx`: the quick composer opened from a calendar day always forced `kind="note"` and exposed no entry-type selector. Consequently, users could not create a task or event directly from the selected day composer; the control only created notes.
+- The day composer now exposes the existing localized entry-type selector (note/task/event) and uses the existing shared save flow. The shared payload already maps task dates to `due_at` and note/event dates to `start_at`; the backend `POST /api/diary/entries` persists those fields in `diary_entries` under the authenticated profile.
+- This is a targeted frontend correction. No database migration, production data change, wallet requirement, API/auth change, VPS change, or unrelated feature change is included.
+- Validation and deployment status must be recorded after the PR checks and GitHub Pages deployment complete. A passing frontend build is not a substitute for browser acceptance of creating and reloading both a task and an event from the calendar day view.

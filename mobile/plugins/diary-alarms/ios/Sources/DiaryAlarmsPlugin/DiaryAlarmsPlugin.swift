@@ -153,8 +153,7 @@ public class DiaryAlarmsPlugin: CAPPlugin, CAPBridgedPlugin {
                     continue
                 }
                 let alert = AlarmPresentation.Alert(
-                    title: LocalizedStringResource(stringLiteral: label),
-                    stopButton: AlarmButton(text: "Stop", textColor: .white, systemImageName: "stop.fill")
+                    title: LocalizedStringResource(stringLiteral: label)
                 )
                 let attributes = AlarmAttributes(
                     presentation: AlarmPresentation(alert: alert),

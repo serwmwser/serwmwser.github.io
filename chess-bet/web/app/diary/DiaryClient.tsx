@@ -590,6 +590,10 @@ export default function DiaryClient() {
         setToolAlert(isRu ? "Разрешите будильники HiMeet в системном запросе iOS." : "Allow HiMeet alarms in the iOS system prompt.");
         return;
       }
+      if (status?.platform === "ios" && !status.alarmKitAvailable && status.notificationsAllowed === false) {
+        setToolAlert(isRu ? "Разрешите уведомления HiMeet в настройках iOS." : "Allow HiMeet notifications in iOS settings.");
+        return;
+      }
       await syncNativeDiaryAlarms(tools.filter(tool => tool.type === "alarm" && tool.enabled === 1).map(tool => ({
         id: tool.id,
         label: tool.label || "HiMeet",

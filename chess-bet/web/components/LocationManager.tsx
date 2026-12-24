@@ -5,21 +5,18 @@ import { useEffect, useState } from "react";
 type HiMeetLocation = { latitude: number; longitude: number; city?: string; region?: string; country?: string; countryCode?: string; source?: "gps" | "ip"; updatedAt: number };
 const KEY = "himeet_location_v1";
 const EVENT = "himeet-location-updated";
+let locationRequestVersion = 0;
 
 function readLocation(): HiMeetLocation | null {
   try { const raw = localStorage.getItem(KEY); return raw ? JSON.parse(raw) as HiMeetLocation : null; } catch { return null; }
 }
-function publishLocation(value: HiMeetLocation) {
+function publishLocation(value: HiMeetLocation, requestVersion: number) {
+  if (requestVersion !== locationRequestVersion) return;
   try { localStorage.setItem(KEY, JSON.stringify(value)); } catch { /* storage may be disabled */ }
   window.dispatchEvent(new CustomEvent(EVENT, { detail: value }));
 }
-function clearSavedLocation() {
-  try { localStorage.removeItem(KEY); } catch { /* storage may be disabled */ }
-  window.dispatchEvent(new CustomEvent(EVENT, { detail: null }));
-}
-async function resolveLocation(latitude: number, longitude: number): Promise<HiMeetLocation> {
+async function resolveLocation(latitude: number, longitude: number, requestVersion: number): Promise<HiMeetLocation> {
   const value: HiMeetLocation = { latitude, longitude, source: "gps", updatedAt: Date.now() };
-  publishLocation(value);
   try {
     const response = await fetch(
       `https://api.bigdatacloud.net/data/reverse-geocode-client?latitude=${latitude}&longitude=${longitude}&localityLanguage=en`,
@@ -32,12 +29,21 @@ async function resolveLocation(latitude: number, longitude: number): Promise<HiM
       value.country = data.countryName || "";
       value.countryCode = String(data.countryCode || "").toUpperCase();
     }
-  } catch { /* keep GPS coordinates when reverse geocoding is unavailable */ }
-  // Do not mix precise GPS coordinates with city labels inferred from IP.
-  // If reverse geocoding is unavailable, keep the GPS position without a guessed city.
+  } catch { /* use the IP lookup below only for approximate place labels */ }
+  // Keep precise GPS coordinates, but recover place names from IP when
+  // reverse geocoding fails or returns an incomplete locality.
+  if (!value.city || !value.countryCode) {
+    try {
+      const approximate = await resolveIpLocation();
+      value.city = value.city || approximate.city;
+      value.region = value.region || approximate.region;
+      value.country = value.country || approximate.country;
+      value.countryCode = value.countryCode || approximate.countryCode;
+    } catch { /* GPS coordinates remain useful without a resolved place name */ }
+  }
   value.updatedAt = Date.now();
-  publishLocation(value);
-  return value;
+  publishLocation(value, requestVersion);
+  return requestVersion === locationRequestVersion ? value : (readLocation() || value);
 }
 async function resolveIpLocation(): Promise<HiMeetLocation> {
   let data: any;
@@ -72,18 +78,20 @@ async function resolveIpLocation(): Promise<HiMeetLocation> {
     source: "ip",
     updatedAt: Date.now(),
   };
-  publishLocation(value);
   return value;
 }
 function requestLocation(): Promise<HiMeetLocation> {
-  clearSavedLocation();
+  const requestVersion = ++locationRequestVersion;
   return new Promise((resolve, reject) => {
     const fallback = () => {
-      void resolveIpLocation().then(resolve).catch(reject);
+      void resolveIpLocation().then((value) => {
+        if (requestVersion === locationRequestVersion) publishLocation(value, requestVersion);
+        resolve(requestVersion === locationRequestVersion ? value : (readLocation() || value));
+      }).catch(reject);
     };
     if (!navigator.geolocation) { fallback(); return; }
     navigator.geolocation.getCurrentPosition(
-      position => { void resolveLocation(position.coords.latitude, position.coords.longitude).then(resolve).catch(reject); },
+      position => { void resolveLocation(position.coords.latitude, position.coords.longitude, requestVersion).then(resolve).catch(reject); },
       fallback,
       { enableHighAccuracy: false, timeout: 12000, maximumAge: 0 }
     );

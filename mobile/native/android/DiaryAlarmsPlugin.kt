@@ -13,6 +13,8 @@ import com.getcapacitor.annotation.Permission
 import com.getcapacitor.annotation.PermissionCallback
 import org.json.JSONArray
 import org.json.JSONObject
+import java.util.Calendar
+import java.util.TimeZone
 
 @CapacitorPlugin(name = "DiaryAlarms", permissions = [Permission(alias = "notifications", strings = [Manifest.permission.POST_NOTIFICATIONS])])
 class DiaryAlarmsPlugin : Plugin() {
@@ -163,11 +165,22 @@ internal object DiaryAlarmStore {
     private fun nextDaily(time: String, zone: String): Long {
         return try {
             val parts = time.split(":")
-            val tz = java.time.ZoneId.of(zone)
-            val now = java.time.ZonedDateTime.now(tz)
-            var next = now.toLocalDate().atTime(parts[0].toInt(), parts[1].toInt()).atZone(tz)
-            if (!next.isAfter(now)) next = next.plusDays(1)
-            next.toInstant().toEpochMilli()
+            val calendar = Calendar.getInstance(TimeZone.getTimeZone(zone))
+            calendar.set(Calendar.HOUR_OF_DAY, parts[0].toInt())
+            calendar.set(Calendar.MINUTE, parts[1].toInt())
+            calendar.set(Calendar.SECOND, 0)
+            calendar.set(Calendar.MILLISECOND, 0)
+            if (calendar.timeInMillis <= System.currentTimeMillis()) calendar.add(Calendar.DAY_OF_YEAR, 1)
+            calendar.timeInMillis
         } catch (_: Exception) { 0L }
+    }
+
+    fun label(context: Context, id: String): String {
+        val alarms = read(context)
+        for (i in 0 until alarms.length()) {
+            val item = alarms.optJSONObject(i) ?: continue
+            if (item.optString("id") == id) return item.optString("label", "HiMeet")
+        }
+        return "HiMeet"
     }
 }

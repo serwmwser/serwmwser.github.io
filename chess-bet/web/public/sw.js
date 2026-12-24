@@ -26,7 +26,7 @@ self.addEventListener("fetch", (e) => {
       const hit = await cache.match(req);
       if (hit) return hit;
       const res = await fetch(req);
-      if (res && res.ok) cache.put(req, res.clone()).catch(() => {});
+      if (res && res.ok) await cache.put(req, res.clone()).catch(() => {});
       return res;
     })());
     return;
@@ -38,7 +38,7 @@ self.addEventListener("fetch", (e) => {
       const cache = await caches.open(CACHE);
       try {
         const res = await fetch(req);
-        if (res && res.ok) cache.put(BASE + "/", res.clone()).catch(() => {});
+        if (res && res.ok) await cache.put(BASE + "/", res.clone()).catch(() => {});
         return res;
       } catch (err) {
         const hit = await cache.match(BASE + "/");

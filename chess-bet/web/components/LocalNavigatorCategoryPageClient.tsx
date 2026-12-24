@@ -3,19 +3,20 @@
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { getSavedHiMeetLocation, HIMEET_LOCATION_EVENT } from "@/components/LocationManager";
+import LocalNavigatorMap from "@/components/LocalNavigatorMap";
 import { useApp } from "@/lib/ctx";
 
 type LocationValue = { latitude: number; longitude: number; city?: string; region?: string; country?: string; source?: "gps" | "ip" };
 
 const PLACES = [
-  { slug: "shops", icon: "🛒", ru: "Магазины", en: "Shops", query: "supermarket", ruDesc: "Найдите супермаркеты, продуктовые магазины и торговые точки рядом с вами.", enDesc: "Find supermarkets, grocery stores and shops near your location." },
-  { slug: "cafes", icon: "☕", ru: "Кафе", en: "Cafes", query: "cafe", ruDesc: "Посмотрите кафе, кофейни и места, где можно перекусить поблизости.", enDesc: "Explore nearby cafes, coffee shops and places to grab a bite." },
-  { slug: "pharmacies", icon: "💊", ru: "Аптеки", en: "Pharmacies", query: "pharmacy", ruDesc: "Найдите ближайшие аптеки и пункты продажи лекарств.", enDesc: "Find nearby pharmacies and medicine stores." },
-  { slug: "hospitals", icon: "🏥", ru: "Больницы", en: "Hospitals", query: "hospital", ruDesc: "Посмотрите больницы и медицинские учреждения поблизости. При экстренной ситуации звоните в местную службу экстренной помощи.", enDesc: "Find nearby hospitals and medical facilities. In an emergency, contact your local emergency service." },
-  { slug: "transport", icon: "🚉", ru: "Транспорт", en: "Transport", query: "train station", ruDesc: "Найдите станции, остановки и транспортные узлы рядом с вами.", enDesc: "Find nearby stations, stops and transport hubs." },
-  { slug: "fuel", icon: "⛽", ru: "Заправки", en: "Fuel", query: "petrol station", ruDesc: "Посмотрите автозаправочные станции и пункты зарядки поблизости.", enDesc: "Find nearby fuel stations and vehicle charging points." },
-  { slug: "atms", icon: "🏧", ru: "Банкоматы", en: "ATMs", query: "ATM", ruDesc: "Найдите банкоматы рядом с вашим местоположением.", enDesc: "Find ATMs close to your location." },
-  { slug: "attractions", icon: "🏛️", ru: "Достопримечательности", en: "Attractions", query: "tourist attraction", ruDesc: "Откройте интересные места, достопримечательности и туристические объекты поблизости.", enDesc: "Discover nearby landmarks, attractions and places of interest." },
+  { slug: "shops", icon: "🛒", ru: "Магазины", en: "Shops", ruDesc: "Найдите супермаркеты, продуктовые магазины и торговые точки рядом с вами.", enDesc: "Find supermarkets, grocery stores and shops near your location." },
+  { slug: "cafes", icon: "☕", ru: "Кафе", en: "Cafes", ruDesc: "Посмотрите кафе, кофейни и места, где можно перекусить поблизости.", enDesc: "Explore nearby cafes, coffee shops and places to grab a bite." },
+  { slug: "pharmacies", icon: "💊", ru: "Аптеки", en: "Pharmacies", ruDesc: "Найдите ближайшие аптеки и пункты продажи лекарств.", enDesc: "Find nearby pharmacies and medicine stores." },
+  { slug: "hospitals", icon: "🏥", ru: "Больницы", en: "Hospitals", ruDesc: "Посмотрите больницы и медицинские учреждения поблизости. При экстренной ситуации звоните в местную службу экстренной помощи.", enDesc: "Find nearby hospitals and medical facilities. In an emergency, contact your local emergency service." },
+  { slug: "transport", icon: "🚉", ru: "Транспорт", en: "Transport", ruDesc: "Найдите станции, остановки и транспортные узлы рядом с вами.", enDesc: "Find nearby stations, stops and transport hubs." },
+  { slug: "fuel", icon: "⛽", ru: "Заправки", en: "Fuel", ruDesc: "Посмотрите автозаправочные станции и пункты зарядки поблизости.", enDesc: "Find nearby fuel stations and vehicle charging points." },
+  { slug: "atms", icon: "🏧", ru: "Банкоматы", en: "ATMs", ruDesc: "Найдите банкоматы рядом с вашим местоположением.", enDesc: "Find ATMs close to your location." },
+  { slug: "attractions", icon: "🏛️", ru: "Достопримечательности", en: "Attractions", ruDesc: "Откройте интересные места, достопримечательности и туристические объекты поблизости.", enDesc: "Discover nearby landmarks, attractions and places of interest." },
 ];
 
 export default function LocalNavigatorCategoryPageClient({ category }: { category: string }) {
@@ -31,15 +32,9 @@ export default function LocalNavigatorCategoryPageClient({ category }: { categor
     return () => window.removeEventListener(HIMEET_LOCATION_EVENT, update);
   }, []);
 
-  const coordinates = location ? `${location.latitude},${location.longitude}` : "";
-  const placeName = [location?.city, location?.region, location?.country].filter(Boolean).join(", ");
-  const mapQuery = item ? (location ? `${item.query} near ${coordinates}` : item.query) : "";
-  const searchUrl = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(mapQuery)}`;
-  const directionsUrl = location && item
-    ? `https://www.google.com/maps/dir/?api=1&origin=${encodeURIComponent(coordinates)}&destination=${encodeURIComponent(`${item.query} near ${coordinates}`)}`
-    : "";
-
   if (!item) return null;
+
+  const placeName = [location?.city, location?.region, location?.country].filter(Boolean).join(", ");
 
   return (
     <main className="mx-auto min-h-[65vh] w-full max-w-4xl min-w-0 overflow-x-clip px-3 py-8 sm:px-5">
@@ -55,7 +50,7 @@ export default function LocalNavigatorCategoryPageClient({ category }: { categor
           {ru ? item.ruDesc : item.enDesc}
         </p>
         <p className="mt-3 min-w-0 max-w-full break-words text-sm text-slate-500 dark:text-slate-400 [overflow-wrap:anywhere]">
-          {placeName || (location ? coordinates : (ru ? "Местоположение не определено" : "Location not available"))}
+          {placeName || (location ? `${location.latitude.toFixed(4)}, ${location.longitude.toFixed(4)}` : (ru ? "Местоположение не определено" : "Location not available"))}
         </p>
         {location?.source === "ip" && (
           <p className="mt-2 text-xs text-amber-700 dark:text-amber-300">
@@ -64,23 +59,11 @@ export default function LocalNavigatorCategoryPageClient({ category }: { categor
         )}
 
         {location ? (
-          <>
-            <div className="mt-6 rounded-2xl border border-violet-200/70 bg-violet-50/70 p-4 text-sm leading-6 text-slate-700 dark:border-violet-300/15 dark:bg-violet-400/10 dark:text-slate-200">
-              {ru ? "Результаты и маршрут откроются в картах в отдельной вкладке. Навигатор HiMeet останется доступен и не будет ждать загрузки внешней карты." : "Search results and directions open in a separate maps tab. HiMeet Navigator stays available without waiting for an embedded map to load."}
-            </div>
-            <div className="mt-5 flex flex-col gap-3 sm:flex-row">
-              <a href={searchUrl} target="_blank" rel="noopener noreferrer" className="flex min-h-12 min-w-0 w-full flex-1 items-center justify-center rounded-xl bg-violet-600 px-4 text-center text-sm font-bold text-white hover:bg-violet-700">
-                {ru ? "Все найденные места ↗" : "View search results ↗"}
-              </a>
-              <a href={directionsUrl} target="_blank" rel="noopener noreferrer" className="flex min-h-12 min-w-0 w-full flex-1 items-center justify-center rounded-xl border border-violet-300 px-4 text-center text-sm font-bold text-violet-800 hover:bg-violet-50 dark:border-violet-300/30 dark:text-violet-200 dark:hover:bg-white/5">
-                {ru ? "Построить маршрут ↗" : "Get directions ↗"}
-              </a>
-            </div>
-          </>
+          <LocalNavigatorMap location={location} lang={lang} category={item.slug}/>
         ) : (
           <section className="mt-6 rounded-2xl border border-violet-200/70 bg-violet-50/70 p-5 dark:border-violet-300/15 dark:bg-violet-400/10">
             <p className="text-sm leading-6 text-slate-700 dark:text-slate-200">
-              {ru ? "Чтобы показать места рядом с вами на карте, сначала укажите местоположение в HiMeet или разрешите доступ к геолокации." : "To show nearby places on the map, first set your location in HiMeet or allow location access."}
+              {ru ? "Чтобы показать карту и найти места рядом с вами, сначала укажите местоположение в HiMeet или разрешите доступ к геолокации." : "To show the map and find nearby places, first set your location in HiMeet or allow location access."}
             </p>
             <Link href="/settings/" className="btn btn-primary mt-3 inline-flex min-h-11 items-center justify-center">
               {ru ? "Настроить местоположение" : "Set up location"} →

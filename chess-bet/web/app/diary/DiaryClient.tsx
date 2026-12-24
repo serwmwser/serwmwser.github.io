@@ -245,7 +245,10 @@ export default function DiaryClient() {
       setToolsReady(false);
       return;
     }
-    if (toolsLoadedForToken !== token) return;
+    if (toolsLoadedForToken !== token) {
+      void clearNativeDiaryAlarms().catch(() => undefined);
+      return;
+    }
     const alarms = tools.filter(tool => tool.type === "alarm" && tool.enabled === 1).map(tool => ({
       id: tool.id,
       label: tool.label || "HiMeet",

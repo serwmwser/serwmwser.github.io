@@ -1508,3 +1508,17 @@ Diary не позиционировать как ещё один список д
 - VPS HEAD, зафиксированный ранее, остаётся `0d3469a`; PR #70 уже вошёл в GitHub main коммитом `922ae2f43715f75ecbffd0c2a13ab0411054ab70`. VPS-файлы LocationManager/WorldPortalHome соответствуют этому PR.
 - Подтверждённый архив VPS остаётся `/root/himeet-vps-presync-20261224.tar.gz`, SHA-256 `57e242a796cd4d8a349432f9104931a097b2907fbf6a6baf5b7559858b30721d`.
 - Без чтения точных байтов VPS-архива невозможно безопасно применить отсутствующие Search/World News изменения: не подменять полные исходники догадками. Следующий шаг переноса — получить архив с VPS и выполнить точное сравнение; не удалять архив, резервные копии или `diary-release/`.
+
+## 13.58. VPS archive comparison and unified-search synchronization (2026-12-25)
+
+The VPS pre-sync archive `/root/himeet-vps-presync-20261224.tar.gz` was uploaded and verified against its recorded SHA-256:
+`57e242a796cd4d8a349432f9104931a097b2907fbf6a6baf5b7559858b30721d`.
+
+Comparison of the archived working files with GitHub `main`:
+- `server/src/index.ts`: exact Git blob match; diary handler integration, scheduler startup and CORS methods are already present on `main`.
+- `server/src/worldNews.ts`: exact Git blob match; the archived version is already present on `main`.
+- `server/src/search.ts`: VPS version differs and contains the broader internal substring search, corrected section destinations and explicit `web_search_no_results` handling. Exact archived content was transferred to PR #71: https://github.com/serwmwser/serwmwser.github.io/pull/71 .
+- `server/src/diary.ts`, `web/components/LocationManager.tsx` and `web/components/WorldPortalHome.tsx`: archived content differs from current `main`; do not replace these files until their complete diffs and dependent behavior have been reviewed.
+- `diary-release/` is a separate nested worktree snapshot with its own .git pointer and bundled dependencies. It must not be copied wholesale into the main repository; inspect its intended release scope separately.
+
+The original VPS archive and all included backup files remain preserved. No production database, VPS checkout, service, or deployment was changed by this synchronization.

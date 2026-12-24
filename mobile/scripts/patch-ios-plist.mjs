@@ -1,7 +1,8 @@
-import { readFileSync, writeFileSync } from "node:fs";
+import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { resolve } from "node:path";
 
 const plistPath = resolve(process.cwd(), "ios/App/App/Info.plist");
+if (!existsSync(plistPath)) process.exit(0);
 let plist = readFileSync(plistPath, "utf8");
 if (!plist.includes("</dict>")) throw new Error("Generated iOS Info.plist has no root dictionary");
 if (!plist.includes("<key>NSAlarmKitUsageDescription</key>")) {

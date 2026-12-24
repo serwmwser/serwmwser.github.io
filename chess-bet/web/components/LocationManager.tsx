@@ -40,22 +40,35 @@ async function resolveLocation(latitude: number, longitude: number): Promise<HiM
   return value;
 }
 async function resolveIpLocation(): Promise<HiMeetLocation> {
-  const response = await fetch("https://ipwho.is/", {
-    signal: AbortSignal.timeout(6000),
-    cache: "no-store",
-  });
-  if (!response.ok) throw new Error("ip_location_unavailable");
-  const data = await response.json();
-  if (data.success === false || !Number.isFinite(Number(data.latitude)) || !Number.isFinite(Number(data.longitude))) {
-    throw new Error("ip_location_invalid");
+  let data: any;
+  try {
+    const response = await fetch("https://ipwho.is/", {
+      signal: AbortSignal.timeout(6000),
+      cache: "no-store",
+    });
+    if (!response.ok) throw new Error("ip_location_unavailable");
+    data = await response.json();
+    if (data.success === false || !Number.isFinite(Number(data.latitude)) || !Number.isFinite(Number(data.longitude))) {
+      throw new Error("ip_location_invalid");
+    }
+  } catch {
+    const response = await fetch("https://ipapi.co/json/", {
+      signal: AbortSignal.timeout(6000),
+      cache: "no-store",
+    });
+    if (!response.ok) throw new Error("ip_location_unavailable");
+    data = await response.json();
+    if (!Number.isFinite(Number(data.latitude)) || !Number.isFinite(Number(data.longitude))) {
+      throw new Error("ip_location_invalid");
+    }
   }
   const value: HiMeetLocation = {
     latitude: Number(data.latitude),
     longitude: Number(data.longitude),
     city: data.city || "",
     region: data.region || "",
-    country: data.country || "",
-    countryCode: String(data.country_code || "").toUpperCase(),
+    country: data.country || data.country_name || "",
+    countryCode: String(data.country_code || data.countryCode || "").toUpperCase(),
     source: "ip",
     updatedAt: Date.now(),
   };

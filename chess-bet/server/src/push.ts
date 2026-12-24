@@ -24,7 +24,7 @@ const ENDPOINT_OK = /^https:\/\/(fcm\.googleapis\.com|updates\.push\.services\.m
 
 export const hasPush = (addr: string): boolean => ready && !!db.prepare("SELECT 1 FROM push_subs WHERE addr=? LIMIT 1").get(addr);
 
-export type PushMsg = { title: string; body: string; url: string; tag?: string; call?: boolean };
+export type PushMsg = { title: string; body: string; url: string; tag?: string; call?: boolean; alarm?: boolean };
 
 export function pushTo(addr: string, msg: PushMsg) {
   if (!ready) return;
@@ -32,7 +32,7 @@ export function pushTo(addr: string, msg: PushMsg) {
   const payload = JSON.stringify(msg);
   for (const r of rows) {
     webpush
-      .sendNotification({ endpoint: r.endpoint, keys: { p256dh: r.p256dh, auth: r.auth } }, payload, { TTL: msg.call ? 120 : 3600, urgency: msg.call ? "high" : "normal" })
+      .sendNotification({ endpoint: r.endpoint, keys: { p256dh: r.p256dh, auth: r.auth } }, payload, { TTL: msg.call ? 120 : 3600, urgency: msg.call || msg.alarm ? "high" : "normal" })
       .catch((e: { statusCode?: number }) => { if (e && (e.statusCode === 404 || e.statusCode === 410)) db.prepare("DELETE FROM push_subs WHERE endpoint=?").run(r.endpoint); });
   }
 }

@@ -88,7 +88,7 @@ function searchInternal(q: string): Record<string, Result[]> {
   return {
     profiles: profiles.map((x) => ({ id:"profile-"+x.name, type:"profile", title:"@"+x.name, description:clean(x.bio,240), url:"/u/?name="+encodeURIComponent(x.name), source:"HiMeet" })),
     posts: posts.map((x) => ({ id:"post-"+x.id, type:"post", title:"Публикация · @"+x.name, description:clean(x.text,260), url:"/post/?id="+x.id, source:"HiMeet" })),
-    communities: communities.map((x) => ({ id:"community-"+x.slug, type:"community", title:x.name, description:clean(x.descr,240), url:"/communities/?q="+encodeURIComponent(x.name), source:"HiMeet" })),
+    communities: communities.map((x) => ({ id:"community-"+x.slug, type:"community", title:x.name, description:clean(x.descr,240), url:"/community/?slug="+encodeURIComponent(x.slug), source:"HiMeet" })),
     ads: ads.map((x) => ({ id:"ad-"+x.id, type:"ad", title:x.title, description:clean([x.city,x.country,x.body].filter(Boolean).join(" · "),260), url:"/ads/item/?id="+x.id, source:"HiMeet" })),
     services: services.map((x) => ({ id:"service-"+x.id, type:"service", title:x.title, description:clean([x.category,x.body].filter(Boolean).join(" · "),260), url:"/services/?q="+encodeURIComponent(x.title), source:"HiMeet" })),
   };

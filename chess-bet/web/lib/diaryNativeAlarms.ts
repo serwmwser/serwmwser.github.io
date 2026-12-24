@@ -43,7 +43,10 @@ export async function requestNativeDiaryAlarmAuthorization() {
   if (!isNativeDiaryApp()) return null;
   const status = await bridge.status();
   if (status.platform === "android") {
-    await bridge.requestExactAlarmPermission?.();
+    if (status.exactAlarmAllowed === false) {
+      await bridge.requestExactAlarmPermission?.();
+      return bridge.status();
+    }
     await bridge.requestNotificationPermission?.();
     return bridge.status();
   }

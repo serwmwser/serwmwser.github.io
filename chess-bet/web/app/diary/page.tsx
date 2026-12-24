@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import DiaryClient from "./DiaryClient";
 import Header from "@/components/Header";
+import SiteNav from "@/components/SiteNav";
 
 export const metadata: Metadata = {
   title: "HiMeet Diary — личный ежедневник",
@@ -12,5 +13,5 @@ export const metadata: Metadata = {
 
 export default function DiaryPage() {
   if (process.env.NEXT_PUBLIC_FEATURE_DIARY !== "true") notFound();
-  return <><Header /><DiaryClient /></>;
+  return <><Header /><SiteNav /><DiaryClient /></>;
 }

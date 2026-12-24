@@ -59,7 +59,7 @@ function safeDate(value: string): string {
   if (!raw) return "";
   // RSS 2.0 normally uses RFC-822; some feeds publish ISO dates without a timezone.
   // Normalize timezone-less ISO timestamps to UTC so VPS locale cannot shift freshness.
-  const isoWithoutZone = /^(\\d{4}-\\d{2}-\\d{2})[ T](\\d{2}:\\d{2}(?::\\d{2})?(?:\\.\\d+)?)$/.exec(raw);
+  const isoWithoutZone = /^(\d{4}-\d{2}-\d{2})[ T](\d{2}:\d{2}(?::\d{2})?(?:\.\d+)?)$/.exec(raw);
   const normalized = isoWithoutZone ? `${isoWithoutZone[1]}T${isoWithoutZone[2]}Z` : raw;
   const time = Date.parse(normalized);
   return Number.isFinite(time) ? new Date(time).toISOString() : "";

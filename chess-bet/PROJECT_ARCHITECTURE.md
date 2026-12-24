@@ -1522,3 +1522,19 @@ Comparison of the archived working files with GitHub `main`:
 - `diary-release/` is a separate nested worktree snapshot with its own .git pointer and bundled dependencies. It must not be copied wholesale into the main repository; inspect its intended release scope separately.
 
 The original VPS archive and all included backup files remain preserved. No production database, VPS checkout, service, or deployment was changed by this synchronization.
+
+## 13.59. Search sync review and regression fixes (2026-12-25)
+
+Review of the VPS archive against the current `main` and merged PR #70 confirmed that the archived `diary.ts`, `LocationManager.tsx`, and `WorldPortalHome.tsx` are older snapshots and must not replace the newer GitHub versions:
+- PR #70 already corrected the alarm-time validation regex, added the ipapi.co fallback and country-field compatibility, and allowed radio station search without a country code.
+- Current `diary.ts` on `main` also processes timers and alarms regardless of whether a user has push subscriptions; push delivery is attempted separately. The older VPS archive had an early `hasPush()` skip that could leave due timers/alarms unprocessed.
+- Archived `index.ts` and `worldNews.ts` exactly match `main`.
+
+PR #71 was updated after reviewing the actual search page routes:
+- multi-word internal search again matches each normalized token across the relevant fields instead of requiring one contiguous phrase;
+- ad search includes city and country fields;
+- post results open the exact post at `/post/?id=...`, not the generic feed;
+- ad results open the exact ad at `/ads/item/?id=...`;
+- malformed numeric HTML entities from external search results are safely ignored.
+
+The server TypeScript check passed for the updated PR commit. Frontend validation is still running on GitHub Actions. Do not merge until the full required checks complete successfully.

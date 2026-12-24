@@ -1576,3 +1576,15 @@ At the time this section was written, frontend validation was still running. Thi
 - This is Web Push notification delivery, not a native alarm-clock implementation. It does not guarantee exact wake-up behavior when the device is powered off, offline, force-stopped by the OS, notifications are disabled, Focus/Silent settings suppress sound, or browser/OS power policies delay delivery. A custom alarm tone and guaranteed native alarm behavior require dedicated native iOS/Android applications and their platform-specific entitlements/APIs.
 - No database schema, existing alarm rows, authentication, payment, calls, marketplace, book files, or production VPS state are changed by this patch. Existing subscriptions and scheduled alarms remain compatible.
 - Validation/deployment/browser acceptance must be recorded after CI and Pages deployment; a passing build alone does not prove real device sound behavior.
+
+
+### 13.64. Native HiMeet app scaffold and alarm integration plan (25.12.2026)
+
+- Confirmed permanent application ID / Bundle ID: `online.himeet.app`.
+- Created the initial Capacitor 8 scaffold on branch `feat/diary-native-alarms-20261225` under `mobile/`: package manifest, Capacitor config, web-export build script and implementation notes.
+- The mobile shell is configured to bundle the existing Next.js static export from `chess-bet/web/out`. The current Pages static-export mode remains unchanged; no production web config, Pages workflow, existing PWA service worker, API, database or VPS service was changed.
+- Native alarms must synchronize from the authenticated existing `GET /api/diary/tools` result and after create/delete/account changes. The backend `diary_tools` table and scheduler remain the single source of truth. No bearer token is to be stored in native alarm preferences.
+- Android target: exact AlarmManager scheduling, notification channel with alarm category/sound/vibration, exact-alarm permission handling, and restoration from locally persisted schedules after `BOOT_COMPLETED` and app replacement. If exact-alarm or notification permission is denied, the app must expose that state and not claim exact delivery.
+- iOS target: AlarmKit on iOS 26+ after explicit AlarmKit authorization and the required `NSAlarmKitUsageDescription` / Apple capability; native local-notification fallback on supported earlier iOS versions. AlarmKit's prominent alarm behavior can override Focus/Silent when authorized; fallback notifications cannot promise this.
+- The scaffold is not yet a working native alarm implementation. Android/iOS platform projects, the native alarm bridge, CI builds, device tests, signing, Apple entitlement verification and store distribution remain pending. Do not claim that a native alarm can already ring while the app is closed until those steps pass on real devices.
+- No changes were made to calls, payments, marketplace, diary data, the book or its paths. No VPS deployment was performed.

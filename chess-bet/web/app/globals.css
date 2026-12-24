@@ -2828,11 +2828,17 @@ input:not([type=checkbox]):not([type=radio]),select,textarea{max-width:100%;min-
   word-break: normal;
   max-width: 100%;
 }
-.diary-page .diary-entry-copy,
+.diary-page .diary-entry-copy {
+  min-width: 0;
+  width: auto;
+  max-width: 100%;
+  flex: 1 1 0%;
+}
 .diary-page .diary-entry-title,
 .diary-page .diary-entry-body {
   min-width: 0;
-  inline-size: 100%;
+  width: 100%;
+  max-width: 100%;
 }
 .diary-page .diary-entry-card { flex-direction: column; }
 @media (min-width: 640px) {

@@ -258,7 +258,13 @@ export default function DiaryClient() {
       repeatDaily: Number(tool.repeat_daily || 0) === 1,
       timeZone: tool.tz || settings.tz || "UTC"
     })).filter(alarm => alarm.nextFireAt > Date.now());
-    void syncNativeDiaryAlarms(alarms).catch(error => {
+    void syncNativeDiaryAlarms(alarms).then(result => {
+      if (result?.authorizationRequired) {
+        setToolAlert(isRu
+          ? "Для части будильников не хватает разрешения на уведомления. Проверьте настройки HiMeet в системе."
+          : "Some alarms need notification permission. Check HiMeet system notification settings.");
+      }
+    }).catch(error => {
       setToolAlert(isRu
         ? "Не удалось синхронизировать системный будильник. Проверьте разрешения устройства."
         : "Could not sync system alarms. Check device permissions.");
@@ -597,7 +603,7 @@ export default function DiaryClient() {
         setToolAlert(isRu ? "Разрешите уведомления HiMeet в настройках iOS." : "Allow HiMeet notifications in iOS settings.");
         return;
       }
-      await syncNativeDiaryAlarms(tools.filter(tool => tool.type === "alarm" && tool.enabled === 1).map(tool => ({
+      const syncResult = await syncNativeDiaryAlarms(tools.filter(tool => tool.type === "alarm" && tool.enabled === 1).map(tool => ({
         id: tool.id,
         label: tool.label || "HiMeet",
         enabled: true,
@@ -606,7 +612,9 @@ export default function DiaryClient() {
         repeatDaily: Number(tool.repeat_daily || 0) === 1,
         timeZone: tool.tz || settings.tz || "UTC"
       })).filter(alarm => alarm.nextFireAt > Date.now()));
-      setToolAlert(isRu ? "Системные разрешения проверены, расписание будильников синхронизировано." : "System permissions checked and alarms synchronized.");
+      setToolAlert(syncResult?.authorizationRequired
+        ? (isRu ? "Для части будильников нужно разрешить уведомления в настройках устройства." : "Some alarms need notification permission in device settings.")
+        : (isRu ? "Системные разрешения проверены, расписание будильников синхронизировано." : "System permissions checked and alarms synchronized."));
     } catch (e) {
       setToolAlert((e as Error).message);
     }

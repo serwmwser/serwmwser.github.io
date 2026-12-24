@@ -162,6 +162,7 @@ export default function DiaryClient() {
   const [period, setPeriod] = useState(() => new Date());
   const [selected, setSelected] = useState(() => dateKey(new Date()));
   const [dayOpen, setDayOpen] = useState(false);
+  const [showEmptyHours, setShowEmptyHours] = useState(false);
   const [dayComposerOpen, setDayComposerOpen] = useState(false);
   const [dayHour, setDayHour] = useState(9);
   const [query, setQuery] = useState("");
@@ -871,6 +872,7 @@ export default function DiaryClient() {
   function openDay(key: string) {
     setSelected(key);
     setPeriod(fromKey(key));
+    setShowEmptyHours(false);
     setDayComposerOpen(false);
     setDayOpen(true);
   }
@@ -1333,9 +1335,14 @@ export default function DiaryClient() {
             {pendingFiles.length > 0 && <ul className="mt-3 space-y-1 text-xs">{pendingFiles.map((file, index) => <li key={file.name + file.lastModified + index} className="flex items-center justify-between gap-2"><span className="min-w-0 truncate">{file.name}</span><button type="button" onClick={() => setPendingFiles(current => current.filter(item => item !== file))} className="shrink-0 underline">{t.removeFile}</button></li>)}</ul>}
             <p className="mt-2 text-xs opacity-60">{t.attachmentHint}</p>
           </section>}
+          <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+            <p className="text-xs opacity-60">{showEmptyHours ? (isRu ? "Показаны все часы дня" : "All hours are shown") : (isRu ? "Показаны только часы с записями" : "Only hours with entries are shown")}</p>
+            <button type="button" onClick={() => setShowEmptyHours(value => !value)} className="rounded-lg border px-3 py-2 text-xs font-semibold">{showEmptyHours ? (isRu ? "Скрыть пустые часы" : "Hide empty hours") : (isRu ? "Показать все 24 часа" : "Show all 24 hours")}</button>
+          </div>
           <div className="space-y-2">
             {Array.from({ length: 24 }, (_, hour) => {
               const hourEntries = selectedEntries.filter(entry => new Date(when(entry)!).getHours() === hour);
+              if (!showEmptyHours && hourEntries.length === 0) return null;
               return <div key={hour} className="grid grid-cols-[58px_minmax(0,1fr)] gap-2 rounded-xl border p-2 sm:grid-cols-[72px_minmax(0,1fr)] sm:p-3">
                 <div className="pt-2 text-sm font-bold tabular-nums text-violet-600">{String(hour).padStart(2, "0")}:00</div>
                 <div className="min-w-0 space-y-2">
@@ -1400,7 +1407,7 @@ function EntryRow({ entry, categories, t, headers, onEdit, onDelete, onToggle, o
 }) {
   const cat = categories.find(c => c.key === entry.category_key);
   const at = when(entry);
-  return <article className="diary-entry-card flex min-w-0 flex-col gap-3 rounded-2xl border p-3 sm:flex-row sm:items-start">
+  return <article className="diary-entry-card flex min-w-0 flex-row items-start gap-2 rounded-2xl border p-3 sm:gap-3">
     <div className="flex min-w-0 flex-1 items-start gap-3">
       {entry.type === "task" && <input type="checkbox" checked={entry.status === "done"} onChange={e => onToggle(e.target.checked)}
         aria-label={t.markDone} className="mt-1 h-4 w-4 shrink-0 accent-violet-600" />}
@@ -1416,7 +1423,7 @@ function EntryRow({ entry, categories, t, headers, onEdit, onDelete, onToggle, o
         {!!entry.attachments?.length && <div className="mt-3 flex flex-wrap items-center gap-2">{entry.attachments.map(attachment => <PrivateAttachment key={attachment.id} attachment={attachment} headers={headers} t={t} />)}</div>}
       </div>
     </div>
-    <div className="flex w-full shrink-0 flex-wrap gap-1 sm:w-auto sm:justify-end">
+    <div className="flex w-auto max-w-[46%] shrink-0 flex-wrap content-start justify-end gap-1 sm:max-w-none sm:justify-end">
       <button onClick={() => onArchive(entry)} aria-label={entry.archived ? t.unarchive : t.archive} className="rounded-lg border px-2 py-1 text-xs">{entry.archived ? t.unarchive : t.archive}</button>
       <button onClick={() => onHistory(entry)} aria-label={t.versionHistory} className="rounded-lg border px-2 py-1 text-xs">{t.history}</button>
       <button onClick={() => onEdit(entry)} aria-label={t.edit} className="rounded-lg border px-2 py-1 text-xs">{t.edit}</button>

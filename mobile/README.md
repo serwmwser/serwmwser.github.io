@@ -18,10 +18,10 @@ Android builds require Android Studio/SDK. iOS builds require macOS, Xcode, and 
 
 ## Native source integration
 
-The platform source files are currently maintained as templates because generated `android/` and `ios/` Xcode projects are not checked in yet.
+The native bridge is packaged as a local Capacitor plugin in `plugins/diary-alarms/`; its package metadata lets `npx cap sync` discover and register the Android and iOS implementations automatically.
 
-- Android: copy `native/android/*.kt` into the matching package directory under `android/app/src/main/java/online/himeet/app/alarms/`; merge `AndroidManifest.snippet.xml`; apply `MainActivity.kt.snippet` to the generated `MainActivity`.
-- iOS: add `native/ios/DiaryAlarmsPlugin.swift` to the app target; merge `InfoPlist.snippet.xml` into the app Info.plist; apply `Registration.swift.snippet` to the generated Capacitor bridge view controller.
+- Android Kotlin plugin, alarm receiver, reboot/permission restore receiver and manifest permissions are included in the plugin package.
+- iOS AlarmKit/local-notification plugin and podspec are included in the plugin package. Merge `native/ios/InfoPlist.snippet.xml` into the generated app Info.plist so iOS 26+ can show the AlarmKit authorization prompt.
 - The web diary bridge is in `chess-bet/web/lib/diaryNativeAlarms.ts` and syncs only authenticated alarm metadata; it never stores the bearer token natively.
 
-This branch has not yet been built with Android SDK/Xcode or tested on physical devices. Do not treat the source templates as a distributable mobile app. Do not switch the existing production web app to remote WebView loading, change its static-export configuration, or alter the current Pages deployment workflow.
+Generated platform projects have not yet been built with Android SDK/Xcode or tested on physical devices. Do not treat the current source branch as a distributable mobile app. Do not switch the existing production web app to remote WebView loading, change its static-export configuration, or alter the current Pages deployment workflow.

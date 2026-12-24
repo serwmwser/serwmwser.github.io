@@ -73,10 +73,11 @@ public class DiaryAlarmsPlugin: CAPPlugin, CAPBridgedPlugin {
             call.reject("alarms_required")
             return
         }
+        let previous = UserDefaults.standard.array(forKey: storageKey) as? [[String: Any]] ?? []
         UserDefaults.standard.set(alarms, forKey: storageKey)
         Task {
             do {
-                let result = try await apply(alarms)
+                let result = try await apply(alarms, replacing: previous)
                 call.resolve(result)
             } catch {
                 call.reject("alarm_sync_failed", nil, error)
@@ -85,12 +86,14 @@ public class DiaryAlarmsPlugin: CAPPlugin, CAPBridgedPlugin {
     }
 
     @objc public func clear(_ call: CAPPluginCall) {
+        let previous = UserDefaults.standard.array(forKey: storageKey) as? [[String: Any]] ?? []
         UserDefaults.standard.removeObject(forKey: storageKey)
         Task {
-            await UNUserNotificationCenter.current().removeAllPendingNotificationRequests()
+            let identifiers = previous.compactMap { $0["id"] as? String }.map { "himeet-diary-" + $0 }
+            UNUserNotificationCenter.current().removePendingNotificationRequests(withIdentifiers: identifiers)
             if #available(iOS 26.0, *) {
-                for alarm in AlarmManager.shared.alarms {
-                    try? await AlarmManager.shared.cancel(id: alarm.id)
+                for id in previous.compactMap({ ($0["id"] as? String).flatMap(UUID.init(uuidString:)) }) {
+                    try? AlarmManager.shared.cancel(id: id)
                 }
             }
             call.resolve()
@@ -100,11 +103,12 @@ public class DiaryAlarmsPlugin: CAPPlugin, CAPBridgedPlugin {
     public override func load() {
         super.load()
         guard let alarms = UserDefaults.standard.array(forKey: storageKey) as? [[String: Any]] else { return }
-        Task { _ = try? await apply(alarms) }
+        Task { _ = try? await apply(alarms, replacing: alarms) }
     }
 
-    private func apply(_ alarms: [[String: Any]]) async throws -> [String: Any] {
-        await UNUserNotificationCenter.current().removeAllPendingNotificationRequests()
+    private func apply(_ alarms: [[String: Any]], replacing previous: [[String: Any]]) async throws -> [String: Any] {
+        let oldNotificationIDs = previous.compactMap { $0["id"] as? String }.map { "himeet-diary-" + $0 }
+        UNUserNotificationCenter.current().removePendingNotificationRequests(withIdentifiers: oldNotificationIDs)
         var scheduled = 0
         var alarmKitCount = 0
         var fallbackCount = 0
@@ -115,6 +119,7 @@ public class DiaryAlarmsPlugin: CAPPlugin, CAPBridgedPlugin {
                       let id = UUID(uuidString: idText),
                       let label = item["label"] as? String else { continue }
                 let repeatDaily = (item["repeatDaily"] as? Bool) ?? false
+                try? AlarmManager.shared.cancel(id: id)
                 let alert = AlarmPresentation.Alert(
                     title: LocalizedStringResource(stringLiteral: label),
                     stopButton: AlarmButton(text: "Stop", textColor: .white, systemImageName: "stop.fill")
@@ -167,7 +172,7 @@ public class DiaryAlarmsPlugin: CAPPlugin, CAPBridgedPlugin {
                     components.timeZone = TimeZone(identifier: zoneName)
                 }
                 let trigger = UNCalendarNotificationTrigger(dateMatching: components, repeats: repeatDaily)
-                try await center.add(UNNotificationRequest(identifier: id, content: content, trigger: trigger))
+                try await center.add(UNNotificationRequest(identifier: "himeet-diary-" + id, content: content, trigger: trigger))
                 scheduled += 1
                 fallbackCount += 1
             }

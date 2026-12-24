@@ -64,13 +64,13 @@ class DiaryAlarmsPlugin : Plugin() {
             call.reject("alarms_required")
             return
         }
-        val manager = context.getSystemService(Context.ALARM_SERVICE) as AlarmManager
-        if (Build.VERSION.SDK_INT >= 31 && !manager.canScheduleExactAlarms()) {
-            call.reject("exact_alarm_permission_required")
-            return
-        }
         try {
             DiaryAlarmStore.replace(context, alarms)
+            val manager = context.getSystemService(Context.ALARM_SERVICE) as AlarmManager
+            if (Build.VERSION.SDK_INT >= 31 && !manager.canScheduleExactAlarms()) {
+                call.reject("exact_alarm_permission_required")
+                return
+            }
             call.resolve(JSObject().put("scheduled", DiaryAlarmStore.scheduleAll(context)))
         } catch (error: Exception) {
             call.reject("alarm_sync_failed", error)

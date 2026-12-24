@@ -46,7 +46,7 @@ export default function SearchClient() {
   finally{setTranslating("");}
  }
  const groupOrder=["communities","profiles","posts","ads","services"]; const groups=data?groupOrder.map(key=>[key,data.internal?.[key]||[]] as [string,Item[]]).filter(([,items])=>items.length):[];
- const resultHref=(item:Item)=>item.type==="community"?`/communities/?q=${encodeURIComponent(searchedQuery.slice(0,40))}`:item.type==="service"?`/services/?q=${encodeURIComponent(searchedQuery)}`:item.url;
+ const resultHref=(item:Item)=>item.type==="service"?`/services/?q=${encodeURIComponent(searchedQuery)}`:item.url;
  return <main className="mx-auto w-full max-w-5xl px-3 py-7 sm:px-5">
   <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
    <Link href="/" className="inline-flex min-h-11 items-center gap-2 rounded-xl border border-violet-200 bg-white px-4 py-2 text-sm font-bold text-violet-700 shadow-sm hover:bg-violet-50 dark:border-white/10 dark:bg-slate-900 dark:text-violet-300 dark:hover:bg-white/5">← {ru?"Вернуться в HiMeet":"Back to HiMeet"}</Link>

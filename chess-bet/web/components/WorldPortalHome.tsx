@@ -182,7 +182,7 @@ export default function WorldPortalHome() {
       .then((data) => { if (!active) return; const now = Date.now(); const freshItems = Array.isArray(data.items) ? data.items.filter((item) => { const published = Date.parse(item.publishedAt); return Number.isFinite(published) && published <= now + 10 * 60_000 && now - published <= 72 * 60 * 60_000; }) : []; if (data.ok) { const response = { ...data, items: freshItems }; setNews(response); setNewsOffline(false); if (freshItems.length) saveNews(cacheKey, response); setNewsError(freshItems.length === 0); } else { setNewsError(!saved); } })
       .catch(() => { if (active) { setNewsOffline(true); setNewsError(!saved); } });
     return () => { active = false; };
-  }, [lang, newsLocation?.city, newsLocation?.region, newsLocation?.country, newsLocation?.countryCode]);
+  }, [lang, newsLocation?.city, newsLocation?.region, newsLocation?.country, newsLocation?.countryCode, newsOffline]);
   useEffect(() => {
     let active = true;
     const countryCode = newsLocation?.countryCode?.toUpperCase();

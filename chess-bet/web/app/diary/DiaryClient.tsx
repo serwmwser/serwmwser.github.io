@@ -1390,8 +1390,13 @@ export default function DiaryClient() {
             <button type="button" onClick={() => { setDayOpen(false); setDayComposerOpen(false); }} className="rounded-xl border px-3 py-2 text-sm">{t.backToCalendar}</button>
           </header>
           {dayComposerOpen && <section className="mb-4 rounded-2xl border border-violet-400/40 bg-violet-500/5 p-3 sm:p-4">
-            <div className="mb-3 flex items-center justify-between gap-2"><h3 className="font-semibold">{t.newDayNote} · {String(dayHour).padStart(2, "0")}:00</h3>
+            <div className="mb-3 flex items-center justify-between gap-2"><h3 className="font-semibold">{t.newEntry} · {String(dayHour).padStart(2, "0")}:00</h3>
               <button type="button" onClick={() => { setDayComposerOpen(false); clearEditor(); }} className="text-sm underline opacity-70">{t.cancelEdit}</button></div>
+            <label className="mb-2 block text-sm"><span className="mb-1 block opacity-70">{t.entryType}</span>
+              <select value={kind} onChange={event => setKind(event.target.value as "note" | "task" | "event")} className="w-full rounded-xl border bg-transparent px-3 py-2.5">
+                <option value="note">{t.note}</option><option value="task">{t.task}</option><option value="event">{t.event}</option>
+              </select>
+            </label>
             <label className="mb-2 block text-sm"><span className="mb-1 block opacity-70">{t.sphere}</span>
               <select value={category} onChange={event => setCategory(event.target.value)} className="w-full rounded-xl border bg-transparent px-3 py-2.5">
                 {selectableCategories.map(item => <option key={item.key} value={item.key}>{emoji[item.key] || "📌"} {t.spheres[item.key as keyof typeof t.spheres] || item.title}</option>)}

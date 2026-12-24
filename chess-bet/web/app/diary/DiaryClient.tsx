@@ -1101,6 +1101,7 @@ export default function DiaryClient() {
                 <p className="text-xs opacity-60">{showEmptyHours ? (isRu ? "Показаны все часы дня" : "All hours are shown") : (isRu ? "Показаны только часы с записями" : "Only hours with entries are shown")}</p>
                 <button type="button" onClick={() => setShowEmptyHours(value => !value)} className="rounded-lg border px-3 py-2 text-xs font-semibold">{showEmptyHours ? (isRu ? "Скрыть пустые часы" : "Hide empty hours") : (isRu ? "Показать все 24 часа" : "Show all 24 hours")}</button>
               </div>
+              {selectedEntries.length === 0 && !showEmptyHours && <p className="rounded-xl border p-4 text-sm opacity-60">{t.noEntriesForDay}</p>}
               {Array.from({ length: 24 }, (_, hour) => {
                 const hourEntries = selectedEntries.filter(entry => new Date(when(entry)!).getHours() === hour);
                 if (!showEmptyHours && hourEntries.length === 0) return null;

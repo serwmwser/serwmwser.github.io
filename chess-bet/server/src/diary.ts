@@ -844,6 +844,12 @@ export async function handleDiary(req: http.IncomingMessage, res: http.ServerRes
         const type = body.type === undefined ? String(owned.type) : String(body.type);
         if (!["note", "task", "event"].includes(type)) return send(res, 400, { ok: false, error: "bad_type" });
         if (!SPHERES.some((s) => s[0] === category)) return send(res, 400, { ok: false, error: "bad_category" });
+        const wasSensitive = SPHERES.some((s) => s[0] === owned.category_key && s[5] === "sensitive");
+        const willBeSensitive = SPHERES.some((s) => s[0] === category && s[5] === "sensitive");
+        if (wasSensitive !== willBeSensitive) {
+          const hasAttachments = database.prepare("SELECT 1 FROM diary_attachments WHERE entry_id=? AND user_id=? LIMIT 1").get(id, viewer);
+          if (hasAttachments) return send(res, 409, { ok: false, error: "attachments_require_reupload" });
+        }
         const dueAt = body.due_at === undefined ? (owned.due_at == null ? null : Number(owned.due_at)) : body.due_at === null || body.due_at === "" ? null : Number(body.due_at);
         const startAt = body.start_at === undefined ? (owned.start_at == null ? null : Number(owned.start_at)) : body.start_at === null || body.start_at === "" ? null : Number(body.start_at);
         const endAt = body.end_at === undefined ? (owned.end_at == null ? null : Number(owned.end_at)) : body.end_at === null || body.end_at === "" ? null : Number(body.end_at);

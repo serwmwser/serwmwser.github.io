@@ -381,7 +381,7 @@ function processDiaryDue(): void {
     const next = alarm.repeat_daily ? nextAlarmAfter(alarm.time_of_day, alarm.tz || "UTC", dueAt + 60_000) : null;
     const result = database.prepare("UPDATE diary_tools SET last_fired_at=?,next_fire_at=?,enabled=?,updated_at=? WHERE id=? AND user_id=? AND enabled=1 AND next_fire_at=?")
       .run(dueAt, next, alarm.repeat_daily ? 1 : 0, now, alarm.id, alarm.user_id, dueAt);
-    if (result.changes) pushTo(alarm.user_id, { title: "HiMeet · Alarm", body: alarm.label || "Your alarm is ringing.", url: "/diary/", tag: "diary-alarm-" + alarm.id });
+    if (result.changes) pushTo(alarm.user_id, { title: "HiMeet · Alarm", body: alarm.label || "Your alarm is ringing.", url: "/diary/", tag: "diary-alarm-" + alarm.id, alarm: true });
   }
   const sessions = database.prepare("SELECT id,user_id,mode,planned_seconds,elapsed_seconds,current_started_at FROM diary_pomodoro_sessions WHERE status='running'").all() as { id: string; user_id: string; mode: string; planned_seconds: number; elapsed_seconds: number; current_started_at: number | null }[];
   for (const session of sessions) {

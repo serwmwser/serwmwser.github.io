@@ -846,6 +846,20 @@ export async function handleDiary(req: http.IncomingMessage, res: http.ServerRes
         if (!SPHERES.some((s) => s[0] === category)) return send(res, 400, { ok: false, error: "bad_category" });
         const wasSensitive = SPHERES.some((s) => s[0] === owned.category_key && s[5] === "sensitive");
         const willBeSensitive = SPHERES.some((s) => s[0] === category && s[5] === "sensitive");
+        const dueAt = body.due_at === undefined ? (owned.due_at == null ? null : Number(owned.due_at)) : body.due_at === null || body.due_at === "" ? null : Number(body.due_at);
+        const startAt = body.start_at === undefined ? (owned.start_at == null ? null : Number(owned.start_at)) : body.start_at === null || body.start_at === "" ? null : Number(body.start_at);
+        const endAt = body.end_at === undefined ? (owned.end_at == null ? null : Number(owned.end_at)) : body.end_at === null || body.end_at === "" ? null : Number(body.end_at);
+        if ([dueAt, startAt, endAt].some((v) => v !== null && (!Number.isSafeInteger(v) || v < 0))) return send(res, 400, { ok: false, error: "bad_date" });
+        if (startAt !== null && endAt !== null && endAt < startAt) return send(res, 400, { ok: false, error: "bad_date_range" });
+        const status = body.status === undefined ? String(owned.status) : clean(body.status, 24);
+        if (!["open", "done", "cancelled", "in_progress"].includes(status)) return send(res, 400, { ok: false, error: "bad_status" });
+        const requestedTags = body.tag_ids === undefined ? null : normalizeTagIds(body.tag_ids);
+        if (body.tag_ids !== undefined && !requestedTags) return send(res, 400, { ok: false, error: "bad_tags" });
+        if (requestedTags && !tagsBelongToUser(database, viewer, requestedTags)) return send(res, 400, { ok: false, error: "bad_tags" });
+        const sensitive = SPHERES.some((s) => s[0] === category && s[5] === "sensitive");
+        const safeTitle = protect(title, sensitive);
+        const safeBody = protect(bodyMd, sensitive);
+        const safePlain = protect(bodyMd.replace(/[#*_\x60>!()-]/g, " ").slice(0, 40_000), sensitive);
         const stagedAttachments: { id: string; oldStorageKey: string; newStorageKey: string; fileName: string }[] = [];
         if (wasSensitive !== willBeSensitive) {
           const attachments = database.prepare("SELECT id,file_name,storage_key,encrypted FROM diary_attachments WHERE entry_id=? AND user_id=?")
@@ -855,7 +869,7 @@ export async function handleDiary(req: http.IncomingMessage, res: http.ServerRes
           fs.chmodSync(dir, 0o700);
           try {
             for (const attachment of attachments) {
-              if (!/^[a-f0-9-]{36}\\.bin$/i.test(attachment.storage_key)) throw new Error("diary_attachment_storage_key_invalid");
+              if (!/^[a-f0-9-]{36}\.bin$/i.test(attachment.storage_key)) throw new Error("diary_attachment_storage_key_invalid");
               const oldPath = path.join(dir, attachment.storage_key);
               if (!fs.existsSync(oldPath)) throw new Error("diary_attachment_file_missing");
               const stored = fs.readFileSync(oldPath);
@@ -877,20 +891,6 @@ export async function handleDiary(req: http.IncomingMessage, res: http.ServerRes
             throw error;
           }
         }
-        const dueAt = body.due_at === undefined ? (owned.due_at == null ? null : Number(owned.due_at)) : body.due_at === null || body.due_at === "" ? null : Number(body.due_at);
-        const startAt = body.start_at === undefined ? (owned.start_at == null ? null : Number(owned.start_at)) : body.start_at === null || body.start_at === "" ? null : Number(body.start_at);
-        const endAt = body.end_at === undefined ? (owned.end_at == null ? null : Number(owned.end_at)) : body.end_at === null || body.end_at === "" ? null : Number(body.end_at);
-        if ([dueAt, startAt, endAt].some((v) => v !== null && (!Number.isSafeInteger(v) || v < 0))) return send(res, 400, { ok: false, error: "bad_date" });
-        if (startAt !== null && endAt !== null && endAt < startAt) return send(res, 400, { ok: false, error: "bad_date_range" });
-        const status = body.status === undefined ? String(owned.status) : clean(body.status, 24);
-        if (!["open", "done", "cancelled", "in_progress"].includes(status)) return send(res, 400, { ok: false, error: "bad_status" });
-        const requestedTags = body.tag_ids === undefined ? null : normalizeTagIds(body.tag_ids);
-        if (body.tag_ids !== undefined && !requestedTags) return send(res, 400, { ok: false, error: "bad_tags" });
-        if (requestedTags && !tagsBelongToUser(database, viewer, requestedTags)) return send(res, 400, { ok: false, error: "bad_tags" });
-        const sensitive = SPHERES.some((s) => s[0] === category && s[5] === "sensitive");
-        const safeTitle = protect(title, sensitive);
-        const safeBody = protect(bodyMd, sensitive);
-        const safePlain = protect(bodyMd.replace(/[#*_\x60>!()-]/g, " ").slice(0, 40_000), sensitive);
         try {
           database.transaction(() => {
             for (const attachment of stagedAttachments) {

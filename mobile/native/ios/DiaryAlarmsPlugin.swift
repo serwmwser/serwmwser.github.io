@@ -109,6 +109,11 @@ public class DiaryAlarmsPlugin: CAPPlugin, CAPBridgedPlugin {
     private func apply(_ alarms: [[String: Any]], replacing previous: [[String: Any]]) async throws -> [String: Any] {
         let oldNotificationIDs = previous.compactMap { $0["id"] as? String }.map { "himeet-diary-" + $0 }
         UNUserNotificationCenter.current().removePendingNotificationRequests(withIdentifiers: oldNotificationIDs)
+        if #available(iOS 26.0, *) {
+            for id in previous.compactMap({ ($0["id"] as? String).flatMap(UUID.init(uuidString:)) }) {
+                try? AlarmManager.shared.cancel(id: id)
+            }
+        }
         var scheduled = 0
         var alarmKitCount = 0
         var fallbackCount = 0
@@ -119,7 +124,6 @@ public class DiaryAlarmsPlugin: CAPPlugin, CAPBridgedPlugin {
                       let id = UUID(uuidString: idText),
                       let label = item["label"] as? String else { continue }
                 let repeatDaily = (item["repeatDaily"] as? Bool) ?? false
-                try? AlarmManager.shared.cancel(id: id)
                 let alert = AlarmPresentation.Alert(
                     title: LocalizedStringResource(stringLiteral: label),
                     stopButton: AlarmButton(text: "Stop", textColor: .white, systemImageName: "stop.fill")

@@ -1547,3 +1547,14 @@ At the time this section was written, frontend validation was still running. Thi
 - VPS backend synchronization was performed by updating only `chess-bet/server/src/search.ts` from `origin/main`, after saving the previous file as a timestamped backup. Server `npm run typecheck` passed and the operator confirmed `systemctl is-active chessbet` returned `active` after restart.
 - No general `git pull`, reset or clean was used; other local files and backups were left untouched. This does not constitute a full production browser acceptance of unified search or HiMeet World.
 - Next acceptance work remains: browser-check the HiMeet World portal on mobile and desktop, including news, weather, currency, GPS/IP location refresh, radio/audio, Navigator main page and all eight categories, and internal/external links. Preserve the Navigator architecture in §13.33: no embedded third-party map iframes; map/search/directions are opened only after an explicit user action in a separate tab.
+
+
+### 13.61. HiMeet World news and geolocation stability — PR #73 (25.12.2026)
+
+- PR #73: https://github.com/serwmwser/serwmwser.github.io/pull/73; target branch: `main`; implementation branch: `fix/world-news-location-stability-20261225`.
+- Frontend-only scope: `web/components/LocationManager.tsx` and `web/components/WorldPortalHome.tsx`. No backend, VPS service, production database, calls, payments, services marketplace, book files or Navigator map architecture were changed.
+- Location refresh now preserves the last saved usable location while a new GPS/IP lookup is in progress or unavailable. A monotonically increasing request version prevents an older overlapping lookup from overwriting a newer result.
+- When GPS coordinates are available but reverse geocoding cannot resolve a city or country, IP geolocation may supply approximate place labels; the precise GPS coordinates are retained.
+- World news keeps the last usable cached headlines when the API temporarily returns an empty feed or fails, marking retained items stale instead of replacing them with an empty list. A fresh API response still replaces and refreshes the cache.
+- GitHub Actions for PR head `51ed36a383e31c2ffa2346c39811b6373f191f34`: `server` and `web` checks completed successfully. This confirms CI validation only; production browser acceptance and live news/geolocation behavior remain to be verified after deployment.
+- No VPS update is required for this frontend-only PR. Do not claim production deployment until the GitHub Pages build and deploy workflow for the merge commit has completed successfully.

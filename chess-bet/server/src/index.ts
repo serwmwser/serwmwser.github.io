@@ -741,7 +741,7 @@ const server = http.createServer((req, res) => {
   if (geoBlocked(req)) { res.writeHead(451).end("unavailable in your region"); return; }
   if (origin && originOk(origin)) {
     res.setHeader("Access-Control-Allow-Origin", origin);
-    res.setHeader("Access-Control-Allow-Methods", "GET, POST, OPTIONS");
+    res.setHeader("Access-Control-Allow-Methods", "GET, POST, PUT, PATCH, DELETE, OPTIONS");
     res.setHeader("Access-Control-Allow-Headers", "Content-Type, Authorization, X-Wallet, X-Guest");
   }
   if (req.method === "OPTIONS") { res.writeHead(204).end(); return; }

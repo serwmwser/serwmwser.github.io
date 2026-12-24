@@ -560,7 +560,7 @@ export async function handleDiary(req: http.IncomingMessage, res: http.ServerRes
       if (type === "alarm") {
         const timeOfDay = clean(body.time_of_day, 5);
         const tz = clean(body.tz, 80) || "UTC";
-        if (!/^([01]\\d|2[0-3]):[0-5]\\d$/.test(timeOfDay)) return send(res, 400, { ok: false, error: "bad_alarm_time" });
+        if (!/^([01]\d|2[0-3]):[0-5]\d$/.test(timeOfDay)) return send(res, 400, { ok: false, error: "bad_alarm_time" });
         try { new Intl.DateTimeFormat("en", { timeZone: tz }); } catch { return send(res, 400, { ok: false, error: "bad_timezone" }); }
         const repeatDaily = body.repeat_daily === false ? 0 : 1;
         const nextFireAt = nextAlarmAfter(timeOfDay, tz, now);

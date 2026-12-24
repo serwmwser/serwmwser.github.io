@@ -193,23 +193,18 @@ export default function WorldPortalHome() {
     let active = true;
     const countryCode = newsLocation?.countryCode?.toUpperCase();
     const region = newsLocation?.region?.trim();
-    if (!countryCode) {
-      setRadioStations([]);
-      setRadioLoading(false);
-      return () => { active = false; };
-    }
     setRadioLoading(true);
     setRadioError(false);
     const loadStations = async () => {
       try {
         const fetchStations = async (state?: string) => {
           const params = new URLSearchParams({
-            countrycode: countryCode,
             limit: "25",
             hidebroken: "true",
             order: "clickcount",
             reverse: "true",
           });
+          if (countryCode) params.set("countrycode", countryCode);
           if (state) params.set("state", state);
           const response = await fetch(`https://de1.api.radio-browser.info/json/stations/search?${params.toString()}`, {
             signal: AbortSignal.timeout(9000),

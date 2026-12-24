@@ -277,7 +277,7 @@ export default function DiaryClient() {
     return () => { alive = false; };
   }, [token, headers, t.pushEnabled]);
   useEffect(() => {
-    if (activeTab !== "voice" && voiceListening && !recording) {
+    if (activeTab !== "voice" && voiceListening && !recording && !captureTranscriptRef.current) {
       recognitionRef.current?.stop();
       recognitionRef.current = null;
       setVoiceListening(false);
@@ -1401,9 +1401,14 @@ export default function DiaryClient() {
             <textarea value={body} onChange={event => setBody(event.target.value)} maxLength={40000} rows={3} placeholder={t.entryBody} className="w-full resize-y rounded-xl border bg-transparent px-3 py-3" />
             <div className="mt-3 flex flex-wrap gap-2">
               <label className="cursor-pointer rounded-full border px-3 py-2 text-xs font-semibold">{t.addFiles}<input type="file" multiple className="sr-only" accept="image/*,application/pdf,text/plain,text/csv,application/msword,application/vnd.openxmlformats-officedocument.wordprocessingml.document,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,application/vnd.openxmlformats-officedocument.presentationml.presentation,audio/*" onChange={event => { const chosen = Array.from(event.target.files || []); const valid = chosen.filter(file => file.size <= 4 * 1024 * 1024); if (valid.length !== chosen.length) setError(t.fileTooLarge); setPendingFiles(current => [...current, ...valid]); event.currentTarget.value = ""; }} /></label>
-              <button type="button" onClick={() => void toggleRecording()} className={"rounded-full px-3 py-2 text-xs font-semibold text-white " + (recording ? "bg-rose-600" : "bg-violet-600")}>{recording ? t.stopRecording : t.recordVoice}</button>
-              <button type="button" onClick={saveEntry} disabled={saving || recording || (!title.trim() && !body.trim() && pendingFiles.length === 0)} className="diary-primary rounded-full px-4 py-2 text-xs font-semibold text-white disabled:opacity-50">{saving ? t.saving : t.save}</button>
+              <button type="button" onClick={() => void toggleRecording()} disabled={!recording && !saveVoiceAudio && !saveVoiceTranscript} className={"rounded-full px-3 py-2 text-xs font-semibold text-white disabled:opacity-40 " + (recording ? "bg-rose-600" : "bg-violet-600")}>{recording ? t.stopRecording : t.recordVoice}</button>
+              <button type="button" onClick={saveEntry} disabled={saving || recording || voiceListening || (!title.trim() && !body.trim() && pendingFiles.length === 0 && savedAttachments.length === 0)} className="diary-primary rounded-full px-4 py-2 text-xs font-semibold text-white disabled:opacity-50">{saving ? t.saving : t.save}</button>
             </div>
+            <div className="mt-2 flex flex-wrap gap-3 text-xs">
+              <label className="flex items-center gap-2"><input type="checkbox" checked={saveVoiceAudio} disabled={recording} onChange={event => setSaveVoiceAudio(event.target.checked)} />{t.keepVoiceAudio}</label>
+              <label className="flex items-center gap-2"><input type="checkbox" checked={saveVoiceTranscript} disabled={recording} onChange={event => { setSaveVoiceTranscript(event.target.checked); if (!event.target.checked) { recognitionRef.current?.stop(); captureTranscriptRef.current = false; } }} />{t.keepVoiceTranscript}</label>
+            </div>
+            {saveVoiceTranscript && <label className="mt-2 flex items-start gap-2 text-xs opacity-80"><input type="checkbox" checked={voiceConsent} onChange={event => { const allowed = event.target.checked; setVoiceConsent(allowed); if (!allowed) stopVoiceRecognition(); }} className="mt-0.5" /><span>{t.voiceConsent}</span></label>}
             {pendingFiles.length > 0 && <ul className="mt-3 space-y-1 text-xs">{pendingFiles.map((file, index) => <li key={file.name + file.lastModified + index} className="flex items-center justify-between gap-2"><span className="min-w-0 truncate">{file.name}</span><button type="button" onClick={() => setPendingFiles(current => current.filter(item => item !== file))} className="shrink-0 underline">{t.removeFile}</button></li>)}</ul>}
             <p className="mt-2 text-xs opacity-60">{t.attachmentHint}</p>
           </section>}

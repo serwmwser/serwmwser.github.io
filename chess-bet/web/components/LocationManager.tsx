@@ -13,6 +13,10 @@ function publishLocation(value: HiMeetLocation) {
   try { localStorage.setItem(KEY, JSON.stringify(value)); } catch { /* storage may be disabled */ }
   window.dispatchEvent(new CustomEvent(EVENT, { detail: value }));
 }
+function clearSavedLocation() {
+  try { localStorage.removeItem(KEY); } catch { /* storage may be disabled */ }
+  window.dispatchEvent(new CustomEvent(EVENT, { detail: null }));
+}
 async function resolveLocation(latitude: number, longitude: number): Promise<HiMeetLocation> {
   const value: HiMeetLocation = { latitude, longitude, source: "gps", updatedAt: Date.now() };
   publishLocation(value);
@@ -59,6 +63,7 @@ async function resolveIpLocation(): Promise<HiMeetLocation> {
   return value;
 }
 function requestLocation(): Promise<HiMeetLocation> {
+  clearSavedLocation();
   return new Promise((resolve, reject) => {
     const fallback = () => {
       void resolveIpLocation().then(resolve).catch(reject);
@@ -72,28 +77,15 @@ function requestLocation(): Promise<HiMeetLocation> {
   });
 }
 
+export async function refreshHiMeetLocation(): Promise<HiMeetLocation> {
+  return requestLocation();
+}
+
 export function LocationSync() {
   useEffect(() => {
-    let active = true;
-    const fallbackToNetworkLocation = async () => {
-      try {
-        await resolveIpLocation();
-      } catch {
-        /* Keep the last saved location if both GPS and network lookup fail. */
-      }
-    };
-    if (navigator.geolocation) {
-      navigator.geolocation.getCurrentPosition(
-        position => {
-          if (active) void resolveLocation(position.coords.latitude, position.coords.longitude).catch(() => undefined);
-        },
-        () => { if (active) void fallbackToNetworkLocation(); },
-        { enableHighAccuracy: false, timeout: 8000, maximumAge: 10 * 60 * 1000 }
-      );
-    } else {
-      void fallbackToNetworkLocation();
-    }
-    return () => { active = false; };
+    // Resolve a fresh location on app startup so a previous VPN/IP position
+    // is never silently kept after the network changes.
+    void requestLocation().catch(() => undefined);
   }, []);
   return null;
 }
@@ -111,7 +103,7 @@ export function LocationSettings({ lang }: { lang: string }) {
   }, []);
   const detect = async () => {
     setBusy(true); setError("");
-    try { setLocation(await requestLocation()); }
+    try { setLocation(await refreshHiMeetLocation()); }
     catch (e) {
       const code = (e as GeolocationPositionError)?.code;
       setError(code === 1

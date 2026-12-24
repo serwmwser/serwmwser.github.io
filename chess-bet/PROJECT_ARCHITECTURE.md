@@ -1441,3 +1441,33 @@ Diary не позиционировать как ещё один список д
 - Порог свежести 72 часа, максимум 10 материалов в API и 40 в серверном кэше, оригинальные URL и бесплатные RSS-источники сохранены. Старые новости не возвращаются как свежие; при отсутствии свежих материалов остаётся stale/empty состояние.
 - Изменён только `server/src/worldNews.ts` и эта техническая карта. Frontend, авторизация, звонки, платежи, БД, книга и локальные файлы VPS не затрагиваются.
 - Проверка production API и синхронизация backend на VPS обязательны отдельно: Pages/GitHub Actions не разворачивают этот модуль на VPS. До этого PR не считать опубликованным.
+
+### 13.53. Diary: исправление CORS для редактирования записей (24.12.2026)
+
+- Причина ошибки браузера `Failed to fetch` при сохранении изменений: общий HTTP-сервер отвечал на CORS preflight `OPTIONS`, но `Access-Control-Allow-Methods` содержал только `GET, POST, OPTIONS`. Запросы Diary `PATCH` (редактирование записи), `PUT` (настройки/категории) и `DELETE` (удаление вложений/инструментов) блокировались браузером до попадания в обработчик Diary.
+- Исправление: разрешить `GET, POST, PUT, PATCH, DELETE, OPTIONS` в CORS. Не менять auth/session, владельца записи, API payload, звонки, платежи или базу данных.
+- Проверка: подтвердить preflight для `PATCH`, `PUT`, `DELETE` с origin HiMeet и выполнить CI/typecheck/build. Реальную проверку на production выполнять только после отдельного согласованного deploy.
+- Голосовая запись сейчас сохраняется как приватное аудиовложение; распознавание в интерфейсе реализовано отдельным browser SpeechRecognition сценарием вкладки «Голос». Автоматическая транскрибация каждого MediaRecorder-файла и совместное редактирование аудио+текста пока не подтверждены как реализованные. Не считать эту часть завершённой до реализации и тестов STT pipeline из §13.26.
+### 13.54. Diary voice, Navigator location refresh and World News recovery (24.12.2026)
+
+**Diary voice**
+- Recording in the entry editor can save audio, transcript, or both. Audio is stored through the existing private Diary attachment API; the transcript is inserted into the editable entry body and saved by the normal entry create/update request.
+- Browser speech recognition runs alongside MediaRecorder only after the user explicitly accepts the existing disclosure that processing may be performed by the browser's speech provider. The transcript remains editable before and after saving.
+- During editing, saved private attachments are loaded into the editor and can be removed independently; changing transcript text does not delete the audio attachment. Audio-only mode does not request speech-recognition consent; transcript-only mode requires consent.
+- Browser support for SpeechRecognition is not universal. When unavailable, audio recording remains possible; transcription requires a supported browser. This is a browser-provider integration, not a server-side Whisper/STT service.
+
+**Navigator**
+- Startup and explicit Navigator refresh now discard the previously stored position before requesting a fresh browser GPS position (maximumAge: 0); if GPS is denied/unavailable, IP geolocation is requested again. If both lookups fail, stale VPN-derived coordinates are not left displayed.
+- Navigator main page has an explicit “Refresh location” action. The resulting location event updates the shared saved location used by local news/weather/category pages.
+
+**HiMeet World News**
+- Added The Guardian, France 24 and NPR World as additional RSS sources alongside existing feeds.
+- Local Google News RSS requests now use a 12-second timeout and one retry.
+- When the global news cache is old and contains no fresh items within the 72-hour policy, the API now waits for refresh instead of immediately returning an empty list while a background refresh runs.
+- The portal has a manual refresh action that retries after API errors. Local news still falls back to global news when no fresh local items are available.
+- Production availability still requires deploying the updated server/src/worldNews.ts to the actual VPS backend and checking /api/world-news; GitHub Pages CI alone does not update the VPS.
+
+**Boundaries and acceptance**
+- No changes to Google/Telegram auth/session, wallet/payment, calls, Services/escrow, chess gameplay, book files/paths or production DB.
+- CORS preflight now allows GET/POST/PUT/PATCH/DELETE/OPTIONS so Diary entry edits and attachment deletion can reach their owner-checked API handlers.
+- Required CI: server typecheck, frontend typecheck and production build. Browser acceptance: save audio only, transcript only and both; edit transcript without losing audio; remove audio separately; refresh location after VPN disconnect; verify local and world news after VPS backend deployment.

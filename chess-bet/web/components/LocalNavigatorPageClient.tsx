@@ -1,7 +1,7 @@
 "use client";
 import Link from "next/link";
 import { useEffect, useState } from "react";
-import { getSavedHiMeetLocation, HIMEET_LOCATION_EVENT } from "@/components/LocationManager";
+import { getSavedHiMeetLocation, HIMEET_LOCATION_EVENT, refreshHiMeetLocation } from "@/components/LocationManager";
 import { useApp } from "@/lib/ctx";
 type LocationValue = { latitude:number; longitude:number; city?:string; region?:string; country?:string; source?:"gps"|"ip" };
 const PLACES = [
@@ -15,8 +15,9 @@ const PLACES = [
  {slug:"attractions",icon:"🏛️",ru:"Достопримечательности",en:"Attractions",query:"tourist attraction"}
 ];
 export default function LocalNavigatorPageClient(){
- const {lang}=useApp(); const ru=lang==="ru"; const [location,setLocation]=useState<LocationValue|null>(null);
- useEffect(()=>{setLocation(getSavedHiMeetLocation());const update=(e:Event)=>setLocation((e as CustomEvent<LocationValue>).detail||null);window.addEventListener(HIMEET_LOCATION_EVENT,update);return()=>window.removeEventListener(HIMEET_LOCATION_EVENT,update)},[]);
+ const {lang}=useApp(); const ru=lang==="ru"; const [location,setLocation]=useState<LocationValue|null>(null); const [locating,setLocating]=useState(false); const [locationError,setLocationError]=useState("");
+ useEffect(()=>{setLocation(getSavedHiMeetLocation());const update=(e:Event)=>setLocation((e as CustomEvent<LocationValue|null>).detail||null);window.addEventListener(HIMEET_LOCATION_EVENT,update);return()=>window.removeEventListener(HIMEET_LOCATION_EVENT,update)},[]);
+ const refreshLocation=async()=>{setLocating(true);setLocationError("");try{setLocation(await refreshHiMeetLocation())}catch{setLocation(null);setLocationError(ru?"Не удалось обновить местоположение. Проверьте разрешение GPS и подключение к интернету.":"Could not refresh your location. Check GPS permission and your internet connection.")}finally{setLocating(false)}};
  const mapUrl=location?`https://www.openstreetmap.org/?mlat=${location.latitude}&mlon=${location.longitude}#map=15/${location.latitude}/${location.longitude}`:"";
  return <main className="mx-auto min-h-[65vh] w-full max-w-5xl min-w-0 overflow-x-clip px-3 py-8 sm:px-5">
   <Link href="/" className="text-sm font-bold text-violet-700 hover:underline dark:text-violet-300">← {ru?"Назад в HiMeet World":"Back to HiMeet World"}</Link>
@@ -25,6 +26,8 @@ export default function LocalNavigatorPageClient(){
     <h1 className="mt-2 text-3xl font-black text-slate-950 dark:text-white">{ru?"Навигатор рядом":"Explore nearby"}</h1>
     <p className="mt-2 text-sm text-slate-600 dark:text-slate-300">{location?[location.city,location.region,location.country].filter(Boolean).join(", ")||(ru?"Ваше местоположение":"Your location"):(ru?"Местоположение пока не определено":"Location is not available yet")}</p>
     {location?.source==="ip"&&<p className="mt-2 text-xs text-amber-700 dark:text-amber-300">{ru?"Местоположение определено приблизительно по IP. Для точности разрешите GPS.":"Location is approximate from IP. Allow GPS for better accuracy."}</p>}
+    <button type="button" onClick={()=>void refreshLocation()} disabled={locating} className="mt-4 inline-flex min-h-10 items-center rounded-xl border border-violet-300 px-4 py-2 text-sm font-bold text-violet-800 disabled:opacity-50 dark:border-violet-300/30 dark:text-violet-200">{locating?(ru?"Обновляем местоположение…":"Refreshing location…"):(ru?"Обновить местоположение":"Refresh location")}</button>
+    {locationError&&<p role="status" className="mt-2 text-xs text-rose-600">{locationError}</p>}
    </header>
    {location?<div className="px-5 pb-2 sm:px-8"><a href={mapUrl} target="_blank" rel="noopener noreferrer" className="flex min-h-14 items-center justify-center rounded-2xl border border-violet-200 bg-violet-50 px-4 text-center text-sm font-bold text-violet-800 transition hover:bg-violet-100 dark:border-violet-300/20 dark:bg-violet-400/10 dark:text-violet-200">{ru?"Открыть карту моего района ↗":"Open my area map ↗"}</a></div>:<section className="p-5 sm:p-8"><p className="rounded-xl bg-slate-50 p-4 text-sm text-slate-600 dark:bg-white/5 dark:text-slate-300">{ru?"Разрешите доступ к местоположению в браузере или настройте его в HiMeet.":"Allow location access in your browser or configure it in HiMeet."}</p><Link href="/settings/" className="mt-3 inline-flex min-h-11 items-center rounded-xl bg-violet-600 px-4 text-sm font-bold text-white">{ru?"Настроить геолокацию":"Set up location"}</Link></section>}
    <section className="p-5 sm:p-8"><h2 className="mb-3 text-lg font-extrabold text-slate-900 dark:text-white">{ru?"Что находится рядом":"Find places nearby"}</h2>

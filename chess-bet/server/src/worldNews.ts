@@ -14,6 +14,9 @@ const FEEDS = [
   { url: "https://feeds.bbci.co.uk/news/world/rss.xml", source: "BBC News" },
   { url: "https://rss.dw.com/rdf/rss-en-world", source: "DW" },
   { url: "https://news.un.org/feed/subscribe/en/news/all/rss.xml", source: "UN News" },
+  { url: "https://www.theguardian.com/world/rss", source: "The Guardian" },
+  { url: "https://www.france24.com/en/rss", source: "France 24" },
+  { url: "https://feeds.npr.org/1004/rss.xml", source: "NPR World" },
   { url: "https://tass.ru/rss/v2.xml", source: "ТАСС" },
   { url: "https://ria.ru/export/rss2/index.xml", source: "РИА Новости" },
 ];
@@ -195,7 +198,11 @@ export async function handleWorldNews(req: http.IncomingMessage, res: http.Serve
   if (req.method !== "GET") return send(405, { ok: false, error: "method" });
   if (!cache.updatedAt) loadCache();
   if (Date.now() - cache.updatedAt >= TTL) {
-    if (!cache.items.length) await refresh();
+    // An old non-empty cache can still contain zero items inside the 72-hour
+    // freshness window. Await refresh in that case instead of returning an
+    // empty news panel while the background refresh is still running.
+    const hasFreshCache = cache.items.some((item) => isFresh(item));
+    if (!hasFreshCache) await refresh();
     else void refresh();
   }
   const requested = (url.searchParams.get("lang") || "en").toLowerCase().slice(0, 2);
@@ -205,23 +212,31 @@ export async function handleWorldNews(req: http.IncomingMessage, res: http.Serve
   let selected = cache.items.filter((item) => isFresh(item)).sort((a, b) => Date.parse(b.publishedAt) - Date.parse(a.publishedAt)).slice(0, 10);
   let scope: "local" | "world" = "world";
   if (city && country && /^[A-Z]{2}$/.test(country)) {
-    try {
-      const regionLanguage: Record<string, string> = { NL: "nl", BE: "nl", DE: "de", FR: "fr", ES: "es", IT: "it", PT: "pt", GB: "en", US: "en", CA: "en", RU: "ru", UA: "uk", PL: "pl", TR: "tr", IN: "en", JP: "ja", KR: "ko", CN: "zh" };
-      const feedLanguage = regionLanguage[country] || requested;
-      const feedUrl = new URL("https://news.google.com/rss/search");
-      feedUrl.searchParams.set("q", city + " " + country);
-      feedUrl.searchParams.set("hl", feedLanguage);
-      feedUrl.searchParams.set("gl", country);
-      feedUrl.searchParams.set("ceid", country + ":" + feedLanguage);
-      const response = await fetch(feedUrl, { signal: AbortSignal.timeout(7000), headers: { "User-Agent": "HiMeetWorld/1.0 (+https://himeet.online)" } });
-      if (response.ok) {
+    const regionLanguage: Record<string, string> = { NL: "nl", BE: "nl", DE: "de", FR: "fr", ES: "es", IT: "it", PT: "pt", GB: "en", US: "en", CA: "en", RU: "ru", UA: "uk", PL: "pl", TR: "tr", IN: "en", JP: "ja", KR: "ko", CN: "zh" };
+    const feedLanguage = regionLanguage[country] || requested;
+    const feedUrl = new URL("https://news.google.com/rss/search");
+    feedUrl.searchParams.set("q", city + " " + country);
+    feedUrl.searchParams.set("hl", feedLanguage);
+    feedUrl.searchParams.set("gl", country);
+    feedUrl.searchParams.set("ceid", country + ":" + feedLanguage);
+    for (let attempt = 0; attempt < 2; attempt++) {
+      try {
+        const response = await fetch(feedUrl, {
+          signal: AbortSignal.timeout(12_000),
+          headers: { "User-Agent": "HiMeetWorld/1.0 (+https://himeet.online)", Accept: "application/rss+xml, application/xml, text/xml;q=0.9, */*;q=0.8" },
+        });
+        if (!response.ok) throw new Error("local_news_http_" + response.status);
         const localItems = parseFeed(await response.text(), "Local news")
           .filter((item) => isFresh(item))
           .sort((a, b) => Date.parse(b.publishedAt) - Date.parse(a.publishedAt))
           .slice(0, 10);
-        if (localItems.length) { selected = localItems; scope = "local"; }
+        if (localItems.length) { selected = localItems; scope = "local"; break; }
+        if (attempt === 1) console.warn("local-news: feed returned no fresh parseable items for", city, country);
+      } catch (error) {
+        if (attempt === 1) console.error("local-news:", (error as Error).message);
       }
-    } catch (error) { console.error("local-news:", (error as Error).message); }
+      if (attempt === 0) await new Promise((resolve) => setTimeout(resolve, 750));
+    }
   }
   const items = await translateItems(selected.slice(0, 10), requested);
   return send(200, {

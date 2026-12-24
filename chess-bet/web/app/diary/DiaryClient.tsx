@@ -179,6 +179,11 @@ export default function DiaryClient() {
   const [historyLoading, setHistoryLoading] = useState(false);
   const [restoringVersion, setRestoringVersion] = useState("");
   const [pendingFiles, setPendingFiles] = useState<File[]>([]);
+  const [savedAttachments, setSavedAttachments] = useState<Attachment[]>([]);
+  const [saveVoiceAudio, setSaveVoiceAudio] = useState(true);
+  const [saveVoiceTranscript, setSaveVoiceTranscript] = useState(true);
+  const transcriptBufferRef = useRef("");
+  const captureTranscriptRef = useRef(false);
   const [recording, setRecording] = useState(false);
   const recorderRef = useRef<MediaRecorder | null>(null);
   const streamRef = useRef<MediaStream | null>(null);
@@ -272,13 +277,13 @@ export default function DiaryClient() {
     return () => { alive = false; };
   }, [token, headers, t.pushEnabled]);
   useEffect(() => {
-    if (activeTab !== "voice" && voiceListening) {
+    if (activeTab !== "voice" && voiceListening && !recording && !captureTranscriptRef.current) {
       recognitionRef.current?.stop();
       recognitionRef.current = null;
       setVoiceListening(false);
     }
     if (activeTab !== "voice" && voiceSpeaking) stopAssistantSpeech();
-  }, [activeTab, voiceListening, voiceSpeaking]);
+  }, [activeTab, voiceListening, voiceSpeaking, recording]);
 
   useEffect(() => () => {
     recognitionRef.current?.stop();
@@ -327,14 +332,34 @@ export default function DiaryClient() {
     setShowTemplates(false); setMessage("");
   }
   function clearEditor() {
-    setEditing(""); setTitle(""); setBody(""); setKind("note"); setCategory("misc"); setDate(""); setTagIds([]); setPendingFiles([]);
+    setEditing(""); setTitle(""); setBody(""); setKind("note"); setCategory("misc"); setDate(""); setTagIds([]); setPendingFiles([]); setSavedAttachments([]); setSaveVoiceAudio(true); setSaveVoiceTranscript(true);
   }
-  function editEntry(entry: Entry) {
+  async function editEntry(entry: Entry) {
     setActiveTab("notes");
     setEditing(entry.id); setTitle(entry.title || ""); setBody(entry.body_md || "");
     setKind(entry.type); setCategory(entry.category_key); setDate(inputDate(entry.start_at || entry.due_at));
     setTagIds((entry.tags || []).map(tag => tag.id));
+    setSavedAttachments(entry.attachments || []);
+    setPendingFiles([]);
+    try {
+      const response = await fetch(API_URL + "/api/diary/entries/" + entry.id + "/attachments", { headers, cache: "no-store" });
+      const result = await response.json();
+      if (!response.ok || !result.ok) throw new Error(result.error || "attachments_load_failed");
+      setSavedAttachments(Array.isArray(result.attachments) ? result.attachments : []);
+    } catch (error) {
+      setError((error as Error).message);
+    }
     window.scrollTo({ top: 0, behavior: "smooth" });
+  }
+  async function removeSavedAttachment(attachment: Attachment) {
+    if (!editing) return;
+    try {
+      const response = await fetch(API_URL + attachment.url, { method: "DELETE", headers });
+      const result = await response.json();
+      if (!response.ok || !result.ok) throw new Error(result.error || "attachment_delete_failed");
+      setSavedAttachments(current => current.filter(item => item.id !== attachment.id));
+      await load();
+    } catch (error) { setError((error as Error).message); }
   }
   async function fileToBase64(file: File): Promise<string> {
     return await new Promise((resolve, reject) => {
@@ -352,8 +377,65 @@ export default function DiaryClient() {
     const result = await response.json();
     if (!response.ok || !result.ok) throw new Error(result.error || "attachment_upload_failed");
   }
+  function startCaptureRecognition() {
+    if (!voiceConsent) { setError(t.voiceConsentRequired); return false; }
+    const speechWindow = window as Window & { SpeechRecognition?: SpeechRecognitionConstructor; webkitSpeechRecognition?: SpeechRecognitionConstructor };
+    const Speech = speechWindow.SpeechRecognition || speechWindow.webkitSpeechRecognition;
+    if (!Speech) { setError(t.speechUnavailable); return false; }
+    try {
+      const recognition = new Speech();
+      transcriptBufferRef.current = "";
+      captureTranscriptRef.current = true;
+      recognition.lang = isRu ? "ru-RU" : "en-US";
+      recognition.continuous = true;
+      recognition.interimResults = true;
+      recognition.onresult = (event: SpeechResultEvent) => {
+        let finalText = "";
+        for (let i = event.resultIndex; i < event.results.length; i++) {
+          const item = event.results[i];
+          if (item.isFinal) finalText += item[0]?.transcript || "";
+        }
+        if (finalText) transcriptBufferRef.current = [transcriptBufferRef.current, finalText.trim()].filter(Boolean).join("\n");
+      };
+      recognition.onerror = (event: { error: string }) => {
+        setError(t.speechError + ": " + String(event.error || "unknown"));
+      };
+      recognition.onend = () => {
+        setVoiceListening(false);
+        if (recognitionRef.current === recognition) recognitionRef.current = null;
+        if (captureTranscriptRef.current) {
+          captureTranscriptRef.current = false;
+          const transcript = transcriptBufferRef.current.trim();
+          if (transcript) setBody(current => current ? current + "\n" + transcript : transcript);
+        }
+        if (!saveVoiceAudio) setRecording(false);
+      };
+      recognitionRef.current = recognition;
+      recognition.start();
+      setVoiceListening(true);
+      return true;
+    } catch (error) {
+      captureTranscriptRef.current = false;
+      setVoiceListening(false);
+      setError((error as Error).message);
+      return false;
+    }
+  }
+
   async function toggleRecording() {
-    if (recording) { recorderRef.current?.stop(); return; }
+    if (recording) {
+      recognitionRef.current?.stop();
+      if (recorderRef.current) recorderRef.current.stop();
+      else if (!saveVoiceAudio) setRecording(false);
+      return;
+    }
+    if (!saveVoiceAudio && !saveVoiceTranscript) { setError(t.voiceSaveModeRequired); return; }
+    if (saveVoiceTranscript && !voiceConsent) { setError(t.voiceConsentRequired); return; }
+    setError("");
+    if (saveVoiceTranscript && !saveVoiceAudio) {
+      if (startCaptureRecognition()) setRecording(true);
+      return;
+    }
     try {
       if (!navigator.mediaDevices?.getUserMedia || typeof MediaRecorder === "undefined") throw new Error("voice_unavailable");
       const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
@@ -364,19 +446,21 @@ export default function DiaryClient() {
       recorder.ondataavailable = event => { if (event.data.size) chunksRef.current.push(event.data); };
       recorder.onstop = () => {
         const blob = new Blob(chunksRef.current, { type: recorder.mimeType || "audio/webm" });
-        if (blob.size > 4 * 1024 * 1024) setError(t.fileTooLarge);
-        else if (blob.size) setPendingFiles(current => [...current, new File([blob], "voice-note-" + Date.now() + ".webm", { type: blob.type })]);
+        if (saveVoiceAudio && blob.size > 4 * 1024 * 1024) setError(t.fileTooLarge);
+        else if (saveVoiceAudio && blob.size) setPendingFiles(current => [...current, new File([blob], "voice-note-" + Date.now() + ".webm", { type: blob.type })]);
         stream.getTracks().forEach(track => track.stop());
         streamRef.current = null; recorderRef.current = null; setRecording(false);
+        if (saveVoiceTranscript && !recognitionRef.current) setVoiceListening(false);
       };
-      recorderRef.current = recorder; recorder.start(); setRecording(true); setError("");
+      recorderRef.current = recorder; recorder.start(); setRecording(true);
+      if (saveVoiceTranscript) startCaptureRecognition();
     } catch (error) {
       streamRef.current?.getTracks().forEach(track => track.stop()); streamRef.current = null;
       setError((error as Error).message === "voice_unavailable" ? t.voiceUnavailable : (error as Error).message);
     }
   }
   async function saveEntry() {
-    if (!token || (!title.trim() && !body.trim() && pendingFiles.length === 0) || saving) return;
+    if (!token || (!title.trim() && !body.trim() && pendingFiles.length === 0 && savedAttachments.length === 0) || saving || recording || voiceListening) return;
     setSaving(true); setError(""); setMessage("");
     const at = timestamp(date);
     const payload = {
@@ -567,6 +651,7 @@ export default function DiaryClient() {
   }
 
   function startVoiceRecognition() {
+    captureTranscriptRef.current = false;
     if (!voiceConsent) { setError(t.voiceConsentRequired); return; }
     const speechWindow = window as Window & { SpeechRecognition?: SpeechRecognitionConstructor; webkitSpeechRecognition?: SpeechRecognitionConstructor };
     const Speech = speechWindow.SpeechRecognition || speechWindow.webkitSpeechRecognition;
@@ -595,6 +680,7 @@ export default function DiaryClient() {
   function stopVoiceRecognition() {
     recognitionRef.current?.stop();
     recognitionRef.current = null;
+    captureTranscriptRef.current = false;
     setVoiceListening(false);
   }
 
@@ -991,9 +1077,15 @@ export default function DiaryClient() {
                 <p className="text-sm font-semibold">{t.attachments}</p>
                 <div className="flex flex-wrap gap-2">
                   <label className="cursor-pointer rounded-full border px-3 py-2 text-xs font-semibold">{t.addFiles}<input type="file" multiple className="sr-only" accept="image/*,application/pdf,text/plain,text/csv,application/msword,application/vnd.openxmlformats-officedocument.wordprocessingml.document,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,application/vnd.openxmlformats-officedocument.presentationml.presentation,audio/*" onChange={e => { const selected = Array.from(e.target.files || []); const valid = selected.filter(file => file.size <= 4 * 1024 * 1024); if (valid.length !== selected.length) setError(t.fileTooLarge); setPendingFiles(current => [...current, ...valid]); e.currentTarget.value = ""; }} /></label>
-                  <button type="button" onClick={() => void toggleRecording()} className={"rounded-full px-3 py-2 text-xs font-semibold text-white " + (recording ? "bg-rose-600" : "bg-violet-600")}>{recording ? t.stopRecording : t.recordVoice}</button>
+                  <button type="button" onClick={() => void toggleRecording()} disabled={!recording && !saveVoiceAudio && !saveVoiceTranscript} className={"rounded-full px-3 py-2 text-xs font-semibold text-white disabled:opacity-40 " + (recording ? "bg-rose-600" : "bg-violet-600")}>{recording ? t.stopRecording : t.recordVoice}</button>
                 </div>
               </div>
+              <div className="mt-3 flex flex-wrap gap-3 text-xs">
+                <label className="flex items-center gap-2"><input type="checkbox" checked={saveVoiceAudio} disabled={recording} onChange={event => setSaveVoiceAudio(event.target.checked)} />{t.keepVoiceAudio}</label>
+                <label className="flex items-center gap-2"><input type="checkbox" checked={saveVoiceTranscript} disabled={recording} onChange={event => { setSaveVoiceTranscript(event.target.checked); if (!event.target.checked) { recognitionRef.current?.stop(); captureTranscriptRef.current = false; } }} />{t.keepVoiceTranscript}</label>
+              </div>
+              {saveVoiceTranscript && <label className="mt-2 flex items-start gap-2 text-xs opacity-80"><input type="checkbox" checked={voiceConsent} onChange={event => { const allowed = event.target.checked; setVoiceConsent(allowed); if (!allowed) stopVoiceRecognition(); }} className="mt-0.5" /><span>{t.voiceConsent}</span></label>}
+              {savedAttachments.length > 0 && <div className="mt-3 flex flex-wrap items-center gap-2">{savedAttachments.map(attachment => <div key={attachment.id} className="flex min-w-0 items-center gap-2 rounded-xl border p-2"><PrivateAttachment attachment={attachment} headers={headers} t={t} /><button type="button" onClick={() => void removeSavedAttachment(attachment)} className="shrink-0 rounded-lg border px-2 py-1 text-xs">{t.removeFile}</button></div>)}</div>}
               {pendingFiles.length > 0 && <ul className="mt-3 space-y-2">{pendingFiles.map((file, index) => <li key={file.name + file.lastModified + index} className="flex min-w-0 items-center justify-between gap-2 rounded-xl bg-violet-500/5 px-3 py-2 text-xs"><span className="min-w-0 truncate">{file.name} · {(file.size / 1024).toFixed(0)} KB</span><button type="button" onClick={() => setPendingFiles(current => current.filter(item => item !== file))} className="shrink-0 rounded-lg border px-2 py-1">{t.removeFile}</button></li>)}</ul>}
               <p className="mt-2 text-xs opacity-60">{t.attachmentHint}</p>
             </div>
@@ -1010,7 +1102,7 @@ export default function DiaryClient() {
               <input type="datetime-local" value={date} onChange={e => setDate(e.target.value)} className="w-full rounded-xl border bg-transparent px-3 py-3" />
             </label>
             <div className="mt-4 flex flex-wrap gap-2">
-              <button onClick={saveEntry} disabled={saving || recording || (!title.trim() && !body.trim() && pendingFiles.length === 0)} className="diary-primary rounded-full px-5 py-3 font-semibold text-white disabled:opacity-50">
+              <button onClick={saveEntry} disabled={saving || recording || voiceListening || (!title.trim() && !body.trim() && pendingFiles.length === 0 && savedAttachments.length === 0)} className="diary-primary rounded-full px-5 py-3 font-semibold text-white disabled:opacity-50">
                 {saving ? t.saving : editing ? t.saveChanges : t.save}
               </button>
               {!editing && <button onClick={clearEditor} className="rounded-xl border px-4 py-3 text-sm">{t.clear}</button>}
@@ -1309,9 +1401,14 @@ export default function DiaryClient() {
             <textarea value={body} onChange={event => setBody(event.target.value)} maxLength={40000} rows={3} placeholder={t.entryBody} className="w-full resize-y rounded-xl border bg-transparent px-3 py-3" />
             <div className="mt-3 flex flex-wrap gap-2">
               <label className="cursor-pointer rounded-full border px-3 py-2 text-xs font-semibold">{t.addFiles}<input type="file" multiple className="sr-only" accept="image/*,application/pdf,text/plain,text/csv,application/msword,application/vnd.openxmlformats-officedocument.wordprocessingml.document,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,application/vnd.openxmlformats-officedocument.presentationml.presentation,audio/*" onChange={event => { const chosen = Array.from(event.target.files || []); const valid = chosen.filter(file => file.size <= 4 * 1024 * 1024); if (valid.length !== chosen.length) setError(t.fileTooLarge); setPendingFiles(current => [...current, ...valid]); event.currentTarget.value = ""; }} /></label>
-              <button type="button" onClick={() => void toggleRecording()} className={"rounded-full px-3 py-2 text-xs font-semibold text-white " + (recording ? "bg-rose-600" : "bg-violet-600")}>{recording ? t.stopRecording : t.recordVoice}</button>
-              <button type="button" onClick={saveEntry} disabled={saving || recording || (!title.trim() && !body.trim() && pendingFiles.length === 0)} className="diary-primary rounded-full px-4 py-2 text-xs font-semibold text-white disabled:opacity-50">{saving ? t.saving : t.save}</button>
+              <button type="button" onClick={() => void toggleRecording()} disabled={!recording && !saveVoiceAudio && !saveVoiceTranscript} className={"rounded-full px-3 py-2 text-xs font-semibold text-white disabled:opacity-40 " + (recording ? "bg-rose-600" : "bg-violet-600")}>{recording ? t.stopRecording : t.recordVoice}</button>
+              <button type="button" onClick={saveEntry} disabled={saving || recording || voiceListening || (!title.trim() && !body.trim() && pendingFiles.length === 0 && savedAttachments.length === 0)} className="diary-primary rounded-full px-4 py-2 text-xs font-semibold text-white disabled:opacity-50">{saving ? t.saving : t.save}</button>
             </div>
+            <div className="mt-2 flex flex-wrap gap-3 text-xs">
+              <label className="flex items-center gap-2"><input type="checkbox" checked={saveVoiceAudio} disabled={recording} onChange={event => setSaveVoiceAudio(event.target.checked)} />{t.keepVoiceAudio}</label>
+              <label className="flex items-center gap-2"><input type="checkbox" checked={saveVoiceTranscript} disabled={recording} onChange={event => { setSaveVoiceTranscript(event.target.checked); if (!event.target.checked) { recognitionRef.current?.stop(); captureTranscriptRef.current = false; } }} />{t.keepVoiceTranscript}</label>
+            </div>
+            {saveVoiceTranscript && <label className="mt-2 flex items-start gap-2 text-xs opacity-80"><input type="checkbox" checked={voiceConsent} onChange={event => { const allowed = event.target.checked; setVoiceConsent(allowed); if (!allowed) stopVoiceRecognition(); }} className="mt-0.5" /><span>{t.voiceConsent}</span></label>}
             {pendingFiles.length > 0 && <ul className="mt-3 space-y-1 text-xs">{pendingFiles.map((file, index) => <li key={file.name + file.lastModified + index} className="flex items-center justify-between gap-2"><span className="min-w-0 truncate">{file.name}</span><button type="button" onClick={() => setPendingFiles(current => current.filter(item => item !== file))} className="shrink-0 underline">{t.removeFile}</button></li>)}</ul>}
             <p className="mt-2 text-xs opacity-60">{t.attachmentHint}</p>
           </section>}

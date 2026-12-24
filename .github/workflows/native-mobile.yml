@@ -1,0 +1,64 @@
+name: HiMeet native mobile validation
+
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - "mobile/**"
+      - "chess-bet/web/app/diary/DiaryClient.tsx"
+      - "chess-bet/web/lib/diaryNativeAlarms.ts"
+      - "chess-bet/web/package.json"
+      - "chess-bet/web/package-lock.json"
+
+permissions:
+  contents: read
+
+jobs:
+  android:
+    name: Android native build
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+      - uses: android-actions/setup-android@v3
+      - name: Install Capacitor and build web export
+        working-directory: mobile
+        run: |
+          npm install
+          npm run build:web
+      - name: Generate and sync Android project
+        working-directory: mobile
+        run: |
+          npm run cap:add:android
+          npm run cap:sync
+      - name: Compile Android app
+        working-directory: mobile/android
+        run: ./gradlew assembleDebug
+
+  ios:
+    name: iOS native build
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Install Capacitor and build web export
+        working-directory: mobile
+        run: |
+          npm install
+          npm run build:web
+      - name: Generate and sync iOS project
+        working-directory: mobile
+        run: |
+          npm run cap:add:ios
+          npm run cap:sync
+      - name: Compile iOS Simulator app
+        working-directory: mobile/ios/App
+        run: xcodebuild -project App.xcodeproj -scheme App -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' CODE_SIGNING_ALLOWED=NO build

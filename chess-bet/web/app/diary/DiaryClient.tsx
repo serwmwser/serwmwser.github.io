@@ -242,7 +242,7 @@ export default function DiaryClient() {
     if (!isNativeDiaryApp()) return;
     if (!token) {
       void clearNativeDiaryAlarms().catch(() => undefined);
-      setToolsReady(false);
+      setToolsLoadedForToken("");
       return;
     }
     if (toolsLoadedForToken !== token) {

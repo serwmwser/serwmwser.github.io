@@ -36,6 +36,7 @@
   "next": "Next period",
   "today": "Today",
   "views": {
+    "day": "Day",
     "month": "Month",
     "week": "Week",
     "list": "List"

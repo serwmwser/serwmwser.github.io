@@ -362,7 +362,7 @@ export default function WorldPortalHome() {
               <h2 id="hm-world-news" className="text-xl font-black text-slate-900 dark:text-white">{news?.scope === "local" ? (ru ? "Новости рядом" : "Local news") : (ru ? "Новости мира" : "World news")}</h2>
             </div>
             <div className="flex items-center gap-2">
-              <button type="button" onClick={() => setNewsReload(value => value + 1)} disabled={newsOffline} className="rounded-lg border border-violet-300/60 px-3 py-1.5 text-xs font-semibold text-violet-700 disabled:opacity-40 dark:text-violet-200">{ru ? "Обновить" : "Refresh"}</button>
+              <button type="button" onClick={() => { setNewsOffline(false); setNewsReload(value => value + 1); }} className="rounded-lg border border-violet-300/60 px-3 py-1.5 text-xs font-semibold text-violet-700 disabled:opacity-40 dark:text-violet-200">{ru ? "Обновить" : "Refresh"}</button>
               <span className="text-xs text-slate-500 dark:text-slate-400">{newsOffline && news?.items?.length ? (ru ? "Сохранено · офлайн" : "Saved · offline") : news?.sourceUpdatedAt ? (ru ? "Обновлено " : "Updated ") + new Date(news.sourceUpdatedAt).toLocaleTimeString(lang || "en", { hour: "2-digit", minute: "2-digit" }) : (ru ? "Загрузка…" : "Loading…")}</span>
             </div>
           </div>

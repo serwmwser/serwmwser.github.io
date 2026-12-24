@@ -240,5 +240,20 @@
   "disableBackgroundPush": "Disable background notifications",
   "pushDisabled": "Background notifications are disabled on this device.",
   "clearConversation": "Clear conversation",
-  "you": "You"
+  "you": "You",
+  "voiceMemoTitle": "Voice memo",
+  "voiceMemoHint": "Record speech: the diary can save the audio, the recognized text, or both. You can edit the transcript below before saving.",
+  "voiceMemoName": "Entry title",
+  "voiceMemoDefaultTitle": "Voice note",
+  "voiceMemoRecord": "Start recording",
+  "voiceMemoStop": "Finish recording",
+  "voiceMemoRemoveAudio": "Remove audio",
+  "voiceMemoRecording": "Recording and transcribing…",
+  "voiceMemoSaveAs": "What to save",
+  "voiceMemoAudioOnly": "Audio only",
+  "voiceMemoTextOnly": "Text only",
+  "voiceMemoBoth": "Audio and text together",
+  "voiceMemoTranscriptionHint": "Allow speech recognition to create a transcript. The text appears below and can be edited before saving.",
+  "voiceMemoSave": "Save voice memo",
+  "voiceMemoSaved": "Voice memo saved to your diary."
 }

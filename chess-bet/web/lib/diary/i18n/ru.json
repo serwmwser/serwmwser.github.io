@@ -240,5 +240,20 @@
   "disableBackgroundPush": "Отключить фоновые уведомления",
   "pushDisabled": "Фоновые уведомления отключены на этом устройстве.",
   "clearConversation": "Очистить диалог",
-  "you": "Вы"
+  "you": "Вы",
+  "voiceMemoTitle": "Голосовая запись",
+  "voiceMemoHint": "Запишите речь: ежедневник сохранит аудио, распознанный текст или оба варианта. Расшифровку можно исправить ниже перед сохранением.",
+  "voiceMemoName": "Название записи",
+  "voiceMemoDefaultTitle": "Голосовая заметка",
+  "voiceMemoRecord": "Начать запись",
+  "voiceMemoStop": "Завершить запись",
+  "voiceMemoRemoveAudio": "Удалить аудио",
+  "voiceMemoRecording": "Идёт запись и распознавание речи…",
+  "voiceMemoSaveAs": "Что сохранить",
+  "voiceMemoAudioOnly": "Только голос",
+  "voiceMemoTextOnly": "Только текст",
+  "voiceMemoBoth": "Голос и текст вместе",
+  "voiceMemoTranscriptionHint": "Для расшифровки подтвердите согласие на распознавание речи. Текст появится в поле ниже и доступен для редактирования.",
+  "voiceMemoSave": "Сохранить запись",
+  "voiceMemoSaved": "Голосовая запись сохранена в ежедневнике."
 }

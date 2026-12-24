@@ -180,6 +180,15 @@ export default function DiaryClient() {
   const [restoringVersion, setRestoringVersion] = useState("");
   const [pendingFiles, setPendingFiles] = useState<File[]>([]);
   const [recording, setRecording] = useState(false);
+  const [voiceMemoRecording, setVoiceMemoRecording] = useState(false);
+  const [voiceMemoAudio, setVoiceMemoAudio] = useState<File | null>(null);
+  const [voiceMemoTitle, setVoiceMemoTitle] = useState("");
+  const [voiceMemoEntryId, setVoiceMemoEntryId] = useState("");
+  const [voiceMemoSaveMode, setVoiceMemoSaveMode] = useState<"audio" | "text" | "both">("both");
+  const voiceMemoRecorderRef = useRef<MediaRecorder | null>(null);
+  const voiceMemoStreamRef = useRef<MediaStream | null>(null);
+  const voiceMemoChunksRef = useRef<Blob[]>([]);
+  const voiceMemoAudioUrl = useMemo(() => voiceMemoAudio ? URL.createObjectURL(voiceMemoAudio) : "", [voiceMemoAudio]);
   const recorderRef = useRef<MediaRecorder | null>(null);
   const streamRef = useRef<MediaStream | null>(null);
   const chunksRef = useRef<Blob[]>([]);
@@ -272,6 +281,7 @@ export default function DiaryClient() {
     return () => { alive = false; };
   }, [token, headers, t.pushEnabled]);
   useEffect(() => {
+    if (activeTab !== "voice" && voiceMemoRecording) stopVoiceMemoRecording();
     if (activeTab !== "voice" && voiceListening) {
       recognitionRef.current?.stop();
       recognitionRef.current = null;
@@ -283,7 +293,9 @@ export default function DiaryClient() {
   useEffect(() => () => {
     recognitionRef.current?.stop();
     streamRef.current?.getTracks().forEach(track => track.stop());
-  }, []);
+    voiceMemoStreamRef.current?.getTracks().forEach(track => track.stop());
+    if (voiceMemoAudioUrl) URL.revokeObjectURL(voiceMemoAudioUrl);
+  }, [voiceMemoAudioUrl]);
 
   useEffect(() => {
     alarmNextRef.current = {};
@@ -351,6 +363,51 @@ export default function DiaryClient() {
     });
     const result = await response.json();
     if (!response.ok || !result.ok) throw new Error(result.error || "attachment_upload_failed");
+  }
+  async function startVoiceMemoRecording() {
+    if (!navigator.mediaDevices?.getUserMedia || typeof MediaRecorder === "undefined") { setError(t.voiceUnavailable); return; }
+    try {
+      const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+      voiceMemoStreamRef.current = stream;
+      const mimeType = ["audio/webm;codecs=opus", "audio/ogg;codecs=opus", "audio/webm"].find(type => MediaRecorder.isTypeSupported(type));
+      const recorder = new MediaRecorder(stream, mimeType ? { mimeType } : undefined);
+      voiceMemoChunksRef.current = [];
+      recorder.ondataavailable = event => { if (event.data.size) voiceMemoChunksRef.current.push(event.data); };
+      recorder.onstop = () => {
+        const blob = new Blob(voiceMemoChunksRef.current, { type: recorder.mimeType || "audio/webm" });
+        if (blob.size > 4 * 1024 * 1024) { setVoiceMemoAudio(null); setError(t.fileTooLarge); }
+        else if (blob.size) setVoiceMemoAudio(new File([blob], "voice-memo-" + Date.now() + (blob.type.includes("ogg") ? ".ogg" : ".webm"), { type: blob.type }));
+        stream.getTracks().forEach(track => track.stop());
+        voiceMemoStreamRef.current = null; voiceMemoRecorderRef.current = null; setVoiceMemoRecording(false);
+      };
+      voiceMemoRecorderRef.current = recorder; setVoiceMemoAudio(null); setVoiceTranscript("");
+      recorder.start(); setVoiceMemoRecording(true); setError(""); if (voiceConsent) startVoiceRecognition();
+    } catch (error) {
+      voiceMemoStreamRef.current?.getTracks().forEach(track => track.stop()); voiceMemoStreamRef.current = null;
+      setError((error as Error).message === "voice_unavailable" ? t.voiceUnavailable : (error as Error).message);
+    }
+  }
+  function stopVoiceMemoRecording() {
+    if (voiceMemoRecorderRef.current?.state === "recording") voiceMemoRecorderRef.current.stop();
+    stopVoiceRecognition();
+  }
+  async function saveVoiceMemo() {
+    const text = voiceTranscript.trim(), includeAudio = voiceMemoSaveMode !== "text", includeText = voiceMemoSaveMode !== "audio";
+    if (saving || voiceMemoRecording || (includeAudio && !voiceMemoAudio) || (includeText && !text)) return;
+    setSaving(true); setError(""); setMessage("");
+    try {
+      let entryId = voiceMemoEntryId;
+      if (!entryId) {
+        const titleText = voiceMemoTitle.trim() || (text ? text.split("\n")[0].slice(0, 240) : t.voiceMemoDefaultTitle);
+        const response = await fetch(API_URL + "/api/diary/entries", { method: "POST", headers, body: JSON.stringify({ type: "note", title: titleText, body_md: includeText ? text : "", category_key: "misc", lang: isRu ? "ru" : "en", tz: Intl.DateTimeFormat().resolvedOptions().timeZone, due_at: null, start_at: Date.now(), tag_ids: [] }) });
+        const result = await response.json();
+        if (!response.ok || !result.ok || !result.id) throw new Error(result.error || "save_failed");
+        entryId = String(result.id); setVoiceMemoEntryId(entryId);
+      }
+      if (includeAudio && voiceMemoAudio) await uploadAttachment(entryId, voiceMemoAudio);
+      setVoiceMemoEntryId(""); setVoiceMemoAudio(null); setVoiceMemoTitle(""); setVoiceTranscript(""); setMessage(t.voiceMemoSaved); await load();
+    } catch (error) { setError((error as Error).message); }
+    finally { setSaving(false); }
   }
   async function toggleRecording() {
     if (recording) { recorderRef.current?.stop(); return; }
@@ -1177,8 +1234,17 @@ export default function DiaryClient() {
         <p className="text-xs font-bold uppercase tracking-[.16em] text-violet-500">{t.nav.voice}</p>
         <h2 className="mt-1 text-2xl font-bold">{t.voiceAssistant}</h2>
         <p className="mt-2 text-sm opacity-70">{t.voicePrivacy}</p>
+        <section className="mt-4 rounded-2xl border p-4">
+          <h3 className="font-semibold">{t.voiceMemoTitle}</h3><p className="mt-1 text-sm opacity-70">{t.voiceMemoHint}</p>
+          <label className="mt-3 block text-sm"><span className="mb-1 block opacity-70">{t.voiceMemoName}</span><input value={voiceMemoTitle} onChange={event => setVoiceMemoTitle(event.target.value)} maxLength={240} placeholder={t.voiceMemoDefaultTitle} className="w-full rounded-xl border bg-transparent px-3 py-2.5" /></label>
+          <div className="mt-3 flex flex-wrap gap-2">{!voiceMemoRecording ? <button type="button" onClick={() => void startVoiceMemoRecording()} disabled={saving} className="diary-primary rounded-full px-4 py-2.5 text-sm font-semibold text-white disabled:opacity-40">{t.voiceMemoRecord}</button> : <button type="button" onClick={stopVoiceMemoRecording} className="rounded-full bg-rose-600 px-4 py-2.5 text-sm font-semibold text-white">{t.voiceMemoStop}</button>}{voiceMemoAudio && <button type="button" onClick={() => setVoiceMemoAudio(null)} className="rounded-full border px-4 py-2.5 text-sm">{t.voiceMemoRemoveAudio}</button>}</div>
+          {voiceMemoRecording && <p className="mt-2 text-sm text-rose-600">{t.voiceMemoRecording}</p>}
+          {voiceMemoAudio && <div className="mt-3"><audio controls className="w-full" src={voiceMemoAudioUrl} /><p className="mt-1 text-xs opacity-60">{voiceMemoAudio.name} · {(voiceMemoAudio.size / 1024).toFixed(0)} KB</p></div>}
+          <label className="mt-4 block text-sm"><span className="mb-2 block opacity-70">{t.voiceMemoSaveAs}</span><select value={voiceMemoSaveMode} onChange={event => setVoiceMemoSaveMode(event.target.value as "audio" | "text" | "both")} className="w-full rounded-xl border bg-transparent px-3 py-2.5"><option value="audio">{t.voiceMemoAudioOnly}</option><option value="text">{t.voiceMemoTextOnly}</option><option value="both">{t.voiceMemoBoth}</option></select></label>
+          <p className="mt-2 text-xs opacity-60">{t.voiceMemoTranscriptionHint}</p><button type="button" onClick={() => void saveVoiceMemo()} disabled={saving || voiceMemoRecording || (voiceMemoSaveMode !== "text" && !voiceMemoAudio) || (voiceMemoSaveMode !== "audio" && !voiceTranscript.trim())} className="diary-primary mt-3 rounded-full px-5 py-3 text-sm font-semibold text-white disabled:opacity-40">{saving ? t.saving : t.voiceMemoSave}</button>
+        </section>
         <label className="mt-4 flex items-start gap-3 rounded-xl border p-3 text-sm">
-          <input type="checkbox" checked={voiceConsent} onChange={event => { const allowed = event.target.checked; setVoiceConsent(allowed); if (!allowed) stopVoiceRecognition(); }} className="mt-1 h-4 w-4 accent-violet-600" />
+          <input type="checkbox" checked={voiceConsent} onChange={event => { const allowed = event.target.checked; setVoiceConsent(allowed); if (!allowed) { stopVoiceRecognition(); stopVoiceMemoRecording(); } }} className="mt-1 h-4 w-4 accent-violet-600" />
           <span>{t.voiceConsent}</span>
         </label>
         <div className="mt-4 flex flex-wrap gap-2">

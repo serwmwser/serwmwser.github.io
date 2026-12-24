@@ -11,6 +11,32 @@ import LocalNavigator from "@/components/LocalNavigator";
 
 type NewsItem = { id: string; title: string; description: string; url: string; source: string; publishedAt: string };
 type NewsResponse = { ok: boolean; items: NewsItem[]; scope?: "local" | "world"; location?: { city: string; country: string; countryName?: string } | null; sourceUpdatedAt: number | null; stale: boolean; partial?: boolean };
+type SavedNewsResponse = { savedAt: number; response: NewsResponse };
+const NEWS_CACHE_PREFIX = "himeet-world-news-v1:";
+const NEWS_CACHE_MAX_AGE = 72 * 60 * 60 * 1000;
+function readSavedNews(key: string): NewsResponse | null {
+  try {
+    const raw = localStorage.getItem(NEWS_CACHE_PREFIX + key);
+    if (!raw) return null;
+    const saved = JSON.parse(raw) as SavedNewsResponse;
+    if (!saved || !Number.isFinite(saved.savedAt) || Date.now() - saved.savedAt > NEWS_CACHE_MAX_AGE || !saved.response?.ok || !Array.isArray(saved.response.items)) {
+      localStorage.removeItem(NEWS_CACHE_PREFIX + key);
+      return null;
+    }
+    const now = Date.now();
+    const items = saved.response.items.filter((item) => {
+      const published = Date.parse(item.publishedAt);
+      return Number.isFinite(published) && published <= now + 10 * 60_000 && now - published <= NEWS_CACHE_MAX_AGE;
+    });
+    return items.length ? { ...saved.response, items } : null;
+  } catch { return null; }
+}
+function saveNews(key: string, response: NewsResponse): void {
+  try {
+    const value: SavedNewsResponse = { savedAt: Date.now(), response };
+    localStorage.setItem(NEWS_CACHE_PREFIX + key, JSON.stringify(value));
+  } catch { /* Storage may be unavailable or full; live news still works. */ }
+}
 type PortalLocation = { latitude: number; longitude: number; city?: string; region?: string; country?: string; countryCode?: string; source?: "gps" | "ip" };
 type RadioStation = { stationuuid: string; name: string; url_resolved: string; homepage?: string; country?: string; state?: string; countrycode?: string; lastcheckok?: number };
 
@@ -132,10 +158,13 @@ export default function WorldPortalHome() {
       params.set("country", newsLocation.countryCode);
       if (newsLocation.country) params.set("countryName", newsLocation.country);
     }
+    const cacheKey = params.toString();
+    const saved = readSavedNews(cacheKey);
+    if (saved) setNews(saved);
     fetch(`${API_URL.replace(/\/+$/, "")}/api/world-news?${params.toString()}`, { cache: "no-store", headers: { "Cache-Control": "no-cache" } })
       .then(async (response) => { if (!response.ok) throw new Error("news unavailable"); return response.json() as Promise<NewsResponse>; })
-      .then((data) => { if (!active) return; const now = Date.now(); const freshItems = Array.isArray(data.items) ? data.items.filter((item) => { const published = Date.parse(item.publishedAt); return Number.isFinite(published) && published <= now + 10 * 60_000 && now - published <= 72 * 60 * 60_000; }) : []; if (data.ok) { setNews({ ...data, items: freshItems }); setNewsError(freshItems.length === 0); } else { setNewsError(true); } })
-      .catch(() => { if (active) setNewsError(true); });
+      .then((data) => { if (!active) return; const now = Date.now(); const freshItems = Array.isArray(data.items) ? data.items.filter((item) => { const published = Date.parse(item.publishedAt); return Number.isFinite(published) && published <= now + 10 * 60_000 && now - published <= 72 * 60 * 60_000; }) : []; if (data.ok) { const response = { ...data, items: freshItems }; setNews(response); if (freshItems.length) saveNews(cacheKey, response); setNewsError(freshItems.length === 0); } else { setNewsError(!saved); } })
+      .catch(() => { if (active) setNewsError(!saved); });
     return () => { active = false; };
   }, [lang, newsLocation?.city, newsLocation?.region, newsLocation?.country, newsLocation?.countryCode]);
   useEffect(() => {
@@ -310,7 +339,7 @@ export default function WorldPortalHome() {
               <p className="text-xs font-bold uppercase tracking-[.16em] text-violet-600 dark:text-violet-300">HiMeet World · Live</p>
               <h2 id="hm-world-news" className="text-xl font-black text-slate-900 dark:text-white">{news?.scope === "local" ? (ru ? "Новости рядом" : "Local news") : (ru ? "Новости мира" : "World news")}</h2>
             </div>
-            <span className="text-xs text-slate-500 dark:text-slate-400">{news?.sourceUpdatedAt ? (ru ? "Обновлено " : "Updated ") + new Date(news.sourceUpdatedAt).toLocaleTimeString(lang || "en", { hour: "2-digit", minute: "2-digit" }) : (ru ? "Загрузка…" : "Loading…")}</span>
+            <span className="text-xs text-slate-500 dark:text-slate-400">{news?.sourceUpdatedAt ? (newsError ? (ru ? "Сохранено · офлайн" : "Saved · offline") : (ru ? "Обновлено " : "Updated ") + new Date(news.sourceUpdatedAt).toLocaleTimeString(lang || "en", { hour: "2-digit", minute: "2-digit" })) : (ru ? "Загрузка…" : "Loading…")}</span>
           </div>
           {news?.items?.length ? <ol className="divide-y divide-slate-200 dark:divide-white/10">
             {news.items.slice(0, 10).map((item, index) => <li key={item.id} className="group flex min-w-0 items-start gap-3 py-3 first:pt-1">

@@ -1538,3 +1538,12 @@ PR #71 was updated after reviewing the actual search page routes:
 - malformed numeric HTML entities from external search results are safely ignored.
 
 The server TypeScript check passed for the updated PR commit. Frontend validation is still running on GitHub Actions. Do not merge until the full required checks complete successfully.
+
+### 13.60. Unified Search PR #71: merge, Pages deployment and VPS backend sync (25.12.2026)
+
+- PR #71 `Fix and sync HiMeet unified search from VPS` was squash-merged into `main`; merge commit: `75a388ce3a5334d3c59a886a05bf59cc42e40350`.
+- Required PR checks passed: server TypeScript check, frontend TypeScript check and frontend production build.
+- GitHub Pages workflow run `51668259268` for the merge commit completed successfully. Both `build` and `deploy` jobs have conclusion `success`; the static frontend deployment completed.
+- VPS backend synchronization was performed by updating only `chess-bet/server/src/search.ts` from `origin/main`, after saving the previous file as a timestamped backup. Server `npm run typecheck` passed and the operator confirmed `systemctl is-active chessbet` returned `active` after restart.
+- No general `git pull`, reset or clean was used; other local files and backups were left untouched. This does not constitute a full production browser acceptance of unified search or HiMeet World.
+- Next acceptance work remains: browser-check the HiMeet World portal on mobile and desktop, including news, weather, currency, GPS/IP location refresh, radio/audio, Navigator main page and all eight categories, and internal/external links. Preserve the Navigator architecture in §13.33: no embedded third-party map iframes; map/search/directions are opened only after an explicit user action in a separate tab.

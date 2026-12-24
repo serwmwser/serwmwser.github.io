@@ -14,6 +14,8 @@ const FEEDS = [
   { url: "https://feeds.bbci.co.uk/news/world/rss.xml", source: "BBC News" },
   { url: "https://rss.dw.com/rdf/rss-en-world", source: "DW" },
   { url: "https://news.un.org/feed/subscribe/en/news/all/rss.xml", source: "UN News" },
+  { url: "https://tass.ru/rss/v2.xml", source: "ТАСС" },
+  { url: "https://ria.ru/export/rss2/index.xml", source: "РИА Новости" },
 ];
 let cache: NewsCache = { items: [], updatedAt: 0 };
 let refreshing: Promise<void> | null = null;
@@ -55,9 +57,21 @@ function tag(xml: string, name: string): string {
   return re.exec(xml)?.[1] || "";
 }
 function safeDate(value: string): string {
-  if (!value) return "";
-  const time = Date.parse(value);
+  const raw = value.trim();
+  if (!raw) return "";
+  // RSS 2.0 normally uses RFC-822; some feeds publish ISO dates without a timezone.
+  // Normalize timezone-less ISO timestamps to UTC so VPS locale cannot shift freshness.
+  const isoWithoutZone = /^(\d{4}-\d{2}-\d{2})[ T](\d{2}:\d{2}(?::\d{2})?(?:\.\d+)?)$/.exec(raw);
+  const normalized = isoWithoutZone ? `${isoWithoutZone[1]}T${isoWithoutZone[2]}Z` : raw;
+  const time = Date.parse(normalized);
   return Number.isFinite(time) ? new Date(time).toISOString() : "";
+}
+function firstTag(xml: string, names: string[]): string {
+  for (const name of names) {
+    const value = tag(xml, name);
+    if (value) return value;
+  }
+  return "";
 }
 function isFresh(item: NewsItem, now = Date.now()): boolean {
   const published = Date.parse(item.publishedAt);
@@ -71,8 +85,9 @@ function parseFeed(xml: string, source: string): NewsItem[] {
     const description = decode(tag(body, "description") || tag(body, "summary") || tag(body, "content:encoded") || tag(body, "content"));
     const linkTag = /<link\b([^>]*)>([\s\S]*?)<\/link>|<link\b([^>]*)\/?\s*>/i.exec(body);
     const href = linkTag?.[2]?.trim() || /href=["']([^"']+)["']/i.exec(linkTag?.[1] || linkTag?.[3] || "")?.[1] || "";
-    const link = href || tag(body, "guid");
-    const published = tag(body, "pubDate") || tag(body, "published") || tag(body, "updated");
+    const link = decode(href || tag(body, "guid"));
+    // RSS 2.0, Atom and RDF feeds use different publication-date element names.
+    const published = firstTag(body, ["pubDate", "published", "updated", "dc:date", "dcterms:issued", "date"]);
     let url = "";
     try {
       const parsed = new URL(link);
@@ -88,19 +103,34 @@ function loadCache() {
     if (Array.isArray(parsed.items) && Number.isFinite(parsed.updatedAt)) cache = parsed;
   } catch {}
 }
+async function fetchFeed(feed: typeof FEEDS[number]): Promise<NewsItem[]> {
+  let lastError: unknown = new Error(feed.source + "_failed");
+  for (let attempt = 0; attempt < 2; attempt++) {
+    try {
+      const response = await fetch(feed.url, {
+        signal: AbortSignal.timeout(12_000),
+        headers: { "User-Agent": "HiMeetWorld/1.0 (+https://himeet.online)", Accept: "application/rss+xml, application/atom+xml, application/xml, text/xml;q=0.9, */*;q=0.8" },
+      });
+      if (!response.ok) throw new Error(feed.source + "_http_" + response.status);
+      const items = parseFeed(await response.text(), feed.source);
+      if (!items.length) throw new Error(feed.source + "_no_parseable_items");
+      return items;
+    } catch (error) {
+      lastError = error;
+      if (attempt === 0) await new Promise((resolve) => setTimeout(resolve, 750));
+    }
+  }
+  throw lastError;
+}
 async function refresh(): Promise<void> {
   if (refreshing) return refreshing;
   refreshing = (async () => {
-    const settled = await Promise.allSettled(FEEDS.map(async (feed) => {
-      const response = await fetch(feed.url, {
-        signal: AbortSignal.timeout(9000),
-        headers: { "User-Agent": "HiMeetWorld/1.0 (+https://himeet.online)" },
-      });
-      if (!response.ok) throw new Error(feed.source + "_http_" + response.status);
-      return parseFeed(await response.text(), feed.source);
-    }));
+    const settled = await Promise.allSettled(FEEDS.map(fetchFeed));
     const successful = settled.filter((result): result is PromiseFulfilledResult<NewsItem[]> => result.status === "fulfilled");
     const failed = settled.length - successful.length;
+    const diagnostics = settled.map((result, index) => result.status === "fulfilled"
+      ? `${FEEDS[index].source}:${result.value.length}`
+      : `${FEEDS[index].source}:ERROR:${(result.reason as Error)?.message || "unknown"}`);
     const unique = new Map<string, NewsItem>();
     for (const result of successful) for (const item of result.value) if (!unique.has(item.url)) unique.set(item.url, item);
     const now = Date.now();
@@ -108,7 +138,7 @@ async function refresh(): Promise<void> {
       .filter((item) => isFresh(item, now))
       .sort((a, b) => Date.parse(b.publishedAt) - Date.parse(a.publishedAt))
       .slice(0, 40);
-    if (!freshItems.length) throw new Error("all_news_feeds_failed_or_empty");
+    if (!freshItems.length) throw new Error("no_fresh_news; feeds=" + diagnostics.join("; "));
     const recentCache = cache.items.filter((item) => isFresh(item, now));
     const merged = new Map(freshItems.map((item) => [item.url, item]));
     if (failed) for (const item of recentCache) if (!merged.has(item.url)) merged.set(item.url, item);
@@ -117,7 +147,7 @@ async function refresh(): Promise<void> {
     const temp = CACHE_FILE + ".tmp";
     fs.writeFileSync(temp, JSON.stringify(cache), { encoding: "utf8", mode: 0o600 });
     fs.renameSync(temp, CACHE_FILE);
-    console.log("world-news refreshed:", freshItems.length, "items;", failed, "source errors");
+    console.log("world-news refreshed:", freshItems.length, "items;", failed, "source errors;", diagnostics.join("; "));
   })().catch((error) => {
     console.error("world-news refresh:", (error as Error).message);
     cache = { ...cache, warning: "stale" };

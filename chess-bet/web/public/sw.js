@@ -3,7 +3,10 @@
 const CACHE = "hm-offline-v1";
 const BASE = new URL(self.registration.scope).pathname.replace(/\/$/, ""); // "" на himeet.online
 
-self.addEventListener("install", () => self.skipWaiting());
+self.addEventListener("install", (e) => {
+  e.waitUntil(caches.open(CACHE).then((cache) => cache.add(BASE + "/")).catch(() => undefined));
+  self.skipWaiting();
+});
 self.addEventListener("activate", (e) => e.waitUntil((async () => {
   const keys = await caches.keys();
   await Promise.all(keys.filter((k) => k.startsWith("hm-offline-") && k !== CACHE).map((k) => caches.delete(k)));
@@ -23,8 +26,25 @@ self.addEventListener("fetch", (e) => {
       const hit = await cache.match(req);
       if (hit) return hit;
       const res = await fetch(req);
-      if (res && res.ok) cache.put(req, res.clone()).catch(() => {});
+      if (res && res.ok) await cache.put(req, res.clone()).catch(() => {});
       return res;
+    })());
+    return;
+  }
+
+  // Главная HiMeet World: обновляем из сети, а при обрыве соединения показываем сохранённую страницу
+  if (req.mode === "navigate" && url.pathname === BASE + "/") {
+    e.respondWith((async () => {
+      const cache = await caches.open(CACHE);
+      try {
+        const res = await fetch(req);
+        if (res && res.ok) await cache.put(BASE + "/", res.clone()).catch(() => {});
+        return res;
+      } catch (err) {
+        const hit = await cache.match(BASE + "/");
+        if (hit) return hit;
+        throw err;
+      }
     })());
     return;
   }

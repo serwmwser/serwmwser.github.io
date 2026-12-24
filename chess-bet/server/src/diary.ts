@@ -846,9 +846,36 @@ export async function handleDiary(req: http.IncomingMessage, res: http.ServerRes
         if (!SPHERES.some((s) => s[0] === category)) return send(res, 400, { ok: false, error: "bad_category" });
         const wasSensitive = SPHERES.some((s) => s[0] === owned.category_key && s[5] === "sensitive");
         const willBeSensitive = SPHERES.some((s) => s[0] === category && s[5] === "sensitive");
+        const stagedAttachments: { id: string; oldStorageKey: string; newStorageKey: string; fileName: string }[] = [];
         if (wasSensitive !== willBeSensitive) {
-          const hasAttachments = database.prepare("SELECT 1 FROM diary_attachments WHERE entry_id=? AND user_id=? LIMIT 1").get(id, viewer);
-          if (hasAttachments) return send(res, 409, { ok: false, error: "attachments_require_reupload" });
+          const attachments = database.prepare("SELECT id,file_name,storage_key,encrypted FROM diary_attachments WHERE entry_id=? AND user_id=?")
+            .all(id, viewer) as { id: string; file_name: string; storage_key: string; encrypted: number }[];
+          const dir = diaryStorageDir();
+          fs.mkdirSync(dir, { recursive: true, mode: 0o700 });
+          fs.chmodSync(dir, 0o700);
+          try {
+            for (const attachment of attachments) {
+              if (!/^[a-f0-9-]{36}\\.bin$/i.test(attachment.storage_key)) throw new Error("diary_attachment_storage_key_invalid");
+              const oldPath = path.join(dir, attachment.storage_key);
+              if (!fs.existsSync(oldPath)) throw new Error("diary_attachment_file_missing");
+              const stored = fs.readFileSync(oldPath);
+              const plain = attachment.encrypted ? revealBytes(stored) : stored;
+              const nextStored = willBeSensitive ? protectBytes(plain) : plain;
+              const newStorageKey = crypto.randomUUID() + ".bin";
+              fs.writeFileSync(path.join(dir, newStorageKey), nextStored, { flag: "wx", mode: 0o600 });
+              stagedAttachments.push({
+                id: attachment.id,
+                oldStorageKey: attachment.storage_key,
+                newStorageKey,
+                fileName: protect(reveal(attachment.file_name, wasSensitive), willBeSensitive),
+              });
+            }
+          } catch (error) {
+            for (const attachment of stagedAttachments) {
+              try { fs.unlinkSync(path.join(dir, attachment.newStorageKey)); } catch {}
+            }
+            throw error;
+          }
         }
         const dueAt = body.due_at === undefined ? (owned.due_at == null ? null : Number(owned.due_at)) : body.due_at === null || body.due_at === "" ? null : Number(body.due_at);
         const startAt = body.start_at === undefined ? (owned.start_at == null ? null : Number(owned.start_at)) : body.start_at === null || body.start_at === "" ? null : Number(body.start_at);
@@ -864,20 +891,34 @@ export async function handleDiary(req: http.IncomingMessage, res: http.ServerRes
         const safeTitle = protect(title, sensitive);
         const safeBody = protect(bodyMd, sensitive);
         const safePlain = protect(bodyMd.replace(/[#*_\x60>!()-]/g, " ").slice(0, 40_000), sensitive);
-        database.transaction(() => {
-          database.prepare(`UPDATE diary_entries SET type=?,title=?,body_md=?,body_plain=?,category_key=?,due_at=?,start_at=?,end_at=?,pinned=?,archived=?,status=?,updated_at=?
-            WHERE id=? AND user_id=?`).run(type, safeTitle, safeBody, safePlain, category, dueAt, startAt, endAt,
-            body.pinned === undefined ? Number(owned.pinned) : body.pinned ? 1 : 0,
-            body.archived === undefined ? Number(owned.archived) : body.archived ? 1 : 0,
-            status, now, id, viewer);
-          if (requestedTags) syncEntryTags(database, id, requestedTags);
-          if (body.title !== undefined || body.body_md !== undefined || body.category_key !== undefined) {
-            database.prepare("INSERT INTO diary_versions(id,entry_id,user_id,title,body_md,created_at) VALUES(?,?,?,?,?,?)")
-              .run(crypto.randomUUID(), id, viewer, safeTitle, safeBody, now);
-            database.prepare("DELETE FROM diary_versions WHERE entry_id=? AND user_id=? AND id NOT IN (SELECT id FROM diary_versions WHERE entry_id=? AND user_id=? ORDER BY created_at DESC LIMIT 10)")
-              .run(id, viewer, id, viewer);
+        try {
+          database.transaction(() => {
+            for (const attachment of stagedAttachments) {
+              database.prepare("UPDATE diary_attachments SET storage_key=?,encrypted=?,file_name=? WHERE id=? AND entry_id=? AND user_id=?")
+                .run(attachment.newStorageKey, willBeSensitive ? 1 : 0, attachment.fileName, attachment.id, id, viewer);
+            }
+            database.prepare(`UPDATE diary_entries SET type=?,title=?,body_md=?,body_plain=?,category_key=?,due_at=?,start_at=?,end_at=?,pinned=?,archived=?,status=?,updated_at=?
+              WHERE id=? AND user_id=?`).run(type, safeTitle, safeBody, safePlain, category, dueAt, startAt, endAt,
+              body.pinned === undefined ? Number(owned.pinned) : body.pinned ? 1 : 0,
+              body.archived === undefined ? Number(owned.archived) : body.archived ? 1 : 0,
+              status, now, id, viewer);
+            if (requestedTags) syncEntryTags(database, id, requestedTags);
+            if (body.title !== undefined || body.body_md !== undefined || body.category_key !== undefined) {
+              database.prepare("INSERT INTO diary_versions(id,entry_id,user_id,title,body_md,created_at) VALUES(?,?,?,?,?,?)")
+                .run(crypto.randomUUID(), id, viewer, safeTitle, safeBody, now);
+              database.prepare("DELETE FROM diary_versions WHERE entry_id=? AND user_id=? AND id NOT IN (SELECT id FROM diary_versions WHERE entry_id=? AND user_id=? ORDER BY created_at DESC LIMIT 10)")
+                .run(id, viewer, id, viewer);
+            }
+          })();
+        } catch (error) {
+          for (const attachment of stagedAttachments) {
+            try { fs.unlinkSync(path.join(diaryStorageDir(), attachment.newStorageKey)); } catch {}
           }
-        })();
+          throw error;
+        }
+        for (const attachment of stagedAttachments) {
+          try { fs.unlinkSync(path.join(diaryStorageDir(), attachment.oldStorageKey)); } catch {}
+        }
         return send(res, 200, { ok: true });
       }
     }

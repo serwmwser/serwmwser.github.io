@@ -579,14 +579,27 @@ export default function DiaryClient() {
     try {
       const status = await requestNativeDiaryAlarmAuthorization();
       if (status?.platform === "android" && status.exactAlarmAllowed === false) {
-        setToolAlert(isRu ? "Разрешите точные будильники HiMeet в настройках Android." : "Allow HiMeet exact alarms in Android settings.");
+        setToolAlert(isRu ? "Разрешите точные будильники HiMeet в настройках Android, затем нажмите кнопку ещё раз." : "Allow HiMeet exact alarms in Android settings, then tap this button again.");
+        return;
+      }
+      if (status?.platform === "android" && status.notificationsAllowed === false) {
+        setToolAlert(isRu ? "Разрешите уведомления HiMeet в Android." : "Allow HiMeet notifications in Android.");
         return;
       }
       if (status?.platform === "ios" && status.alarmKitAvailable && status.alarmKitAuthorized === false) {
         setToolAlert(isRu ? "Разрешите будильники HiMeet в системном запросе iOS." : "Allow HiMeet alarms in the iOS system prompt.");
         return;
       }
-      setToolAlert(isRu ? "Разрешения системного будильника проверены." : "System alarm permissions checked.");
+      await syncNativeDiaryAlarms(tools.filter(tool => tool.type === "alarm" && tool.enabled === 1).map(tool => ({
+        id: tool.id,
+        label: tool.label || "HiMeet",
+        enabled: true,
+        nextFireAt: Number(tool.next_fire_at || tool.fire_at || 0),
+        timeOfDay: String(tool.time_of_day || "00:00"),
+        repeatDaily: Number(tool.repeat_daily || 0) === 1,
+        timeZone: tool.tz || settings.tz || "UTC"
+      })).filter(alarm => alarm.nextFireAt > Date.now()));
+      setToolAlert(isRu ? "Системные разрешения проверены, расписание будильников синхронизировано." : "System permissions checked and alarms synchronized.");
     } catch (e) {
       setToolAlert((e as Error).message);
     }

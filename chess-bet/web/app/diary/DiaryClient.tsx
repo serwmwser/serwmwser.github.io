@@ -23,7 +23,7 @@ type DiaryAssistantTask = { title: string; due_at: number | null };
 type DiaryAssistantMessage = { role: "user" | "assistant"; content: string };
 type PomodoroSession = { id: string; mode: "focus" | "short_break" | "long_break"; status: "running" | "paused"; planned_seconds: number; elapsed_seconds: number; current_started_at: number | null; started_at: number; remaining_seconds?: number };
 type Attachment = { id: string; file_name: string; mime_type: string; size_bytes: number; created_at: number; url: string };
-type View = "month" | "week" | "list";
+type View = "day" | "month" | "week" | "list";
 type DiaryTab = "today" | "notes" | "calendar" | "voice" | "clock" | "settings";
 type DiarySettings = { ui_lang: string; tz: string; week_start: number; clock_format: "12h" | "24h"; quiet_hours_json: string };
 type SpeechResultItem = { transcript: string };
@@ -1050,6 +1050,7 @@ export default function DiaryClient() {
     const q = query.trim().toLocaleLowerCase();
     if (q && !(entry.title + " " + entry.body_md).toLocaleLowerCase().includes(q)) return false;
     const at = when(entry);
+    if (view === "day") return at !== null && dateKey(new Date(at)) === selected;
     if (view === "week") {
       if (!at) return false;
       const days = weekDays(period, settings.week_start);
@@ -1059,7 +1060,7 @@ export default function DiaryClient() {
     }
     if (view === "month") return !at || (new Date(at).getFullYear() === period.getFullYear() && new Date(at).getMonth() === period.getMonth());
     return true;
-  }), [entries, filter, tagFilter, query, view, period, showArchived, settings.week_start]);
+  }), [entries, filter, tagFilter, query, view, period, selected, showArchived, settings.week_start]);
   const notesFiltered = entries.filter(entry => {
     if (Boolean(entry.archived) !== showArchived) return false;
     if (filter !== "all" && entry.category_key !== filter) return false;
@@ -1070,7 +1071,9 @@ export default function DiaryClient() {
   const selectedEntries = filtered.filter(entry => when(entry) !== null && dateKey(new Date(when(entry)!)) === selected);
   const cells = view === "week" ? weekDays(period, settings.week_start) : monthDays(period, settings.week_start);
   const weekdayLabels = settings.week_start === 0 ? [...t.weekdays.slice(6), ...t.weekdays.slice(0, 6)] : settings.week_start === 6 ? [...t.weekdays.slice(5), ...t.weekdays.slice(0, 5)] : t.weekdays;
-  const periodLabel = period.toLocaleDateString(isRu ? "ru-RU" : "en-US", { month: "long", year: "numeric" });
+  const periodLabel = view === "day"
+    ? fromKey(selected).toLocaleDateString(isRu ? "ru-RU" : "en-US", { weekday: "long", day: "numeric", month: "long", year: "numeric" })
+    : period.toLocaleDateString(isRu ? "ru-RU" : "en-US", { month: "long", year: "numeric" });
   const today = new Date();
   const todayId = dateKey(today);
   const todayEntries = entries.filter(entry => when(entry) !== null && dateKey(new Date(when(entry)!)) === todayId && !entry.archived);
@@ -1079,6 +1082,12 @@ export default function DiaryClient() {
   const selectableCategories = categories.filter(item => Boolean(item.enabled) || item.key === category);
 
   function shiftPeriod(delta: number) {
+    if (view === "day") {
+      const next = new Date(period.getFullYear(), period.getMonth(), period.getDate() + delta);
+      setPeriod(next);
+      setSelected(dateKey(next));
+      return;
+    }
     setPeriod(old => view === "week"
       ? new Date(old.getFullYear(), old.getMonth(), old.getDate() + delta * 7)
       : new Date(old.getFullYear(), old.getMonth() + delta, 1));
@@ -1100,6 +1109,7 @@ export default function DiaryClient() {
     setCategory("misc");
     setDate(inputDate(dateAtHour.getTime()));
     setDayHour(hour);
+    setDayOpen(true);
     setDayComposerOpen(true);
     setError("");
   }
@@ -1282,8 +1292,8 @@ export default function DiaryClient() {
                 <button onClick={() => shiftPeriod(1)} aria-label={t.next} className="rounded-lg border px-3 py-2">›</button>
                 <button onClick={() => setShowArchived(value => !value)} className="rounded-lg border px-3 py-2 text-sm">{showArchived ? t.showActive : t.showArchived}</button>
                 <button onClick={() => { const next = !showTrash; setShowTrash(next); if (next) void loadTrash(); }} className="rounded-lg border px-3 py-2 text-sm">{showTrash ? t.hideTrash : t.trash}</button>
-                <div className="flex rounded-lg border p-1">{(["month", "week", "list"] as View[]).map(v =>
-                  <button key={v} onClick={() => setView(v)} className={"rounded-md px-3 py-1.5 text-sm " + (view === v ? "bg-violet-600 text-white" : "opacity-70")}>{t.views[v]}</button>)}</div>
+                <div className="flex flex-wrap rounded-lg border p-1">{(["day", "week", "month", "list"] as View[]).map(v =>
+                  <button key={v} onClick={() => { setView(v); if (v === "day") setPeriod(fromKey(selected)); }} className={"rounded-md px-3 py-1.5 text-sm " + (view === v ? "bg-violet-600 text-white" : "opacity-70")}>{t.views[v]}</button>)}</div>
               </div>
             </div>
             {showTrash && <section className="mb-4 rounded-2xl border p-4">
@@ -1307,7 +1317,26 @@ export default function DiaryClient() {
               </select>
             </div>
 
-            {view !== "list" ? <>
+            {view === "day" ? <div className="space-y-2">
+              <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+                <p className="text-xs opacity-60">{showEmptyHours ? (isRu ? "Показаны все часы дня" : "All hours are shown") : (isRu ? "Показаны только часы с записями" : "Only hours with entries are shown")}</p>
+                <button type="button" onClick={() => setShowEmptyHours(value => !value)} className="rounded-lg border px-3 py-2 text-xs font-semibold">{showEmptyHours ? (isRu ? "Скрыть пустые часы" : "Hide empty hours") : (isRu ? "Показать все 24 часа" : "Show all 24 hours")}</button>
+              </div>
+              {selectedEntries.length === 0 && !showEmptyHours && <p className="rounded-xl border p-4 text-sm opacity-60">{t.noEntriesForDay}</p>}
+              {Array.from({ length: 24 }, (_, hour) => {
+                const hourEntries = selectedEntries.filter(entry => new Date(when(entry)!).getHours() === hour);
+                if (!showEmptyHours && hourEntries.length === 0) return null;
+                return <div key={hour} className="grid grid-cols-[58px_minmax(0,1fr)] gap-2 rounded-xl border p-2 sm:grid-cols-[72px_minmax(0,1fr)] sm:p-3">
+                  <div className="pt-2 text-sm font-bold tabular-nums text-violet-600">{String(hour).padStart(2, "0")}:00</div>
+                  <div className="min-w-0 space-y-2">
+                    {hourEntries.length ? hourEntries.map(entry => <EntryRow key={entry.id} entry={entry} categories={categories} t={t} headers={headers} onEdit={editEntry} onDelete={deleteEntry} onHistory={openHistory}
+                      onToggle={done => updateEntry(entry, { status: done ? "done" : "open" })} onArchive={item => updateEntry(item, { archived: item.archived ? 0 : 1 })} />)
+                      : <p className="py-2 text-xs opacity-40">{t.emptyHour}</p>}
+                    <button type="button" onClick={() => startDayNote(hour)} className="rounded-lg border border-dashed border-violet-400/40 px-2.5 py-1.5 text-xs font-semibold text-violet-600 hover:bg-violet-500/5">+ {t.addDayNote}</button>
+                  </div>
+                </div>;
+              })}
+            </div> : view !== "list" ? <>
               <div className="grid grid-cols-7 gap-1">
                 {weekdayLabels.map(day => <div key={day} className="py-2 text-center text-xs font-semibold opacity-60">{day}</div>)}
                 {cells.map(day => {

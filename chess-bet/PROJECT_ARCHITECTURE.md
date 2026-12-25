@@ -2071,6 +2071,23 @@ At the time this section was written, frontend validation was still running. Thi
 
 **Сводный статус:** аудит A0 частично выполнен; A1 (production SQLite) и A2 (CI SQLite runtime) выполнены и закрыты; A3 не завершён; A4 частично выполнен. Архитектурный B1 не начат; B2 проверен и не реализован; B3/B4 не начаты. Миграция v7 НЕ ВЫПОЛНЯЛАСЬ; production DB не изменялась. Не повторять A1, A2 и проверку B2 без конкретной новой причины.
 
+#### 13.87.8.2. GitHub main — адресная инвентаризация Diary-файлов (25.12.2026)
+
+После нормализации статусов выполнена только read-only инвентаризация стороны GitHub. Текущий main на момент проверки: `6d205ea94d8a4b53205f58873c1f23846b635318` (этот коммит обновляет только техническую карту).
+
+Подтверждённые пути и blob SHA из Git tree:
+- `chess-bet/server/src/diary.ts` — `1b52fab6e7cb9c5673762f9b1601015049077e9f`.
+- `chess-bet/server/src/index.ts` — `80124492ef4ea8bbbbb159d42b8fd0795ba37027`.
+- `chess-bet/server/package.json` — `5982da1f432d54b938e62635bf5b0fa94dba456d`.
+- `chess-bet/server/package-lock.json` — `4404d4120a76f8c7d3f3905cc2c8380bdecc5881`.
+- `chess-bet/web/app/diary/DiaryClient.tsx` — `bd9941ec4bf8254a683c57a285db909f98fb8dce`.
+- `chess-bet/web/app/diary/page.tsx` — `1f828fe92868c9c1c572fbdc317762ca881e5f63`.
+- Дополнительные Diary-файлы в Git tree: `web/lib/diary/i18n/en.json`, `web/lib/diary/i18n/ru.json`, `web/lib/diaryNativeAlarms.ts` и native plugin `mobile/plugins/diary-alarms/**`.
+
+Это инвентаризация GitHub main, а не завершённое сравнение источников. VPS и локальный `../diary-release` не доступны через текущие GitHub read-only функции; поэтому нельзя достоверно определить, совпадает ли их содержимое, и нельзя назначить authoritative source для каждого файла. Никаких файлов на VPS/в production не меняли.
+
+**Следующий необходимый материал для завершения A0:** read-only вывод с VPS для указанных файлов — Git HEAD/status/remotes и SHA-256 содержимого `server/src/diary.ts`, `server/src/index.ts`, package manifests/lockfile, Diary frontend route/client, а также аналогичные сведения из `../diary-release`. До получения этих данных синхронизацию не выполнять.
+
 #### 13.87.9. Единый план работ и статусы — два независимых направления
 
 Чтобы не смешивать аудит инфраструктуры с реализацией двух оболочек, далее используются **две отдельные системы обозначений**. Буква A относится только к аудиту; буква B — только к архитектурной реализации. Старые названия «шаг 0/1» и «этап 0/1/2» не использовать как общую последовательную нумерацию.

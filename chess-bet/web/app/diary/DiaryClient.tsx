@@ -4,7 +4,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { ConnectButton } from "thirdweb/react";
 import { clearNativeDiaryAlarms, isNativeDiaryApp, requestNativeDiaryAlarmAuthorization, syncNativeDiaryAlarms } from "@/lib/diaryNativeAlarms";
 import { API_URL, chain, client } from "@/lib/config";
-import { wallets } from "@/components/Header";
+import { emailWallets } from "@/components/Header";
 import { useApp } from "@/lib/ctx";
 import { useSocial } from "@/lib/social";
 import ru from "@/lib/diary/i18n/ru.json";
@@ -211,6 +211,22 @@ export default function DiaryClient() {
   const recorderRef = useRef<MediaRecorder | null>(null);
   const streamRef = useRef<MediaStream | null>(null);
   const chunksRef = useRef<Blob[]>([]);
+
+  useEffect(() => {
+    const beforeShellSwitch = (event: Event) => {
+      const hasUnsavedWork = Boolean(
+        title.trim() || body.trim() || pendingFiles.length || editing ||
+        dayComposerOpen || recording || voiceListening || saving
+      );
+      if (!hasUnsavedWork) return;
+      const message = isRu
+        ? "В Ежедневнике есть незавершённая запись или активный ввод. Переключение может закрыть редактор. Переключить оболочку?"
+        : "The Diary has an unfinished entry or active input. Switching may close the editor. Switch app shell?";
+      if (!window.confirm(message)) event.preventDefault();
+    };
+    window.addEventListener("hm:before-shell-switch", beforeShellSwitch);
+    return () => window.removeEventListener("hm:before-shell-switch", beforeShellSwitch);
+  }, [title, body, pendingFiles.length, editing, dayComposerOpen, recording, voiceListening, saving, isRu]);
 
   const headers = useMemo<HeadersInit>(() => {
     const [wallet, bearer] = token.split("|");
@@ -1279,7 +1295,7 @@ export default function DiaryClient() {
             <ConnectButton
               client={client}
               chain={chain}
-              wallets={wallets}
+              wallets={emailWallets}
               autoConnect={{ timeout: 5000 }}
               connectButton={{ label: isRu ? "Войти через HiMeet" : "Sign in with HiMeet", style: { borderRadius: 12, minHeight: 48, padding: "0 24px", fontWeight: 700 } }}
               connectModal={{ size: "compact", title: "HiMeet" }}

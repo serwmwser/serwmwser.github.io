@@ -31,7 +31,7 @@ const route = (
   featureFlag?: string,
 ): AppRoute => ({ id, path, group, kind, shells: BOTH, access, ...(featureFlag ? { featureFlag } : {}) });
 
-/** 64 real page-file routes, verified from the Git tree for PR #110. */
+/** App Router route catalogue; Blogger pages are Diary-owned tools behind the Diary feature flag. */
 export const APP_ROUTE_REGISTRY: readonly AppRoute[] = [
   route("locale-home", "/[locale]/", "information", "supporting"),
   route("locale-token", "/[locale]/token/", "web3", "supporting"),
@@ -61,6 +61,12 @@ export const APP_ROUTE_REGISTRY: readonly AppRoute[] = [
   route("crypto", "/crypto/", "web3", "primary"),
   route("dating", "/dating/", "social", "primary"),
   route("diary", "/diary/", "diary", "private", "diary-session", "NEXT_PUBLIC_FEATURE_DIARY"),
+  route("blogger-dashboard", "/app/blogger/dashboard/", "diary", "private", "diary-session", "NEXT_PUBLIC_FEATURE_DIARY"),
+  route("blogger-content", "/app/blogger/content/", "diary", "private", "diary-session", "NEXT_PUBLIC_FEATURE_DIARY"),
+  route("blogger-publish", "/app/blogger/publish/", "diary", "private", "diary-session", "NEXT_PUBLIC_FEATURE_DIARY"),
+  route("blogger-analytics", "/app/blogger/analytics/", "diary", "private", "diary-session", "NEXT_PUBLIC_FEATURE_DIARY"),
+  route("blogger-accounts", "/app/blogger/accounts/", "diary", "private", "diary-session", "NEXT_PUBLIC_FEATURE_DIARY"),
+  route("blogger-settings", "/app/blogger/settings/", "diary", "private", "diary-session", "NEXT_PUBLIC_FEATURE_DIARY"),
   route("earn-crypto-without-trading", "/earn-crypto-without-trading/", "web3", "supporting"),
   route("faq", "/faq/", "information", "utility"),
   route("feed", "/feed/", "social", "primary"),

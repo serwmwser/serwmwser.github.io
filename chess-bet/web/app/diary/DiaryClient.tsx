@@ -7,6 +7,7 @@ import { API_URL, chain, client } from "@/lib/config";
 import { emailWallets } from "@/components/Header";
 import { useApp } from "@/lib/ctx";
 import { useSocial } from "@/lib/social";
+import { hrefForAppRoute } from "@/lib/routeRegistry";
 import ru from "@/lib/diary/i18n/ru.json";
 import en from "@/lib/diary/i18n/en.json";
 
@@ -1342,6 +1343,11 @@ export default function DiaryClient() {
           <span className="truncate">{t.nav[tab]}</span>
         </button>)}
       </nav>
+      <div className="mb-5">
+        <a href={hrefForAppRoute("blogger-dashboard")} className="inline-flex min-h-11 items-center gap-2 rounded-xl border border-violet-500/30 bg-violet-500/5 px-4 py-2 text-sm font-semibold text-violet-700 hover:bg-violet-500/10 dark:text-violet-200">
+          <span aria-hidden="true">✍️</span>{isRu ? "Для блогеров" : "Blogger workspace"}<span aria-hidden="true">→</span>
+        </a>
+      </div>
 
       {toolAlert && <div role="alert" className="mb-4 flex items-center justify-between gap-3 rounded-xl border border-violet-500/40 bg-violet-500/10 p-3 text-sm font-semibold"><span>{toolAlert}</span><button type="button" onClick={() => setToolAlert("")} className="rounded-lg border px-2 py-1 text-xs">{t.close}</button></div>}
       <section className={"diary-panel mb-5 rounded-2xl border p-4 sm:p-5 " + (activeTab === "today" ? "" : "hidden")}>

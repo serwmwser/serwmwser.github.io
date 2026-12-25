@@ -102,6 +102,14 @@ export default function SiteNav() {
       aria-label={ru ? "Разделы сайта" : "Site sections"}
       className="hm-site-nav mx-auto w-full max-w-6xl px-3 pt-3 sm:px-5"
     >
+      <div className="mb-2 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-violet-200/70 bg-white/80 px-3 py-2 text-xs dark:border-violet-400/20 dark:bg-slate-950/60">
+        <span className="font-semibold">{ru ? "Режим приложения" : "App mode"}</span>
+        <div className="flex flex-wrap gap-2" role="group" aria-label={ru ? "Выбор оболочки приложения" : "Choose app shell"}>
+          <button type="button" onClick={() => chooseShell("himeet")} aria-pressed={activeMode === "himeet"} className={`min-h-9 rounded-lg px-3 font-semibold ${activeMode === "himeet" ? "bg-violet-700 text-white" : "border border-violet-200 dark:border-violet-400/30"}`}>HiMeet</button>
+          {diaryEnabled && <button type="button" onClick={() => chooseShell("diary")} aria-pressed={activeMode === "diary"} className={`min-h-9 rounded-lg px-3 font-semibold ${activeMode === "diary" ? "bg-violet-700 text-white" : "border border-violet-200 dark:border-violet-400/30"}`}>{ru ? "Ежедневник" : "Diary"}</button>}
+        </div>
+        <span className="w-full text-[11px] opacity-65">{ru ? "Стартовый режим сохраняется на этом устройстве; все разделы доступны в обеих оболочках." : "Your start mode is saved on this device; all sections are available in both shells."}</span>
+      </div>
       <ul className="grid grid-cols-3 gap-2 lg:grid-cols-9">
         {groups.map((group) => {
           const on = activeGroup === group.id;

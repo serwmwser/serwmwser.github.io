@@ -395,7 +395,13 @@ function createNextPomodoroSession(database: Database.Database, userId: string, 
   }
 }
 
-function pomodoroTransitionText(mode: string): string {
+function diaryIsRussian(database: Database.Database, userId: string): boolean {
+  const row = database.prepare("SELECT ui_lang FROM diary_settings WHERE user_id=?").get(userId) as { ui_lang?: string } | undefined;
+  return row?.ui_lang === "ru";
+}
+
+function pomodoroTransitionText(mode: string, isRu: boolean): string {
+  if (isRu) return mode === "focus" ? "Началась работа." : mode === "long_break" ? "Начался длинный отдых." : "Начался короткий отдых.";
   return mode === "focus" ? "Focus session started." : mode === "long_break" ? "Long break started." : "Short break started.";
 }
 
@@ -429,13 +435,16 @@ function processDiaryDue(): void {
     const sent = database.prepare(`UPDATE diary_entries SET reminder_sent_at=?
       WHERE id=? AND user_id=? AND type='event' AND start_at=? AND reminder_sent_at IS NULL
         AND status<>'cancelled' AND archived=0 AND deleted_at IS NULL`).run(now, event.id, event.user_id, event.start_at);
-    if (sent.changes) pushTo(event.user_id, {
-      title: "HiMeet · Calendar reminder",
-      body: "Your event starts in 5 minutes.",
-      url: "/diary/",
-      tag: "diary-event-" + event.id + "-" + event.start_at,
-      alarm: true,
-    });
+    if (sent.changes) {
+      const isRu = diaryIsRussian(database, event.user_id);
+      pushTo(event.user_id, {
+        title: isRu ? "HiMeet · Напоминание календаря" : "HiMeet · Calendar reminder",
+        body: isRu ? "Событие начнётся через 5 минут." : "Your event starts in 5 minutes.",
+        url: "/diary/",
+        tag: "diary-event-" + event.id + "-" + event.start_at,
+        alarm: true,
+      });
+    }
   }
   const sessions = database.prepare("SELECT id,user_id,mode,planned_seconds,elapsed_seconds,current_started_at FROM diary_pomodoro_sessions WHERE status='running'").all() as { id: string; user_id: string; mode: string; planned_seconds: number; elapsed_seconds: number; current_started_at: number | null }[];
   for (const session of sessions) {
@@ -444,8 +453,11 @@ function processDiaryDue(): void {
     const result = database.prepare("UPDATE diary_pomodoro_sessions SET status='completed',elapsed_seconds=planned_seconds,current_started_at=NULL,ended_at=? WHERE id=? AND user_id=? AND status='running'").run(now, session.id, session.user_id);
     if (result.changes) {
       const next = createNextPomodoroSession(database, session.user_id, session.mode, now);
-      const title = session.mode === "focus" ? "HiMeet · Work period complete" : "HiMeet · Break complete";
-      const body = next ? pomodoroTransitionText(next.mode) : "Your Pomodoro timer has finished.";
+      const isRu = diaryIsRussian(database, session.user_id);
+      const title = session.mode === "focus"
+        ? (isRu ? "HiMeet · Рабочий интервал завершён" : "HiMeet · Work period complete")
+        : (isRu ? "HiMeet · Перерыв завершён" : "HiMeet · Break complete");
+      const body = next ? pomodoroTransitionText(next.mode, isRu) : (isRu ? "Время Pomodoro завершено." : "Your Pomodoro timer has finished.");
       pushTo(session.user_id, { title, body, url: "/diary/", tag: "diary-pomodoro-" + session.id, alarm: true });
     }
   }
@@ -591,8 +603,11 @@ export async function handleDiary(req: http.IncomingMessage, res: http.ServerRes
         if (action === "complete" && elapsed >= Number(session.planned_seconds)) {
           const next = createNextPomodoroSession(database, viewer, String(session.mode), now);
           if (hasPush(viewer)) {
-            const title = session.mode === "focus" ? "HiMeet · Work period complete" : "HiMeet · Break complete";
-            const body = next ? pomodoroTransitionText(next.mode) : "Your Pomodoro timer has finished.";
+            const isRu = diaryIsRussian(database, viewer);
+            const title = session.mode === "focus"
+              ? (isRu ? "HiMeet · Рабочий интервал завершён" : "HiMeet · Work period complete")
+              : (isRu ? "HiMeet · Перерыв завершён" : "HiMeet · Break complete");
+            const body = next ? pomodoroTransitionText(next.mode, isRu) : (isRu ? "Время Pomodoro завершено." : "Your Pomodoro timer has finished.");
             pushTo(viewer, { title, body, url: "/diary/", tag: "diary-pomodoro-" + pomodoroMatch[1], alarm: true });
           }
         }

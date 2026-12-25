@@ -2095,6 +2095,14 @@ At the time this section was written, frontend validation was still running. Thi
 ##### Направление A — аудит источников, VPS и готовности production
 
 **A0. Сверка GitHub, VPS и отдельных копий — ЧАСТИЧНО ВЫПОЛНЕНО.**
+
+**Уточнение истории синхронизации VPS (25.12.2026, проверено по истории чата и Git refs):**
+- Подготовительная синхронизация remote refs уже выполнялась: на VPS запускался `git fetch origin main`; одна зафиксированная попытка обновила `origin/main` с `7b54b66` до `3d006ef`, позднее в read-only проверке `origin/main` был на `4948470`.
+- Попытка 25.12.2026 около 16:03 оборвалась после `fetch` из-за разрыва SSH. Зафиксированная рабочая копия осталась на HEAD `0d3469a1396eeb64e18f8d724221ab962e9a071e`; в последующем статусе она отставала от `origin/main` на 70 коммитов.
+- **Полная синхронизация working tree не выполнялась:** `git pull`, merge/rebase, массовая замена файлов и полный backend deployment не подтверждены. Отдельные точечные backend deployments (например, World News) не являются полной синхронизацией репозитория.
+- Поэтому считать выполненным только fetch/обновление сведений о remote refs. Не повторять fetch без необходимости; не объявлять VPS синхронизированным.
+- Не выполнять pull/reset/clean или перезапись файлов до завершения адресного сравнения локальных изменений и определения authoritative source для Diary/backend/frontend.
+
 - GitHub `main` проверен; ранее зафиксированный VPS HEAD — `0d3469a`, он отставал от GitHub `main`.
 - На VPS обнаружены локально изменённые tracked-файлы: `bookdl.ts`, `bookpay.ts`, `index.ts`, `push.ts`, `search.ts`, `worldNews.ts`, `LocationManager.tsx`, `WorldPortalHome.tsx`. Список относится к прежнему status-снимку и не является актуальным полным перечнем.
 - Найдены untracked `server/src/diary.ts` (66,830 bytes), резервные копии и отдельный `../diary-release/`.

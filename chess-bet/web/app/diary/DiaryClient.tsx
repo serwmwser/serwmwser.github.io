@@ -1648,7 +1648,8 @@ export default function DiaryClient() {
             <button type="button" onClick={() => void enableDiarySound()} className="rounded-full border px-4 py-2 text-sm">{soundEnabled ? t.soundEnabled : t.enableSoundAlerts}</button>
             <button type="button" onClick={() => void (pushEnabled ? disableBackgroundPush() : allowNotifications())} disabled={pushBusy} className="rounded-full border px-4 py-2 text-sm disabled:opacity-50">{pushBusy ? t.saving : pushEnabled ? t.disableBackgroundPush : t.enableBackgroundPush}</button>
           </div>
-          <p className="mt-2 text-xs opacity-60">{pushStatus || (!soundEnabled ? t.soundPermissionHint : t.alarmLimitNotice)}</p>
+          <p className="mt-2 text-xs opacity-60">{pushStatus || (!soundEnabled ? t.soundPermissionHint : t.soundEnabled)}</p>
+          <p className="mt-1 text-xs opacity-60">{t.alarmLimitNotice}</p>
         </div>
       </section>}
       {activeTab === "settings" && <section className="diary-panel mb-5 max-w-2xl rounded-2xl border p-4 sm:p-6">

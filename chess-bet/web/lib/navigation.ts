@@ -21,6 +21,7 @@ export type NavigationSection = {
 };
 
 export const NAVIGATION_REGISTRY: readonly NavigationSection[] = [
+  { id: "diary", href: ROUTES.diary, ru: "Ежедневник", en: "Diary", icon: "📔", group: "tools", featureFlag: "NEXT_PUBLIC_FEATURE_DIARY", access: "public", surfaces: ["desktop", "mobile"] },
   { id: "feed", href: ROUTES.feed, ru: "Лента", en: "Feed", icon: "📰", group: "social", aliases: ["/social-feed/"], access: "public", surfaces: ["desktop", "mobile"] },
   { id: "profiles", href: "/profiles/", ru: "Люди", en: "People", icon: "👤", group: "social", aliases: ["/search/"], access: "public", surfaces: ["desktop", "mobile"] },
   { id: "messages", href: ROUTES.messages, ru: "Мессенджер", en: "Messenger", icon: "💬", group: "communication", aliases: ["/messenger/", ROUTES.translateChat], access: "public", surfaces: ["desktop", "mobile"] },
@@ -30,7 +31,7 @@ export const NAVIGATION_REGISTRY: readonly NavigationSection[] = [
   { id: "dating", href: ROUTES.dating, ru: "Знакомства", en: "Dating", icon: "💞", group: "social", access: "public", surfaces: ["desktop", "mobile"] },
   { id: "friends", href: ROUTES.friends, ru: "Друзья", en: "Find friends", icon: "🤝", group: "social", access: "public", surfaces: ["desktop", "mobile"] },
   { id: "language-exchange", href: ROUTES.exchange, ru: "Языковой обмен", en: "Language exchange", icon: "🌐", group: "communication", access: "public", surfaces: ["desktop", "mobile"] },
-  { id: "play", href: "/play/", ru: "Игры", en: "Play", icon: "🎮", group: "games", access: "public", surfaces: ["desktop", "mobile"] },
+  { id: "play", href: "/play/#games", ru: "Игры", en: "Play", icon: "🎮", group: "games", access: "public", surfaces: ["desktop", "mobile"] },
   { id: "chess", href: ROUTES.chess, ru: "Шахматы", en: "Chess", icon: "♟️", group: "games", access: "public", surfaces: ["desktop", "mobile"] },
   { id: "correspondence", href: ROUTES.correspondence, ru: "Заочные шахматы", en: "Correspondence", icon: "✉️", group: "games", access: "public", surfaces: ["desktop", "mobile"] },
   { id: "puzzles", href: ROUTES.puzzles, ru: "Задачи", en: "Puzzles", icon: "🧩", group: "games", access: "public", surfaces: ["desktop", "mobile"] },
@@ -40,7 +41,6 @@ export const NAVIGATION_REGISTRY: readonly NavigationSection[] = [
   { id: "token", href: ROUTES.token, ru: "Токен и награды", en: "Token & rewards", icon: "💰", group: "web3", aliases: ["/earn-crypto-without-trading/"], access: "public", surfaces: ["desktop", "mobile"] },
   { id: "world-news", href: "/news/", ru: "HiMeet World", en: "HiMeet World", icon: "🌍", group: "tools", access: "public", surfaces: ["desktop", "mobile"] },
   { id: "navigator", href: "/navigator/", ru: "Навигатор", en: "Navigator", icon: "🧭", group: "tools", access: "public", surfaces: ["desktop", "mobile"] },
-  { id: "diary", href: ROUTES.diary, ru: "Ежедневник", en: "Diary", icon: "📔", group: "tools", featureFlag: "NEXT_PUBLIC_FEATURE_DIARY", access: "public", surfaces: ["desktop", "mobile"] },
 ] as const;
 
 export function getVisibleNavigation(

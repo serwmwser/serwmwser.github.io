@@ -147,6 +147,10 @@ export default function DiaryClient() {
   const [toolAlert, setToolAlert] = useState("");
   const firedToolsRef = useRef<Record<string, number>>({});
   const alarmNextRef = useRef<Record<string, number>>({});
+  const audioContextRef = useRef<AudioContext | null>(null);
+  const alertedTagsRef = useRef<Record<string, true>>({});
+  const nativeAlarmSyncSignatureRef = useRef("");
+  const [soundEnabled, setSoundEnabled] = useState(false);
   const [voiceConsent, setVoiceConsent] = useState(false);
   const [voiceListening, setVoiceListening] = useState(false);
   const [voiceTranscript, setVoiceTranscript] = useState("");
@@ -267,18 +271,9 @@ export default function DiaryClient() {
 
 
   useEffect(() => { void load(); }, [load]);
-  useEffect(() => {
-    if (!isNativeDiaryApp()) return;
-    if (!token) {
-      void clearNativeDiaryAlarms().catch(() => undefined);
-      setToolsLoadedForToken("");
-      return;
-    }
-    if (toolsLoadedForToken !== token) {
-      void clearNativeDiaryAlarms().catch(() => undefined);
-      return;
-    }
-    const alarms = tools.filter(tool => tool.type === "alarm" && tool.enabled === 1).map(tool => ({
+  const getNativeDiaryAlarmSchedules = useCallback(() => {
+    const now = Date.now();
+    const alarmSchedules = tools.filter(tool => tool.type === "alarm" && tool.enabled === 1).map(tool => ({
       id: tool.id,
       label: tool.label || "HiMeet",
       enabled: true,
@@ -286,20 +281,52 @@ export default function DiaryClient() {
       timeOfDay: String(tool.time_of_day || "00:00"),
       repeatDaily: Number(tool.repeat_daily || 0) === 1,
       timeZone: tool.tz || settings.tz || "UTC"
-    })).filter(alarm => alarm.nextFireAt > Date.now());
+    }));
+    const eventReminders = entries.filter(entry => !pushEnabled && entry.type === "event" && entry.status !== "cancelled" && entry.status !== "done" &&
+      !entry.archived && entry.start_at && Number(entry.start_at) - 5 * 60_000 > now).map(entry => ({
+      id: entry.id,
+      label: isRu ? "Напоминание о событии" : "Calendar reminder",
+      enabled: true,
+      nextFireAt: Number(entry.start_at) - 5 * 60_000,
+      timeOfDay: "00:00",
+      repeatDaily: false,
+      timeZone: settings.tz || "UTC"
+    }));
+    return [...alarmSchedules, ...eventReminders].filter(alarm => alarm.nextFireAt > now);
+  }, [tools, entries, settings.tz, isRu, pushEnabled]);
+
+  useEffect(() => {
+    if (!isNativeDiaryApp()) return;
+    if (!token) {
+      nativeAlarmSyncSignatureRef.current = "";
+      void clearNativeDiaryAlarms().catch(() => undefined);
+      setToolsLoadedForToken("");
+      return;
+    }
+    if (toolsLoadedForToken !== token) {
+      nativeAlarmSyncSignatureRef.current = "";
+      void clearNativeDiaryAlarms().catch(() => undefined);
+      return;
+    }
+    const alarms = getNativeDiaryAlarmSchedules();
+    const signature = JSON.stringify(alarms.map(alarm => [alarm.id, alarm.label, alarm.nextFireAt, alarm.repeatDaily, alarm.timeOfDay, alarm.timeZone]));
+    if (signature === nativeAlarmSyncSignatureRef.current) return;
+    nativeAlarmSyncSignatureRef.current = signature;
     void syncNativeDiaryAlarms(alarms).then(result => {
       if (result?.authorizationRequired) {
+        nativeAlarmSyncSignatureRef.current = "";
         setToolAlert(isRu
           ? "Для части будильников не хватает разрешения на уведомления. Проверьте настройки HiMeet в системе."
           : "Some alarms need notification permission. Check HiMeet system notification settings.");
       }
     }).catch(error => {
+      nativeAlarmSyncSignatureRef.current = "";
       setToolAlert(isRu
         ? "Не удалось синхронизировать системный будильник. Проверьте разрешения устройства."
         : "Could not sync system alarms. Check device permissions.");
       console.error("Native diary alarm sync failed", error);
     });
-  }, [tools, toolsLoadedForToken, token, settings.tz, isRu]);
+  }, [getNativeDiaryAlarmSchedules, toolsLoadedForToken, token, isRu]);
   useEffect(() => {
     recognitionRef.current?.stop();
     recognitionRef.current = null;
@@ -325,9 +352,12 @@ export default function DiaryClient() {
     const elapsed = pomodoroActive.elapsed_seconds + Math.max(0, Math.floor((pomodoroNow - Number(pomodoroActive.current_started_at || pomodoroNow)) / 1000));
     if (elapsed >= pomodoroActive.planned_seconds && pomodoroAutoCompleteRef.current !== pomodoroActive.id) {
       pomodoroAutoCompleteRef.current = pomodoroActive.id;
+      announceDiaryAlert("diary-pomodoro-" + pomodoroActive.id,
+        pomodoroActive.mode === "focus" ? t.pomodoroWorkComplete : t.pomodoroBreakComplete,
+        pomodoroActive.mode === "focus" ? t.pomodoroBreakStarting : t.pomodoroWorkStarting, true);
       void updatePomodoro("complete");
     }
-  }, [pomodoroActive, pomodoroNow]);
+  }, [pomodoroActive, pomodoroNow, soundEnabled, pushEnabled, t.pomodoroWorkComplete, t.pomodoroBreakComplete, t.pomodoroBreakStarting, t.pomodoroWorkStarting]);
   useEffect(() => {
     let alive = true;
     if (!token || !("Notification" in window) || Notification.permission !== "granted") {
@@ -344,6 +374,35 @@ export default function DiaryClient() {
     return () => { alive = false; };
   }, [token, headers, t.pushEnabled]);
   useEffect(() => {
+    if (!("serviceWorker" in navigator)) return;
+    const onServiceWorkerMessage = (event: MessageEvent) => {
+      const data = event.data as { type?: string; tag?: string; title?: string; body?: string } | null;
+      if (data?.type !== "himeet-diary-alert") return;
+      announceDiaryAlert(data.tag || "diary-alert-" + Date.now(), data.title || "HiMeet", data.body || "", false);
+    };
+    navigator.serviceWorker.addEventListener("message", onServiceWorkerMessage);
+    return () => navigator.serviceWorker.removeEventListener("message", onServiceWorkerMessage);
+  }, [pushEnabled, soundEnabled]);
+
+  useEffect(() => {
+    if (isNativeDiaryApp() || !token || !entries.some(entry => entry.type === "event" && entry.start_at)) return;
+    const checkEventReminders = () => {
+      const now = Date.now();
+      for (const entry of entries) {
+        if (entry.type !== "event" || entry.status === "cancelled" || entry.status === "done" || entry.archived || !entry.start_at) continue;
+        const startAt = Number(entry.start_at);
+        const reminderAt = startAt - 5 * 60_000;
+        if (now < reminderAt || now >= startAt) continue;
+        const tag = "diary-event-" + entry.id + "-" + startAt;
+        announceDiaryAlert(tag, t.calendarReminder, (entry.title || t.untitled) + " · " + t.calendarStartsInFive, true, t.calendarStartsInFive);
+      }
+    };
+    checkEventReminders();
+    const id = window.setInterval(checkEventReminders, 10_000);
+    return () => window.clearInterval(id);
+  }, [entries, token, pushEnabled, soundEnabled, t.calendarReminder, t.calendarStartsInFive, t.untitled]);
+
+  useEffect(() => {
     if (activeTab !== "voice" && voiceListening && !recording && !captureTranscriptRef.current) {
       recognitionRef.current?.stop();
       recognitionRef.current = null;
@@ -355,6 +414,7 @@ export default function DiaryClient() {
   useEffect(() => () => {
     recognitionRef.current?.stop();
     streamRef.current?.getTracks().forEach(track => track.stop());
+    void audioContextRef.current?.close();
   }, []);
 
   useEffect(() => {
@@ -373,7 +433,8 @@ export default function DiaryClient() {
         if (!dueAt || dueAt > now || firedToolsRef.current[tool.id] === dueAt) continue;
         firedToolsRef.current[tool.id] = dueAt;
         const title = tool.type === "timer" ? t.timerFinished : t.alarmFired;
-        setToolAlert(title + ": " + tool.label);
+        const alertTag = (tool.type === "timer" ? "diary-timer-" : "diary-alarm-") + tool.id + "-" + dueAt;
+        announceDiaryAlert(alertTag, title, tool.label, true);
 
         if (tool.type === "alarm" && tool.repeat_daily) {
           alarmNextRef.current[tool.id] = nextAlarmTimestamp(String(tool.time_of_day || "00:00"), tool.tz || settings.tz, now + 60000);
@@ -387,7 +448,7 @@ export default function DiaryClient() {
     tick();
     const id = window.setInterval(tick, 1000);
     return () => window.clearInterval(id);
-  }, [tools, settings.tz, headers, t.timerFinished, t.alarmFired, activeTab]);
+  }, [tools, settings.tz, headers, t.timerFinished, t.alarmFired, activeTab, soundEnabled, pushEnabled]);
 
 
 
@@ -656,15 +717,11 @@ export default function DiaryClient() {
         setToolAlert(isRu ? "Разрешите уведомления HiMeet в настройках iOS." : "Allow HiMeet notifications in iOS settings.");
         return;
       }
-      const syncResult = await syncNativeDiaryAlarms(tools.filter(tool => tool.type === "alarm" && tool.enabled === 1).map(tool => ({
-        id: tool.id,
-        label: tool.label || "HiMeet",
-        enabled: true,
-        nextFireAt: Number(tool.next_fire_at || tool.fire_at || 0),
-        timeOfDay: String(tool.time_of_day || "00:00"),
-        repeatDaily: Number(tool.repeat_daily || 0) === 1,
-        timeZone: tool.tz || settings.tz || "UTC"
-      })).filter(alarm => alarm.nextFireAt > Date.now()));
+      const schedules = getNativeDiaryAlarmSchedules();
+      const syncResult = await syncNativeDiaryAlarms(schedules);
+      nativeAlarmSyncSignatureRef.current = syncResult?.authorizationRequired
+        ? ""
+        : JSON.stringify(schedules.map(alarm => [alarm.id, alarm.label, alarm.nextFireAt, alarm.repeatDaily, alarm.timeOfDay, alarm.timeZone]));
       setToolAlert(syncResult?.authorizationRequired
         ? (isRu ? "Для части будильников нужно разрешить уведомления в настройках устройства." : "Some alarms need notification permission in device settings.")
         : (isRu ? "Системные разрешения проверены, расписание будильников синхронизировано." : "System permissions checked and alarms synchronized."));
@@ -674,6 +731,7 @@ export default function DiaryClient() {
   }
 
   async function allowNotifications() {
+    void enableDiarySound();
     if (!("Notification" in window) || !("serviceWorker" in navigator) || !("PushManager" in window)) {
       setPushStatus(t.notificationsUnavailable); return;
     }
@@ -701,6 +759,66 @@ export default function DiaryClient() {
       const message = (e as Error).message;
       setPushStatus(message === "permission" ? t.notificationsDenied : message === "push_off" ? t.pushNotConfigured : t.pushSubscribeFailed);
     } finally { setPushBusy(false); }
+  }
+
+  async function enableDiarySound() {
+    try {
+      if (!("AudioContext" in window)) {
+        setPushStatus(t.soundUnavailable);
+        return;
+      }
+      const context = audioContextRef.current || new AudioContext();
+      audioContextRef.current = context;
+      if (context.state === "suspended") await context.resume();
+      if (context.state !== "running") throw new Error("audio_blocked");
+      const oscillator = context.createOscillator();
+      const gain = context.createGain();
+      oscillator.frequency.value = 880;
+      gain.gain.setValueAtTime(0.0001, context.currentTime);
+      gain.gain.exponentialRampToValueAtTime(0.14, context.currentTime + 0.025);
+      gain.gain.exponentialRampToValueAtTime(0.0001, context.currentTime + 0.22);
+      oscillator.connect(gain);
+      gain.connect(context.destination);
+      oscillator.start();
+      oscillator.stop(context.currentTime + 0.23);
+      setSoundEnabled(true);
+      setPushStatus(t.soundEnabled);
+    } catch {
+      setSoundEnabled(false);
+      setPushStatus(t.soundBlocked);
+    }
+  }
+
+  function playDiaryAlertSound() {
+    if (isNativeDiaryApp() || !soundEnabled) return;
+    const context = audioContextRef.current;
+    if (!context || context.state !== "running") return;
+    [880, 660, 880].forEach((frequency, index) => {
+      const start = context.currentTime + index * 0.19;
+      const oscillator = context.createOscillator();
+      const gain = context.createGain();
+      oscillator.frequency.value = frequency;
+      gain.gain.setValueAtTime(0.0001, start);
+      gain.gain.exponentialRampToValueAtTime(0.16, start + 0.025);
+      gain.gain.exponentialRampToValueAtTime(0.0001, start + 0.15);
+      oscillator.connect(gain);
+      gain.connect(context.destination);
+      oscillator.start(start);
+      oscillator.stop(start + 0.16);
+    });
+  }
+
+  function announceDiaryAlert(tag: string, title: string, body: string, showSystem = true, systemBody = body) {
+    if (alertedTagsRef.current[tag]) return;
+    alertedTagsRef.current[tag] = true;
+    setToolAlert(title + ": " + body);
+    playDiaryAlertSound();
+    if (!pushEnabled && !isNativeDiaryApp() && "vibrate" in navigator) {
+      try { navigator.vibrate([500, 250, 500]); } catch { /* vibration is device-dependent */ }
+    }
+    if (showSystem && !pushEnabled && "Notification" in window && Notification.permission === "granted" && !isNativeDiaryApp()) {
+      try { new Notification(title, { body: systemBody, tag, renotify: true }); } catch { /* browser notification unavailable */ }
+    }
   }
 
   async function disableBackgroundPush() {
@@ -1241,6 +1359,7 @@ export default function DiaryClient() {
             <label className="mt-3 block max-w-sm text-sm"><span className="mb-1 block opacity-70">{t.dateTime}</span>
               <input type="datetime-local" value={date} onChange={e => setDate(e.target.value)} className="w-full rounded-xl border bg-transparent px-3 py-3" />
             </label>
+            {kind === "event" && <p className="mt-2 text-xs opacity-70">{t.calendarReminderHint}</p>}
             <div className="mt-4 flex flex-wrap gap-2">
               <button onClick={saveEntry} disabled={saving || recording || voiceListening || (!title.trim() && !body.trim() && pendingFiles.length === 0 && savedAttachments.length === 0)} className="diary-primary rounded-full px-5 py-3 font-semibold text-white disabled:opacity-50">
                 {saving ? t.saving : editing ? t.saveChanges : t.save}
@@ -1338,8 +1457,11 @@ export default function DiaryClient() {
                 </div>;
               })}
             </div> : view !== "list" ? <>
-              <div className="grid grid-cols-7 gap-1">
-                {weekdayLabels.map(day => <div key={day} className="py-2 text-center text-xs font-semibold opacity-60">{day}</div>)}
+              <div className="space-y-1">
+                <div className="grid grid-cols-7 gap-1">
+                  {weekdayLabels.map(day => <div key={day} className="py-2 text-center text-xs font-semibold opacity-60">{day}</div>)}
+                </div>
+                <div className="diary-calendar-grid grid grid-cols-7 gap-1">
                 {cells.map(day => {
                   const key = dateKey(day);
                   const dayEntries = filtered.filter(entry => when(entry) !== null && dateKey(new Date(when(entry)!)) === key);
@@ -1349,7 +1471,7 @@ export default function DiaryClient() {
                     data-today={key === dateKey(new Date())}
                     data-other-month={otherMonth && view === "month"}
                     data-has-entries={dayEntries.length > 0}
-                    className={"diary-calendar-day min-h-20 min-w-0 rounded-xl border p-1.5 text-left sm:min-h-24 sm:p-2 " + (selected === key ? "is-selected " : "") + (otherMonth && view === "month" ? "is-other-month" : "")}>
+                    className={"diary-calendar-day h-[112px] min-h-0 min-w-0 overflow-hidden rounded-xl border p-1.5 text-left sm:h-[136px] sm:p-2 " + (selected === key ? "is-selected " : "") + (otherMonth && view === "month" ? "is-other-month" : "")}>
                     <span className="text-xs font-medium">{day.getDate()}</span>
                     <span className="mt-1 flex flex-col gap-1">{dayEntries.slice(0, 2).map(entry =>
                       <span key={entry.id} className="diary-calendar-entry block w-full min-w-0 truncate rounded px-1 py-0.5 text-left text-[10px]" style={{ backgroundColor: (categories.find(c => c.key === entry.category_key)?.color || "#94A3B8") + "25" }}>
@@ -1358,6 +1480,7 @@ export default function DiaryClient() {
                       {dayEntries.length > 2 && <span className="text-[10px] opacity-60">+{dayEntries.length - 2}</span>}</span>
                   </button>;
                 })}
+                </div>
               </div>
 
             </> : <div className="space-y-2">{filtered.length ? filtered.map(entry =>
@@ -1521,8 +1644,12 @@ export default function DiaryClient() {
           </section>
         </div>
         <div className="mt-4 rounded-xl border p-3">
-          <button type="button" onClick={() => void (pushEnabled ? disableBackgroundPush() : allowNotifications())} disabled={pushBusy} className="rounded-full border px-4 py-2 text-sm disabled:opacity-50">{pushBusy ? t.saving : pushEnabled ? t.disableBackgroundPush : t.enableBackgroundPush}</button>
-          <p className="mt-2 text-xs opacity-60">{pushStatus || t.alarmLimitNotice}</p>
+          <div className="flex flex-wrap gap-2">
+            <button type="button" onClick={() => void enableDiarySound()} className="rounded-full border px-4 py-2 text-sm">{soundEnabled ? t.soundEnabled : t.enableSoundAlerts}</button>
+            <button type="button" onClick={() => void (pushEnabled ? disableBackgroundPush() : allowNotifications())} disabled={pushBusy} className="rounded-full border px-4 py-2 text-sm disabled:opacity-50">{pushBusy ? t.saving : pushEnabled ? t.disableBackgroundPush : t.enableBackgroundPush}</button>
+          </div>
+          <p className="mt-2 text-xs opacity-60">{pushStatus || (!soundEnabled ? t.soundPermissionHint : t.soundEnabled)}</p>
+          <p className="mt-1 text-xs opacity-60">{t.alarmLimitNotice}</p>
         </div>
       </section>}
       {activeTab === "settings" && <section className="diary-panel mb-5 max-w-2xl rounded-2xl border p-4 sm:p-6">

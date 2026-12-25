@@ -194,7 +194,7 @@ export default function BookPage() {
     if (rubMode) {
       setBusy(true);
       try {
-        const r = await createRubPayment(token, tier, ref.current);
+        const r = await createRubPayment(token, tier, ref.current, L);
         if (r.url) {
           try { localStorage.setItem(PENDING_BOOK_KEY, JSON.stringify({ order: r.order, token, tier, created: Date.now() })); } catch { /* payment can proceed without local storage */ }
           window.location.href = r.url;
@@ -208,7 +208,7 @@ export default function BookPage() {
     if (!token) { toast(t.signin, "info"); return; }
     setBusy(true);
     try {
-      const r = await claimUsdc(token, hash.trim(), ref.current);
+      const r = await claimUsdc(token, hash.trim(), ref.current, L);
       setBusy(false); setInfo(""); setDone(r.token); setDoneTier(r.tier === "partner" ? "partner" : "full"); setPay(null);
     } catch (e) {
       const m = String((e as Error)?.message);

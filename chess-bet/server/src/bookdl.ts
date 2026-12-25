@@ -3,7 +3,7 @@
 //   GET  /api/book/get?token=T&go=1&lang=ru    скачать PDF (расходует одну попытку; если загрузка оборвалась, попытка возвращается)
 //   GET  /api/book/mine                        мои покупки, ссылки и партнёрский код (нужен вход)
 //   POST /api/book/regrant {order, add}        только администратор: добавить попытки скачивания
-// Файлы лежат на сервере: BOOK_DIR (по умолчанию ./data/books), имена book_ru.pdf и book_en.pdf. В репозиторий они не попадают.
+// Файлы лежат на сервере: BOOK_DIR (по умолчанию ./data/books), имена book_ru.pdf, book_en.pdf и book_es.pdf. В репозиторий они не попадают.
 import fs from "node:fs";
 import path from "node:path";
 import type http from "node:http";
@@ -11,7 +11,7 @@ import { bookDb as db } from "./bookshop.js";
 
 const BOOK_DIR = process.env.BOOK_DIR || "./data/books";
 const ADMINS = new Set((process.env.MOD_ADMIN || "").split(",").map((s) => s.trim().toLowerCase()).filter((s) => /^0x[0-9a-f]{40}$/.test(s)));
-const NAMES: Record<string, string> = { ru: "Vkusno-i-sytno_Pohudey-za-30-dney_RU.pdf", en: "The-Magic-of-Healthy-Eating_30-Day-Plan_EN.pdf" };
+const NAMES: Record<string, string> = { ru: "Vkusno-i-sytno_Pohudey-za-30-dney_RU.pdf", en: "The-Magic-of-Healthy-Eating_30-Day-Plan_EN.pdf", es: "Sabroso-y-saciante_Adelgaza-en-30-dias_ES.pdf" };
 const TOKEN = /^[0-9a-f]{48}$/;
 type OrderRow = { id: number; buyer: string; lang: string; tier: string; status: string; created: number; paid_at: number; token: string | null; downloads: number; max_downloads: number };
 

@@ -27,8 +27,8 @@ async function call<T>(path: string, token = "", post?: unknown): Promise<T> {
 }
 
 export const getBookConfig = () => call<BookConfig>("/api/book/config");
-export const claimUsdc = (token: string, tx: string, ref: string) => call<{ token: string; tier: string }>("/api/book/usdc", token, { tx, ref });
-export const createRubPayment = (token: string, tier: "full" | "partner", ref: string) => call<{ order: number; url: string }>("/api/book/yk_create", token, { tier, ref });
+export const claimUsdc = (token: string, tx: string, ref: string, lang?: string) => call<{ token: string; tier: string }>("/api/book/usdc", token, { tx, ref, lang });
+export const createRubPayment = (token: string, tier: "full" | "partner", ref: string, lang?: string) => call<{ order: number; url: string }>("/api/book/yk_create", token, { tier, ref, lang });
 export const checkRubPayment = (token: string, order: number) => call<{ status: string; paid: boolean; token: string | null; tier: string }>(`/api/book/yk_check?order=${order}`, token);
 export const myBook = (token: string) => call<{ partner: { code: string } | null; orders: BookOrder[] }>("/api/book/mine", token);
 export const bookInfo = (t: string) => call<BookInfo>(`/api/book/get?token=${encodeURIComponent(t)}`);

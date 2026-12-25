@@ -28,6 +28,7 @@ const usdcOn = () => /^0x[0-9a-f]{40}$/.test(PAY_WALLET) && TOKENS.length > 0;
 const rubOn = () => !!YK_ID && !!YK_KEY;
 
 type Order = { id: number; buyer: string; lang: string; currency: "USDC" | "RUB"; method: string; tier: string; list: number; paid: number; ref: string; ext_id: string | null; status: string; token: string | null };
+const bookLang = (v: unknown, d: string) => (["ru", "en", "es"].includes(String(v)) ? String(v) : d);
 
 const hits = new Map<string, { n: number; t: number }>();
 function limited(key: string, max: number, ms: number): boolean {
@@ -130,7 +131,7 @@ export async function handleBook(req: http.IncomingMessage, res: http.ServerResp
       const v = await verifyUsdc(tx, viewer);
       if (!v.ok) return bad(v.error, v.error === "tx_pending" || v.error === "tx_confirming" ? 202 : 400);
       const r = db.prepare("INSERT INTO book_orders(buyer,lang,currency,method,tier,list,paid,ref,ext_id,status,created) VALUES(?,?,?,?,?,?,?,?,?,'pending',?)")
-        .run(viewer, "en", "USDC", "usdc", v.tier, PRICES.USDC.list, v.paid, cleanRef(m.ref), tx, Date.now());
+        .run(viewer, bookLang(m.lang, "en"), "USDC", "usdc", v.tier, PRICES.USDC.list, v.paid, cleanRef(m.ref), tx, Date.now());
       const done = markPaid(Number(r.lastInsertRowid));
       return done ? out(200, { ok: true, token: done.token, tier: v.tier }) : bad("error");
     }
@@ -142,7 +143,7 @@ export async function handleBook(req: http.IncomingMessage, res: http.ServerResp
       const tier = m.tier === "full" ? "full" : "partner";
       const paid = tier === "full" ? PRICES.RUB.list : PRICES.RUB.partner;
       const r = db.prepare("INSERT INTO book_orders(buyer,lang,currency,method,tier,list,paid,ref,status,created) VALUES(?,?,?,?,?,?,?,?,'pending',?)")
-        .run(viewer, "ru", "RUB", "yookassa", tier, PRICES.RUB.list, paid, cleanRef(m.ref), Date.now());
+        .run(viewer, bookLang(m.lang, "ru"), "RUB", "yookassa", tier, PRICES.RUB.list, paid, cleanRef(m.ref), Date.now());
       const id = Number(r.lastInsertRowid);
       const pay = await ykCall("POST", "/payments", {
         amount: { value: rubValue(paid), currency: "RUB" }, capture: true,

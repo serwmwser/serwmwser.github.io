@@ -28,7 +28,7 @@ export default function GetPage() {
     // после загрузки обновляем остаток попыток
     setTimeout(() => load(t), 6000);
   };
-  const names: Record<string, string> = { ru: "Русская версия (PDF)", en: "English edition (PDF)" };
+  const names: Record<string, string> = { ru: "Русская версия (PDF)", en: "English edition (PDF)", es: "Edición en español (PDF)" };
 
   return (
     <main className="mx-auto max-w-xl space-y-4 px-4 py-8">

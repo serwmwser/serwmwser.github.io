@@ -3,11 +3,11 @@ import { EN } from "./content";
 
 const SITE = "https://himeet.online";
 const PATH = "/android/";
-const TITLE = "HiMeet for Android: Free Chat, Calls & Communities (APK)";
+const TITLE = "HiMeet Android App: Free Chat & Calls (APK)";
 const DESC = "Download the HiMeet Android app (APK) for free global chat, voice calls with message translation, international communities and social networking. Install directly from the official HiMeet website.";
 
 export const metadata: Metadata = {
-  title: TITLE,
+  title: { absolute: TITLE },
   description: DESC,
   keywords: ["HiMeet Android app", "download HiMeet APK", "free Android chat app", "Android voice calls", "messenger with message translation", "international social network Android", "global chat app", "Android communities app", "official HiMeet APK", "скачать HiMeet APK", "HiMeet для Android", "бесплатный чат Android", "звонки с переводом", "международная социальная сеть"],
   alternates: { canonical: PATH },

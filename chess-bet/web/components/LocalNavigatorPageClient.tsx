@@ -14,13 +14,13 @@ const PLACES = [
  {slug:"atms",icon:"🏧",ru:"Банкоматы",en:"ATMs",query:"ATM"},
  {slug:"attractions",icon:"🏛️",ru:"Достопримечательности",en:"Attractions",query:"tourist attraction"}
 ];
-export default function LocalNavigatorPageClient(){
+export default function LocalNavigatorPageClient({showBackLink=true}:{showBackLink?:boolean}){
  const {lang}=useApp(); const ru=lang==="ru"; const [location,setLocation]=useState<LocationValue|null>(null); const [locating,setLocating]=useState(false); const [locationError,setLocationError]=useState("");
  useEffect(()=>{setLocation(getSavedHiMeetLocation());const update=(e:Event)=>setLocation((e as CustomEvent<LocationValue|null>).detail||null);window.addEventListener(HIMEET_LOCATION_EVENT,update);return()=>window.removeEventListener(HIMEET_LOCATION_EVENT,update)},[]);
  const refreshLocation=async()=>{setLocating(true);setLocationError("");try{setLocation(await refreshHiMeetLocation())}catch{setLocation(null);setLocationError(ru?"Не удалось обновить местоположение. Проверьте разрешение GPS и подключение к интернету.":"Could not refresh your location. Check GPS permission and your internet connection.")}finally{setLocating(false)}};
  const mapUrl=location?`https://www.openstreetmap.org/export/embed.html?bbox=${location.longitude-0.025}%2C${location.latitude-0.018}%2C${location.longitude+0.025}%2C${location.latitude+0.018}&layer=mapnik&marker=${location.latitude}%2C${location.longitude}`:"";
  return <main className="mx-auto min-h-[65vh] w-full max-w-5xl min-w-0 overflow-x-clip px-3 py-8 sm:px-5">
-  <Link href="/" className="text-sm font-bold text-violet-700 hover:underline dark:text-violet-300">← {ru?"Назад в HiMeet World":"Back to HiMeet World"}</Link>
+  {showBackLink&&<Link href="/" className="text-sm font-bold text-violet-700 hover:underline dark:text-violet-300">← {ru?"Назад в HiMeet World":"Back to HiMeet World"}</Link>}
   <article className="mt-5 min-w-0 max-w-full overflow-hidden rounded-3xl border border-violet-200/70 bg-white/95 shadow-xl dark:border-white/10 dark:bg-slate-900/80">
    <header className="p-5 sm:p-8"><p className="text-xs font-bold uppercase tracking-[.16em] text-violet-700 dark:text-violet-300">HiMeet Local · Navigator</p>
     <h1 className="mt-2 text-3xl font-black text-slate-950 dark:text-white">{ru?"Навигатор рядом":"Explore nearby"}</h1>

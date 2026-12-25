@@ -419,7 +419,7 @@ function processDiaryDue(): void {
     const next = alarm.repeat_daily ? nextAlarmAfter(alarm.time_of_day, alarm.tz || "UTC", dueAt + 60_000) : null;
     const result = database.prepare("UPDATE diary_tools SET last_fired_at=?,next_fire_at=?,enabled=?,updated_at=? WHERE id=? AND user_id=? AND enabled=1 AND next_fire_at=?")
       .run(dueAt, next, alarm.repeat_daily ? 1 : 0, now, alarm.id, alarm.user_id, dueAt);
-    if (result.changes) pushTo(alarm.user_id, { title: "HiMeet · Alarm", body: alarm.label || "Your alarm is ringing.", url: "/diary/", tag: "diary-alarm-" + alarm.id, alarm: true });
+    if (result.changes) pushTo(alarm.user_id, { title: "HiMeet · Alarm", body: alarm.label || "Your alarm is ringing.", url: "/diary/", tag: "diary-alarm-" + alarm.id + "-" + dueAt, alarm: true });
   }
   const dueEvents = database.prepare(`SELECT id,user_id,start_at FROM diary_entries
     WHERE type='event' AND archived=0 AND deleted_at IS NULL AND start_at IS NOT NULL

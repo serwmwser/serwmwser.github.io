@@ -201,7 +201,7 @@ export default function WorldNewsBlock({
           });
           setStatus("ok");
         } else {
-          setStatus((current) => current === "ok" && news?.items.length ? "ok" : "error");
+          setStatus((current) => current === "ok" ? "ok" : "error");
         }
       }
     };

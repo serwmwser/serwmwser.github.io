@@ -455,14 +455,13 @@ export default function DiaryClient() {
       captureTranscriptRef.current = true;
       recognition.lang = isRu ? "ru-RU" : "en-US";
       recognition.continuous = true;
-      recognition.interimResults = true;
+      recognition.interimResults = false;
       recognition.onresult = (event: SpeechResultEvent) => {
-        let finalText = "";
-        for (let i = event.resultIndex; i < event.results.length; i++) {
-          const item = event.results[i];
-          if (item.isFinal) finalText += item[0]?.transcript || "";
-        }
-        if (finalText) transcriptBufferRef.current = [transcriptBufferRef.current, finalText.trim()].filter(Boolean).join("\n");
+        // Rebuild from the complete result list; never append browser revisions twice.
+        transcriptBufferRef.current = Array.from({ length: event.results.length }, (_, index) => {
+          const item = event.results[index];
+          return item?.isFinal ? (item[0]?.transcript || "").trim() : "";
+        }).filter(Boolean).join(" ").trim();
       };
       recognition.onerror = (event: { error: string }) => {
         setError(t.speechError + ": " + String(event.error || "unknown"));
@@ -789,14 +788,16 @@ export default function DiaryClient() {
       const recognition = new Speech();
       recognition.lang = isRu ? "ru-RU" : "en-US";
       recognition.continuous = true;
-      recognition.interimResults = true;
+      recognition.interimResults = false;
+      const previousTranscript = voiceTranscript.trim();
       recognition.onresult = (event: SpeechResultEvent) => {
-        let finalText = "";
-        for (let i = event.resultIndex; i < event.results.length; i++) {
-          const item = event.results[i];
-          if (item.isFinal) finalText += item[0]?.transcript || "";
-        }
-        if (finalText) setVoiceTranscript(current => (current ? current + "\n" : "") + finalText.trim());
+        // The results list contains the complete current session. Rebuild it instead
+        // of appending changed indexes, otherwise browser revisions can duplicate words.
+        const finalText = Array.from({ length: event.results.length }, (_, index) => {
+          const item = event.results[index];
+          return item?.isFinal ? (item[0]?.transcript || "").trim() : "";
+        }).filter(Boolean).join(" ").trim();
+        if (finalText) setVoiceTranscript([previousTranscript, finalText].filter(Boolean).join("\n"));
       };
       recognition.onerror = (event: { error: string }) => { setError(t.speechError + ": " + String(event.error || "unknown")); setVoiceListening(false); };
       recognition.onend = () => { setVoiceListening(false); recognitionRef.current = null; };
@@ -1458,6 +1459,7 @@ export default function DiaryClient() {
         <section className="mt-5 rounded-2xl border p-4">
           <div className="flex flex-wrap items-center justify-between gap-3">
             <h3 className="text-lg font-semibold">{t.pomodoro}</h3>
+            <p className="mt-1 text-xs opacity-65">{t.pomodoroHint}</p>
             <p className="text-sm opacity-70">{t.pomodoroTodayFocus}: <strong className="tabular-nums">{Math.floor(pomodoroTodayFocus / 3600)}h {Math.floor((pomodoroTodayFocus % 3600) / 60)}m</strong></p>
           </div>
           {!pomodoroActive ? <>

@@ -1598,3 +1598,13 @@ At the time this section was written, frontend validation was still running. Thi
 - The local Capacitor plugin is declared as a dependency in mobile/package.json so cap sync can discover it. The mobile scripts automatically add NSAlarmKitUsageDescription to a generated iOS Info.plist. Android/iOS platform projects have not yet been generated or compiled. Integration steps are documented in mobile/README.md.
 - No backend/API/DB changes, VPS deployment, production Pages workflow changes, calls, payments, marketplace, book files or book paths are included. The existing server diary scheduler and Web Push path remain unchanged; duplicate push plus native notification delivery may still occur when a user has both delivery paths enabled.
 - Validation is incomplete: no Android SDK/Xcode build or real-device test has been run in this environment. The source pass is not a distributable mobile app and must not be described as a working closed-app alarm until platform project generation, compilation, permission flows, reboot tests and physical-device acceptance pass.
+
+
+### 13.68. Единый навигатор и карта внутри HiMeet (25.12.2026)
+
+- На главной HiMeet World должен быть ровно один вход в Local Navigator. Он расположен в самом низу страницы — после SiteFooter; дублирующая карточка внутри WorldPortalHome удалена. Глобальное меню SiteNav не является вторым Local Navigator и не меняется.
+- Переход по карточке открывает внутренний маршрут HiMeet `/navigator/`. Карта OpenStreetMap встроена непосредственно в страницу навигатора через embed iframe и отображается внутри интерфейса HiMeet; открывать карту в новой вкладке для основного сценария больше не требуется.
+- Центр карты и маркер привязаны к текущим координатам LocationManager. При отсутствии разрешения/координат карта не подменяет местоположение догадкой: показывается предложение настроить геолокацию.
+- Этот раздел supersedes прежнее правило §13.33 об открытии основной карты только в отдельной вкладке: теперь основной сценарий — встроенная карта внутри HiMeet. Категории и внешние сервисы маршрутизации могут сохранять отдельные явные ссылки, но основной обзор карты остаётся в приложении.
+- Область изменений: главная страница, WorldPortalHome, LocalNavigatorPageClient и эта техническая карта. Backend, БД, геолокационный API, авторизация, звонки, платежи, биржа, ежедневник, VPS и файлы книги не затрагиваются.
+- До публикации обязательны frontend typecheck, production build и браузерная проверка: ровно одна карточка внизу главной страницы; открытие /navigator/ в том же домене; встроенная карта на мобильном и desktop; корректное центрирование по GPS/IP; состояние без разрешения геолокации. Успешная сборка сама по себе не подтверждает доступность внешнего картографического сервиса.

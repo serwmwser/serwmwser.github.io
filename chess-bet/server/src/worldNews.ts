@@ -165,28 +165,48 @@ export function startWorldNewsRefresh() {
   }, TTL);
   timer.unref?.();
 }
-async function translateItems(items: NewsItem[], language: string): Promise<NewsItem[]> {
-  if (language === "en") return items;
-  const output: NewsItem[] = [];
-  for (const item of items) {
-    const key = language + ":" + item.id;
-    const cached = translatedCache.get(key);
-    if (cached) { output.push(cached); continue; }
+const translationInFlight = new Map<string, Promise<NewsItem>>();
+const TRANSLATION_RESPONSE_BUDGET_MS = 1_500;
+
+function translateItemInBackground(item: NewsItem, language: string): Promise<NewsItem> {
+  const key = language + ":" + item.id;
+  const cached = translatedCache.get(key);
+  if (cached) return Promise.resolve(cached);
+  const existing = translationInFlight.get(key);
+  if (existing) return existing;
+
+  const task = (async (): Promise<NewsItem> => {
     try {
       const source = (item.title + (item.description ? "\n" + item.description : "")).slice(0, 1000);
       const result = await translateForPage(source, language, "worldnews01");
-      if (!result.ok || result.same) { output.push(item); continue; }
+      if (!result.ok || result.same) return item;
       const split = result.text.split("\n");
       const translated = { ...item, title: (split[0] || item.title).slice(0, 300), description: (split.slice(1).join("\n") || item.description).slice(0, 500) };
       translatedCache.set(key, translated);
-      output.push(translated);
+      while (translatedCache.size > 500) translatedCache.delete(translatedCache.keys().next().value as string);
+      return translated;
     } catch (error) {
       console.error("world-news translation:", (error as Error).message);
-      output.push(item);
+      return item;
+    } finally {
+      translationInFlight.delete(key);
     }
-  }
-  while (translatedCache.size > 500) translatedCache.delete(translatedCache.keys().next().value as string);
-  return output;
+  })();
+  translationInFlight.set(key, task);
+  return task;
+}
+
+async function translateItems(items: NewsItem[], language: string): Promise<NewsItem[]> {
+  if (language === "en") return items;
+  return Promise.all(items.map(async (item) => {
+    const translation = translateItemInBackground(item, language);
+    // Headlines are useful immediately in their source language. Do not make
+    // the entire RSS response wait for sequential external translation APIs.
+    return Promise.race([
+      translation,
+      new Promise<NewsItem>((resolve) => setTimeout(() => resolve(item), TRANSLATION_RESPONSE_BUDGET_MS)),
+    ]);
+  }));
 }
 export async function handleWorldNews(req: http.IncomingMessage, res: http.ServerResponse, url: URL): Promise<boolean> {
   if (url.pathname !== "/api/world-news") return false;

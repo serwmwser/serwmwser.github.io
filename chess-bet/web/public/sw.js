@@ -72,15 +72,27 @@ self.addEventListener("push", (e) => {
   let d = {};
   try { d = e.data ? e.data.json() : {}; } catch (_) { /* пустое уведомление */ }
   const isAlarm = !!d.alarm;
-  e.waitUntil(self.registration.showNotification(d.title || "HiMeet", {
-    body: d.body || "", tag: d.tag || "hm", renotify: true, icon: "/icon-192.png", badge: "/icon-192.png",
-    data: { url: d.url || "/", alarm: isAlarm },
-    // Let the operating system use its normal notification sound; never force a silent alarm.
-    silent: false,
-    requireInteraction: isAlarm || !!d.call,
-    vibrate: isAlarm ? [500, 250, 500, 250, 700] : d.call ? [300, 200, 300, 200, 300] : [100],
-    timestamp: Date.now(),
-  }));
+  e.waitUntil((async () => {
+    await self.registration.showNotification(d.title || "HiMeet", {
+      body: d.body || "", tag: d.tag || "hm", renotify: true, icon: "/icon-192.png", badge: "/icon-192.png",
+      data: { url: d.url || "/", alarm: isAlarm },
+      // Let the operating system use its normal notification sound; never force a silent alarm.
+      silent: false,
+      requireInteraction: isAlarm || !!d.call,
+      vibrate: isAlarm ? [500, 250, 500, 250, 700] : d.call ? [300, 200, 300, 200, 300] : [100],
+      timestamp: Date.now(),
+    });
+    if (isAlarm) {
+      const clients = await self.clients.matchAll({ type: "window", includeUncontrolled: true });
+      const target = clients.find(client => client.focused) || clients[0];
+      if (target) target.postMessage({
+        type: "himeet-diary-alert",
+        tag: d.tag || "hm",
+        title: d.title || "HiMeet",
+        body: d.body || "",
+      });
+    }
+  })());
 });
 self.addEventListener("notificationclick", (e) => {
   e.notification.close();

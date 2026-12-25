@@ -25,4 +25,6 @@ jobs:
           cache: npm
           cache-dependency-path: chess-bet/server/package-lock.json
       - run: npm ci
+      - name: Report SQLite runtime version
+        run: node -e "const Database = require('better-sqlite3'); const db = new Database(':memory:'); console.log('SQLITE_RUNTIME=' + db.prepare('SELECT sqlite_version() AS version').get().version); db.close();"
       - run: npm run typecheck

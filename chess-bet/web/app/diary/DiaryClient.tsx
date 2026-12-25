@@ -293,8 +293,17 @@ export default function DiaryClient() {
       repeatDaily: false,
       timeZone: settings.tz || "UTC"
     }));
-    return [...alarmSchedules, ...eventReminders].filter(alarm => alarm.nextFireAt > now);
-  }, [tools, entries, settings.tz, isRu, pushEnabled]);
+    const pomodoroReminders = !pushEnabled && pomodoroActive?.status === "running" && Number(pomodoroActive.remaining_seconds || 0) > 0 ? [{
+      id: pomodoroActive.id,
+      label: isRu ? "Завершение Pomodoro" : "Pomodoro session complete",
+      enabled: true,
+      nextFireAt: Math.ceil((now + Number(pomodoroActive.remaining_seconds) * 1000) / 1000) * 1000,
+      timeOfDay: "00:00",
+      repeatDaily: false,
+      timeZone: settings.tz || "UTC"
+    }] : [];
+    return [...alarmSchedules, ...eventReminders, ...pomodoroReminders].filter(alarm => alarm.nextFireAt > now);
+  }, [tools, entries, settings.tz, isRu, pushEnabled, pomodoroActive]);
 
   useEffect(() => {
     if (!isNativeDiaryApp()) return;

@@ -220,9 +220,9 @@
   "createSuggestedTasks": "Создать выбранные задачи",
   "useAssistantNote": "Открыть предложенную заметку",
   "pomodoro": "Pomodoro",
-  "pomodoroFocus": "Фокус · 25 мин",
-  "pomodoroShortBreak": "Короткий перерыв · 5 мин",
-  "pomodoroLongBreak": "Длинный перерыв · 15 мин",
+  "pomodoroFocus": "Работа · 25 мин",
+  "pomodoroShortBreak": "Короткий отдых · 5 мин",
+  "pomodoroLongBreak": "Длинный отдых · 15 мин",
   "pomodoroTodayFocus": "Фокус сегодня",
   "pomodoroStart": "Начать сессию",
   "pomodoroPause": "Пауза",
@@ -244,5 +244,6 @@
   "disableBackgroundPush": "Отключить фоновые уведомления",
   "pushDisabled": "Фоновые уведомления отключены на этом устройстве.",
   "clearConversation": "Очистить диалог",
-  "you": "Вы"
+  "you": "Вы",
+  "pomodoroHint": "Работайте 25 минут без отвлечений, затем отдыхайте 5 минут. После нескольких циклов сделайте длинный перерыв на 15 минут."
 }

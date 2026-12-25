@@ -24,6 +24,7 @@ export type NavigationGroup = {
   ru: string;
   en: string;
   icon: string;
+  aliases?: readonly string[];
   items: readonly { id: string; ru?: string; en?: string }[];
   featureFlag?: string;
 };
@@ -31,13 +32,13 @@ export type NavigationGroup = {
 const BOTH = ["desktop", "mobile"] as const;
 
 export const NAVIGATION_GROUPS: readonly NavigationGroup[] = [
-  { id: "home", href: ROUTES.feed, ru: "Главная", en: "Home", icon: "🏠", items: [{ id: "profiles" }, { id: "search" }] },
-  { id: "messenger", href: ROUTES.messages, ru: "Мессенджер", en: "Messenger", icon: "💬", items: [{ id: "translated-chat" }, { id: "language-exchange" }] },
-  { id: "communities", href: ROUTES.communities, ru: "Сообщества", en: "Communities", icon: "👥", items: [{ id: "paid-communities" }, { id: "crypto" }] },
-  { id: "ads", href: ROUTES.ads, ru: "Объявления", en: "Classifieds", icon: "🛍", items: [] },
+  { id: "home", href: ROUTES.feed, aliases: ["/social-feed/"], ru: "Главная", en: "Home", icon: "🏠", items: [{ id: "profiles" }, { id: "search" }] },
+  { id: "messenger", href: ROUTES.messages, aliases: ["/messenger/"], ru: "Мессенджер", en: "Messenger", icon: "💬", items: [{ id: "translated-chat" }, { id: "language-exchange" }] },
+  { id: "communities", href: ROUTES.communities, aliases: [ROUTES.community], ru: "Сообщества", en: "Communities", icon: "👥", items: [{ id: "paid-communities" }, { id: "crypto" }] },
+  { id: "ads", href: ROUTES.ads, aliases: ["/free-classifieds/"], ru: "Объявления", en: "Classifieds", icon: "🛍", items: [] },
   { id: "services", href: ROUTES.services, ru: "Биржа услуг", en: "Services", icon: "💼", items: [{ id: "digital-goods" }] },
   { id: "dating", href: ROUTES.dating, ru: "Знакомства", en: "Dating", icon: "💞", items: [{ id: "friends" }] },
-  { id: "play", href: "/play/#games", ru: "Играть", en: "Play", icon: "🎮", items: [
+  { id: "play", href: "/play/#games", aliases: [ROUTES.cartoon, ROUTES.cartoon3d], ru: "Играть", en: "Play", icon: "🎮", items: [
     { id: "chess" }, { id: "correspondence" }, { id: "puzzles" }, { id: "tournaments" },
     { id: "crypto", ru: "Крипто-шахматы", en: "Crypto chess" },
   ] },

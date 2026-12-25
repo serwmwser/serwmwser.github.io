@@ -1710,3 +1710,13 @@ At the time this section was written, frontend validation was still running. Thi
 - Затронуты: `server/src/diary.ts`, `web/app/diary/DiaryClient.tsx`, `web/app/globals.css`, `web/public/sw.js`, RU/EN словари ежедневника, `web/app/page.tsx`, `web/components/LocalNavigatorPageClient.tsx` и эта карта.
 - Границы: не меняются авторизация, звонки, платежи, marketplace, push/VAPID-конфигурация, обычные расписания `diary_tools`, книга и её пути. Миграция ежедневника v7 касается только `diary_entries`; на production не применяется в рамках PR.
 - Проверки PR: повторно выполнить Web/Server typecheck и build, Android/iOS native validation, Pages Actions; отдельно проверить домашнюю страницу на мобильном/desktop, геолокацию с разрешением и без него, сохранность маршрута `/navigator/`. На момент записи проверки новой ветки ещё не завершены; merge и публикация не выполнены.
+
+
+## 13.79. Полноценный навигатор на главной странице и интеграция ежедневника (25.12.2026)
+
+- На главной странице вместо рекламной карточки «HiMeet App» встроен полноценный `LocalNavigatorPageClient`: геолокация, обновление GPS, карта OpenStreetMap, категории мест рядом и построение маршрута. Старый нижний компонент-карточка `LocalNavigator` удалён из главной, чтобы не было повторного навигатора.
+- `LocalNavigatorPageClient` получил необязательный параметр `showBackLink` (по умолчанию `true`): самостоятельная страница `/navigator/` сохраняет ссылку возврата, на главной ссылка скрыта. Сама страница `/navigator/` и её функции остаются доступными.
+- Включён набор изменений ежедневника из предыдущей ветки PR #89, основанной на том же актуальном `main`: звуковые оповещения, серверный цикл Pomodoro, календарные напоминания за 5 минут и фиксированная сетка календаря. Ошибка TypeScript с `renotify` устранена в `DiaryClient.tsx`; актуальный PR-head уже прошёл Web TypeScript check. Service Worker сохраняет системное поведение уведомлений.
+- Затронуты: `server/src/diary.ts`, `web/app/diary/DiaryClient.tsx`, `web/app/globals.css`, `web/public/sw.js`, RU/EN словари ежедневника, `web/app/page.tsx`, `web/components/LocalNavigatorPageClient.tsx` и эта карта.
+- Границы: не меняются авторизация, звонки, платежи, marketplace, push/VAPID-конфигурация, обычные расписания `diary_tools`, книга и её пути. Миграция ежедневника v7 касается только `diary_entries`; на production не применяется в рамках PR.
+- Проверки PR: повторно выполнить Web/Server typecheck и build, Android/iOS native validation, Pages Actions; отдельно проверить домашнюю страницу на мобильном/desktop, геолокацию с разрешением и без него, сохранность маршрута `/navigator/`. На момент записи проверки новой ветки ещё не завершены; merge и публикация не выполнены.

@@ -1700,3 +1700,14 @@ At the time this section was written, frontend validation was still running. Thi
 - PR #83 закрыт как устаревший после переноса нужных Android изменений в #87. Его исключение `DiaryClient.tsx` из native validation не переносилось: изменения интеграции DiaryClient должны оставаться покрытыми native build.
 - PR #88 заменил устаревший #86 и слит: `4c514bb51f29149fc85a156c4f433f82c062e531`. Голосовая расшифровка больше не дублирует пересматриваемые браузером фрагменты; Pomodoro labels/hint переведены на понятные «Работа/Отдых». World validation run `51782072405` и Android/iOS native validation run `51782072428` — success. Pages deploy после merge: run `51783807129` завершён с success (build/deploy jobs успешны); frontend PR #88 опубликован. Ручной браузерный тест голосового ввода всё ещё требуется.
 - PR #86 закрыт как заменённый PR #88; он не сливался. Голосовой ввод требует отдельного ручного повторного теста в браузере после публикации: фраза «как дела» должна появляться один раз.
+
+
+### 13.81. Полноценный Local Navigator встроен в главную HiMeet World (25.12.2026)
+
+- Вместо рекламного блока `HiMeet App` с кнопкой перехода в `/play/` главная страница сразу отображает полноценный `LocalNavigatorPageClient` после `WorldPortalHome`.
+- Удалён старый нижний компонент-карточка `LocalNavigator`: второй дублирующий вход больше не выводится. `SiteFooter` остаётся после полноценного навигатора.
+- `LocalNavigatorPageClient` принимает необязательный `showBackLink` (по умолчанию `true`). На главной передаётся `false`, поэтому нет бессмысленной ссылки возврата на ту же страницу; самостоятельная страница `/navigator/` сохраняет прежнюю ссылку и полный функционал.
+- Сохранены GPS/IP местоположение, ручное обновление, встроенная карта OpenStreetMap, восемь категорий мест, внутренние страницы категорий и построение маршрута.
+- Изменены только `web/app/page.tsx`, `web/components/LocalNavigatorPageClient.tsx` и эта техническая карта. Изменения ежедневника PR #89 уже находятся в `main` и повторно не переносятся.
+- Не затрагиваются `WorldPortalHome` и новостной API, LocationManager, авторизация, звонки, платежи, marketplace, production DB, VPS, книга и её пути.
+- До merge: frontend typecheck/build, native Android/iOS validation, GitHub Pages Actions; затем браузерная проверка главной на мобильном/desktop и отдельной страницы `/navigator/`. Merge и публикация фиксируются только после успешных проверок.

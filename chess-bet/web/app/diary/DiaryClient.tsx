@@ -302,7 +302,7 @@ export default function DiaryClient() {
         : "Could not sync system alarms. Check device permissions.");
       console.error("Native diary alarm sync failed", error);
     });
-  }, [tools, entries, toolsLoadedForToken, token, settings.tz, isRu]);
+  }, [getNativeDiaryAlarmSchedules, toolsLoadedForToken, token, isRu]);
   useEffect(() => {
     recognitionRef.current?.stop();
     recognitionRef.current = null;
@@ -674,7 +674,7 @@ export default function DiaryClient() {
     } catch (e) { setError((e as Error).message); }
   }
 
-  function getNativeDiaryAlarmSchedules() {
+  const getNativeDiaryAlarmSchedules = useCallback(() => {
     const now = Date.now();
     const alarmSchedules = tools.filter(tool => tool.type === "alarm" && tool.enabled === 1).map(tool => ({
       id: tool.id,
@@ -696,7 +696,7 @@ export default function DiaryClient() {
       timeZone: settings.tz || "UTC"
     }));
     return [...alarmSchedules, ...eventReminders].filter(alarm => alarm.nextFireAt > now);
-  }
+  }, [tools, entries, settings.tz, isRu]);
 
   async function enableNativeAlarms() {
     try {

@@ -3,7 +3,7 @@ export type Sec = { h: string; p: string[] };
 export type Content = { title: string; intro: string; secs: Sec[]; faq: [string, string][]; cta: string; tg: string; terms: string; crumb: string };
 
 export const EN: Content = {
-  title: "Free Online Chess: Play Against a Friend or Computer",
+  title: "Play Chess Online Free with Friends or a Computer",
   intro: "Play chess online for free in your browser. Challenge a computer bot, invite a friend with a private game link or practise before joining the live lobby. No download or payment is needed for free games; optional USDC games are separate.",
   crumb: "Play chess free",
   cta: "Play chess now",

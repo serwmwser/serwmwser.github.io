@@ -409,7 +409,8 @@ export default function DiaryClient() {
         if (!dueAt || dueAt > now || firedToolsRef.current[tool.id] === dueAt) continue;
         firedToolsRef.current[tool.id] = dueAt;
         const title = tool.type === "timer" ? t.timerFinished : t.alarmFired;
-        announceDiaryAlert("diary-tool-" + tool.id + "-" + dueAt, title, tool.label, true);
+        const alertTag = (tool.type === "timer" ? "diary-timer-" : "diary-alarm-") + tool.id;
+        announceDiaryAlert(alertTag, title, tool.label, true);
 
         if (tool.type === "alarm" && tool.repeat_daily) {
           alarmNextRef.current[tool.id] = nextAlarmTimestamp(String(tool.time_of_day || "00:00"), tool.tz || settings.tz, now + 60000);

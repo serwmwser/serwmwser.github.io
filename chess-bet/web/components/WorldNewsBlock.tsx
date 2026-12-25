@@ -171,7 +171,7 @@ export default function WorldNewsBlock({
           setNews({ ...latestSaved, items: latestSaved.items.slice(0, safeLimit) });
           setStatus("ok");
         } else {
-          setStatus("error");
+          setStatus((current) => current === "ok" ? "ok" : "error");
         }
       }
     };
@@ -187,7 +187,7 @@ export default function WorldNewsBlock({
         setNews({ ...latestSaved, items: latestSaved.items.slice(0, safeLimit) });
         setStatus("ok");
       } else {
-        setStatus("error");
+        setStatus((current) => current === "ok" ? "ok" : "error");
       }
     };
 

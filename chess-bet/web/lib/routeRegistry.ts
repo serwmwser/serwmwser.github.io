@@ -9,7 +9,7 @@ export type ShellMode = "himeet" | "diary";
 export type AppRouteKind = "primary" | "supporting" | "utility" | "legal" | "admin" | "private";
 export type AppRouteGroup =
   | "social" | "communication" | "community" | "market" | "games"
-  | "web3" | "world" | "diary" | "information" | "account" | "admin";
+  | "web3" | "world" | "diary" | "information" | "account" | "admin" | "legal";
 
 export type AppRoute = {
   id: string;

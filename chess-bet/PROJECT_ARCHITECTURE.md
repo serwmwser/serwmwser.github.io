@@ -1626,3 +1626,13 @@ At the time this section was written, frontend validation was still running. Thi
 - The request ID is included in the 500 response so a user report can be matched to the server log. Expected malformed JSON and oversized-body responses remain 400/413 and are not logged as internal failures.
 - This is diagnostic instrumentation only: no SQLite schema, migration, record, attachment, auth, calls, payments, marketplace, VPS or book files/paths are modified. Existing diary data is not rewritten or deleted.
 - Next acceptance requires reading the matching VPS service log after reproducing the failure, identifying the exact failing method/path and stack, applying a narrowly scoped fix, and verifying existing diary row counts and sample records remain unchanged before/after. CI typecheck/build alone does not identify a production-only SQLite or filesystem failure.
+
+
+### 13.74. SEO refresh for Join, Android and Classifieds pages (25.12.2026)
+
+- Updated page-specific metadata for `/join/`, `/android/` and `/ads/`: distinct search-intent titles, descriptions, expanded RU/EN keyword coverage, consistent Open Graph and Twitter title/description, and canonical URLs retained for each route.
+- Refined `/join/` metadata around free international chat, translated calls, communities and social discovery; retained the existing visible join flow and its functionality.
+- Refined `/android/` metadata around the official Android APK download and actual page features. Added `SoftwareApplication` structured data with Android OS, official download URL, free offer and supported feature list; no ratings/reviews were fabricated.
+- Refined `/ads/` metadata around classifieds and service marketplace intent (buy, sell, rentals, jobs, hire services); updated visible page SEO text fields so metadata and page content use consistent terminology. Kept CollectionPage, BreadcrumbList and FAQPage structured data aligned with the actual page FAQ.
+- Updated sitemap lastmod for these three existing canonical URLs to 2026-12-25. No new URL was added, and no hreflang alternates were invented because these routes do not have distinct language-specific URL variants; the interface language switch is client-side.
+- No changes to application behavior, auth, calls, payments, marketplace logic, database, VPS, book files or book paths. CI and generated static HTML inspection are required before merge; successful build does not guarantee immediate indexing or ranking changes.

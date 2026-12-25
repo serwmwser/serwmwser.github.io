@@ -2,13 +2,13 @@ import type { Metadata } from "next";
 import { EN } from "./content";
 
 const SITE = "https://himeet.online";
-const SEO_TITLE = "International Classifieds: Buy, Sell & Find Work";
-const SEO_DESC = "Buy and sell goods, find rentals, jobs and services worldwide on HiMeet. Search by city and contact sellers in translated chat.";
+const SEO_TITLE = "Classifieds & Services Marketplace: Buy, Sell, Hire | HiMeet";
+const SEO_DESC = "Buy and sell items, find rentals, jobs and local services worldwide on HiMeet. Search classifieds by country and city, hire service providers and contact sellers in chat with message translation.";
 
 export const metadata: Metadata = {
   title: { absolute: SEO_TITLE },
   description: SEO_DESC,
-  keywords: ["HiMeet classifieds", "international classifieds", "classified ads", "free classifieds", "international marketplace", "global classified ads", "Web3 social marketplace", "buy and sell marketplace", "buy and sell online", "sell items online", "property rentals", "local services", "jobs and services", "Avito alternative", "объявления HiMeet", "доска объявлений онлайн", "бесплатные объявления", "объявления по городам", "купить и продать", "аренда жилья", "работа и услуги", "альтернатива Авито", "международная доска объявлений", "объявления по всему миру", "Web3 маркетплейс"],
+  keywords: ["HiMeet classifieds", "classifieds marketplace", "international classifieds", "classified ads by city", "buy and sell online", "local services marketplace", "hire local services", "jobs and rentals", "property and vehicle rentals", "global marketplace", "translated seller chat", "Avito alternative", "доска объявлений HiMeet", "международная доска объявлений", "купить и продать", "аренда жилья и транспорта", "работа и вакансии", "найти услуги", "заказать услуги", "объявления по странам и городам", "альтернатива Авито"],
   alternates: { canonical: "/ads/" },
   openGraph: { type: "website", url: SITE + "/ads/", title: SEO_TITLE, description: SEO_DESC, images: ["/og.png"] },
   twitter: { card: "summary_large_image", title: EN.seoTitle, description: EN.seoDesc, images: ["/og.png"] },
@@ -17,7 +17,7 @@ export const metadata: Metadata = {
 const JSON_LD = JSON.stringify({
   "@context": "https://schema.org",
   "@graph": [
-    { "@type": "CollectionPage", "@id": SITE + "/ads/#page", url: SITE + "/ads/", name: SEO_TITLE, description: SEO_DESC, isPartOf: { "@id": SITE + "/#site" }, inLanguage: "en" },
+    { "@type": "CollectionPage", "@id": SITE + "/ads/#page", url: SITE + "/ads/", name: SEO_TITLE, description: SEO_DESC, isPartOf: { "@id": SITE + "/#site" }, inLanguage: "en", dateModified: "2026-12-25" },
     { "@type": "BreadcrumbList", itemListElement: [
       { "@type": "ListItem", position: 1, name: "HiMeet", item: SITE + "/" },
       { "@type": "ListItem", position: 2, name: EN.crumb, item: SITE + "/ads/" },

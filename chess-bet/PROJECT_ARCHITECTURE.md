@@ -1700,3 +1700,14 @@ At the time this section was written, frontend validation was still running. Thi
 - PR #83 закрыт как устаревший после переноса нужных Android изменений в #87. Его исключение `DiaryClient.tsx` из native validation не переносилось: изменения интеграции DiaryClient должны оставаться покрытыми native build.
 - PR #88 заменил устаревший #86 и слит: `4c514bb51f29149fc85a156c4f433f82c062e531`. Голосовая расшифровка больше не дублирует пересматриваемые браузером фрагменты; Pomodoro labels/hint переведены на понятные «Работа/Отдых». World validation run `51782072405` и Android/iOS native validation run `51782072428` — success. Pages deploy после merge: run `51783807129` завершён с success (build/deploy jobs успешны); frontend PR #88 опубликован. Ручной браузерный тест голосового ввода всё ещё требуется.
 - PR #86 закрыт как заменённый PR #88; он не сливался. Голосовой ввод требует отдельного ручного повторного теста в браузере после публикации: фраза «как дела» должна появляться один раз.
+
+
+### 13.79. Слияние и публикация звуковых оповещений, Pomodoro и календаря (25.12.2026)
+
+- PR #89 `feat(diary): add alarm sounds, Pomodoro cycles and calendar reminders` слит squash-коммитом `35b5cec26d5a3027366cecad18881512136509c4`.
+- Затронуты только семь файлов: `server/src/diary.ts`, `web/app/diary/DiaryClient.tsx`, `web/app/globals.css`, `web/public/sw.js`, RU/EN словари ежедневника и эта техническая карта.
+- Проверки точного PR HEAD `a36a2ed36dcb392a19466ea1fa5161b4133958c1`: World validation `51784838689` — success; Android/iOS native validation `51784840283` — success. После merge серверный typecheck `51785543978` — success.
+- GitHub Pages deploy после merge `51785544039`: build и deploy — success. Frontend опубликован.
+- Backend VPS отдельно не обновлён на момент записи. Миграция diary schema v7 (`diary_entries.reminder_sent_at`) на production DB ещё не подтверждена; до VPS deploy не считать серверные автопереходы Pomodoro и фоновые календарные push-напоминания активными в production.
+- Существующие обычные будильники не мигрируются: таблица `diary_tools`, записи, идентификаторы, API и временные расписания не менялись. В native bridge передаются прежние значения обычных будильников плюс производные одноразовые напоминания календаря/текущей Pomodoro-сессии.
+- Звук в открытом браузере требует однократного нажатия «Включить звук» в «Часы». Фоновый web push использует системный звук ОС/браузера; собственный Web Audio тон при закрытой вкладке не гарантируется. Реальный звук/вибрацию необходимо проверить на устройствах после VPS deploy и разрешения системных уведомлений.

@@ -422,13 +422,13 @@ function processDiaryDue(): void {
     if (result.changes) pushTo(alarm.user_id, { title: "HiMeet · Alarm", body: alarm.label || "Your alarm is ringing.", url: "/diary/", tag: "diary-alarm-" + alarm.id + "-" + dueAt, alarm: true });
   }
   const dueEvents = database.prepare(`SELECT id,user_id,start_at FROM diary_entries
-    WHERE type='event' AND archived=0 AND deleted_at IS NULL AND start_at IS NOT NULL
+    WHERE type='event' AND status<>'cancelled' AND archived=0 AND deleted_at IS NULL AND start_at IS NOT NULL
       AND reminder_sent_at IS NULL AND start_at>? AND start_at<=?`).all(now, now + 5 * 60_000) as { id: string; user_id: string; start_at: number }[];
   for (const event of dueEvents) {
     if (!hasPush(event.user_id)) continue;
     const sent = database.prepare(`UPDATE diary_entries SET reminder_sent_at=?
       WHERE id=? AND user_id=? AND type='event' AND start_at=? AND reminder_sent_at IS NULL
-        AND archived=0 AND deleted_at IS NULL`).run(now, event.id, event.user_id, event.start_at);
+        AND status<>'cancelled' AND archived=0 AND deleted_at IS NULL`).run(now, event.id, event.user_id, event.start_at);
     if (sent.changes) pushTo(event.user_id, {
       title: "HiMeet · Calendar reminder",
       body: "Your event starts in 5 minutes.",

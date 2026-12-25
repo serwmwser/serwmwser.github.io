@@ -213,19 +213,40 @@ export default function DiaryClient() {
   const chunksRef = useRef<Blob[]>([]);
 
   useEffect(() => {
+    const hasUnsavedWork = () => Boolean(
+      title.trim() || body.trim() || pendingFiles.length || editing ||
+      dayComposerOpen || recording || voiceListening || saving
+    );
+    const message = isRu
+      ? "В Ежедневнике есть незавершённая запись или активный ввод. Переход может закрыть редактор. Продолжить?"
+      : "The Diary has an unfinished entry or active input. Leaving may close the editor. Continue?";
     const beforeShellSwitch = (event: Event) => {
-      const hasUnsavedWork = Boolean(
-        title.trim() || body.trim() || pendingFiles.length || editing ||
-        dayComposerOpen || recording || voiceListening || saving
-      );
-      if (!hasUnsavedWork) return;
-      const message = isRu
-        ? "В Ежедневнике есть незавершённая запись или активный ввод. Переключение может закрыть редактор. Переключить оболочку?"
-        : "The Diary has an unfinished entry or active input. Switching may close the editor. Switch app shell?";
-      if (!window.confirm(message)) event.preventDefault();
+      if (hasUnsavedWork() && !window.confirm(message)) event.preventDefault();
+    };
+    const beforeDiaryNavigation = (event: MouseEvent) => {
+      if (!hasUnsavedWork() || event.defaultPrevented || event.button !== 0 ||
+          event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+      const target = event.target as Element | null;
+      const anchor = target?.closest("a[href]") as HTMLAnchorElement | null;
+      if (!anchor) return;
+      const href = anchor.getAttribute("href") || "";
+      if (!href.startsWith("/") || href.startsWith("//")) return;
+      const destination = new URL(anchor.href, window.location.href);
+      if (destination.origin !== window.location.origin ||
+          (destination.pathname === window.location.pathname &&
+           destination.search === window.location.search &&
+           destination.hash === window.location.hash)) return;
+      if (!window.confirm(message)) {
+        event.preventDefault();
+        event.stopImmediatePropagation();
+      }
     };
     window.addEventListener("hm:before-shell-switch", beforeShellSwitch);
-    return () => window.removeEventListener("hm:before-shell-switch", beforeShellSwitch);
+    window.addEventListener("click", beforeDiaryNavigation, true);
+    return () => {
+      window.removeEventListener("hm:before-shell-switch", beforeShellSwitch);
+      window.removeEventListener("click", beforeDiaryNavigation, true);
+    };
   }, [title, body, pendingFiles.length, editing, dayComposerOpen, recording, voiceListening, saving, isRu]);
 
   const headers = useMemo<HeadersInit>(() => {

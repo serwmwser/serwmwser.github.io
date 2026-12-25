@@ -12,8 +12,8 @@ export const RU: AdsText = {
   crumb: "Объявления",
   title: "Международная доска объявлений",
   intro: "Международная доска объявлений HiMeet: покупайте и продавайте товары, ищите аренду жилья и транспорта, вакансии, подработку и услуги по странам и городам. Первое объявление бесплатно; с продавцами можно общаться в чате с автоматическим переводом сообщений.",
-  seoTitle: "Доска объявлений: купить, продать, аренда, работа по странам и городам | HiMeet",
-  seoDesc: "HiMeet — международная доска объявлений и альтернатива Авито для поиска товаров, аренды, работы и услуг в разных странах. Покупайте и продавайте, размещайте объявления, общайтесь с продавцами в чате с переводом сообщений.",
+  seoTitle: "Международная доска объявлений и услуг: купить, продать, аренда, работа | HiMeet",
+  seoDesc: "Покупайте и продавайте товары, ищите аренду, работу и услуги в разных странах на HiMeet. Фильтруйте объявления по стране и городу, находите исполнителей и общайтесь с продавцами в чате с переводом сообщений.",
   kindsH: "Разделы",
   kinds: {
     sale: ["Продажа", "Электроника, транспорт, одежда, мебель и всё, что вы хотите продать."],
@@ -63,8 +63,8 @@ export const EN: AdsText = {
   crumb: "Classifieds",
   title: "International classifieds",
   intro: "HiMeet is an international classifieds marketplace for buying and selling items, finding property and vehicle rentals, jobs, gigs and local services by country and city. Your first ad is free, and the built-in chat can translate messages between buyers and sellers.",
-  seoTitle: "Classifieds: buy, sell, rent, jobs by country and city | HiMeet",
-  seoDesc: "HiMeet is an international classifieds site and an alternative to Avito for buying and selling, rentals, jobs and services across countries. Post ads, contact sellers and translate chat messages into your language.",
+  seoTitle: "Classifieds & Services Marketplace: Buy, Sell, Hire | HiMeet",
+  seoDesc: "Buy and sell items, find rentals, jobs and local services worldwide on HiMeet. Search by country and city, hire service providers and contact sellers in chat with message translation.",
   kindsH: "Categories",
   kinds: {
     sale: ["For sale", "Electronics, vehicles, clothing, furniture and anything you want to sell."],

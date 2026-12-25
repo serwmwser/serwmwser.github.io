@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { useApp } from "@/lib/ctx";
 import { useSocial } from "@/lib/social";
@@ -28,6 +28,48 @@ export default function BloggerWorkspace({ section }: { section: Section }) {
   const ru = lang === "ru";
   const [items, setItems] = useState<Item[]>([]);
   const [accounts, setAccounts] = useState<Account[]>([]);
+  const [workspaceReady, setWorkspaceReady] = useState(false);
+
+  useEffect(() => {
+    try {
+      const saved = window.sessionStorage.getItem("hm-blogger-workspace-v1");
+      if (saved) {
+        const parsed = JSON.parse(saved) as { items?: Item[]; accounts?: Account[] };
+        if (Array.isArray(parsed.items)) setItems(parsed.items);
+        if (Array.isArray(parsed.accounts)) setAccounts(parsed.accounts);
+      }
+    } catch { /* ignore invalid or unavailable tab storage */ }
+    setWorkspaceReady(true);
+  }, []);
+
+  useEffect(() => {
+    if (!workspaceReady) return;
+    try { window.sessionStorage.setItem("hm-blogger-workspace-v1", JSON.stringify({ items, accounts })); }
+    catch { setNotice(ru ? "Не удалось сохранить рабочие данные в текущей вкладке." : "Could not save workspace data in this browser tab."); }
+  }, [accounts, items, ru, workspaceReady]);
+
+  useEffect(() => {
+    const hasUnsavedInput = () => Boolean(title.trim() || accountUrl.trim());
+    const beforeSwitch = (event: Event) => {
+      if (hasUnsavedInput() && !window.confirm(ru ? "Есть незавершённый ввод. Переключить оболочку?" : "There is unfinished input. Switch app shell?")) event.preventDefault();
+    };
+    const beforeNavigation = (event: MouseEvent) => {
+      if (!hasUnsavedInput() || event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+      const target = event.target as Element | null;
+      const anchor = target?.closest("a[href]") as HTMLAnchorElement | null;
+      if (!anchor || !anchor.getAttribute("href")?.startsWith("/")) return;
+      if (!window.confirm(ru ? "Есть незавершённый ввод. Перейти и потерять его?" : "There is unfinished input. Leave and discard it?")) {
+        event.preventDefault();
+        event.stopImmediatePropagation();
+      }
+    };
+    window.addEventListener("hm:before-shell-switch", beforeSwitch);
+    window.addEventListener("click", beforeNavigation, true);
+    return () => {
+      window.removeEventListener("hm:before-shell-switch", beforeSwitch);
+      window.removeEventListener("click", beforeNavigation, true);
+    };
+  }, [title, accountUrl, ru]);
   const [title, setTitle] = useState("");
   const [platform, setPlatform] = useState<Platform>("HiMeet");
   const [format, setFormat] = useState(ru ? "Пост" : "Post");

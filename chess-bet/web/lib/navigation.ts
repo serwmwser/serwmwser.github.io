@@ -42,7 +42,7 @@ export const NAVIGATION_GROUPS: readonly NavigationGroup[] = [
     { id: "chess" }, { id: "correspondence" }, { id: "puzzles" }, { id: "tournaments" },
     { id: "crypto", ru: "Крипто-шахматы", en: "Crypto chess" },
   ] },
-  { id: "world", href: ROUTES.home, ru: "HiMeet Мир", en: "HiMeet World", icon: "🌍", items: [
+  { id: "world", href: ROUTES.home, aliases: ["/news/"], ru: "HiMeet Мир", en: "HiMeet World", icon: "🌍", items: [
     { id: "nft" }, { id: "token" }, { id: "earn-without-trading" }, { id: "navigator" },
   ] },
   { id: "diary", href: ROUTES.diary, ru: "Ежедневник", en: "Diary", icon: "📔", items: [], featureFlag: "NEXT_PUBLIC_FEATURE_DIARY" },

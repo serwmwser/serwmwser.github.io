@@ -48,6 +48,10 @@ export default function ShellModeSwitch() {
   function choose(mode: ShellMode) {
     if (mode === activeMode || (mode === "diary" && !diaryEnabled)) return;
 
+    const transition = new Event("hm:before-shell-switch", { cancelable: true });
+    window.dispatchEvent(transition);
+    if (transition.defaultPrevented) return;
+
     const current = pathname + window.location.search + window.location.hash;
     try { window.localStorage.setItem(`hm-shell-last-${activeMode}`, current); } catch { /* storage may be unavailable */ }
 

@@ -46,8 +46,6 @@ export default function ShellModeSwitch() {
   }, [activeMode, diaryEnabled, path, pathname, ready, router, startMode]);
 
   function choose(mode: ShellMode) {
-    setStartMode(mode);
-    try { window.localStorage.setItem("hm-shell-start-mode", mode); } catch { /* storage may be unavailable */ }
     if (mode === activeMode || (mode === "diary" && !diaryEnabled)) return;
 
     const current = pathname + window.location.search + window.location.hash;
@@ -61,6 +59,11 @@ export default function ShellModeSwitch() {
     router.push(target);
   }
 
+  function makeStartMode() {
+    setStartMode(activeMode);
+    try { window.localStorage.setItem("hm-shell-start-mode", activeMode); } catch { /* storage may be unavailable */ }
+  }
+
   return (
     <div className="mx-auto flex w-full max-w-7xl flex-wrap items-center justify-between gap-2 px-3 pt-2 sm:px-5" aria-label={ru ? "Переключение оболочки приложения" : "App shell switcher"}>
       <span className="text-xs font-semibold opacity-70">{ru ? "Режим приложения" : "App mode"}</span>
@@ -68,6 +71,11 @@ export default function ShellModeSwitch() {
         <button type="button" onClick={() => choose("himeet")} aria-pressed={activeMode === "himeet"} className={`min-h-9 rounded-lg px-3 text-xs font-semibold ${activeMode === "himeet" ? "bg-violet-700 text-white" : "border border-violet-300/70 bg-white/70 text-violet-900 dark:border-violet-400/30 dark:bg-slate-950/60 dark:text-violet-100"}`}>HiMeet</button>
         {diaryEnabled && <button type="button" onClick={() => choose("diary")} aria-pressed={activeMode === "diary"} className={`min-h-9 rounded-lg px-3 text-xs font-semibold ${activeMode === "diary" ? "bg-violet-700 text-white" : "border border-violet-300/70 bg-white/70 text-violet-900 dark:border-violet-400/30 dark:bg-slate-950/60 dark:text-violet-100"}`}>{ru ? "Ежедневник" : "Diary"}</button>}
       </div>
+      {ready && activeMode !== startMode && (activeMode !== "diary" || diaryEnabled) && (
+        <button type="button" onClick={makeStartMode} className="min-h-9 rounded-lg border border-violet-300/70 px-3 text-xs font-semibold text-violet-800 dark:border-violet-400/30 dark:text-violet-100">
+          {ru ? "Сделать стартовым" : "Make default"}
+        </button>
+      )}
       <span className="sr-only">{ru ? `Стартовый режим: ${startMode === "diary" ? "Ежедневник" : "HiMeet"}` : `Preferred start mode: ${startMode}`}</span>
     </div>
   );

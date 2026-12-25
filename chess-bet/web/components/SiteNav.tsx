@@ -1,6 +1,6 @@
 "use client";
 import { useEffect, useState } from "react";
-import { usePathname } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import { useActiveAccount } from "thirdweb/react";
 import { useApp } from "@/lib/ctx";
 import { ROUTES } from "@/lib/urls";
@@ -19,7 +19,47 @@ const ITEMS = getVisibleNavigation("desktop");
 export default function SiteNav() {
   const { lang } = useApp();
   const ru = lang === "ru";
-  const path = norm(usePathname() || "/");
+  const pathname = usePathname() || "/";
+  const path = norm(pathname);
+  const router = useRouter();
+  const [shellMode, setShellMode] = useState<"himeet" | "diary">("himeet");
+  const [modeReady, setModeReady] = useState(false);
+
+  useEffect(() => {
+    try {
+      const saved = window.localStorage.getItem("hm-shell-start-mode");
+      if (saved === "diary" || saved === "himeet") setShellMode(saved);
+    } catch { /* storage may be unavailable */ }
+    setModeReady(true);
+  }, []);
+
+  useEffect(() => {
+    if (!modeReady) return;
+    if (path === "/") {
+      if (shellMode === "diary") router.replace(ROUTES.diary);
+      else router.replace(ROUTES.feed);
+      return;
+    }
+    try {
+      const currentMode = path.startsWith(norm(ROUTES.diary)) ? "diary" : "himeet";
+      window.localStorage.setItem(`hm-shell-last-${currentMode}`, pathname + window.location.search + window.location.hash);
+    } catch { /* storage may be unavailable */ }
+  }, [modeReady, path, pathname, router, shellMode]);
+
+  const chooseShell = (mode: "himeet" | "diary") => {
+    setShellMode(mode);
+    try { window.localStorage.setItem("hm-shell-start-mode", mode); } catch { /* storage may be unavailable */ }
+    const currentMode = path.startsWith(norm(ROUTES.diary)) ? "diary" : "himeet";
+    const currentLocation = pathname + window.location.search + window.location.hash;
+    try { window.localStorage.setItem(`hm-shell-last-${currentMode}`, currentLocation); } catch { /* storage may be unavailable */ }
+    let target = mode === "diary" ? ROUTES.diary : ROUTES.feed;
+    try {
+      const saved = window.localStorage.getItem(`hm-shell-last-${mode}`);
+      if (saved && saved.startsWith("/") && !saved.startsWith("//")) target = saved;
+    } catch { /* storage may be unavailable */ }
+    if (mode === currentMode) return;
+    router.push(target);
+  };
   const account = useActiveAccount();
   const [token, setToken] = useState("");
 

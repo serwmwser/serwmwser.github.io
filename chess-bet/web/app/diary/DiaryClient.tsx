@@ -149,6 +149,7 @@ export default function DiaryClient() {
   const alarmNextRef = useRef<Record<string, number>>({});
   const audioContextRef = useRef<AudioContext | null>(null);
   const alertedTagsRef = useRef<Record<string, true>>({});
+  const nativeAlarmSyncSignatureRef = useRef("");
   const [soundEnabled, setSoundEnabled] = useState(false);
   const [voiceConsent, setVoiceConsent] = useState(false);
   const [voiceListening, setVoiceListening] = useState(false);
@@ -273,41 +274,29 @@ export default function DiaryClient() {
   useEffect(() => {
     if (!isNativeDiaryApp()) return;
     if (!token) {
+      nativeAlarmSyncSignatureRef.current = "";
       void clearNativeDiaryAlarms().catch(() => undefined);
       setToolsLoadedForToken("");
       return;
     }
     if (toolsLoadedForToken !== token) {
+      nativeAlarmSyncSignatureRef.current = "";
       void clearNativeDiaryAlarms().catch(() => undefined);
       return;
     }
-    const now = Date.now();
-    const alarmSchedules = tools.filter(tool => tool.type === "alarm" && tool.enabled === 1).map(tool => ({
-      id: tool.id,
-      label: tool.label || "HiMeet",
-      enabled: true,
-      nextFireAt: Number(tool.next_fire_at || tool.fire_at || 0),
-      timeOfDay: String(tool.time_of_day || "00:00"),
-      repeatDaily: Number(tool.repeat_daily || 0) === 1,
-      timeZone: tool.tz || settings.tz || "UTC"
-    }));
-    const eventReminders = entries.filter(entry => entry.type === "event" && !entry.archived && entry.start_at && entry.start_at > now).map(entry => ({
-      id: entry.id,
-      label: isRu ? "Напоминание о событии" : "Calendar reminder",
-      enabled: true,
-      nextFireAt: Math.max(Number(entry.start_at) - 5 * 60_000, now + 1_000),
-      timeOfDay: "00:00",
-      repeatDaily: false,
-      timeZone: settings.tz || "UTC"
-    }));
-    const alarms = [...alarmSchedules, ...eventReminders].filter(alarm => alarm.nextFireAt > now);
+    const alarms = getNativeDiaryAlarmSchedules();
+    const signature = JSON.stringify(alarms.map(alarm => [alarm.id, alarm.nextFireAt, alarm.repeatDaily, alarm.timeOfDay, alarm.timeZone]));
+    if (signature === nativeAlarmSyncSignatureRef.current) return;
+    nativeAlarmSyncSignatureRef.current = signature;
     void syncNativeDiaryAlarms(alarms).then(result => {
       if (result?.authorizationRequired) {
+        nativeAlarmSyncSignatureRef.current = "";
         setToolAlert(isRu
           ? "Для части будильников не хватает разрешения на уведомления. Проверьте настройки HiMeet в системе."
           : "Some alarms need notification permission. Check HiMeet system notification settings.");
       }
     }).catch(error => {
+      nativeAlarmSyncSignatureRef.current = "";
       setToolAlert(isRu
         ? "Не удалось синхронизировать системный будильник. Проверьте разрешения устройства."
         : "Could not sync system alarms. Check device permissions.");
@@ -372,11 +361,11 @@ export default function DiaryClient() {
   }, [pushEnabled, soundEnabled]);
 
   useEffect(() => {
-    if (!token || !entries.some(entry => entry.type === "event" && entry.start_at)) return;
+    if (isNativeDiaryApp() || !token || !entries.some(entry => entry.type === "event" && entry.start_at)) return;
     const checkEventReminders = () => {
       const now = Date.now();
       for (const entry of entries) {
-        if (entry.type !== "event" || entry.archived || !entry.start_at) continue;
+        if (entry.type !== "event" || entry.status === "cancelled" || entry.archived || !entry.start_at) continue;
         const startAt = Number(entry.start_at);
         const reminderAt = startAt - 5 * 60_000;
         if (now < reminderAt || now >= startAt) continue;
@@ -685,6 +674,30 @@ export default function DiaryClient() {
     } catch (e) { setError((e as Error).message); }
   }
 
+  function getNativeDiaryAlarmSchedules() {
+    const now = Date.now();
+    const alarmSchedules = tools.filter(tool => tool.type === "alarm" && tool.enabled === 1).map(tool => ({
+      id: tool.id,
+      label: tool.label || "HiMeet",
+      enabled: true,
+      nextFireAt: Number(tool.next_fire_at || tool.fire_at || 0),
+      timeOfDay: String(tool.time_of_day || "00:00"),
+      repeatDaily: Number(tool.repeat_daily || 0) === 1,
+      timeZone: tool.tz || settings.tz || "UTC"
+    }));
+    const eventReminders = entries.filter(entry => entry.type === "event" && entry.status !== "cancelled" &&
+      !entry.archived && entry.start_at && Number(entry.start_at) - 5 * 60_000 > now).map(entry => ({
+      id: entry.id,
+      label: isRu ? "Напоминание о событии" : "Calendar reminder",
+      enabled: true,
+      nextFireAt: Number(entry.start_at) - 5 * 60_000,
+      timeOfDay: "00:00",
+      repeatDaily: false,
+      timeZone: settings.tz || "UTC"
+    }));
+    return [...alarmSchedules, ...eventReminders].filter(alarm => alarm.nextFireAt > now);
+  }
+
   async function enableNativeAlarms() {
     try {
       const status = await requestNativeDiaryAlarmAuthorization();
@@ -704,15 +717,11 @@ export default function DiaryClient() {
         setToolAlert(isRu ? "Разрешите уведомления HiMeet в настройках iOS." : "Allow HiMeet notifications in iOS settings.");
         return;
       }
-      const syncResult = await syncNativeDiaryAlarms(tools.filter(tool => tool.type === "alarm" && tool.enabled === 1).map(tool => ({
-        id: tool.id,
-        label: tool.label || "HiMeet",
-        enabled: true,
-        nextFireAt: Number(tool.next_fire_at || tool.fire_at || 0),
-        timeOfDay: String(tool.time_of_day || "00:00"),
-        repeatDaily: Number(tool.repeat_daily || 0) === 1,
-        timeZone: tool.tz || settings.tz || "UTC"
-      })).filter(alarm => alarm.nextFireAt > Date.now()));
+      const schedules = getNativeDiaryAlarmSchedules();
+      const syncResult = await syncNativeDiaryAlarms(schedules);
+      nativeAlarmSyncSignatureRef.current = syncResult?.authorizationRequired
+        ? ""
+        : JSON.stringify(schedules.map(alarm => [alarm.id, alarm.nextFireAt, alarm.repeatDaily, alarm.timeOfDay, alarm.timeZone]));
       setToolAlert(syncResult?.authorizationRequired
         ? (isRu ? "Для части будильников нужно разрешить уведомления в настройках устройства." : "Some alarms need notification permission in device settings.")
         : (isRu ? "Системные разрешения проверены, расписание будильников синхронизировано." : "System permissions checked and alarms synchronized."));

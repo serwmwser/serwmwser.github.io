@@ -394,13 +394,13 @@ export default function DiaryClient() {
         const reminderAt = startAt - 5 * 60_000;
         if (now < reminderAt || now >= startAt) continue;
         const tag = "diary-event-" + entry.id + "-" + startAt;
-        announceDiaryAlert(tag, t.calendarReminder, t.calendarStartsInFive, true);
+        announceDiaryAlert(tag, t.calendarReminder, (entry.title || t.untitled) + " · " + t.calendarStartsInFive, true, t.calendarStartsInFive);
       }
     };
     checkEventReminders();
     const id = window.setInterval(checkEventReminders, 10_000);
     return () => window.clearInterval(id);
-  }, [entries, token, pushEnabled, soundEnabled, t.calendarReminder, t.calendarStartsInFive]);
+  }, [entries, token, pushEnabled, soundEnabled, t.calendarReminder, t.calendarStartsInFive, t.untitled]);
 
   useEffect(() => {
     if (activeTab !== "voice" && voiceListening && !recording && !captureTranscriptRef.current) {
@@ -808,7 +808,7 @@ export default function DiaryClient() {
     });
   }
 
-  function announceDiaryAlert(tag: string, title: string, body: string, showSystem = true) {
+  function announceDiaryAlert(tag: string, title: string, body: string, showSystem = true, systemBody = body) {
     if (alertedTagsRef.current[tag]) return;
     alertedTagsRef.current[tag] = true;
     setToolAlert(title + ": " + body);
@@ -817,7 +817,7 @@ export default function DiaryClient() {
       try { navigator.vibrate([500, 250, 500]); } catch { /* vibration is device-dependent */ }
     }
     if (showSystem && !pushEnabled && "Notification" in window && Notification.permission === "granted" && !isNativeDiaryApp()) {
-      try { new Notification(title, { body, tag, renotify: true }); } catch { /* browser notification unavailable */ }
+      try { new Notification(title, { body: systemBody, tag, renotify: true }); } catch { /* browser notification unavailable */ }
     }
   }
 

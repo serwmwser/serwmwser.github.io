@@ -2791,6 +2791,11 @@ input:not([type=checkbox]):not([type=radio]),select,textarea{max-width:100%;min-
 .diary-page .diary-calendar-day[data-today="true"] { border-color: rgba(236,72,153,.48); background: linear-gradient(145deg,#fff1f7,#f3eaff); }
 .diary-page .diary-calendar-day.is-selected { border-color: #8b5cf6; background: linear-gradient(145deg,#ede9fe,#fce7f3); box-shadow: inset 0 0 0 1px rgba(139,92,246,.16),0 5px 0 rgba(124,58,237,.12),0 12px 22px rgba(124,58,237,.12); }
 .diary-page .diary-calendar-day.is-other-month { opacity: .38; }
+.diary-page .diary-calendar-grid { grid-auto-rows: 112px; }
+.diary-page .diary-calendar-day { height: 100%; min-height: 0; overflow: hidden; }
+@media (min-width: 640px) {
+  .diary-page .diary-calendar-grid { grid-auto-rows: 136px; }
+}
 .dark .diary-page .diary-calendar-day { border-color: rgba(196,181,253,.12); background: linear-gradient(145deg,rgba(52,39,75,.9),rgba(31,24,49,.92)); box-shadow: 0 4px 14px rgba(0,0,0,.14); }
 .dark .diary-page .diary-calendar-day[data-today="true"] { border-color: rgba(244,114,182,.48); background: linear-gradient(145deg,rgba(100,45,91,.45),rgba(63,42,99,.8)); }
 .dark .diary-page .diary-calendar-day.is-selected { border-color: #a78bfa; background: linear-gradient(145deg,rgba(91,55,145,.65),rgba(99,47,105,.55)); }

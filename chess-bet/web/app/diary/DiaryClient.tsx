@@ -282,7 +282,7 @@ export default function DiaryClient() {
       repeatDaily: Number(tool.repeat_daily || 0) === 1,
       timeZone: tool.tz || settings.tz || "UTC"
     }));
-    const eventReminders = entries.filter(entry => entry.type === "event" && entry.status !== "cancelled" && entry.status !== "done" &&
+    const eventReminders = entries.filter(entry => !pushEnabled && entry.type === "event" && entry.status !== "cancelled" && entry.status !== "done" &&
       !entry.archived && entry.start_at && Number(entry.start_at) - 5 * 60_000 > now).map(entry => ({
       id: entry.id,
       label: isRu ? "Напоминание о событии" : "Calendar reminder",
@@ -293,7 +293,7 @@ export default function DiaryClient() {
       timeZone: settings.tz || "UTC"
     }));
     return [...alarmSchedules, ...eventReminders].filter(alarm => alarm.nextFireAt > now);
-  }, [tools, entries, settings.tz, isRu]);
+  }, [tools, entries, settings.tz, isRu, pushEnabled]);
 
   useEffect(() => {
     if (!isNativeDiaryApp()) return;

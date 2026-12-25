@@ -4,7 +4,7 @@ import { usePathname } from "next/navigation";
 import { useActiveAccount } from "thirdweb/react";
 import { useApp } from "@/lib/ctx";
 import { ROUTES } from "@/lib/urls";
-import { getVisibleNavigation } from "@/lib/navigation";
+import { NAVIGATION_GROUPS, getVisibleNavigation } from "@/lib/navigation";
 import { SESSION_EVENT, tokenFor } from "@/lib/social";
 import { useUnread } from "@/lib/dm";
 import { useAdminInfo } from "./AdminPanel";
@@ -14,9 +14,7 @@ const norm = (p: string) => {
   return clean.endsWith("/") ? clean : clean + "/";
 };
 
-const ITEMS = getVisibleNavigation("desktop", {
-  NEXT_PUBLIC_FEATURE_DIARY: process.env.NEXT_PUBLIC_FEATURE_DIARY === "true",
-});
+const ITEMS = getVisibleNavigation("desktop");
 
 export default function SiteNav() {
   const { lang } = useApp();
@@ -34,31 +32,49 @@ export default function SiteNav() {
 
   const unread = useUnread(token);
   const adm = useAdminInfo(token);
+  const groups = NAVIGATION_GROUPS
+    .filter((group) => !group.featureFlag || process.env.NEXT_PUBLIC_FEATURE_DIARY === "true")
+    .map((group) => ({
+      ...group,
+      items: group.items.flatMap((entry) => {
+        const item = ITEMS.find((candidate) => candidate.id === entry.id);
+        return item ? [{ ...item, ru: entry.ru ?? item.ru, en: entry.en ?? item.en }] : [];
+      }),
+    }));
+
+  const isMatch = (href: string, aliases: readonly string[] = []) =>
+    [href, ...aliases].some((value) => {
+      const target = norm(value);
+      return target === "/" ? path === "/" : path === target || path.startsWith(target);
+    });
+
+  const activeGroup = path === norm(ROUTES.crypto)
+    ? "play"
+    : groups.find((group) => isMatch(group.href, group.aliases))?.id
+      ?? groups.find((group) => group.items.some((item) => isMatch(item.href, item.aliases)))?.id;
+
+  const selected = groups.find((group) => group.id === activeGroup);
 
   return (
     <nav
       aria-label={ru ? "Разделы сайта" : "Site sections"}
       className="hm-site-nav mx-auto w-full max-w-6xl px-3 pt-3 sm:px-5"
     >
-      <ul className="grid grid-cols-2 gap-2 sm:grid-cols-3 xl:grid-cols-7">
-        {ITEMS.map((it) => {
-          const on = [it.href, ...(it.aliases ?? [])]
-            .map(norm)
-            .some((href) => path === href || path.startsWith(href));
-
+      <ul className="grid grid-cols-3 gap-2 lg:grid-cols-9">
+        {groups.map((group) => {
+          const on = activeGroup === group.id;
           return (
-            <li key={it.id} className="min-w-0">
+            <li key={group.id} className="min-w-0">
               <a
-                href={it.href}
+                href={group.href}
                 aria-current={on ? "page" : undefined}
-                className={`hm-nav-item ${on ? "hm-nav-item-active" : ""}`}
+                aria-expanded={on}
+                className={`hm-nav-item !min-h-[44px] !justify-center !gap-1 !px-2 !py-2 !text-center !text-[11px] sm:!text-xs ${on ? "hm-nav-item-active" : ""}`}
               >
-                <span className="hm-nav-icon" aria-hidden="true">{it.icon}</span>
-                <span className="min-w-0 truncate">{ru ? it.ru : it.en}</span>
-                {it.id === "messages" && unread > 0 && (
-                  <span className="hm-unread-badge">
-                    {unread > 99 ? "99+" : unread}
-                  </span>
+                <span className="hm-nav-icon !h-6 !w-6 !rounded-lg !text-sm" aria-hidden="true">{group.icon}</span>
+                <span className="min-w-0 truncate">{ru ? group.ru : group.en}</span>
+                {group.id === "messenger" && unread > 0 && (
+                  <span className="hm-unread-badge">{unread > 99 ? "99+" : unread}</span>
                 )}
               </a>
             </li>
@@ -66,14 +82,33 @@ export default function SiteNav() {
         })}
         {adm.admin && (
           <li className="min-w-0">
-            <a href={ROUTES.profile + "#admin"} className="hm-nav-item">
-              <span className="hm-nav-icon" aria-hidden="true">🛡</span>
+            <a href={ROUTES.profile + "#admin"} className="hm-nav-item !min-h-[44px] !justify-center !px-2 !py-2 !text-center !text-xs">
+              <span className="hm-nav-icon !h-6 !w-6" aria-hidden="true">🛡</span>
               <span className="min-w-0 truncate">{ru ? "Админ" : "Admin"}</span>
               {adm.todo > 0 && <span className="hm-unread-badge">{adm.todo > 99 ? "99+" : adm.todo}</span>}
             </a>
           </li>
         )}
       </ul>
+      {selected?.items.length ? (
+        <ul className="mt-2 flex flex-wrap items-center gap-2" aria-label={ru ? `Подразделы: ${selected.ru}` : `Subsections: ${selected.en}`}>
+          {selected.items.map((item) => {
+            const on = isMatch(item.href, item.aliases);
+            return (
+              <li key={item.id}>
+                <a
+                  href={item.href}
+                  aria-current={on ? "page" : undefined}
+                  className="inline-flex min-h-8 max-w-full items-center gap-1.5 rounded-full border border-violet-200/70 bg-white/75 px-3 py-1.5 text-xs font-semibold text-violet-800 shadow-sm hover:bg-violet-50 dark:border-violet-400/20 dark:bg-white/5 dark:text-violet-200 dark:hover:bg-violet-400/10"
+                >
+                  <span aria-hidden="true">{item.icon}</span>
+                  <span>{ru ? item.ru : item.en}</span>
+                </a>
+              </li>
+            );
+          })}
+        </ul>
+      ) : null}
     </nav>
   );
 }

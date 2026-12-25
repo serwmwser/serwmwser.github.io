@@ -48,8 +48,9 @@ export default async function NewsPage() {
   }));
   const jsonLd = JSON.stringify({ "@context": "https://schema.org", "@type": "ItemList", name: "HiMeet World latest news", itemListElement: itemList }).replace(/</g, "\\u003c");
   return (
-    <main className="mx-auto min-h-[65vh] w-full max-w-5xl px-4 py-10 sm:px-6">
+    <>
       <NewsArticleClient />
+      <main className="mx-auto min-h-[65vh] w-full max-w-5xl px-4 py-10 sm:px-6">
       <header className="mb-8">
         <p className="text-xs font-bold uppercase tracking-[.16em] text-violet-600 dark:text-violet-300">HiMeet World · News</p>
         <h1 className="mt-2 text-3xl font-black text-slate-950 dark:text-white sm:text-4xl">Мировые новости</h1>
@@ -88,6 +89,7 @@ export default async function NewsPage() {
         <a href="/" className="mt-3 inline-flex font-bold text-violet-700 hover:underline dark:text-violet-300">Открыть HiMeet World →</a>
       </section>
       {items.length > 0 && <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLd }} />}
-    </main>
+      </main>
+    </>
   );
 }

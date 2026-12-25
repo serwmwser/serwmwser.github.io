@@ -158,7 +158,7 @@ export default function WorldNewsBlock({ lang = "ru", limit = 10 }: WorldNewsBlo
             method: "GET",
             cache: "no-store",
             credentials: "omit",
-            headers: { Accept: "application/json", "Cache-Control": "no-cache" },
+            headers: { Accept: "application/json" },
             signal: controller.signal,
           });
           if (!response.ok) throw new Error("News API returned HTTP " + response.status);

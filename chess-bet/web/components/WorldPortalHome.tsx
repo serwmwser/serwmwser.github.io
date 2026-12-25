@@ -167,13 +167,9 @@ export default function WorldPortalHome() {
   useEffect(() => {
     let active = true;
     setNewsError(false);
+    // HiMeet World always shows the global feed. Location is used by weather/radio,
+    // never to replace world headlines with a potentially slow local RSS request.
     const params = new URLSearchParams({ lang: lang || "en" });
-    const localArea = [newsLocation?.city, newsLocation?.region].filter(Boolean).join(" ") || newsLocation?.country;
-    if (localArea && newsLocation?.countryCode) {
-      params.set("city", localArea);
-      params.set("country", newsLocation.countryCode);
-      if (newsLocation.country) params.set("countryName", newsLocation.country);
-    }
     const cacheKey = params.toString();
     const saved = readSavedNews(cacheKey);
     if (saved) setNews(saved);
@@ -217,7 +213,7 @@ export default function WorldPortalHome() {
         }
       });
     return () => { active = false; };
-  }, [lang, newsLocation?.city, newsLocation?.region, newsLocation?.country, newsLocation?.countryCode, newsOffline, newsReload]);
+  }, [lang, newsOffline, newsReload]);
   useEffect(() => {
     let active = true;
     const countryCode = newsLocation?.countryCode?.toUpperCase();

@@ -33,10 +33,10 @@ export default function Home() {
           <p className="mt-1 text-sm text-slate-600 dark:text-slate-300">Откройте полное приложение: шахматы, профиль, заработок и игровые функции.</p>
           <Link href="/play/" className="btn btn-primary mt-3">Открыть приложение →</Link>
         </section>
-        <div className="mb-6">
+        <SiteFooter />
+        <div className="mt-6">
           <LocalNavigator lang={lang} />
         </div>
-        <SiteFooter />
       </div>
     </>
   );

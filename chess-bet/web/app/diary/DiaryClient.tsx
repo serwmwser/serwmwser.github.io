@@ -818,7 +818,7 @@ export default function DiaryClient() {
       try { navigator.vibrate([500, 250, 500]); } catch { /* vibration is device-dependent */ }
     }
     if (showSystem && !pushEnabled && "Notification" in window && Notification.permission === "granted" && !isNativeDiaryApp()) {
-      try { new Notification(title, { body: systemBody, tag, renotify: true }); } catch { /* browser notification unavailable */ }
+      try { new Notification(title, { body: systemBody, tag }); } catch { /* browser notification unavailable */ }
     }
   }
 

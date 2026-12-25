@@ -21,6 +21,7 @@ export default function SiteNav() {
   const ru = lang === "ru";
   const pathname = usePathname() || "/";
   const path = norm(pathname);
+  const diaryEnabled = process.env.NEXT_PUBLIC_FEATURE_DIARY === "true";
   const activeMode = path.startsWith(norm(ROUTES.diary)) ? "diary" : "himeet";
   const router = useRouter();
   const [shellMode, setShellMode] = useState<"himeet" | "diary">("himeet");
@@ -37,7 +38,7 @@ export default function SiteNav() {
   useEffect(() => {
     if (!modeReady) return;
     if (path === "/") {
-      if (shellMode === "diary") router.replace(ROUTES.diary);
+      if (shellMode === "diary" && diaryEnabled) router.replace(ROUTES.diary);
       else router.replace(ROUTES.feed);
       return;
     }
@@ -45,7 +46,7 @@ export default function SiteNav() {
       const currentMode = path.startsWith(norm(ROUTES.diary)) ? "diary" : "himeet";
       window.localStorage.setItem(`hm-shell-last-${currentMode}`, pathname + window.location.search + window.location.hash);
     } catch { /* storage may be unavailable */ }
-  }, [modeReady, path, pathname, router, shellMode]);
+  }, [modeReady, path, pathname, router, shellMode, diaryEnabled]);
 
   const chooseShell = (mode: "himeet" | "diary") => {
     setShellMode(mode);
@@ -53,12 +54,12 @@ export default function SiteNav() {
     const currentMode = path.startsWith(norm(ROUTES.diary)) ? "diary" : "himeet";
     const currentLocation = pathname + window.location.search + window.location.hash;
     try { window.localStorage.setItem(`hm-shell-last-${currentMode}`, currentLocation); } catch { /* storage may be unavailable */ }
-    let target = mode === "diary" ? ROUTES.diary : ROUTES.feed;
+    let target = mode === "diary" && diaryEnabled ? ROUTES.diary : ROUTES.feed;
     try {
       const saved = window.localStorage.getItem(`hm-shell-last-${mode}`);
       if (saved && saved.startsWith("/") && !saved.startsWith("//")) target = saved;
     } catch { /* storage may be unavailable */ }
-    if (mode === currentMode) return;
+    if (mode === currentMode || (mode === "diary" && !diaryEnabled)) return;
     router.push(target);
   };
   const account = useActiveAccount();

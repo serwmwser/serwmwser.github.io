@@ -20,7 +20,6 @@ const sections: { id: Section; ru: string; en: string; icon: string }[] = [
   { id: "settings", ru: "Настройки", en: "Settings", icon: "⚙" },
 ];
 const platforms: Platform[] = ["HiMeet", "YouTube", "TikTok", "Instagram", "ВКонтакте"];
-const sectionTitle = (section: Section, ru: boolean) => sections.find(item => item.id === section)?.[ru ? "ru" : "en"] || "Blogger";
 
 export default function BloggerWorkspace({ section }: { section: Section }) {
   const { lang } = useApp();
@@ -29,6 +28,14 @@ export default function BloggerWorkspace({ section }: { section: Section }) {
   const [items, setItems] = useState<Item[]>([]);
   const [accounts, setAccounts] = useState<Account[]>([]);
   const [workspaceReady, setWorkspaceReady] = useState(false);
+
+  const [title, setTitle] = useState("");
+  const [platform, setPlatform] = useState<Platform>("HiMeet");
+  const [format, setFormat] = useState(ru ? "Пост" : "Post");
+  const [publishAt, setPublishAt] = useState("");
+  const [accountPlatform, setAccountPlatform] = useState<Platform>("YouTube");
+  const [accountUrl, setAccountUrl] = useState("");
+  const [notice, setNotice] = useState("");
 
   useEffect(() => {
     try {
@@ -70,13 +77,6 @@ export default function BloggerWorkspace({ section }: { section: Section }) {
       window.removeEventListener("click", beforeNavigation, true);
     };
   }, [title, accountUrl, ru]);
-  const [title, setTitle] = useState("");
-  const [platform, setPlatform] = useState<Platform>("HiMeet");
-  const [format, setFormat] = useState(ru ? "Пост" : "Post");
-  const [publishAt, setPublishAt] = useState("");
-  const [accountPlatform, setAccountPlatform] = useState<Platform>("YouTube");
-  const [accountUrl, setAccountUrl] = useState("");
-  const [notice, setNotice] = useState("");
 
   const planned = useMemo(() => items.filter(item => item.status === "planned").sort((a,b) => a.publishAt.localeCompare(b.publishAt)), [items]);
   const published = items.filter(item => item.status === "published").length;
@@ -88,7 +88,7 @@ export default function BloggerWorkspace({ section }: { section: Section }) {
     setItems(current => [{ id: String(Date.now()), title: title.trim(), platform, format, publishAt, status: publishAt ? "planned" : "idea" }, ...current]);
     setTitle("");
     setPublishAt("");
-    setNotice(ru ? "Материал добавлен в рабочий список. Пока он хранится только в этой открытой сессии." : "Added to your workspace. It is held only in this open session for now.");
+    setNotice(ru ? "Материал добавлен в рабочий список текущей вкладки." : "Added to the workspace in this browser tab.");
   };
 
   const addAccount = () => {

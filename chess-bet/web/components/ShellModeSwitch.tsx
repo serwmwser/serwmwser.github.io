@@ -34,7 +34,7 @@ export default function ShellModeSwitch() {
   useEffect(() => {
     if (!ready) return;
     if (path === "/") {
-      router.replace(startMode === "diary" && diaryEnabled ? ROUTES.diary : ROUTES.feed);
+      if (startMode === "diary" && diaryEnabled) router.replace(ROUTES.diary);
       return;
     }
     try {

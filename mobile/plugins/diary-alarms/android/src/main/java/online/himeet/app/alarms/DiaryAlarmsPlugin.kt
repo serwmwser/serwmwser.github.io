@@ -90,7 +90,9 @@ internal object DiaryAlarmStore {
 
     fun replace(context: Context, alarms: JSArray) {
         val old = read(context)
-        old.forEach { cancel(context, it.optString("id")) }
+        for (i in 0 until old.length()) {
+            cancel(context, old.getJSONObject(i).optString("id"))
+        }
         val normalized = JSONArray()
         for (i in 0 until alarms.length()) {
             val item = alarms.getJSONObject(i)
@@ -108,7 +110,9 @@ internal object DiaryAlarmStore {
 
     fun scheduleAll(context: Context): Int {
         val alarms = read(context)
-        alarms.forEach { schedule(context, it) }
+        for (i in 0 until alarms.length()) {
+            schedule(context, alarms.getJSONObject(i))
+        }
         return alarms.length()
     }
 

@@ -394,13 +394,13 @@ export default function DiaryClient() {
         const reminderAt = startAt - 5 * 60_000;
         if (now < reminderAt || now >= startAt) continue;
         const tag = "diary-event-" + entry.id + "-" + startAt;
-        announceDiaryAlert(tag, t.calendarReminder, (entry.title || t.untitled) + " · " + t.calendarStartsInFive, true);
+        announceDiaryAlert(tag, t.calendarReminder, t.calendarStartsInFive, true);
       }
     };
     checkEventReminders();
     const id = window.setInterval(checkEventReminders, 10_000);
     return () => window.clearInterval(id);
-  }, [entries, token, pushEnabled, soundEnabled, t.calendarReminder, t.calendarStartsInFive, t.untitled]);
+  }, [entries, token, pushEnabled, soundEnabled, t.calendarReminder, t.calendarStartsInFive]);
 
   useEffect(() => {
     if (activeTab !== "voice" && voiceListening && !recording && !captureTranscriptRef.current) {

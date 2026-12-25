@@ -1962,23 +1962,23 @@ At the time this section was written, frontend validation was still running. Thi
 
 #### 13.87.3. Единая навигация и реестр маршрутов
 
-Инвентаризация Git tree ветки PR #110 (c68bc4a415dac8352659d170a172e85a6911afed) выполнена: обнаружено **63 файла page.tsx/page.ts в web/app/**. Это полный перечень файлов страниц на момент инвентаризации, а не утверждение, что все они должны быть пунктами главного меню.
+Инвентаризация Git tree ветки PR #110 (c68bc4a415dac8352659d170a172e85a6911afed) выполнена: обнаружено **64 файла page.tsx/page.ts в web/app/**. Это полный перечень файлов страниц на момент инвентаризации, а не утверждение, что все они должны быть пунктами главного меню.
 
 Маршруты сгруппированы по назначению (динамические сегменты указаны в квадратных скобках):
 
 - Основные социальные и коммуникационные: /[locale]/, /feed/, /social-feed/, /profiles/, /u/, /post/, /search/, /messages/, /messenger/, /chat-with-translation/, /language-exchange/, /dating/, /find-friends/.
 - Сообщества и коммерция: /communities/, /communities/new/, /community/, /paid-communities/, /ads/, /ads/item/, /free-classifieds/, /services/, /sell-digital-goods/, /product/, /offer/.
 - Игры и Web3: /play/, /chess/, /correspondence-chess/, /puzzles/, /cartoon/, /cartoon-3d/, /tournaments/, /crypto/, /nft/, /token/, /[locale]/token/, /affiliates/, /earn-crypto-without-trading/, /roadmap/, /whitepaper/.
-- Мир HiMeet и инструменты: /news/, /navigator/, /navigator/[category]/, /diary/.
+- Мир HiMeet и инструменты: /, /news/, /navigator/, /navigator/[category]/, /diary/.
 - Информационные, юридические и служебные: /about/, /faq/, /creator-guide/, /partner/, /join/, /i/, /preview/, /settings/, /age/, /terms/, /privacy/, /transparency/, /android/, /book/, /book/get/, /book/partner/.
 - Административные: /admin/, /admin/income/, /admin/promos/, /admin/shop-payouts/.
 
-Итого перечислено 63 файловых маршрута, включая вложенные и динамические. Ветки с [locale] и [category] — динамические шаблоны, а не буквальные URL. Отдельные страницы могут иметь собственные редиректы, noindex, авторизационные/ролевые проверки или feature flags; наличие маршрута в инвентаризации не означает, что он общедоступен.
+Итого перечислено 64 файловых маршрута, включая вложенные и динамические. Ветки с [locale] и [category] — динамические шаблоны, а не буквальные URL. Отдельные страницы могут иметь собственные редиректы, noindex, авторизационные/ролевые проверки или feature flags; наличие маршрута в инвентаризации не означает, что он общедоступен.
 
 Текущее устройство оболочек:
 - RootLayout оборачивает HiMeet и Diary в единый Providers/ThirdwebProvider и размещает глобальный ShellModeSwitch.
 - DiaryPage сохраняет существующие Header и SiteNav, а DiaryClient — собственные вкладки Сегодня, Заметки, Календарь, Голос, Часы и Настройки.
-- web/lib/routeRegistry.ts теперь содержит APP_ROUTE_REGISTRY для всех 63 файловых маршрутов, типы групп/назначения/доступности в двух оболочках и page-defined access markers; findAppRoute()/isRouteAvailableInShell() проверяют известные маршруты и feature flag Diary при восстановлении сохранённого URL. Это каталог реальных маршрутов, не замена серверным/page-level permissions.
+- web/lib/routeRegistry.ts теперь содержит APP_ROUTE_REGISTRY для всех 64 файловых маршрутов, типы групп/назначения/доступности в двух оболочках и page-defined access markers; findAppRoute()/isRouteAvailableInShell() проверяют известные маршруты и feature flag Diary при восстановлении сохранённого URL. Это каталог реальных маршрутов, не замена серверным/page-level permissions.
 - SiteNav по-прежнему строит основные пункты из NAVIGATION_GROUPS и подразделы из NAVIGATION_REGISTRY. Полная унификация главного меню и route catalogue ещё не завершена: следующий шаг — связать навигационные группы с APP_ROUTE_REGISTRY без дублирования href/aliases и после проверки каждого page-level guard добавить точные permissions, локализацию и native metadata.
 - Основные разделы HiMeet доступны из Diary через общий Header/SiteNav; Diary доступен из HiMeet через группу «Ежедневник». Технические, юридические, административные и вложенные страницы не превращаются автоматически в основные пункты меню.
 

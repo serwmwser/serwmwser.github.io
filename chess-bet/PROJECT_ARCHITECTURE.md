@@ -2483,3 +2483,14 @@ Blogger, социальные ссылки профилей/сообществ, 
 - Не изменяются `server/src/index.ts`, `translate.ts`, `WorldPortalHome.tsx`, API-маршрутизация, геолокация, БД, ежедневник, книга, платежи, звонки, Services и прочие функции.
 - VPS содержит локальные несохранённые изменения и резервные копии; их нельзя удалять или перезаписывать. Для синхронизации после merge требуется отдельная адресная замена только двух указанных файлов с резервированием текущих версий. Git pull на VPS не использовать.
 - Статус на 25.12.2026: PR #107 слит в `main` squash-коммитом `2735db1416deec2f8183afa2b5eca49d25752813`. GitHub Actions run 51834430536: server typecheck, web typecheck и web production build успешны. Pages deployment run 51834886778 завершился success на commit `16ff1dd2de4adb789e477867c118b46d2a88a7b5`. VPS backend-файл ещё не синхронизирован; требуется адресная замена двух файлов с сохранением всех локальных изменений и резервных копий.
+
+
+### 13.97. Исправление CORS preflight в запросе World News (25.12.2026)
+
+- Production-ошибка в браузере: блок новостей показывал `Failed to fetch`, хотя прямой запрос к публичному API возвращал HTTP 200 и свежие материалы.
+- Причина подтверждена исходниками: `WorldNewsBlock.tsx` добавлял к GET-запросу нестандартный для CORS заголовок `Cache-Control: no-cache`. Браузер поэтому отправлял предварительный OPTIONS-запрос. Серверный CORS allow-list в `server/src/index.ts` разрешает `Content-Type, Authorization, X-Wallet, X-Guest`, но не `Cache-Control`; preflight блокировал основной GET.
+- Исправление ограничено frontend-компонентом: удалён request header `Cache-Control`; параметр Fetch `cache: "no-store"` сохранён и продолжает отключать HTTP-кэширование без дополнительного CORS-заголовка. `Accept` оставлен.
+- Backend, CORS allow-list, API-маршрут, RSS, VPS, база данных и остальные функции не меняются.
+- Обновлена README-компонента с правилом не добавлять `Cache-Control` в заголовки запроса.
+- Требуемые проверки: web typecheck, production build, Pages deploy; после публикации проверить, что в браузере GET проходит без неуспешного OPTIONS preflight и лента показывает новости.
+- Статус: исправление подготовлено в ветке `fix/world-news-cors-preflight-20261225`; PR/CI/Pages deploy ожидаются. VPS/backend повторно обновлять не требуется.

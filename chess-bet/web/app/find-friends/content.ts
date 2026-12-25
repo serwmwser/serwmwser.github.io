@@ -41,10 +41,10 @@ export const EN: SeoText = {
   crumb: "Find friends",
   ctaHref: "/u/?tab=people",
   cta: "Find friends",
-  title: "Find friends by interests and language: a free social network with translated chat",
+  title: "Find Friends Online by Interests and Language",
   intro: "Add your interests and languages to your profile, meet people from around the world and start talking. The chat translates messages and calls are free.",
-  seoTitle: "Find Friends Online by Interests: Translated Chat and Free Calls | HiMeet",
-  seoDesc: "A free social network for meeting people from other countries: pick your interests and languages, find friends, chat with message translation and call for free.",
+  seoTitle: "Find Friends Online by Interests & Language | HiMeet",
+  seoDesc: "Find friends online by shared interests and language. Meet people worldwide, use translated chat and make free voice calls on HiMeet.",
   blocks: [
     ["How to find friends", [
       "Create a profile, pick your interests (travel, music, movies, chess and more) and the languages you speak.",

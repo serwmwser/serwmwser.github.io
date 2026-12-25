@@ -151,6 +151,7 @@ export default function DiaryClient() {
   const alertedTagsRef = useRef<Record<string, true>>({});
   const nativeAlarmSyncSignatureRef = useRef("");
   const [soundEnabled, setSoundEnabled] = useState(false);
+  const [soundStatus, setSoundStatus] = useState("");
   const [voiceConsent, setVoiceConsent] = useState(false);
   const [voiceListening, setVoiceListening] = useState(false);
   const [voiceTranscript, setVoiceTranscript] = useState("");
@@ -764,7 +765,7 @@ export default function DiaryClient() {
   async function enableDiarySound() {
     try {
       if (!("AudioContext" in window)) {
-        setPushStatus(t.soundUnavailable);
+        setSoundStatus(t.soundUnavailable);
         return;
       }
       const context = audioContextRef.current || new AudioContext();
@@ -782,10 +783,10 @@ export default function DiaryClient() {
       oscillator.start();
       oscillator.stop(context.currentTime + 0.23);
       setSoundEnabled(true);
-      setPushStatus(t.soundEnabled);
+      setSoundStatus(t.soundEnabled);
     } catch {
       setSoundEnabled(false);
-      setPushStatus(t.soundBlocked);
+      setSoundStatus(t.soundBlocked);
     }
   }
 
@@ -1648,7 +1649,8 @@ export default function DiaryClient() {
             <button type="button" onClick={() => void enableDiarySound()} className="rounded-full border px-4 py-2 text-sm">{soundEnabled ? t.soundEnabled : t.enableSoundAlerts}</button>
             <button type="button" onClick={() => void (pushEnabled ? disableBackgroundPush() : allowNotifications())} disabled={pushBusy} className="rounded-full border px-4 py-2 text-sm disabled:opacity-50">{pushBusy ? t.saving : pushEnabled ? t.disableBackgroundPush : t.enableBackgroundPush}</button>
           </div>
-          <p className="mt-2 text-xs opacity-60">{pushStatus || (!soundEnabled ? t.soundPermissionHint : t.soundEnabled)}</p>
+          <p className="mt-2 text-xs opacity-60">{soundStatus || (!soundEnabled ? t.soundPermissionHint : t.soundEnabled)}</p>
+          <p className="mt-1 text-xs opacity-60">{pushStatus || t.pushPermissionHint}</p>
           <p className="mt-1 text-xs opacity-60">{t.alarmLimitNotice}</p>
         </div>
       </section>}

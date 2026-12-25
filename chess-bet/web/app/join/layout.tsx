@@ -1,11 +1,11 @@
 import type { Metadata } from "next";
 
 const SITE = "https://himeet.online";
-const TITLE = "Join HiMeet: Free Global Chat, Calls & Communities";
+const TITLE = "Join HiMeet: Free Global Chat & Calls";
 const DESC = "Join HiMeet for free global chat and voice calls with message translation, international communities, classifieds, dating and online games. Create your profile and meet people worldwide.";
 
 export const metadata: Metadata = {
-  title: TITLE,
+  title: { absolute: TITLE },
   description: DESC,
   keywords: ["join HiMeet", "free global chat", "international chat app", "free voice calls", "chat with translation", "international communities", "global social network", "meet people worldwide", "classifieds", "online dating 18+", "online chess", "присоединиться к HiMeet", "бесплатный чат", "международный мессенджер", "звонки с переводом", "международные сообщества"],
   alternates: { canonical: "/join/" },

@@ -1335,6 +1335,7 @@ export default function DiaryClient() {
             <label className="mt-3 block max-w-sm text-sm"><span className="mb-1 block opacity-70">{t.dateTime}</span>
               <input type="datetime-local" value={date} onChange={e => setDate(e.target.value)} className="w-full rounded-xl border bg-transparent px-3 py-3" />
             </label>
+            {kind === "event" && <p className="mt-2 text-xs opacity-70">{t.calendarReminderHint}</p>}
             <div className="mt-4 flex flex-wrap gap-2">
               <button onClick={saveEntry} disabled={saving || recording || voiceListening || (!title.trim() && !body.trim() && pendingFiles.length === 0 && savedAttachments.length === 0)} className="diary-primary rounded-full px-5 py-3 font-semibold text-white disabled:opacity-50">
                 {saving ? t.saving : editing ? t.saveChanges : t.save}

@@ -13,12 +13,14 @@ export default function NewsArticleClient() {
   const ru = lang === "ru";
   const [item, setItem] = useState<NewsItem | null>(null);
   const [status, setStatus] = useState<"loading" | "missing" | "error">("loading");
+  const [hasId, setHasId] = useState(false);
 
   useEffect(() => {
     let active = true;
     const params = new URLSearchParams(window.location.search);
     const id = params.get("id");
-    if (!id) { setStatus("missing"); return; }
+    if (!id) { setHasId(false); return; }
+    setHasId(true);
     const query = new URLSearchParams({ lang: lang || "en" });
     const city = params.get("city")?.trim();
     const country = params.get("country")?.trim();
@@ -54,6 +56,8 @@ export default function NewsArticleClient() {
     void load();
     return () => { active = false; };
   }, [lang]);
+
+  if (!hasId) return null;
 
   return (
     <main className="mx-auto min-h-[65vh] w-full max-w-4xl px-3 py-8 sm:px-5">

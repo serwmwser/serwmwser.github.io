@@ -99,6 +99,15 @@ export const APP_ROUTE_REGISTRY: readonly AppRoute[] = [
   route("whitepaper", "/whitepaper/", "web3", "supporting"),
 ];
 
+
+/** Canonical href resolver used by the shared HiMeet navigation. */
+export function hrefForAppRoute(id: string): string {
+  const entry = APP_ROUTE_REGISTRY.find((item) => item.id === id);
+  if (!entry) throw new Error(`Unknown App Router route id: ${id}`);
+  const base = BASE && BASE !== "/" ? BASE.replace(/\\/$/, "") : "";
+  return entry.path === "/" ? `${base}/` : `${base}${entry.path}`;
+}
+
 /** Match only real registered routes; dynamic Next.js segments match one path segment. */
 export function findAppRoute(pathname: string): AppRoute | undefined {
   const cleanPath = (() => {

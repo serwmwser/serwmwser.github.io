@@ -4,7 +4,7 @@ import { useEffect, useState } from "react";
 import { usePathname, useRouter } from "next/navigation";
 import { useApp } from "@/lib/ctx";
 import { ROUTES } from "@/lib/urls";
-import { isRouteAvailableInShell } from "@/lib/routeRegistry";
+import { findAppRoute, isRouteAvailableInShell } from "@/lib/routeRegistry";
 
 const norm = (value: string) => {
   const clean = value.split(/[?#]/, 1)[0] || "/";
@@ -20,7 +20,8 @@ export default function ShellModeSwitch() {
   const path = norm(pathname);
   const router = useRouter();
   const diaryEnabled = process.env.NEXT_PUBLIC_FEATURE_DIARY === "true";
-  const activeMode: ShellMode = path.startsWith(norm(ROUTES.diary)) ? "diary" : "himeet";
+  const activeRoute = findAppRoute(path);
+  const activeMode: ShellMode = path.startsWith(norm(ROUTES.diary)) || activeRoute?.group === "diary" ? "diary" : "himeet";
   const [startMode, setStartMode] = useState<ShellMode>("himeet");
   const [ready, setReady] = useState(false);
 

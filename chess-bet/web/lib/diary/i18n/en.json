@@ -198,7 +198,7 @@
   "timerFinished": "Timer finished!",
   "alarmFired": "Alarm!",
   "notificationPermission": "Allow notifications",
-  "alarmLimitNotice": "Notifications fire while the diary is open in this browser. Reliable delivery with the tab closed requires separate push infrastructure.",
+  "alarmLimitNotice": "In the background, sound depends on your browser, OS and device settings. Web notifications use the system sound; a custom tone cannot be guaranteed when the tab is closed.",
   "repeatDaily": "Repeat daily",
   "once": "Once",
   "daily": "Daily",
@@ -245,5 +245,18 @@
   "pushDisabled": "Background notifications are disabled on this device.",
   "clearConversation": "Clear conversation",
   "you": "You",
-  "pomodoroHint": "Work without distractions for 25 minutes, then rest for 5 minutes. After several cycles, take a longer 15-minute break."
+  "pomodoroHint": "Work without distractions for 25 minutes, then rest for 5 minutes. After several cycles, take a longer 15-minute break.",
+  "enableSoundAlerts": "Enable sound",
+  "soundEnabled": "Sound enabled",
+  "soundUnavailable": "This browser does not support audio playback.",
+  "soundBlocked": "The browser blocked audio. Tap “Enable sound” and check your device volume.",
+  "soundPermissionHint": "Tap “Enable sound”. For background alerts, allow browser notifications and check your system sound settings.",
+  "calendarReminder": "Calendar reminder",
+  "calendarStartsInFive": "Starts in 5 minutes",
+  "pomodoroWorkComplete": "Work interval complete",
+  "pomodoroBreakComplete": "Break complete",
+  "pomodoroBreakStarting": "Break started",
+  "pomodoroWorkStarting": "Work started",
+  "calendarReminderHint": "You’ll be reminded 5 minutes before the event starts.",
+  "pushPermissionHint": "For background alerts, allow browser notifications using the button above."
 }

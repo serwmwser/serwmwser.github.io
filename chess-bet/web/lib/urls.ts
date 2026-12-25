@@ -15,6 +15,7 @@ export const ROUTES = {
   leaderboard: `${BASE}/leaderboard/`,
   faq: `${BASE}/faq/`,
   ads: `${BASE}/ads/`,
+  services: `${BASE}/services/`,
   communities: `${BASE}/communities/`,
   affiliates: `${BASE}/affiliates/`,
   community: `${BASE}/community/`,

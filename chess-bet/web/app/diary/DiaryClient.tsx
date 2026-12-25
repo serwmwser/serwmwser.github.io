@@ -365,7 +365,7 @@ export default function DiaryClient() {
     const checkEventReminders = () => {
       const now = Date.now();
       for (const entry of entries) {
-        if (entry.type !== "event" || entry.status === "cancelled" || entry.archived || !entry.start_at) continue;
+        if (entry.type !== "event" || entry.status === "cancelled" || entry.status === "done" || entry.archived || !entry.start_at) continue;
         const startAt = Number(entry.start_at);
         const reminderAt = startAt - 5 * 60_000;
         if (now < reminderAt || now >= startAt) continue;
@@ -685,7 +685,7 @@ export default function DiaryClient() {
       repeatDaily: Number(tool.repeat_daily || 0) === 1,
       timeZone: tool.tz || settings.tz || "UTC"
     }));
-    const eventReminders = entries.filter(entry => entry.type === "event" && entry.status !== "cancelled" &&
+    const eventReminders = entries.filter(entry => entry.type === "event" && entry.status !== "cancelled" && entry.status !== "done" &&
       !entry.archived && entry.start_at && Number(entry.start_at) - 5 * 60_000 > now).map(entry => ({
       id: entry.id,
       label: isRu ? "Напоминание о событии" : "Calendar reminder",

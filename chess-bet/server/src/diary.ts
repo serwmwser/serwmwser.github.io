@@ -233,7 +233,9 @@ const DIARY_FILE_TYPES = new Set([
 function reveal(value: string, sensitive: boolean): string {
   if (!sensitive || !value.startsWith("enc:v1:")) return value;
   const packed = Buffer.from(value.slice(7), "base64");
-  if (packed.length < 29) throw new Error("diary_ciphertext_invalid");
+  // AES-256-GCM stores a 12-byte IV and 16-byte tag even for an empty plaintext.
+  // Therefore 28 decoded bytes is a valid encrypted empty string.
+  if (packed.length < 28) throw new Error("diary_ciphertext_invalid");
   const decipher = crypto.createDecipheriv("aes-256-gcm", encryptionKey(), packed.subarray(0, 12));
   decipher.setAuthTag(packed.subarray(12, 28));
   return Buffer.concat([decipher.update(packed.subarray(28)), decipher.final()]).toString("utf8");

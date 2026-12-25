@@ -50,7 +50,7 @@ export default function SiteNav() {
 
   const activeGroup = path === norm(ROUTES.crypto)
     ? "play"
-    : groups.find((group) => isMatch(group.href))?.id
+    : groups.find((group) => isMatch(group.href, group.aliases))?.id
       ?? groups.find((group) => group.items.some((item) => isMatch(item.href, item.aliases)))?.id;
 
   const selected = groups.find((group) => group.id === activeGroup);

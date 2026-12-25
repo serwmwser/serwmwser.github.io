@@ -31,7 +31,7 @@ const route = (
   featureFlag?: string,
 ): AppRoute => ({ id, path, group, kind, shells: BOTH, access, ...(featureFlag ? { featureFlag } : {}) });
 
-/** 63 real page-file routes, verified from the Git tree for PR #110. */
+/** 64 real page-file routes, verified from the Git tree for PR #110. */
 export const APP_ROUTE_REGISTRY: readonly AppRoute[] = [
   route("locale-home", "/[locale]/", "information", "supporting"),
   route("locale-token", "/[locale]/token/", "web3", "supporting"),

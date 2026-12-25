@@ -1,13 +1,13 @@
 import type { Metadata } from "next";
 
 const SITE = "https://himeet.online";
-const TITLE = "Join HiMeet: Free Chat, Calls & Communities";
-const DESC = "Join HiMeet, an international social network with translated chats and calls, communities, classifieds, dating and games. Create your profile for free.";
+const TITLE = "Join HiMeet: Free Global Chat, Calls & Communities";
+const DESC = "Join HiMeet for free global chat and voice calls with message translation, international communities, classifieds, dating and online games. Create your profile and meet people worldwide.";
 
 export const metadata: Metadata = {
   title: TITLE,
   description: DESC,
-  keywords: ["free messenger", "free calls", "classifieds", "dating", "chess online", "HiMeet", "бесплатный мессенджер", "объявления", "знакомства", "шахматы онлайн"],
+  keywords: ["join HiMeet", "free global chat", "international chat app", "free voice calls", "chat with translation", "international communities", "global social network", "meet people worldwide", "classifieds", "online dating 18+", "online chess", "присоединиться к HiMeet", "бесплатный чат", "международный мессенджер", "звонки с переводом", "международные сообщества"],
   alternates: { canonical: "/join/" },
   openGraph: { type: "website", url: SITE + "/join/", title: TITLE, description: DESC, images: ["/og.png"] },
   twitter: { card: "summary_large_image", title: TITLE, description: DESC, images: ["/og.png"] },
@@ -16,7 +16,7 @@ export const metadata: Metadata = {
 const JSON_LD = JSON.stringify({
   "@context": "https://schema.org",
   "@graph": [
-    { "@type": "WebPage", "@id": SITE + "/join/#page", url: SITE + "/join/", name: TITLE, description: DESC, isPartOf: { "@id": SITE + "/#site" }, inLanguage: ["en", "ru"], dateModified: "2026-11-09" },
+    { "@type": "WebPage", "@id": SITE + "/join/#page", url: SITE + "/join/", name: TITLE, description: DESC, isPartOf: { "@id": SITE + "/#site" }, inLanguage: ["en", "ru"], dateModified: "2026-12-25" },
     { "@type": "BreadcrumbList", itemListElement: [
       { "@type": "ListItem", position: 1, name: "HiMeet", item: SITE + "/" },
       { "@type": "ListItem", position: 2, name: "Join", item: SITE + "/join/" },

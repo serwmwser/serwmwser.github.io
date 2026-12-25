@@ -4,25 +4,19 @@ import { usePathname } from "next/navigation";
 import { useActiveAccount } from "thirdweb/react";
 import { useApp } from "@/lib/ctx";
 import { ROUTES } from "@/lib/urls";
+import { getVisibleNavigation } from "@/lib/navigation";
 import { SESSION_EVENT, tokenFor } from "@/lib/social";
 import { useUnread } from "@/lib/dm";
 import { useAdminInfo } from "./AdminPanel";
 
-type Item = { href: string; ru: string; en: string; icon: string; also?: string[] };
+const norm = (p: string) => {
+  const clean = p.split(/[?#]/, 1)[0] || "/";
+  return clean.endsWith("/") ? clean : clean + "/";
+};
 
-const ITEMS: Item[] = [
-  ...(process.env.NEXT_PUBLIC_FEATURE_DIARY === "true" ? [{ href: ROUTES.diary, ru: "Ежедневник", en: "Diary", icon: "📔" }] : []),
-  { href: ROUTES.messages, ru: "Мессенджер", en: "Messenger", icon: "💬" },
-  { href: ROUTES.communities, ru: "Сообщества", en: "Communities", icon: "👥", also: [ROUTES.community] },
-  { href: ROUTES.ads, ru: "Объявления", en: "Classifieds", icon: "🛍" },
-  { href: "/services/", ru: "Биржа услуг", en: "Services", icon: "💼" },
-  { href: ROUTES.dating, ru: "Знакомства", en: "Dating", icon: "💞" },
-  { href: "/play/#games", ru: "Играть", en: "Play", icon: "♞", also: [ROUTES.chess, ROUTES.crypto, ROUTES.puzzles, ROUTES.tournaments, ROUTES.cartoon, ROUTES.cartoon3d] },
-  { href: ROUTES.nft, ru: "NFT студия", en: "NFT Studio", icon: "🎨" },
-  { href: ROUTES.token, ru: "Заработать", en: "Earn", icon: "💰", also: [ROUTES.affiliates, ROUTES.roadmap, ROUTES.whitepaper] },
-];
-
-const norm = (p: string) => (p.endsWith("/") ? p : p + "/");
+const ITEMS = getVisibleNavigation("desktop", {
+  NEXT_PUBLIC_FEATURE_DIARY: process.env.NEXT_PUBLIC_FEATURE_DIARY === "true",
+});
 
 export default function SiteNav() {
   const { lang } = useApp();
@@ -48,12 +42,12 @@ export default function SiteNav() {
     >
       <ul className="grid grid-cols-2 gap-2 sm:grid-cols-3 xl:grid-cols-7">
         {ITEMS.map((it) => {
-          const on = [it.href, ...(it.also ?? [])]
-            .map((h) => norm(h.split("#")[0]))
-            .some((h) => (h === norm(ROUTES.home) ? path === h : path.startsWith(h)));
+          const on = [it.href, ...(it.aliases ?? [])]
+            .map(norm)
+            .some((href) => path === href || path.startsWith(href));
 
           return (
-            <li key={it.href} className="min-w-0">
+            <li key={it.id} className="min-w-0">
               <a
                 href={it.href}
                 aria-current={on ? "page" : undefined}
@@ -61,7 +55,7 @@ export default function SiteNav() {
               >
                 <span className="hm-nav-icon" aria-hidden="true">{it.icon}</span>
                 <span className="min-w-0 truncate">{ru ? it.ru : it.en}</span>
-                {it.href === ROUTES.messages && unread > 0 && (
+                {it.id === "messages" && unread > 0 && (
                   <span className="hm-unread-badge">
                     {unread > 99 ? "99+" : unread}
                   </span>

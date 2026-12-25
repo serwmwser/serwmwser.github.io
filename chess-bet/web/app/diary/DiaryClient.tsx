@@ -281,7 +281,8 @@ export default function DiaryClient() {
       void clearNativeDiaryAlarms().catch(() => undefined);
       return;
     }
-    const alarms = tools.filter(tool => tool.type === "alarm" && tool.enabled === 1).map(tool => ({
+    const now = Date.now();
+    const alarmSchedules = tools.filter(tool => tool.type === "alarm" && tool.enabled === 1).map(tool => ({
       id: tool.id,
       label: tool.label || "HiMeet",
       enabled: true,
@@ -289,7 +290,17 @@ export default function DiaryClient() {
       timeOfDay: String(tool.time_of_day || "00:00"),
       repeatDaily: Number(tool.repeat_daily || 0) === 1,
       timeZone: tool.tz || settings.tz || "UTC"
-    })).filter(alarm => alarm.nextFireAt > Date.now());
+    }));
+    const eventReminders = entries.filter(entry => entry.type === "event" && !entry.archived && entry.start_at && entry.start_at > now).map(entry => ({
+      id: entry.id,
+      label: isRu ? "Напоминание о событии" : "Calendar reminder",
+      enabled: true,
+      nextFireAt: Math.max(Number(entry.start_at) - 5 * 60_000, now + 1_000),
+      timeOfDay: "00:00",
+      repeatDaily: false,
+      timeZone: settings.tz || "UTC"
+    }));
+    const alarms = [...alarmSchedules, ...eventReminders].filter(alarm => alarm.nextFireAt > now);
     void syncNativeDiaryAlarms(alarms).then(result => {
       if (result?.authorizationRequired) {
         setToolAlert(isRu
@@ -302,7 +313,7 @@ export default function DiaryClient() {
         : "Could not sync system alarms. Check device permissions.");
       console.error("Native diary alarm sync failed", error);
     });
-  }, [tools, toolsLoadedForToken, token, settings.tz, isRu]);
+  }, [tools, entries, toolsLoadedForToken, token, settings.tz, isRu]);
   useEffect(() => {
     recognitionRef.current?.stop();
     recognitionRef.current = null;

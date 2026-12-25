@@ -1,0 +1,24 @@
+{
+  "name": "himeet-mobile",
+  "private": true,
+  "version": "1.0.0",
+  "description": "HiMeet native Android and iOS application shell",
+  "scripts": {
+    "build:web": "node scripts/build-web.mjs",
+    "cap:add:android": "cap add android",
+    "cap:add:ios": "cap add ios && node scripts/patch-ios-plist.mjs",
+    "cap:sync": "cap sync && node scripts/patch-ios-plist.mjs",
+    "cap:open:android": "cap open android",
+    "cap:open:ios": "cap open ios"
+  },
+  "dependencies": {
+    "@himeet/diary-alarms": "file:plugins/diary-alarms",
+    "@capacitor/android": "^8.0.0",
+    "@capacitor/core": "^8.0.0",
+    "@capacitor/ios": "^8.0.0"
+  },
+  "devDependencies": {
+    "@capacitor/cli": "^8.0.0",
+    "typescript": "^5.4.0"
+  }
+}

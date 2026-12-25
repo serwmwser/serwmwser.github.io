@@ -158,6 +158,15 @@ function db(): Database.Database {
       `);
     })();
   }
+  if (version < 7) {
+    database.transaction(() => {
+      const columns = database!.prepare("PRAGMA table_info(diary_entries)").all() as { name: string }[];
+      if (!columns.some(column => column.name === "reminder_sent_at")) {
+        database!.exec("ALTER TABLE diary_entries ADD COLUMN reminder_sent_at INTEGER");
+      }
+      database!.exec("INSERT OR IGNORE INTO diary_schema_migrations(version,applied_at) VALUES (7,strftime('%s','now')*1000)");
+    })();
+  }
   return database;
 }
 
@@ -363,6 +372,33 @@ function featureEnabled(): boolean {
 
 let diaryScheduler: ReturnType<typeof setInterval> | null = null;
 
+function createNextPomodoroSession(database: Database.Database, userId: string, completedMode: string, now: number): { id: string; mode: "focus" | "short_break" | "long_break" } | null {
+  let mode: "focus" | "short_break" | "long_break";
+  if (completedMode === "focus") {
+    const row = database.prepare(`SELECT COUNT(*) AS count FROM diary_pomodoro_sessions
+      WHERE user_id=? AND mode='focus' AND status='completed'
+      AND started_at > COALESCE((SELECT MAX(started_at) FROM diary_pomodoro_sessions
+        WHERE user_id=? AND mode='long_break' AND status='completed'),0)`).get(userId, userId) as { count: number };
+    mode = Number(row.count) > 0 && Number(row.count) % 4 === 0 ? "long_break" : "short_break";
+  } else {
+    mode = "focus";
+  }
+  const planned = mode === "focus" ? 25 * 60 : mode === "short_break" ? 5 * 60 : 15 * 60;
+  const id = crypto.randomUUID();
+  try {
+    database.prepare(`INSERT INTO diary_pomodoro_sessions(id,user_id,mode,status,planned_seconds,elapsed_seconds,current_started_at,started_at,ended_at)
+      VALUES(?,?,?,'running',?,0,?,?,NULL)`).run(id, userId, mode, planned, now, now);
+    return { id, mode };
+  } catch (error) {
+    if ((error as Error).message.includes("UNIQUE")) return null;
+    throw error;
+  }
+}
+
+function pomodoroTransitionText(mode: string): string {
+  return mode === "focus" ? "Focus session started." : mode === "long_break" ? "Long break started." : "Short break started.";
+}
+
 function processDiaryDue(): void {
   if (!featureEnabled()) return;
   const database = db();
@@ -385,14 +421,32 @@ function processDiaryDue(): void {
       .run(dueAt, next, alarm.repeat_daily ? 1 : 0, now, alarm.id, alarm.user_id, dueAt);
     if (result.changes) pushTo(alarm.user_id, { title: "HiMeet · Alarm", body: alarm.label || "Your alarm is ringing.", url: "/diary/", tag: "diary-alarm-" + alarm.id, alarm: true });
   }
+  const dueEvents = database.prepare(`SELECT id,user_id,start_at FROM diary_entries
+    WHERE type='event' AND archived=0 AND deleted_at IS NULL AND start_at IS NOT NULL
+      AND reminder_sent_at IS NULL AND start_at>? AND start_at<=?`).all(now, now + 5 * 60_000) as { id: string; user_id: string; start_at: number }[];
+  for (const event of dueEvents) {
+    if (!hasPush(event.user_id)) continue;
+    const sent = database.prepare(`UPDATE diary_entries SET reminder_sent_at=?
+      WHERE id=? AND user_id=? AND type='event' AND start_at=? AND reminder_sent_at IS NULL
+        AND archived=0 AND deleted_at IS NULL`).run(now, event.id, event.user_id, event.start_at);
+    if (sent.changes) pushTo(event.user_id, {
+      title: "HiMeet · Calendar reminder",
+      body: "Your event starts in 5 minutes.",
+      url: "/diary/",
+      tag: "diary-event-" + event.id + "-" + event.start_at,
+      alarm: true,
+    });
+  }
   const sessions = database.prepare("SELECT id,user_id,mode,planned_seconds,elapsed_seconds,current_started_at FROM diary_pomodoro_sessions WHERE status='running'").all() as { id: string; user_id: string; mode: string; planned_seconds: number; elapsed_seconds: number; current_started_at: number | null }[];
   for (const session of sessions) {
     const elapsed = Number(session.elapsed_seconds || 0) + Math.max(0, Math.floor((now - Number(session.current_started_at || now)) / 1000));
     if (elapsed < session.planned_seconds) continue;
     const result = database.prepare("UPDATE diary_pomodoro_sessions SET status='completed',elapsed_seconds=planned_seconds,current_started_at=NULL,ended_at=? WHERE id=? AND user_id=? AND status='running'").run(now, session.id, session.user_id);
     if (result.changes) {
-      const title = session.mode === "focus" ? "HiMeet · Focus session complete" : "HiMeet · Break complete";
-      pushTo(session.user_id, { title, body: "Your Pomodoro timer has finished.", url: "/diary/", tag: "diary-pomodoro-" + session.id });
+      const next = createNextPomodoroSession(database, session.user_id, session.mode, now);
+      const title = session.mode === "focus" ? "HiMeet · Work period complete" : "HiMeet · Break complete";
+      const body = next ? pomodoroTransitionText(next.mode) : "Your Pomodoro timer has finished.";
+      pushTo(session.user_id, { title, body, url: "/diary/", tag: "diary-pomodoro-" + session.id, alarm: true });
     }
   }
 }
@@ -534,9 +588,13 @@ export async function handleDiary(req: http.IncomingMessage, res: http.ServerRes
         const updated = database.prepare("UPDATE diary_pomodoro_sessions SET status=?,elapsed_seconds=?,current_started_at=NULL,ended_at=? WHERE id=? AND user_id=? AND status IN ('running','paused')")
           .run(action === "complete" ? "completed" : "cancelled", elapsed, now, pomodoroMatch[1], viewer);
         if (!updated.changes) return send(res, 409, { ok: false, error: "pomodoro_not_active" });
-        if (action === "complete" && elapsed >= Number(session.planned_seconds) && hasPush(viewer)) {
-          const title = session.mode === "focus" ? "HiMeet · Focus session complete" : "HiMeet · Break complete";
-          pushTo(viewer, { title, body: "Your Pomodoro timer has finished.", url: "/diary/", tag: "diary-pomodoro-" + pomodoroMatch[1] });
+        if (action === "complete" && elapsed >= Number(session.planned_seconds)) {
+          const next = createNextPomodoroSession(database, viewer, String(session.mode), now);
+          if (hasPush(viewer)) {
+            const title = session.mode === "focus" ? "HiMeet · Work period complete" : "HiMeet · Break complete";
+            const body = next ? pomodoroTransitionText(next.mode) : "Your Pomodoro timer has finished.";
+            pushTo(viewer, { title, body, url: "/diary/", tag: "diary-pomodoro-" + pomodoroMatch[1], alarm: true });
+          }
         }
       } else return send(res, 400, { ok: false, error: "bad_pomodoro_action" });
       return send(res, 200, { ok: true });

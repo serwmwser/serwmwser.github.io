@@ -150,6 +150,7 @@ export default function DiaryClient() {
   const audioContextRef = useRef<AudioContext | null>(null);
   const alertedTagsRef = useRef<Record<string, true>>({});
   const nativeAlarmSyncSignatureRef = useRef("");
+  const nativePomodoroDueAtRef = useRef<{ id: string; dueAt: number; remaining: number; elapsed: number; observedAt: number } | null>(null);
   const [soundEnabled, setSoundEnabled] = useState(false);
   const [soundStatus, setSoundStatus] = useState("");
   const [voiceConsent, setVoiceConsent] = useState(false);
@@ -293,15 +294,33 @@ export default function DiaryClient() {
       repeatDaily: false,
       timeZone: settings.tz || "UTC"
     }));
-    const pomodoroReminders = !pushEnabled && pomodoroActive?.status === "running" && Number(pomodoroActive.remaining_seconds || 0) > 0 ? [{
-      id: pomodoroActive.id,
-      label: isRu ? "Завершение Pomodoro" : "Pomodoro session complete",
-      enabled: true,
-      nextFireAt: Math.ceil((now + Number(pomodoroActive.remaining_seconds) * 1000) / 1000) * 1000,
-      timeOfDay: "00:00",
-      repeatDaily: false,
-      timeZone: settings.tz || "UTC"
-    }] : [];
+    let pomodoroReminders: { id: string; label: string; enabled: boolean; nextFireAt: number; timeOfDay: string; repeatDaily: boolean; timeZone: string }[] = [];
+    if (!pushEnabled && pomodoroActive?.status === "running" && Number(pomodoroActive.remaining_seconds || 0) > 0) {
+      const remaining = Number(pomodoroActive.remaining_seconds || 0);
+      const elapsed = Number(pomodoroActive.elapsed_seconds || 0);
+      const observedAt = Number(pomodoroActive.current_started_at || now);
+      const cached = nativePomodoroDueAtRef.current;
+      const sameSession = cached?.id === pomodoroActive.id;
+      const wallDelta = sameSession ? observedAt - cached.observedAt : 0;
+      const elapsedDelta = sameSession ? elapsed - cached.elapsed : 0;
+      const pausedGap = wallDelta - elapsedDelta * 1000;
+      const resetDueAt = !sameSession || remaining > (cached?.remaining ?? remaining) + 1 || Math.abs(pausedGap) > 2_000;
+      const dueAt = resetDueAt
+        ? Math.ceil((observedAt + remaining * 1000) / 1000) * 1000
+        : cached!.dueAt;
+      nativePomodoroDueAtRef.current = { id: pomodoroActive.id, dueAt, remaining, elapsed, observedAt };
+      pomodoroReminders = [{
+        id: pomodoroActive.id,
+        label: isRu ? "Завершение Pomodoro" : "Pomodoro session complete",
+        enabled: true,
+        nextFireAt: dueAt,
+        timeOfDay: "00:00",
+        repeatDaily: false,
+        timeZone: settings.tz || "UTC"
+      }];
+    } else {
+      nativePomodoroDueAtRef.current = null;
+    }
     return [...alarmSchedules, ...eventReminders, ...pomodoroReminders].filter(alarm => alarm.nextFireAt > now);
   }, [tools, entries, settings.tz, isRu, pushEnabled, pomodoroActive]);
 

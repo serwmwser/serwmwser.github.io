@@ -2449,3 +2449,13 @@ Blogger, социальные ссылки профилей/сообществ, 
 6. Не менять RSS-источники, backend, VPS, геолокацию или период обновления без отдельного аудита и необходимости. Не менять unrelated функции, авторизацию, Messenger/Calls, платежи, Diary и книгу.
 
 **Статус на 25.12.2026:** frontend-код новостей и внутренний маршрут присутствуют в main; PR #101 слит, Pages workflow run 1148 успешен. Проверка production-домена и backend API из текущей рабочей среды не удалась из-за отсутствия сетевого DNS-доступа, поэтому фактическое отображение на сайте и актуальность VPS API здесь не подтверждены. До отдельной браузерной проверки на production считать GitHub Pages deployment успешным, а end-to-end публикацию — ожидающей подтверждения.
+
+### 13.94. Выделение новостного блока главной в WorldNewsBlock (25.12.2026)
+
+- Новостная секция главной вынесена из `WorldPortalHome.tsx` в самостоятельный клиентский компонент `web/components/WorldNewsBlock.tsx`; подключается один раз в центральной колонке непосредственно под поиском.
+- Компонент использует `API_URL` из `web/lib/config.ts` и фактический ответ backend `{ ok, items, sourceUpdatedAt, stale, partial }`. Для GitHub Pages запрос идёт на `https://api.himeet.online/api/world-news` через переменную `NEXT_PUBLIC_API_URL`; относительный `/api/world-news` не применяется.
+- Заголовок карточки открывает внутреннюю статью `/news/?id=...`; ссылка «Оригинал» отдельно открывает `item.url`. Это сохраняет согласованный сценарий §13.93.2.
+- Сохранены мировой scope без геолокации, максимум 10 материалов, фильтр свежести 72 часа с допуском будущей даты до 10 минут, кэш по языку, загрузка/ошибка/повтор, offline→online, ручное обновление, источник и дата. Backend сейчас не отдаёт `imageUrl`; компонент показывает изображение только если поле реально присутствует и не создаёт фиктивные обложки.
+- Область изменений: `web/components/WorldNewsBlock.tsx`, `web/components/WorldNewsBlock.README.md`, `web/components/WorldPortalHome.tsx` и эта техническая карта. Backend/API/RSS, VPS, БД, геолокация как источник погоды/радио, погода, радио, звонки, платежи, Services, Diary и книга не изменяются.
+- Обязательные проверки: frontend typecheck, production build со статическим export, GitHub Actions PR checks, Pages deploy после merge; проверить RU/EN, внутреннюю статью, оригинальную ссылку, мобильный/desktop, ручное обновление и offline→online. До прохождения CI и production acceptance компонент не считать опубликованным или полностью проверенным.
+- Статус: PR #104 открыт: https://github.com/serwmwser/serwmwser.github.io/pull/104; ветка `feat/world-news-block-component-20261225`. PR workflow runs и commit statuses пока отсутствуют; typecheck/build, Pages deploy и production acceptance pending.

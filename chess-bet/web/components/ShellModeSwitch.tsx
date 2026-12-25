@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { usePathname, useRouter } from "next/navigation";
 import { useApp } from "@/lib/ctx";
 import { ROUTES } from "@/lib/urls";
+import { isRouteAvailableInShell } from "@/lib/routeRegistry";
 
 const norm = (value: string) => {
   const clean = value.split(/[?#]/, 1)[0] || "/";
@@ -58,7 +59,7 @@ export default function ShellModeSwitch() {
     let target: string = mode === "diary" ? ROUTES.diary : ROUTES.feed;
     try {
       const saved = window.localStorage.getItem(`hm-shell-last-${mode}`);
-      if (saved && saved.startsWith("/") && !saved.startsWith("//")) target = saved;
+      if (saved && saved.startsWith("/") && !saved.startsWith("//") && isRouteAvailableInShell(saved, mode)) target = saved;
     } catch { /* storage may be unavailable */ }
     router.push(target);
   }

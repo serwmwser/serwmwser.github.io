@@ -813,7 +813,7 @@ export default function DiaryClient() {
     alertedTagsRef.current[tag] = true;
     setToolAlert(title + ": " + body);
     playDiaryAlertSound();
-    if (!isNativeDiaryApp() && "vibrate" in navigator) {
+    if (!pushEnabled && !isNativeDiaryApp() && "vibrate" in navigator) {
       try { navigator.vibrate([500, 250, 500]); } catch { /* vibration is device-dependent */ }
     }
     if (showSystem && !pushEnabled && "Notification" in window && Notification.permission === "granted" && !isNativeDiaryApp()) {

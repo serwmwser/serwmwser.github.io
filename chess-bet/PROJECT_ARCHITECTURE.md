@@ -2109,6 +2109,7 @@ At the time this section was written, frontend validation was still running. Thi
 - **Первый незавершённый пункт A0:** адресно сравнить содержимое каждого относящегося к Diary файла между GitHub `main`, VPS working tree и `diary-release`; для каждого файла зафиксировать blob/hash, diff и обоснованный authoritative source. В первую очередь — `server/src/diary.ts`, затем frontend route/client и связанные backend/auth/migration файлы.
 - До завершения сравнения запрещены `git pull`, `reset`, удаление, массовое копирование и перезапись файлов на VPS. Все локальные изменения, untracked-файлы, резервные копии, книгу и данные сохранить.
 - Отсутствие прямого доступа к VPS из текущего GitHub-инструментария не заменять предположениями: если чтение VPS невозможно, явно зафиксировать блокировку и запросить только необходимые read-only выводы/доступ.
+- **Фактическая блокировка на 25.12.2026:** в текущем сеансе доступны GitHub-функции, но нет SSH/remote-shell инструмента для чтения `/opt/chessbet/chess-bet`. GitHub main и Git refs проверены; VPS-файлы повторно не читались и не менялись. Следующий шаг A0 технически требует адресного read-only вывода с VPS; не запускать повторный аудит БД, fetch или B2.
 
 **A1. Production SQLite — ВЫПОЛНЕНО И ЗАКРЫТО; ПОВТОРНО НЕ ЗАПУСКАТЬ.**
 - Production DB: `/opt/chessbet/chess-bet/server/data/social.db`; SQLite 3.49.2, `better-sqlite3` 11.10.0, WAL; `quick_check=ok`, `user_version=0`; Diary migrations v1–v6 присутствуют, v7 отсутствует, `reminder_sent_at` отсутствует.

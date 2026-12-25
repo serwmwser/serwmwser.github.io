@@ -2057,6 +2057,12 @@ At the time this section was written, frontend validation was still running. Thi
 - Production SQLite проверена read-only; все результаты, включая путь, runtime, целостность, WAL, миграции, таблицы, объёмы и успешную расшифровку 30/30 полей, записаны в §13.87.8 выше.
 - Ключ шифрования проверен на непустое/совпадающее значение в `/etc/chessbet.env`, резервной копии `/root/himeet-diary-20261224-112018/chessbet.env` и окружении работающего процесса. Сами секретные значения в документацию не записывать.
 
+**Дополнительная проверка этапа 2 — два режима и настройка старта (25.12.2026, GitHub main):**
+- Проверены `web/components/SiteNav.tsx` (blob `6f7923e128d243c0a06a4db3a175a1c9b5906f7b`), `web/components/PageShell.tsx` (`81c8ad2256f4d1afc4a4ef8c922cd6187bbb3c`), `web/app/diary/page.tsx` (`1f828fe92868c9c1c572fbdc317762ca881e5f63`), `web/app/diary/DiaryClient.tsx` (`bd9941ec4bf8254a683c57a285db909f98fb8dce`) и `web/lib/urls.ts` (`9405d68ad458ad979825424318fa46409d25d62d`).
+- `SiteNav` выводит общие разделы/подразделы HiMeet, но не содержит режима приложения и двустороннего переключателя. `DiaryPage` рендерит `Header + SiteNav + DiaryClient`; `DiaryClient` показывает собственную навигацию вкладок Ежедневника, но не содержит перехода в режим HiMeet. Проверенные URL helpers содержат только маршрут Diary, отдельной конфигурации режимов нет.
+- В проверенных файлах нет настройки предпочтительного стартового режима, сохранения такого предпочтения или логики восстановления маршрута/query/hash и несохранённого состояния при смене оболочки. Поиск GitHub main по `preferredShell`, `diaryMode`, `himeetMode`, `startMode` результатов не дал.
+- Вывод: **Этап 2 НЕ РЕАЛИЗОВАН и НЕ НАЧАТ**. Наличие общей шапки и SiteNav в `/diary/` не является двумя полноценными оболочками. Доказательств двустороннего переключения и выбора стартового режима в текущем main нет. Код не изменялся.
+
 **Не завершено:**
 - File-by-file сравнение authoritative Diary backend/frontend файлов между GitHub main, VPS working tree и отдельным `diary-release`; определение источника истины для каждого файла.
 - Получение результата CI-диагностики `SQLITE_RUNTIME=...` после merge PR #99 для сравнения runtime GitHub Actions с VPS. Это отдельная проверка; production DB повторно не исследовать.

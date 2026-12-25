@@ -4,8 +4,8 @@ import { EN } from "./content";
 const SITE = "https://himeet.online";
 const PATH = "/find-friends/";
 
-const SEO_TITLE = "Find Friends Online | HiMeet";
-const SEO_DESC = "Meet people worldwide on HiMeet. Find friends by interests, build your profile and chat with automatic translation and free voice calls.";
+const SEO_TITLE = "Find Friends Online by Interests & Language | HiMeet";
+const SEO_DESC = "Find friends online by shared interests and language. Meet people worldwide, use translated chat and make free voice calls on HiMeet.";
 
 export const metadata: Metadata = {
   title: { absolute: SEO_TITLE },
@@ -13,7 +13,7 @@ export const metadata: Metadata = {
   keywords: ["HiMeet find friends", "make friends online", "meet people worldwide", "international social network", "social network alternative", "VK alternative", "найти друзей онлайн", "общение с людьми из разных стран", "международная социальная сеть", "новая соцсеть"],
   alternates: { canonical: PATH },
   openGraph: { type: "website", url: SITE + PATH, title: SEO_TITLE, description: SEO_DESC, images: ["/og.png"] },
-  twitter: { card: "summary_large_image", title: EN.seoTitle, description: EN.seoDesc, images: ["/og.png"] },
+  twitter: { card: "summary_large_image", title: SEO_TITLE, description: SEO_DESC, images: ["/og.png"] },
 };
 
 const JSON_LD = JSON.stringify({

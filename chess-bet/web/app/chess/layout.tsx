@@ -2,8 +2,8 @@ import type { Metadata } from "next";
 import { EN } from "./content";
 
 const SITE = "https://himeet.online";
-const TITLE = "Free Online Chess: Play Friends or Computer | HiMeet";
-const DESC = "Play chess online for free against a computer or a friend. Create a private game link and practise in your browser, with no download required.";
+const TITLE = "Play Chess Online Free | Friends or Computer | HiMeet";
+const DESC = "Play chess online free with a friend or computer on HiMeet. Start in your browser, create a private game link and practise without a download.";
 
 export const metadata: Metadata = {
   title: { absolute: TITLE },

@@ -39,7 +39,7 @@ export async function getNativeDiaryAlarmStatus() {
   return bridge.status();
 }
 
-export async function requestNativeDiaryAlarmAuthorization() {
+export async function requestNativeDiaryAlarmAuthorization(): Promise<Awaited<ReturnType<DiaryAlarmsBridge["status"]>> | null> {
   if (!isNativeDiaryApp()) return null;
   const status = await bridge.status();
   if (status.platform === "android") {
@@ -50,7 +50,8 @@ export async function requestNativeDiaryAlarmAuthorization() {
     await bridge.requestNotificationPermission?.();
     return bridge.status();
   }
-  return bridge.requestAuthorization?.() ?? null;
+  if (bridge.requestAuthorization) await bridge.requestAuthorization();
+  return bridge.status();
 }
 
 export async function syncNativeDiaryAlarms(alarms: NativeDiaryAlarm[]) {

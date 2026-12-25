@@ -1,6 +1,6 @@
 "use client";
 import { useEffect, useState } from "react";
-import { usePathname, useRouter } from "next/navigation";
+import { usePathname } from "next/navigation";
 import { useActiveAccount } from "thirdweb/react";
 import { useApp } from "@/lib/ctx";
 import { ROUTES } from "@/lib/urls";
@@ -19,49 +19,7 @@ const ITEMS = getVisibleNavigation("desktop");
 export default function SiteNav() {
   const { lang } = useApp();
   const ru = lang === "ru";
-  const pathname = usePathname() || "/";
-  const path = norm(pathname);
-  const diaryEnabled = process.env.NEXT_PUBLIC_FEATURE_DIARY === "true";
-  const activeMode = path.startsWith(norm(ROUTES.diary)) ? "diary" : "himeet";
-  const router = useRouter();
-  const [shellMode, setShellMode] = useState<"himeet" | "diary">("himeet");
-  const [modeReady, setModeReady] = useState(false);
-
-  useEffect(() => {
-    try {
-      const saved = window.localStorage.getItem("hm-shell-start-mode");
-      if (saved === "diary" || saved === "himeet") setShellMode(saved);
-    } catch { /* storage may be unavailable */ }
-    setModeReady(true);
-  }, []);
-
-  useEffect(() => {
-    if (!modeReady) return;
-    if (path === "/") {
-      if (shellMode === "diary" && diaryEnabled) router.replace(ROUTES.diary);
-      else router.replace(ROUTES.feed);
-      return;
-    }
-    try {
-      const currentMode = path.startsWith(norm(ROUTES.diary)) ? "diary" : "himeet";
-      window.localStorage.setItem(`hm-shell-last-${currentMode}`, pathname + window.location.search + window.location.hash);
-    } catch { /* storage may be unavailable */ }
-  }, [modeReady, path, pathname, router, shellMode, diaryEnabled]);
-
-  const chooseShell = (mode: "himeet" | "diary") => {
-    setShellMode(mode);
-    try { window.localStorage.setItem("hm-shell-start-mode", mode); } catch { /* storage may be unavailable */ }
-    const currentMode = path.startsWith(norm(ROUTES.diary)) ? "diary" : "himeet";
-    const currentLocation = pathname + window.location.search + window.location.hash;
-    try { window.localStorage.setItem(`hm-shell-last-${currentMode}`, currentLocation); } catch { /* storage may be unavailable */ }
-    let target = mode === "diary" && diaryEnabled ? ROUTES.diary : ROUTES.feed;
-    try {
-      const saved = window.localStorage.getItem(`hm-shell-last-${mode}`);
-      if (saved && saved.startsWith("/") && !saved.startsWith("//")) target = saved;
-    } catch { /* storage may be unavailable */ }
-    if (mode === currentMode || (mode === "diary" && !diaryEnabled)) return;
-    router.push(target);
-  };
+  const path = norm(usePathname() || "/");
   const account = useActiveAccount();
   const [token, setToken] = useState("");
 
@@ -102,14 +60,6 @@ export default function SiteNav() {
       aria-label={ru ? "Разделы сайта" : "Site sections"}
       className="hm-site-nav mx-auto w-full max-w-6xl px-3 pt-3 sm:px-5"
     >
-      <div className="mb-2 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-violet-200/70 bg-white/80 px-3 py-2 text-xs dark:border-violet-400/20 dark:bg-slate-950/60">
-        <span className="font-semibold">{ru ? "Режим приложения" : "App mode"}</span>
-        <div className="flex flex-wrap gap-2" role="group" aria-label={ru ? "Выбор оболочки приложения" : "Choose app shell"}>
-          <button type="button" onClick={() => chooseShell("himeet")} aria-pressed={activeMode === "himeet"} className={`min-h-9 rounded-lg px-3 font-semibold ${activeMode === "himeet" ? "bg-violet-700 text-white" : "border border-violet-200 dark:border-violet-400/30"}`}>HiMeet</button>
-          {diaryEnabled && <button type="button" onClick={() => chooseShell("diary")} aria-pressed={activeMode === "diary"} className={`min-h-9 rounded-lg px-3 font-semibold ${activeMode === "diary" ? "bg-violet-700 text-white" : "border border-violet-200 dark:border-violet-400/30"}`}>{ru ? "Ежедневник" : "Diary"}</button>}
-        </div>
-        <span className="w-full text-[11px] opacity-65">{ru ? "Стартовый режим сохраняется на этом устройстве; все разделы доступны в обеих оболочках." : "Your start mode is saved on this device; all sections are available in both shells."}</span>
-      </div>
       <ul className="grid grid-cols-3 gap-2 lg:grid-cols-9">
         {groups.map((group) => {
           const on = activeGroup === group.id;

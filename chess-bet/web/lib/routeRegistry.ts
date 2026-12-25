@@ -104,7 +104,7 @@ export const APP_ROUTE_REGISTRY: readonly AppRoute[] = [
 export function hrefForAppRoute(id: string): string {
   const entry = APP_ROUTE_REGISTRY.find((item) => item.id === id);
   if (!entry) throw new Error(`Unknown App Router route id: ${id}`);
-  const base = BASE && BASE !== "/" ? BASE.replace(/\\/$/, "") : "";
+  const base = BASE && BASE !== "/" ? (BASE.endsWith("/") ? BASE.slice(0, -1) : BASE) : "";
   return entry.path === "/" ? `${base}/` : `${base}${entry.path}`;
 }
 
@@ -112,7 +112,9 @@ export function hrefForAppRoute(id: string): string {
 export function findAppRoute(pathname: string): AppRoute | undefined {
   const cleanPath = (() => {
     const path = pathname.split(/[?#]/, 1)[0] || "/";
-    const withoutBase = BASE && path.startsWith(BASE) ? path.slice(BASE.length) || "/" : path;
+    const basePrefix = BASE ? (BASE.endsWith("/") ? BASE : BASE + "/") : "";
+    const hasBase = Boolean(BASE) && (path === BASE || path.startsWith(basePrefix));
+    const withoutBase = hasBase ? path.slice(BASE.length) || "/" : path;
     return withoutBase.endsWith("/") ? withoutBase : withoutBase + "/";
   })();
 

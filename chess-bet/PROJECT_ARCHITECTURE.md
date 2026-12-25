@@ -1721,3 +1721,15 @@ At the time this section was written, frontend validation was still running. Thi
 - Изменён только `server/src/worldNews.ts` и эта техническая карта. Не меняются frontend, LocationManager, авторизация, звонки, платежи, marketplace, база данных/схема, книга и её пути.
 - Обязательные проверки: server typecheck; PR CI; проверка API на русском и английском, в том числе локальный запрос со Ставрополем; измерение времени ответа и подтверждение, что при задержке переводчика новости возвращаются сразу на языке источника. После merge требуется отдельное безопасное обновление backend VPS и проверка `chessbet.service`; GitHub Pages deploy не разворачивает API.
 - Статус: подготовлено в отдельной ветке от актуального `main`; merge и production backend deploy не выполнены до завершения CI и проверки API.
+
+
+
+### 13.81. Полноценный Local Navigator встроен в главную HiMeet World (25.12.2026)
+
+- Вместо рекламного блока `HiMeet App` с кнопкой перехода в `/play/` главная страница сразу отображает полноценный `LocalNavigatorPageClient` после `WorldPortalHome`.
+- Удалён старый нижний компонент-карточка `LocalNavigator`: второй дублирующий вход больше не выводится. `SiteFooter` остаётся после полноценного навигатора.
+- `LocalNavigatorPageClient` принимает необязательный `showBackLink` (по умолчанию `true`). На главной передаётся `false`, поэтому нет бессмысленной ссылки возврата на ту же страницу; самостоятельная страница `/navigator/` сохраняет прежнюю ссылку и полный функционал.
+- Сохранены GPS/IP местоположение, ручное обновление, встроенная карта OpenStreetMap, восемь категорий мест, внутренние страницы категорий и построение маршрута.
+- Изменены только `web/app/page.tsx`, `web/components/LocalNavigatorPageClient.tsx` и эта техническая карта. Изменения ежедневника PR #89 уже находятся в `main` и повторно не переносятся.
+- Не затрагиваются `WorldPortalHome` и новостной API, LocationManager, авторизация, звонки, платежи, marketplace, production DB, VPS, книга и её пути.
+- До merge: frontend typecheck/build, native Android/iOS validation, GitHub Pages Actions; затем браузерная проверка главной на мобильном/desktop и отдельной страницы `/navigator/`. Merge и публикация фиксируются только после успешных проверок.

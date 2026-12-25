@@ -3,13 +3,13 @@ import { EN } from "./content";
 
 const SITE = "https://himeet.online";
 const PATH = "/android/";
-const TITLE = "HiMeet Android App: Global Chat, Calls & Communities";
-const DESC = "Get HiMeet for Android to meet people worldwide, chat with message translation, make voice calls, join communities and explore social features in one app.";
+const TITLE = "HiMeet for Android: Free Chat, Calls & Communities (APK)";
+const DESC = "Download the HiMeet Android app (APK) for free global chat, voice calls with message translation, international communities and social networking. Install directly from the official HiMeet website.";
 
 export const metadata: Metadata = {
   title: TITLE,
   description: DESC,
-  keywords: ["HiMeet Android app", "download HiMeet APK", "Android social network", "free messenger Android", "chat with translation", "international social app", "social media app Android", "free chat and voice calls", "скачать HiMeet на Android", "приложение HiMeet", "мессенджер с переводом"],
+  keywords: ["HiMeet Android app", "download HiMeet APK", "free Android chat app", "Android voice calls", "messenger with message translation", "international social network Android", "global chat app", "Android communities app", "official HiMeet APK", "скачать HiMeet APK", "HiMeet для Android", "бесплатный чат Android", "звонки с переводом", "международная социальная сеть"],
   alternates: { canonical: PATH },
   openGraph: { type: "website", url: SITE + PATH, title: TITLE, description: DESC, images: ["/og.png"] },
   twitter: { card: "summary_large_image", title: TITLE, description: DESC, images: ["/og.png"] },
@@ -18,7 +18,8 @@ export const metadata: Metadata = {
 const JSON_LD = JSON.stringify({
   "@context": "https://schema.org",
   "@graph": [
-    { "@type": "WebPage", "@id": SITE + PATH + "#page", url: SITE + PATH, name: TITLE, description: DESC, isPartOf: { "@id": SITE + "/#site" }, inLanguage: "en" },
+    { "@type": "WebPage", "@id": SITE + PATH + "#page", url: SITE + PATH, name: TITLE, description: DESC, isPartOf: { "@id": SITE + "/#site" }, inLanguage: "en", dateModified: "2026-12-25" },
+    { "@type": "SoftwareApplication", "@id": SITE + PATH + "#app", name: "HiMeet for Android", operatingSystem: "Android", applicationCategory: "SocialNetworkingApplication", downloadUrl: SITE + "/downloads/himeet.apk", url: SITE + PATH, description: DESC, offers: { "@type": "Offer", price: "0", priceCurrency: "USD" }, featureList: ["Free chat and messaging", "Voice calls", "Message translation", "International communities"] },
     { "@type": "BreadcrumbList", itemListElement: [
       { "@type": "ListItem", position: 1, name: "HiMeet", item: SITE + "/" },
       { "@type": "ListItem", position: 2, name: EN.crumb, item: SITE + PATH },

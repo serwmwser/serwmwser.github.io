@@ -285,7 +285,7 @@ export default function DiaryClient() {
       return;
     }
     const alarms = getNativeDiaryAlarmSchedules();
-    const signature = JSON.stringify(alarms.map(alarm => [alarm.id, alarm.nextFireAt, alarm.repeatDaily, alarm.timeOfDay, alarm.timeZone]));
+    const signature = JSON.stringify(alarms.map(alarm => [alarm.id, alarm.label, alarm.nextFireAt, alarm.repeatDaily, alarm.timeOfDay, alarm.timeZone]));
     if (signature === nativeAlarmSyncSignatureRef.current) return;
     nativeAlarmSyncSignatureRef.current = signature;
     void syncNativeDiaryAlarms(alarms).then(result => {
@@ -721,7 +721,7 @@ export default function DiaryClient() {
       const syncResult = await syncNativeDiaryAlarms(schedules);
       nativeAlarmSyncSignatureRef.current = syncResult?.authorizationRequired
         ? ""
-        : JSON.stringify(schedules.map(alarm => [alarm.id, alarm.nextFireAt, alarm.repeatDaily, alarm.timeOfDay, alarm.timeZone]));
+        : JSON.stringify(schedules.map(alarm => [alarm.id, alarm.label, alarm.nextFireAt, alarm.repeatDaily, alarm.timeOfDay, alarm.timeZone]));
       setToolAlert(syncResult?.authorizationRequired
         ? (isRu ? "Для части будильников нужно разрешить уведомления в настройках устройства." : "Some alarms need notification permission in device settings.")
         : (isRu ? "Системные разрешения проверены, расписание будильников синхронизировано." : "System permissions checked and alarms synchronized."));

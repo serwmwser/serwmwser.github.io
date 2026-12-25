@@ -333,7 +333,7 @@ export default function DiaryClient() {
         pomodoroActive.mode === "focus" ? t.pomodoroBreakStarting : t.pomodoroWorkStarting, true);
       void updatePomodoro("complete");
     }
-  }, [pomodoroActive, pomodoroNow]);
+  }, [pomodoroActive, pomodoroNow, soundEnabled, pushEnabled]);
   useEffect(() => {
     let alive = true;
     if (!token || !("Notification" in window) || Notification.permission !== "granted") {
@@ -376,7 +376,7 @@ export default function DiaryClient() {
     checkEventReminders();
     const id = window.setInterval(checkEventReminders, 10_000);
     return () => window.clearInterval(id);
-  }, [entries, token, pushEnabled, t.calendarReminder, t.calendarStartsInFive]);
+  }, [entries, token, pushEnabled, soundEnabled, t.calendarReminder, t.calendarStartsInFive, t.untitled]);
 
   useEffect(() => {
     if (activeTab !== "voice" && voiceListening && !recording && !captureTranscriptRef.current) {
@@ -424,7 +424,7 @@ export default function DiaryClient() {
     tick();
     const id = window.setInterval(tick, 1000);
     return () => window.clearInterval(id);
-  }, [tools, settings.tz, headers, t.timerFinished, t.alarmFired, activeTab]);
+  }, [tools, settings.tz, headers, t.timerFinished, t.alarmFired, activeTab, soundEnabled, pushEnabled]);
 
 
 

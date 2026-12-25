@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { API_URL } from "@/lib/config";
 
 interface NewsItem {
@@ -35,12 +35,25 @@ interface WorldNewsBlockProps {
 const NEWS_CACHE_PREFIX = "himeet-world-news-v1:";
 const NEWS_CACHE_MAX_AGE = 72 * 60 * 60 * 1000;
 const FUTURE_NEWS_TOLERANCE = 10 * 60 * 1000;
+const REQUEST_ATTEMPTS = 3;
+const REQUEST_TIMEOUT_MS = 12_000;
 
 function isFresh(item: NewsItem, now = Date.now()): boolean {
   const published = Date.parse(item.publishedAt || "");
   return Number.isFinite(published)
     && published <= now + FUTURE_NEWS_TOLERANCE
     && now - published <= NEWS_CACHE_MAX_AGE;
+}
+
+function isDisplayable(item: NewsItem): boolean {
+  if (!item || typeof item.title !== "string" || !item.title.trim()) return false;
+  if (typeof item.url !== "string") return false;
+  try {
+    const url = new URL(item.url);
+    return url.protocol === "https:" || url.protocol === "http:";
+  } catch {
+    return false;
+  }
 }
 
 function readSavedNews(key: string): NewsResponse | null {
@@ -58,7 +71,7 @@ function readSavedNews(key: string): NewsResponse | null {
       localStorage.removeItem(NEWS_CACHE_PREFIX + key);
       return null;
     }
-    const items = saved.response.items.filter((item) => isFresh(item));
+    const items = saved.response.items.filter((item) => isFresh(item) && isDisplayable(item));
     return items.length ? { ...saved.response, items } : null;
   } catch {
     return null;
@@ -95,6 +108,46 @@ function formatDate(iso: string | undefined, lang: string): string {
   }
 }
 
+async function requestNews(lang: string): Promise<NewsResponse> {
+  const baseUrl = API_URL.replace(/\/+$/, "");
+  const query = new URLSearchParams({ lang: lang || "en" }).toString();
+  const requestUrl = baseUrl + "/api/world-news?" + query;
+  let lastError: unknown = new Error("world_news_unavailable");
+
+  for (let attempt = 0; attempt < REQUEST_ATTEMPTS; attempt++) {
+    try {
+      const response = await fetch(requestUrl, {
+        cache: "no-store",
+        signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
+        headers: {
+          Accept: "application/json",
+          "Cache-Control": "no-cache",
+        },
+      });
+      if (!response.ok) throw new Error("HTTP " + response.status);
+
+      const data = await response.json() as NewsResponse;
+      if (!data || data.ok !== true || !Array.isArray(data.items)) {
+        throw new Error("invalid_world_news_response");
+      }
+
+      // The API already applies the 72-hour freshness rule. Rechecking dates
+      // here can hide valid API headlines because of a client/server clock or
+      // date-format difference, so the live response is validated by content.
+      const items = data.items.filter(isDisplayable).slice(0, 10);
+      if (!items.length) throw new Error("world_news_response_has_no_items");
+      return { ...data, items };
+    } catch (error) {
+      lastError = error;
+      if (attempt + 1 < REQUEST_ATTEMPTS) {
+        await new Promise((resolve) => window.setTimeout(resolve, 500 * (attempt + 1)));
+      }
+    }
+  }
+
+  throw lastError;
+}
+
 export default function WorldNewsBlock({
   lang = "ru",
   limit = 10,
@@ -104,10 +157,14 @@ export default function WorldNewsBlock({
   const [offline, setOffline] = useState(false);
   const [reload, setReload] = useState(0);
   const safeLimit = Math.max(1, Math.min(10, Math.floor(limit) || 10));
+  const cacheKey = (lang || "en").toLowerCase();
+
+  const refreshNews = useCallback(() => {
+    setReload((value) => value + 1);
+  }, []);
 
   useEffect(() => {
     let active = true;
-    const cacheKey = lang || "en";
     const saved = readSavedNews(cacheKey);
 
     if (saved) {
@@ -120,58 +177,31 @@ export default function WorldNewsBlock({
 
     const loadNews = async () => {
       const fallback = readSavedNews(cacheKey) || saved;
-      if (!navigator.onLine) {
-        setOffline(true);
-        if (fallback) {
-          setNews({ ...fallback, items: fallback.items.slice(0, safeLimit) });
-          setStatus("ok");
-        } else {
-          setStatus("error");
-        }
-        return;
-      }
-
-      setOffline(false);
       if (!fallback) setStatus("loading");
 
       try {
-        const response = await fetch(
-          `${API_URL.replace(/\/+$/, "")}/api/world-news?${new URLSearchParams({ lang: lang || "en" }).toString()}`,
-          {
-            cache: "no-store",
-            headers: { Accept: "application/json", "Cache-Control": "no-cache" },
-          },
-        );
-        if (!response.ok) throw new Error(`HTTP ${response.status}`);
-        const data = await response.json() as NewsResponse;
+        const data = await requestNews(lang || "en");
         if (!active) return;
 
-        const freshItems = Array.isArray(data.items)
-          ? data.items.filter((item) => isFresh(item)).slice(0, safeLimit)
-          : [];
-
-        if (data.ok && freshItems.length) {
-          const next = { ...data, items: freshItems };
-          setNews(next);
-          setStatus("ok");
-          saveNews(cacheKey, next);
-        } else if (fallback?.items.length) {
-          const next = { ...fallback, items: fallback.items.slice(0, safeLimit), stale: true };
-          setNews(next);
-          setStatus("ok");
-        } else {
-          setNews({ ...data, items: freshItems });
-          setStatus("error");
-        }
-      } catch {
+        const next = { ...data, items: data.items.slice(0, safeLimit) };
+        setNews(next);
+        setStatus("ok");
+        setOffline(false);
+        saveNews(cacheKey, next);
+      } catch (error) {
         if (!active) return;
+        console.warn("[HiMeet World] News request failed after retries:", error);
         const latestSaved = readSavedNews(cacheKey) || fallback;
         setOffline(!navigator.onLine);
         if (latestSaved?.items.length) {
-          setNews({ ...latestSaved, items: latestSaved.items.slice(0, safeLimit) });
+          setNews({
+            ...latestSaved,
+            items: latestSaved.items.slice(0, safeLimit),
+            stale: true,
+          });
           setStatus("ok");
         } else {
-          setStatus((current) => current === "ok" ? "ok" : "error");
+          setStatus((current) => current === "ok" && news?.items.length ? "ok" : "error");
         }
       }
     };
@@ -182,17 +212,13 @@ export default function WorldNewsBlock({
     };
     const handleOffline = () => {
       setOffline(true);
-      const latestSaved = readSavedNews(cacheKey) || saved;
-      if (latestSaved?.items.length) {
-        setNews({ ...latestSaved, items: latestSaved.items.slice(0, safeLimit) });
-        setStatus("ok");
-      } else {
-        setStatus((current) => current === "ok" ? "ok" : "error");
-      }
+      // Keep already visible headlines. A transient offline event must not
+      // replace useful content with the unavailable panel.
     };
 
     window.addEventListener("online", handleOnline);
     window.addEventListener("offline", handleOffline);
+    setOffline(!navigator.onLine);
     void loadNews();
 
     return () => {
@@ -200,11 +226,7 @@ export default function WorldNewsBlock({
       window.removeEventListener("online", handleOnline);
       window.removeEventListener("offline", handleOffline);
     };
-  }, [lang, safeLimit, reload]);
-
-  const refreshNews = () => {
-    setReload((value) => value + 1);
-  };
+  }, [cacheKey, lang, safeLimit, reload]);
 
   if (status === "loading" && !news?.items.length) {
     return (
@@ -253,7 +275,7 @@ export default function WorldNewsBlock({
             {lang === "ru" ? "Новости временно недоступны" : "News is temporarily unavailable"}
           </p>
           <p className="mt-2 text-sm text-amber-700 dark:text-amber-400">
-            {lang === "ru" ? "Попробуйте обновить ленту через минуту." : "Please try refreshing in a minute."}
+            {lang === "ru" ? "Не удалось загрузить ленту. Попробуйте ещё раз." : "The feed could not be loaded. Please try again."}
           </p>
         </div>
       </section>
@@ -296,7 +318,7 @@ export default function WorldNewsBlock({
             ) : null}
             <div className="flex flex-1 flex-col p-3">
               <Link
-                href={`/news/?${new URLSearchParams({ id: item.id }).toString()}`}
+                href={"/news/?" + new URLSearchParams({ id: item.id }).toString()}
                 className="line-clamp-3 text-sm font-bold leading-snug text-slate-900 hover:text-violet-700 hover:underline dark:text-white dark:hover:text-violet-300"
               >
                 {item.title}

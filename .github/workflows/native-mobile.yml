@@ -5,7 +5,6 @@ on:
     branches: [main]
     paths:
       - "mobile/**"
-      - "chess-bet/web/app/diary/DiaryClient.tsx"
       - "chess-bet/web/lib/diaryNativeAlarms.ts"
       - "chess-bet/web/package.json"
       - "chess-bet/web/package-lock.json"

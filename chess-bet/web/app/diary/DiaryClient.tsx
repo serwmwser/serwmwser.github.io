@@ -333,7 +333,7 @@ export default function DiaryClient() {
         pomodoroActive.mode === "focus" ? t.pomodoroBreakStarting : t.pomodoroWorkStarting, true);
       void updatePomodoro("complete");
     }
-  }, [pomodoroActive, pomodoroNow, soundEnabled, pushEnabled]);
+  }, [pomodoroActive, pomodoroNow, soundEnabled, pushEnabled, t.pomodoroWorkComplete, t.pomodoroBreakComplete, t.pomodoroBreakStarting, t.pomodoroWorkStarting]);
   useEffect(() => {
     let alive = true;
     if (!token || !("Notification" in window) || Notification.permission !== "granted") {

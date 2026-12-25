@@ -793,6 +793,9 @@ export default function DiaryClient() {
     alertedTagsRef.current[tag] = true;
     setToolAlert(title + ": " + body);
     playDiaryAlertSound();
+    if (!isNativeDiaryApp() && "vibrate" in navigator) {
+      try { navigator.vibrate([500, 250, 500]); } catch { /* vibration is device-dependent */ }
+    }
     if (showSystem && !pushEnabled && "Notification" in window && Notification.permission === "granted" && !isNativeDiaryApp()) {
       try { new Notification(title, { body, tag, renotify: true }); } catch { /* browser notification unavailable */ }
     }

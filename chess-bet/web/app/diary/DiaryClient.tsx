@@ -4,7 +4,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { ConnectButton } from "thirdweb/react";
 import { clearNativeDiaryAlarms, isNativeDiaryApp, requestNativeDiaryAlarmAuthorization, syncNativeDiaryAlarms } from "@/lib/diaryNativeAlarms";
 import { API_URL, chain, client } from "@/lib/config";
-import { wallets } from "@/components/Header";
+import { emailWallets } from "@/components/Header";
 import { useApp } from "@/lib/ctx";
 import { useSocial } from "@/lib/social";
 import ru from "@/lib/diary/i18n/ru.json";
@@ -211,6 +211,43 @@ export default function DiaryClient() {
   const recorderRef = useRef<MediaRecorder | null>(null);
   const streamRef = useRef<MediaStream | null>(null);
   const chunksRef = useRef<Blob[]>([]);
+
+  useEffect(() => {
+    const hasUnsavedWork = () => Boolean(
+      title.trim() || body.trim() || pendingFiles.length || editing ||
+      dayComposerOpen || recording || voiceListening || saving
+    );
+    const message = isRu
+      ? "В Ежедневнике есть незавершённая запись или активный ввод. Переход может закрыть редактор. Продолжить?"
+      : "The Diary has an unfinished entry or active input. Leaving may close the editor. Continue?";
+    const beforeShellSwitch = (event: Event) => {
+      if (hasUnsavedWork() && !window.confirm(message)) event.preventDefault();
+    };
+    const beforeDiaryNavigation = (event: MouseEvent) => {
+      if (!hasUnsavedWork() || event.defaultPrevented || event.button !== 0 ||
+          event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+      const target = event.target as Element | null;
+      const anchor = target?.closest("a[href]") as HTMLAnchorElement | null;
+      if (!anchor) return;
+      const href = anchor.getAttribute("href") || "";
+      if (!href.startsWith("/") || href.startsWith("//")) return;
+      const destination = new URL(anchor.href, window.location.href);
+      if (destination.origin !== window.location.origin ||
+          (destination.pathname === window.location.pathname &&
+           destination.search === window.location.search &&
+           destination.hash === window.location.hash)) return;
+      if (!window.confirm(message)) {
+        event.preventDefault();
+        event.stopImmediatePropagation();
+      }
+    };
+    window.addEventListener("hm:before-shell-switch", beforeShellSwitch);
+    window.addEventListener("click", beforeDiaryNavigation, true);
+    return () => {
+      window.removeEventListener("hm:before-shell-switch", beforeShellSwitch);
+      window.removeEventListener("click", beforeDiaryNavigation, true);
+    };
+  }, [title, body, pendingFiles.length, editing, dayComposerOpen, recording, voiceListening, saving, isRu]);
 
   const headers = useMemo<HeadersInit>(() => {
     const [wallet, bearer] = token.split("|");
@@ -1279,7 +1316,7 @@ export default function DiaryClient() {
             <ConnectButton
               client={client}
               chain={chain}
-              wallets={wallets}
+              wallets={emailWallets}
               autoConnect={{ timeout: 5000 }}
               connectButton={{ label: isRu ? "Войти через HiMeet" : "Sign in with HiMeet", style: { borderRadius: 12, minHeight: 48, padding: "0 24px", fontWeight: 700 } }}
               connectModal={{ size: "compact", title: "HiMeet" }}

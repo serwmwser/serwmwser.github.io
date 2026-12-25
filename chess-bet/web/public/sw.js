@@ -84,12 +84,13 @@ self.addEventListener("push", (e) => {
     });
     if (isAlarm) {
       const clients = await self.clients.matchAll({ type: "window", includeUncontrolled: true });
-      clients.forEach(client => client.postMessage({
+      const target = clients.find(client => client.focused) || clients[0];
+      if (target) target.postMessage({
         type: "himeet-diary-alert",
         tag: d.tag || "hm",
         title: d.title || "HiMeet",
         body: d.body || "",
-      }));
+      });
     }
   })());
 });

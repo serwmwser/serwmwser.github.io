@@ -257,5 +257,6 @@
   "pomodoroBreakComplete": "Break complete",
   "pomodoroBreakStarting": "Break started",
   "pomodoroWorkStarting": "Work started",
-  "calendarReminderHint": "You’ll be reminded 5 minutes before the event starts."
+  "calendarReminderHint": "You’ll be reminded 5 minutes before the event starts.",
+  "pushPermissionHint": "For background alerts, allow browser notifications using the button above."
 }

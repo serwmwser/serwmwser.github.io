@@ -35,6 +35,7 @@ const route = (
 export const APP_ROUTE_REGISTRY: readonly AppRoute[] = [
   route("locale-home", "/[locale]/", "information", "supporting"),
   route("locale-token", "/[locale]/token/", "web3", "supporting"),
+  route("home", "/", "world", "primary"),
   route("about", "/about/", "information", "utility"),
   route("admin-income", "/admin/income/", "admin", "admin", "admin-page-defined"),
   route("admin-home", "/admin/", "admin", "admin", "admin-page-defined"),

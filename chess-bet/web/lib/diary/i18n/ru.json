@@ -256,5 +256,6 @@
   "pomodoroWorkComplete": "Рабочий интервал завершён",
   "pomodoroBreakComplete": "Перерыв завершён",
   "pomodoroBreakStarting": "Начался перерыв",
-  "pomodoroWorkStarting": "Началась работа"
+  "pomodoroWorkStarting": "Началась работа",
+  "calendarReminderHint": "Напоминание о событии прозвучит за 5 минут до начала."
 }

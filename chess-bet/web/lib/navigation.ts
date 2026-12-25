@@ -40,7 +40,7 @@ export const NAVIGATION_REGISTRY: readonly NavigationSection[] = [
   { id: "tournaments", href: ROUTES.tournaments, ru: "Турниры", en: "Tournaments", icon: "🏆", group: "games", access: "public", surfaces: ["desktop", "mobile"] },
   { id: "crypto", href: ROUTES.crypto, ru: "Crypto Community", en: "Crypto Community", icon: "₿", group: "web3", access: "public", surfaces: ["desktop", "mobile"] },
   { id: "nft", href: ROUTES.nft, ru: "NFT Studio", en: "NFT Studio", icon: "🎨", group: "web3", access: "public", surfaces: ["desktop", "mobile"] },
-  { id: "token", href: ROUTES.token, ru: "Токен и награды", en: "Token & rewards", icon: "💰", group: "web3", aliases: ["/earn-crypto/", "/earn-crypto-without-trading/", "/affiliates/"], access: "public", surfaces: ["desktop", "mobile"] },
+  { id: "token", href: ROUTES.token, ru: "Токен и награды", en: "Token & rewards", icon: "💰", group: "web3", aliases: ["/earn-crypto-without-trading/", "/affiliates/"], access: "public", surfaces: ["desktop", "mobile"] },
   { id: "world-news", href: "/news/", ru: "HiMeet World", en: "HiMeet World", icon: "🌍", group: "tools", access: "public", surfaces: ["desktop", "mobile"] },
   { id: "navigator", href: "/navigator/", ru: "Навигатор", en: "Navigator", icon: "🧭", group: "tools", access: "public", surfaces: ["desktop", "mobile"] },
 ] as const;

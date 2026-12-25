@@ -6,7 +6,6 @@ import { API_URL } from "@/lib/config";
 import { useApp } from "@/lib/ctx";
 import { getSavedHiMeetLocation, HIMEET_LOCATION_EVENT } from "@/components/LocationManager";
 import HomeAdSlot from "@/components/HomeAdSlot";
-import LocalNavigator from "@/components/LocalNavigator";
 
 
 type NewsItem = { id: string; title: string; description: string; url: string; source: string; publishedAt: string };
@@ -453,15 +452,6 @@ export default function WorldPortalHome() {
           <HomeAdSlot placement="right-sidebar" lang={lang} />
           <a href="https://www.ecb.europa.eu/stats/policy_and_exchange_rates/euro_reference_exchange_rates/html/index.en.html" target="_blank" rel="noreferrer" className="block rounded-2xl border border-violet-200/60 bg-violet-50/80 p-4 text-sm font-bold text-violet-900 transition hover:bg-violet-100 dark:border-violet-300/15 dark:bg-violet-400/10 dark:text-violet-100">{ru ? "Другие финансовые новости и курсы →" : "More financial data →"}</a>
         </aside>
-      </section>
-
-      <section aria-labelledby="hm-local-navigator-entry" className="mb-5">
-        <div className="mb-3">
-          <p className="text-xs font-bold uppercase tracking-[.16em] text-violet-600 dark:text-violet-300">HiMeet Local</p>
-          <h2 id="hm-local-navigator-entry" className="text-xl font-black text-slate-900 dark:text-white">{ru ? "Навигатор и места рядом" : "Local navigator and nearby places"}</h2>
-          <p className="mt-1 text-sm text-slate-600 dark:text-slate-300">{ru ? "Откройте карту, найдите нужные места и постройте маршрут." : "Open the map, find nearby places and plan your route."}</p>
-        </div>
-        <LocalNavigator lang={lang} />
       </section>
 
       <section aria-labelledby="hm-world-services">

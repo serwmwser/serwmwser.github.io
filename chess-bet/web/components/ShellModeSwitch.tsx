@@ -53,7 +53,7 @@ export default function ShellModeSwitch() {
     const current = pathname + window.location.search + window.location.hash;
     try { window.localStorage.setItem(`hm-shell-last-${activeMode}`, current); } catch { /* storage may be unavailable */ }
 
-    let target = mode === "diary" ? ROUTES.diary : ROUTES.feed;
+    let target: string = mode === "diary" ? ROUTES.diary : ROUTES.feed;
     try {
       const saved = window.localStorage.getItem(`hm-shell-last-${mode}`);
       if (saved && saved.startsWith("/") && !saved.startsWith("//")) target = saved;

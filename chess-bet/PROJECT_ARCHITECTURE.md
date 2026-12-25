@@ -1636,3 +1636,9 @@ At the time this section was written, frontend validation was still running. Thi
 - Refined `/ads/` metadata around classifieds and service marketplace intent (buy, sell, rentals, jobs, hire services); updated visible page SEO text fields so metadata and page content use consistent terminology. Kept CollectionPage, BreadcrumbList and FAQPage structured data aligned with the actual page FAQ.
 - Updated sitemap lastmod for these three existing canonical URLs to 2026-12-25. No new URL was added, and no hreflang alternates were invented because these routes do not have distinct language-specific URL variants; the interface language switch is client-side.
 - No changes to application behavior, auth, calls, payments, marketplace logic, database, VPS, book files or book paths. CI and generated static HTML inspection are required before merge; successful build does not guarantee immediate indexing or ranking changes.
+
+## Diary encryption compatibility — December 2026
+
+- AES-256-GCM diary fields contain a 12-byte IV, a 16-byte authentication tag, and ciphertext. Empty plaintext legitimately produces a 28-byte decoded payload.
+- `server/src/diary.ts` must accept a 28-byte payload in `reveal()`; rejecting payloads shorter than 29 bytes causes `diary_ciphertext_invalid` for valid encrypted empty fields and can make `GET /api/diary/entries` fail for the entire diary list.
+- This is a read-path compatibility fix only: it does not rewrite, delete, or migrate diary records.

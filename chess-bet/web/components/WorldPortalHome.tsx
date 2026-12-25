@@ -6,36 +6,9 @@ import { API_URL } from "@/lib/config";
 import { useApp } from "@/lib/ctx";
 import { getSavedHiMeetLocation, HIMEET_LOCATION_EVENT } from "@/components/LocationManager";
 import HomeAdSlot from "@/components/HomeAdSlot";
+import WorldNewsBlock from "@/components/WorldNewsBlock";
 
 
-type NewsItem = { id: string; title: string; description: string; url: string; source: string; publishedAt: string };
-type NewsResponse = { ok: boolean; items: NewsItem[]; scope?: "local" | "world"; location?: { city: string; country: string; countryName?: string } | null; sourceUpdatedAt: number | null; stale: boolean; partial?: boolean };
-type SavedNewsResponse = { savedAt: number; response: NewsResponse };
-const NEWS_CACHE_PREFIX = "himeet-world-news-v1:";
-const NEWS_CACHE_MAX_AGE = 72 * 60 * 60 * 1000;
-function readSavedNews(key: string): NewsResponse | null {
-  try {
-    const raw = localStorage.getItem(NEWS_CACHE_PREFIX + key);
-    if (!raw) return null;
-    const saved = JSON.parse(raw) as SavedNewsResponse;
-    if (!saved || !Number.isFinite(saved.savedAt) || Date.now() - saved.savedAt > NEWS_CACHE_MAX_AGE || !saved.response?.ok || !Array.isArray(saved.response.items)) {
-      localStorage.removeItem(NEWS_CACHE_PREFIX + key);
-      return null;
-    }
-    const now = Date.now();
-    const items = saved.response.items.filter((item) => {
-      const published = Date.parse(item.publishedAt);
-      return Number.isFinite(published) && published <= now + 10 * 60_000 && now - published <= NEWS_CACHE_MAX_AGE;
-    });
-    return items.length ? { ...saved.response, items } : null;
-  } catch { return null; }
-}
-function saveNews(key: string, response: NewsResponse): void {
-  try {
-    const value: SavedNewsResponse = { savedAt: Date.now(), response };
-    localStorage.setItem(NEWS_CACHE_PREFIX + key, JSON.stringify(value));
-  } catch { /* Storage may be unavailable or full; live news still works. */ }
-}
 type PortalLocation = { latitude: number; longitude: number; city?: string; region?: string; country?: string; countryCode?: string; source?: "gps" | "ip" };
 type RadioStation = { stationuuid: string; name: string; url_resolved: string; homepage?: string; country?: string; state?: string; countrycode?: string; lastcheckok?: number };
 
@@ -76,10 +49,6 @@ const FUTURE: [string, string, string, string][] = [
 export default function WorldPortalHome() {
   const { lang } = useApp();
   const ru = lang === "ru";
-  const [news, setNews] = useState<NewsResponse | null>(null);
-  const [newsError, setNewsError] = useState(false);
-  const [newsReload, setNewsReload] = useState(0);
-  const [newsOffline, setNewsOffline] = useState(false);
   const [newsLocation, setNewsLocation] = useState<PortalLocation | null>(null);
   const [weather, setWeather] = useState<{ temperature: number; code: number; city: string } | null>(null);
   const [rates, setRates] = useState<Record<string, number> | null>(null);
@@ -154,71 +123,6 @@ export default function WorldPortalHome() {
       void navigator.serviceWorker.register("/sw.js", { scope: "/" }).catch(() => undefined);
     }
   }, []);
-  useEffect(() => {
-    const updateNetwork = () => setNewsOffline(!navigator.onLine);
-    const handleOnline = () => {
-      setNewsOffline(false);
-      setNewsReload((value) => value + 1);
-    };
-    const handleOffline = () => setNewsOffline(true);
-    updateNetwork();
-    window.addEventListener("online", handleOnline);
-    window.addEventListener("offline", handleOffline);
-    return () => {
-      window.removeEventListener("online", handleOnline);
-      window.removeEventListener("offline", handleOffline);
-    };
-  }, []);
-  useEffect(() => {
-    let active = true;
-    setNewsError(false);
-    // HiMeet World always shows the global feed. Location is used by weather/radio,
-    // never to replace world headlines with a potentially slow local RSS request.
-    const params = new URLSearchParams({ lang: lang || "en" });
-    const cacheKey = params.toString();
-    const saved = readSavedNews(cacheKey);
-    if (saved) setNews(saved);
-    if (!navigator.onLine) {
-      setNewsOffline(true);
-      setNewsError(!saved);
-      return () => { active = false; };
-    }
-    fetch(`${API_URL.replace(/\/+$/, "")}/api/world-news?${params.toString()}`, { cache: "no-store", headers: { "Cache-Control": "no-cache" } })
-      .then(async (response) => { if (!response.ok) throw new Error("news unavailable"); return response.json() as Promise<NewsResponse>; })
-      .then((data) => {
-        if (!active) return;
-        const now = Date.now();
-        const freshItems = Array.isArray(data.items) ? data.items.filter((item) => {
-          const published = Date.parse(item.publishedAt);
-          return Number.isFinite(published) && published <= now + 10 * 60_000 && now - published <= 72 * 60 * 60_000;
-        }) : [];
-        if (data.ok && freshItems.length) {
-          const response = { ...data, items: freshItems };
-          setNews(response);
-          setNewsOffline(false);
-          saveNews(cacheKey, response);
-          setNewsError(false);
-        } else if (saved?.items.length) {
-          // A temporary empty upstream response must not erase the last usable headlines.
-          setNews({ ...saved, stale: true });
-          setNewsOffline(false);
-          setNewsError(false);
-        } else if (data.ok) {
-          setNews({ ...data, items: freshItems });
-          setNewsOffline(false);
-          setNewsError(true);
-        } else {
-          setNewsError(true);
-        }
-      })
-      .catch(() => {
-        if (active) {
-          setNewsOffline(!navigator.onLine);
-          if (!saved?.items.length) setNewsError(true);
-        }
-      });
-    return () => { active = false; };
-  }, [lang, newsReload]);
   useEffect(() => {
     let active = true;
     const countryCode = newsLocation?.countryCode?.toUpperCase();
@@ -380,28 +284,10 @@ export default function WorldPortalHome() {
           <HomeAdSlot placement="left-top" lang={lang} />
         </aside>
 
-        <section aria-labelledby="hm-world-news" className="hm-world-news-panel min-w-0 rounded-2xl border border-slate-200 bg-white/90 p-4 shadow-sm dark:border-white/10 dark:bg-slate-900/80 sm:p-5">
-          <div className="mb-3 flex flex-wrap items-end justify-between gap-2">
-            <div>
-              <p className="text-xs font-bold uppercase tracking-[.16em] text-violet-600 dark:text-violet-300">HiMeet World · Live</p>
-              <h2 id="hm-world-news" className="text-xl font-black text-slate-900 dark:text-white">{news?.scope === "local" ? (ru ? "Новости рядом" : "Local news") : (ru ? "Новости мира" : "World news")}</h2>
-            </div>
-            <div className="flex items-center gap-2">
-              <button type="button" onClick={() => { setNewsOffline(false); setNewsReload(value => value + 1); }} className="rounded-lg border border-violet-300/60 px-3 py-1.5 text-xs font-semibold text-violet-700 disabled:opacity-40 dark:text-violet-200">{ru ? "Обновить" : "Refresh"}</button>
-              <span className="text-xs text-slate-500 dark:text-slate-400">{newsOffline && news?.items?.length ? (ru ? "Сохранено · офлайн" : "Saved · offline") : news?.sourceUpdatedAt ? (ru ? "Обновлено " : "Updated ") + new Date(news.sourceUpdatedAt).toLocaleTimeString(lang || "en", { hour: "2-digit", minute: "2-digit" }) : (ru ? "Загрузка…" : "Loading…")}</span>
-            </div>
-          </div>
-          {news?.items?.length ? <ol className="divide-y divide-slate-200 dark:divide-white/10">
-            {news.items.slice(0, 10).map((item, index) => <li key={item.id} className="group flex min-w-0 items-start gap-3 py-3 first:pt-1">
-              <span className="mt-0.5 w-6 shrink-0 text-xs font-black tabular-nums text-violet-500">{String(index + 1).padStart(2, "0")}</span>
-              <div className="min-w-0 flex-1"><h3 className="text-sm font-bold leading-6 text-slate-800 dark:text-slate-100"><Link href={`/news/?${new URLSearchParams({ id: item.id, ...(news?.scope === "local" && news.location ? { city: news.location.city, country: news.location.country, countryName: news.location.countryName || news.location.country } : {}) }).toString()}`} className="decoration-violet-400 decoration-2 underline-offset-4 group-hover:text-violet-700 group-hover:underline dark:group-hover:text-violet-300">{item.title}</Link></h3><time dateTime={item.publishedAt} className="mt-1 block text-[11px] font-medium text-slate-500 dark:text-slate-400">{new Date(item.publishedAt).toLocaleString(lang || "en", { day: "2-digit", month: "short", hour: "2-digit", minute: "2-digit" })} · {item.source}</time></div>
-              <span aria-hidden="true" className="pt-1 text-violet-500 opacity-0 transition group-hover:opacity-100">↗</span>
-            </li>)}
-          </ol> : <p className="rounded-xl bg-slate-50 p-4 text-sm text-slate-600 dark:bg-white/5 dark:text-slate-300">{newsError ? (ru ? "Новости временно недоступны. Попробуйте позже." : "News are temporarily unavailable.") : (ru ? "Загружаем свежие заголовки…" : "Loading latest headlines…")}</p>}
-          {news?.scope === "local" && news.location && <p className="mb-2 text-[11px] text-slate-500 dark:text-slate-400">{ru ? "По вашему местоположению: " : "Based on your location: "}{news.location.city}, {news.location.countryName || news.location.country}</p>}
-          {(news?.stale || news?.partial) && <p className="mt-3 text-[11px] text-amber-700 dark:text-amber-300">{ru ? "Некоторые источники обновляются с задержкой." : "Some sources are updating with a delay."}</p>}
-          <div className="mt-4"><HomeAdSlot placement="center-feed" lang={lang} /></div>
-        </section>
+        <div className="min-w-0 space-y-4">
+          <WorldNewsBlock lang={lang || "en"} limit={10} />
+          <div><HomeAdSlot placement="center-feed" lang={lang} /></div>
+        </div>
 
         <aside className="min-w-0 space-y-4" aria-label={ru ? "Погода и курсы валют" : "Weather and exchange rates"}>
           <section className="overflow-hidden rounded-2xl border border-sky-200/70 bg-gradient-to-br from-sky-500 to-indigo-600 p-4 text-white shadow-lg">

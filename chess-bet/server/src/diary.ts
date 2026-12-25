@@ -436,7 +436,7 @@ export async function handleDiary(req: http.IncomingMessage, res: http.ServerRes
     }
 
     if (p === "/api/diary/categories" && req.method === "GET") {
-      const rows = database.prepare("SELECT c.key,c.title,c.icon,c.color,c.privacy,COALESCE(u.enabled,c.enabled) AS enabled,c.position FROM diary_categories c LEFT JOIN diary_user_categories u ON u.category_key=c.key AND u.user_id=? WHERE c.user_id IS NULL OR c.user_id=? ORDER BY c.position").all(viewer, viewer);
+      const rows = database.prepare("SELECT c.key,c.title,c.icon,c.color,c.privacy,COALESCE(u.enabled,1) AS enabled,c.position FROM diary_categories c LEFT JOIN diary_user_categories u ON u.category_key=c.key AND u.user_id=? WHERE c.user_id IS NULL OR c.user_id=? ORDER BY c.position").all(viewer, viewer);
       return send(res, 200, { ok: true, categories: rows });
     }
 
@@ -932,8 +932,27 @@ export async function handleDiary(req: http.IncomingMessage, res: http.ServerRes
     }
     return send(res, 404, { ok: false, error: "not_found" });
   } catch (error) {
-    const message = (error as Error).message;
-    return send(res, message === "bad_json" ? 400 : message === "body_too_large" ? 413 : 500,
-      { ok: false, error: message === "bad_json" || message === "body_too_large" ? message : "diary_internal_error" });
+    const err = error instanceof Error ? error : new Error(String(error));
+    const message = err.message;
+    const requestId = crypto.randomUUID();
+    const status = message === "bad_json" ? 400 : message === "body_too_large" ? 413 : 500;
+    if (status === 500) {
+      const details = error as Error & { code?: string; errno?: number };
+      console.error("[diary] request failed", JSON.stringify({
+        requestId,
+        method: req.method || "UNKNOWN",
+        path: url.pathname,
+        errorName: err.name,
+        errorCode: details.code || null,
+        errorNumber: details.errno ?? null,
+        errorMessage: err.message,
+        stack: err.stack || null,
+      }));
+    }
+    return send(res, status, {
+      ok: false,
+      error: status === 500 ? "diary_internal_error" : message,
+      ...(status === 500 ? { request_id: requestId } : {}),
+    });
   }
 }

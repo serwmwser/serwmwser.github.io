@@ -1608,3 +1608,21 @@ At the time this section was written, frontend validation was still running. Thi
 - Этот раздел supersedes прежнее правило §13.33 об открытии основной карты только в отдельной вкладке: теперь основной сценарий — встроенная карта внутри HiMeet. Категории и внешние сервисы маршрутизации могут сохранять отдельные явные ссылки, но основной обзор карты остаётся в приложении.
 - Область изменений: главная страница, WorldPortalHome, LocalNavigatorPageClient и эта техническая карта. Backend, БД, геолокационный API, авторизация, звонки, платежи, биржа, ежедневник, VPS и файлы книги не затрагиваются.
 - До публикации обязательны frontend typecheck, production build и браузерная проверка: ровно одна карточка внизу главной страницы; открытие /navigator/ в том же домене; встроенная карта на мобильном и desktop; корректное центрирование по GPS/IP; состояние без разрешения геолокации. Успешная сборка сама по себе не подтверждает доступность внешнего картографического сервиса.
+
+
+### 13.66. Diary spheres visibility and calendar save/load reliability (25.12.2026)
+
+- The sphere panel was rendered only on the Notes tab, so it disappeared from the default Today view and Calendar. It is now available on Today, Notes and Calendar. All 12 life spheres are the default visible set; an explicit per-user setting in `diary_user_categories` still takes precedence, so a sphere intentionally hidden by the user stays hidden.
+- Diary loading previously used one all-or-nothing Promise.all for categories, tags, settings and tools before fetching entries. A failure in any optional panel could prevent calendar entries from loading and make successfully stored records appear missing. Optional panels now fail independently; entry retrieval remains the primary operation, and a fallback list of all 12 spheres is shown if the categories request is temporarily unavailable.
+- The calendar day composer now displays the date/time it will save and allows it to be corrected. Invalid non-empty dates are rejected before sending. After the API confirms a save, the entry is also inserted/updated in local calendar state immediately; the normal API reload then reconciles it with persistent server data.
+- The backend category query defaults spheres to enabled only when the user has no explicit override. Existing per-user on/off choices are preserved. No schema migration or production database rewrite is required.
+- Scope: Diary frontend and the Diary category query only. No auth/session or wallet requirements, calls, payments, marketplace, book files/paths, or other HiMeet sections are changed. This PR does not deploy to the VPS; the API-side one-line query change requires a controlled backend update after review/merge.
+
+
+### 13.70. Diary API error diagnostics (25.12.2026)
+
+- The generic `diary_internal_error` response is retained for clients, but unexpected failures inside `handleDiary` now emit a structured server log with request ID, HTTP method, URL path, error name/code/number, message and stack trace. Request bodies, authorization headers, profile identifiers and diary content are deliberately excluded.
+- The API dispatch boundary also logs any rejected handler promise that escapes the internal handler catch and returns the same safe error contract with a request ID.
+- The request ID is included in the 500 response so a user report can be matched to the server log. Expected malformed JSON and oversized-body responses remain 400/413 and are not logged as internal failures.
+- This is diagnostic instrumentation only: no SQLite schema, migration, record, attachment, auth, calls, payments, marketplace, VPS or book files/paths are modified. Existing diary data is not rewritten or deleted.
+- Next acceptance requires reading the matching VPS service log after reproducing the failure, identifying the exact failing method/path and stack, applying a narrowly scoped fix, and verifying existing diary row counts and sample records remain unchanged before/after. CI typecheck/build alone does not identify a production-only SQLite or filesystem failure.

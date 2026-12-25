@@ -44,6 +44,21 @@ const emoji: Record<string, string> = {
   gifts: "🎁", investments: "📈", work: "💼", hobby: "🎨", holidays: "🎉", misc: "📌",
 };
 
+const defaultDiaryCategories: Category[] = [
+  { key: "health", title: "Health", icon: "heart", color: "#35D07F", privacy: "sensitive", enabled: 1 },
+  { key: "sport", title: "Sport", icon: "dumbbell", color: "#FF6B3D", privacy: "normal", enabled: 1 },
+  { key: "medicine", title: "Medicine", icon: "pill", color: "#38BDF8", privacy: "sensitive", enabled: 1 },
+  { key: "travel", title: "Travel", icon: "plane", color: "#22E3FF", privacy: "normal", enabled: 1 },
+  { key: "leisure", title: "Leisure", icon: "palm", color: "#A78BFA", privacy: "normal", enabled: 1 },
+  { key: "finance", title: "Finance", icon: "coins", color: "#8CFF5A", privacy: "sensitive", enabled: 1 },
+  { key: "gifts", title: "Gifts", icon: "gift", color: "#FF3D9A", privacy: "normal", enabled: 1 },
+  { key: "investments", title: "Investments", icon: "chart", color: "#FFB020", privacy: "sensitive", enabled: 1 },
+  { key: "work", title: "Work", icon: "briefcase", color: "#6C4BFF", privacy: "normal", enabled: 1 },
+  { key: "hobby", title: "Hobby", icon: "palette", color: "#F472B6", privacy: "normal", enabled: 1 },
+  { key: "holidays", title: "Holidays", icon: "confetti", color: "#FF4D5E", privacy: "normal", enabled: 1 },
+  { key: "misc", title: "Miscellaneous", icon: "inbox", color: "#94A3C9", privacy: "normal", enabled: 1 },
+];
+
 function dateKey(date: Date) {
   return [date.getFullYear(), String(date.getMonth() + 1).padStart(2, "0"), String(date.getDate()).padStart(2, "0")].join("-");
 }
@@ -204,16 +219,6 @@ export default function DiaryClient() {
     setToolsLoadedForToken("");
     setError("");
     try {
-      const [cr, tr, srResponse, toolsResponse] = await Promise.all([
-        fetch(API_URL + "/api/diary/categories", { headers, cache: "no-store" }),
-        fetch(API_URL + "/api/diary/tags", { headers, cache: "no-store" }),
-        fetch(API_URL + "/api/diary/settings?tz=" + encodeURIComponent(Intl.DateTimeFormat().resolvedOptions().timeZone || "UTC"), { headers, cache: "no-store" }),
-        fetch(API_URL + "/api/diary/tools", { headers, cache: "no-store" }),
-      ]);
-      const [c, tagResult, sr, toolResult] = await Promise.all([cr.json(), tr.json(), srResponse.json(), toolsResponse.json()]);
-      if (!cr.ok || !c.ok) throw new Error(c.error || "categories_load_failed");
-      if (!tr.ok || !tagResult.ok) throw new Error(tagResult.error || "tags_load_failed");
-      if (!toolsResponse.ok || !toolResult.ok) throw new Error(toolResult.error || "tools_load_failed");
       const allEntries: Entry[] = [];
       let offset = 0;
       let hasMore = true;
@@ -226,14 +231,38 @@ export default function DiaryClient() {
         offset = Number(page.next_offset ?? offset + (page.entries || []).length);
         if (!page.entries?.length) hasMore = false;
       }
-      setCategories(c.categories || []);
       setEntries(allEntries);
-      setTags(tagResult.tags || []);
-      setTools(toolResult.tools || []);
-      setToolsLoadedForToken(token);
-      if (sr?.ok && sr.settings) setSettings({ ui_lang: sr.settings.ui_lang || (isRu ? "ru" : "en"), tz: sr.settings.tz || Intl.DateTimeFormat().resolvedOptions().timeZone || "UTC", week_start: Number(sr.settings.week_start ?? 1), clock_format: sr.settings.clock_format === "12h" ? "12h" : "24h", quiet_hours_json: sr.settings.quiet_hours_json || "{}" });
-    } catch (e) { setError((e as Error).message); }
-    finally { setLoading(false); }
+
+      // Optional panels load only after diary entries are already available.
+      const optionalJson = async (request: Promise<Response>) => {
+        try {
+          const response = await request;
+          const result = await response.json();
+          return response.ok && result?.ok ? result : null;
+        } catch {
+          return null;
+        }
+      };
+      const [categoryResult, tagResult, settingsResult, toolResult] = await Promise.all([
+        optionalJson(fetch(API_URL + "/api/diary/categories", { headers, cache: "no-store" })),
+        optionalJson(fetch(API_URL + "/api/diary/tags", { headers, cache: "no-store" })),
+        optionalJson(fetch(API_URL + "/api/diary/settings?tz=" + encodeURIComponent(Intl.DateTimeFormat().resolvedOptions().timeZone || "UTC"), { headers, cache: "no-store" })),
+        optionalJson(fetch(API_URL + "/api/diary/tools", { headers, cache: "no-store" })),
+      ]);
+      const serverCategories = categoryResult?.categories;
+      setCategories(Array.isArray(serverCategories) && serverCategories.length ? serverCategories : defaultDiaryCategories);
+      setTags(Array.isArray(tagResult?.tags) ? tagResult.tags : []);
+      setTools(Array.isArray(toolResult?.tools) ? toolResult.tools : []);
+      setToolsLoadedForToken(toolResult ? token : "");
+      if (settingsResult?.settings) {
+        const sr = settingsResult.settings;
+        setSettings({ ui_lang: sr.ui_lang || (isRu ? "ru" : "en"), tz: sr.tz || Intl.DateTimeFormat().resolvedOptions().timeZone || "UTC", week_start: Number(sr.week_start ?? 1), clock_format: sr.clock_format === "12h" ? "12h" : "24h", quiet_hours_json: sr.quiet_hours_json || "{}" });
+      }
+    } catch (e) {
+      setError((e as Error).message);
+    } finally {
+      setLoading(false);
+    }
   }, [headers, token, isRu]);
 
 
@@ -499,8 +528,12 @@ export default function DiaryClient() {
   }
   async function saveEntry() {
     if (!token || (!title.trim() && !body.trim() && pendingFiles.length === 0 && savedAttachments.length === 0) || saving || recording || voiceListening) return;
-    setSaving(true); setError(""); setMessage("");
     const at = timestamp(date);
+    if (date && at === null) {
+      setError(isRu ? "Проверьте дату и время записи." : "Check the entry date and time.");
+      return;
+    }
+    setSaving(true); setError(""); setMessage("");
     const payload = {
       type: kind, title: title.trim(), body_md: body, category_key: category,
       lang: isRu ? "ru" : "en", tz: Intl.DateTimeFormat().resolvedOptions().timeZone,
@@ -520,6 +553,27 @@ export default function DiaryClient() {
         setPendingFiles(current => current.filter(item => item !== file));
       }
       const wasEditing = !!editing;
+      const previousEntry = entries.find(entry => entry.id === entryId);
+      const savedEntry: Entry = {
+        ...(previousEntry || {}),
+        id: entryId,
+        type: kind,
+        title: title.trim(),
+        body_md: body,
+        category_key: category,
+        due_at: kind === "task" ? at : null,
+        start_at: kind !== "task" ? at : null,
+        end_at: previousEntry?.end_at ?? null,
+        status: previousEntry?.status || "open",
+        pinned: previousEntry?.pinned || 0,
+        archived: previousEntry?.archived || 0,
+        updated_at: Date.now(),
+        tags: tags.filter(tag => tagIds.includes(tag.id)),
+        attachments: savedAttachments,
+      };
+      setEntries(current => wasEditing
+        ? current.map(entry => entry.id === entryId ? { ...entry, ...savedEntry } : entry)
+        : [savedEntry, ...current.filter(entry => entry.id !== entryId)]);
       clearEditor();
       setDayComposerOpen(false);
       setMessage(wasEditing ? t.updated : t.saved);
@@ -1284,7 +1338,7 @@ export default function DiaryClient() {
           </section>
         </div>
 
-        <aside className={"min-w-0 space-y-4 " + (activeTab === "notes" ? "" : "hidden")}>
+        <aside className={"min-w-0 space-y-4 " + (activeTab === "notes" || activeTab === "calendar" || activeTab === "today" ? "" : "hidden")}>
           <section className="diary-panel rounded-2xl border p-4"><div className="mb-3 flex items-center justify-between gap-2"><h2 className="font-semibold">{t.lifeSpheres}</h2>
             <button type="button" onClick={() => setShowSphereSettings(value => !value)} aria-expanded={showSphereSettings} className="text-xs underline opacity-70">{t.manageSpheres}</button></div>
             <div className="grid grid-cols-2 gap-2">{enabledCategories.map(c =>
@@ -1479,6 +1533,9 @@ export default function DiaryClient() {
               <select value={category} onChange={event => setCategory(event.target.value)} className="w-full rounded-xl border bg-transparent px-3 py-2.5">
                 {selectableCategories.map(item => <option key={item.key} value={item.key}>{emoji[item.key] || "📌"} {t.spheres[item.key as keyof typeof t.spheres] || item.title}</option>)}
               </select>
+            </label>
+            <label className="mb-2 block text-sm"><span className="mb-1 block opacity-70">{t.dateTime}</span>
+              <input type="datetime-local" value={date} onChange={event => setDate(event.target.value)} className="w-full rounded-xl border bg-transparent px-3 py-2.5" />
             </label>
             <input value={title} onChange={event => setTitle(event.target.value)} maxLength={240} placeholder={t.entryTitle} className="mb-2 w-full rounded-xl border bg-transparent px-3 py-3" />
             <textarea value={body} onChange={event => setBody(event.target.value)} maxLength={40000} rows={3} placeholder={t.entryBody} className="w-full resize-y rounded-xl border bg-transparent px-3 py-3" />

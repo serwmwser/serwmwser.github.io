@@ -775,7 +775,21 @@ const server = http.createServer((req, res) => {
   if (url.pathname === "/api/page-translate") { handlePageTranslate(req, res, url).catch(() => { if (!res.headersSent) res.writeHead(500); res.end(); }); return; }
   if (url.pathname === "/api/world-news") { handleWorldNews(req, res, url).catch(() => { if (!res.headersSent) res.writeHead(500); res.end(); }); return; }
   if (url.pathname === "/api/search") { handleUnifiedSearch(req, res, url).catch(() => { if (!res.headersSent) res.writeHead(500); res.end(); }); return; }
-  if (url.pathname === "/api/diary" || url.pathname.startsWith("/api/diary/")) { handleDiary(req, res, url, viewerOf(req)).catch(() => { if (!res.headersSent) res.writeHead(500); res.end(); }); return; }
+  if (url.pathname === "/api/diary" || url.pathname.startsWith("/api/diary/")) {
+    handleDiary(req, res, url, viewerOf(req)).catch((error) => {
+      const err = error instanceof Error ? error : new Error(String(error));
+      const requestId = crypto.randomUUID();
+      console.error("[diary] unhandled handler rejection", JSON.stringify({
+        requestId, method: req.method || "UNKNOWN", path: url.pathname,
+        errorName: err.name, errorMessage: err.message, stack: err.stack || null,
+      }));
+      if (!res.headersSent) {
+        res.writeHead(500, { "Content-Type": "application/json; charset=utf-8", "Cache-Control": "no-store" });
+        res.end(JSON.stringify({ ok: false, error: "diary_internal_error", request_id: requestId }));
+      } else if (!res.writableEnded) res.end();
+    });
+    return;
+  }
   if (url.pathname.startsWith("/api/puzzles/")) { handlePuzzles(req, res, url, viewerOf(req)).catch(() => { if (!res.headersSent) res.writeHead(500); res.end(); }); return; }
   if (url.pathname.startsWith("/api/dating/")) { handleDating(req, res, url, viewerOf(req)).catch(() => { if (!res.headersSent) res.writeHead(500); res.end(); }); return; }
   if (url.pathname.startsWith("/api/push/")) { handlePush(req, res, url, viewerOf(req)).catch(() => { if (!res.headersSent) res.writeHead(500); res.end(); }); return; }

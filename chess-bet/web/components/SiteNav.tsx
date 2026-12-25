@@ -21,6 +21,7 @@ export default function SiteNav() {
   const ru = lang === "ru";
   const pathname = usePathname() || "/";
   const path = norm(pathname);
+  const activeMode = path.startsWith(norm(ROUTES.diary)) ? "diary" : "himeet";
   const router = useRouter();
   const [shellMode, setShellMode] = useState<"himeet" | "diary">("himeet");
   const [modeReady, setModeReady] = useState(false);

@@ -271,6 +271,30 @@ export default function DiaryClient() {
 
 
   useEffect(() => { void load(); }, [load]);
+  const getNativeDiaryAlarmSchedules = useCallback(() => {
+    const now = Date.now();
+    const alarmSchedules = tools.filter(tool => tool.type === "alarm" && tool.enabled === 1).map(tool => ({
+      id: tool.id,
+      label: tool.label || "HiMeet",
+      enabled: true,
+      nextFireAt: Number(tool.next_fire_at || tool.fire_at || 0),
+      timeOfDay: String(tool.time_of_day || "00:00"),
+      repeatDaily: Number(tool.repeat_daily || 0) === 1,
+      timeZone: tool.tz || settings.tz || "UTC"
+    }));
+    const eventReminders = entries.filter(entry => entry.type === "event" && entry.status !== "cancelled" && entry.status !== "done" &&
+      !entry.archived && entry.start_at && Number(entry.start_at) - 5 * 60_000 > now).map(entry => ({
+      id: entry.id,
+      label: isRu ? "Напоминание о событии" : "Calendar reminder",
+      enabled: true,
+      nextFireAt: Number(entry.start_at) - 5 * 60_000,
+      timeOfDay: "00:00",
+      repeatDaily: false,
+      timeZone: settings.tz || "UTC"
+    }));
+    return [...alarmSchedules, ...eventReminders].filter(alarm => alarm.nextFireAt > now);
+  }, [tools, entries, settings.tz, isRu]);
+
   useEffect(() => {
     if (!isNativeDiaryApp()) return;
     if (!token) {
@@ -673,30 +697,6 @@ export default function DiaryClient() {
       setTools(current => current.filter(item => item.id !== tool.id));
     } catch (e) { setError((e as Error).message); }
   }
-
-  const getNativeDiaryAlarmSchedules = useCallback(() => {
-    const now = Date.now();
-    const alarmSchedules = tools.filter(tool => tool.type === "alarm" && tool.enabled === 1).map(tool => ({
-      id: tool.id,
-      label: tool.label || "HiMeet",
-      enabled: true,
-      nextFireAt: Number(tool.next_fire_at || tool.fire_at || 0),
-      timeOfDay: String(tool.time_of_day || "00:00"),
-      repeatDaily: Number(tool.repeat_daily || 0) === 1,
-      timeZone: tool.tz || settings.tz || "UTC"
-    }));
-    const eventReminders = entries.filter(entry => entry.type === "event" && entry.status !== "cancelled" && entry.status !== "done" &&
-      !entry.archived && entry.start_at && Number(entry.start_at) - 5 * 60_000 > now).map(entry => ({
-      id: entry.id,
-      label: isRu ? "Напоминание о событии" : "Calendar reminder",
-      enabled: true,
-      nextFireAt: Number(entry.start_at) - 5 * 60_000,
-      timeOfDay: "00:00",
-      repeatDaily: false,
-      timeZone: settings.tz || "UTC"
-    }));
-    return [...alarmSchedules, ...eventReminders].filter(alarm => alarm.nextFireAt > now);
-  }, [tools, entries, settings.tz, isRu]);
 
   async function enableNativeAlarms() {
     try {

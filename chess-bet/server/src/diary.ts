@@ -960,11 +960,12 @@ export async function handleDiary(req: http.IncomingMessage, res: http.ServerRes
                 .run(attachment.newStorageKey, willBeSensitive ? 1 : 0, attachment.fileName, attachment.id, id, viewer, attachment.oldStorageKey);
               if (updated.changes !== 1) throw new Error("diary_attachments_changed_during_privacy_update");
             }
-            database.prepare(`UPDATE diary_entries SET type=?,title=?,body_md=?,body_plain=?,category_key=?,due_at=?,start_at=?,end_at=?,pinned=?,archived=?,status=?,updated_at=?
+            database.prepare(`UPDATE diary_entries SET type=?,title=?,body_md=?,body_plain=?,category_key=?,due_at=?,start_at=?,end_at=?,pinned=?,archived=?,status=?,
+              reminder_sent_at=CASE WHEN type<>? OR COALESCE(start_at,-1)<>COALESCE(?,-1) THEN NULL ELSE reminder_sent_at END,updated_at=?
               WHERE id=? AND user_id=?`).run(type, safeTitle, safeBody, safePlain, category, dueAt, startAt, endAt,
               body.pinned === undefined ? Number(owned.pinned) : body.pinned ? 1 : 0,
               body.archived === undefined ? Number(owned.archived) : body.archived ? 1 : 0,
-              status, now, id, viewer);
+              status, type, startAt, now, id, viewer);
             if (requestedTags) syncEntryTags(database, id, requestedTags);
             if (body.title !== undefined || body.body_md !== undefined || body.category_key !== undefined) {
               database.prepare("INSERT INTO diary_versions(id,entry_id,user_id,title,body_md,created_at) VALUES(?,?,?,?,?,?)")

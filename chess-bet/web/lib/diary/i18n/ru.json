@@ -257,5 +257,6 @@
   "pomodoroBreakComplete": "Перерыв завершён",
   "pomodoroBreakStarting": "Начался перерыв",
   "pomodoroWorkStarting": "Началась работа",
-  "calendarReminderHint": "Напоминание о событии прозвучит за 5 минут до начала."
+  "calendarReminderHint": "Напоминание о событии прозвучит за 5 минут до начала.",
+  "pushPermissionHint": "Для фоновых оповещений разрешите уведомления браузера и включите их кнопкой выше."
 }

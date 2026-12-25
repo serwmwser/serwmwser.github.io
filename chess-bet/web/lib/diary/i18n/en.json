@@ -220,7 +220,7 @@
   "createSuggestedTasks": "Create suggested tasks",
   "useAssistantNote": "Open suggested note",
   "pomodoro": "Pomodoro",
-  "pomodoroFocus": "Focus · 25 min",
+  "pomodoroFocus": "Work · 25 min",
   "pomodoroShortBreak": "Short break · 5 min",
   "pomodoroLongBreak": "Long break · 15 min",
   "pomodoroTodayFocus": "Focus today",
@@ -244,5 +244,6 @@
   "disableBackgroundPush": "Disable background notifications",
   "pushDisabled": "Background notifications are disabled on this device.",
   "clearConversation": "Clear conversation",
-  "you": "You"
+  "you": "You",
+  "pomodoroHint": "Work without distractions for 25 minutes, then rest for 5 minutes. After several cycles, take a longer 15-minute break."
 }

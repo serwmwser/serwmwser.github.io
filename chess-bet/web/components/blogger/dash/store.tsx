@@ -5,7 +5,7 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { useApp } from "@/lib/ctx";
 import { useSocial } from "@/lib/social";
-import { uploadFile, uploadVideoBlob } from "@/lib/attach";
+import { AUDIO_MAX, uploadAudioBlob, uploadFile, uploadVideoBlob } from "@/lib/attach";
 import { cpostError, saveCPost } from "@/lib/cposts";
 import { MAIN_SLUG, communityUrl } from "@/lib/communities";
 import { audioDuration, fmtTime, isAudioFile, isVideoFile, loadVideoMeta } from "../studio/meta";
@@ -207,7 +207,6 @@ export function DashProvider({ children }: { children: ReactNode }) {
     const title = draft.title.trim();
     const asset = assets.find((a) => a.id === draft.assetId);
     if (!text && !title && !asset) { setActionError(ru ? "Добавьте медиафайл или описание — пост не может быть пустым." : "Add a media file or a description — a post cannot be empty."); return false; }
-    if (asset?.kind === "audio") { setActionError(ru ? "Аудио нельзя опубликовать отдельным постом: вставьте его в ролик в «Блогер-студии» или выберите другой файл." : "Audio cannot be published as a post on its own: add it to a video in Blogger Studio or pick another file."); return false; }
     if (!token) { setActionError(ru ? "Войдите в HiMeet, чтобы публиковать. Черновик останется здесь." : "Sign in to HiMeet to publish. Your draft stays here."); return false; }
     publishingRef.current = true;
     setPublishing(true);
@@ -215,6 +214,7 @@ export function DashProvider({ children }: { children: ReactNode }) {
       let video = "";
       const photos: string[] = [];
       if (asset?.kind === "video") video = (await uploadVideoBlob(token, asset.file)).path;
+      else if (asset?.kind === "audio") video = (await uploadAudioBlob(token, asset.file)).path;
       else if (asset?.kind === "image") photos.push((await uploadFile(token, asset.file)).path);
       const postText = (text || title || asset?.name || "").slice(0, 1500);
       const saved = await saveCPost(token, { community: MAIN_SLUG, text: postText, photos, video, link: "" });
@@ -233,7 +233,9 @@ export function DashProvider({ children }: { children: ReactNode }) {
         ? (ru ? "Фото больше 5 МБ даже после сжатия. Уменьшите его." : "The photo is over 5 MB even after compression. Make it smaller.")
         : asset?.kind === "video"
           ? (ru ? `Ролик больше лимита ${fmtBytes(MEDIA_MAX_BYTES)} — сократите его в «Блогер-студии».` : `The video is above the ${fmtBytes(MEDIA_MAX_BYTES)} limit — shorten it in Blogger Studio.`)
-          : (ru ? `Файл больше лимита публикации (${fmtBytes(MEDIA_MAX_BYTES)}). Сожмите его.` : `The file is above the ${fmtBytes(MEDIA_MAX_BYTES)} publish limit. Compress it.`);
+          : asset?.kind === "audio"
+            ? (ru ? `Аудио больше ${fmtBytes(AUDIO_MAX)} — сократите его в «Блогер-студии».` : `The audio is above ${fmtBytes(AUDIO_MAX)} — shorten it in Blogger Studio.`)
+            : (ru ? `Файл больше лимита публикации (${fmtBytes(MEDIA_MAX_BYTES)}). Сожмите его.` : `The file is above the ${fmtBytes(MEDIA_MAX_BYTES)} publish limit. Compress it.`);
       setActionError(
         m === "bad_video" ? (ru ? "Сервер не принял видеофайл. Попробуйте MP4 или WebM." : "The server rejected the video file. Try MP4 or WebM.")
           : m === "too_big" ? tooBig

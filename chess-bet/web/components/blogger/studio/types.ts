@@ -1,5 +1,6 @@
 // Модель проекта «Блогер-студии»: исходник, отрезки, звук, титры, картинки, ссылки и публикация.
-// Один исходник → несколько отрезков, которые склеиваются в один ролик (до MAX_CLIP секунд).
+// Один исходник → несколько отрезков, которые склеиваются в один ролик (до limit проекта секунд).
+// Проект бывает двух видов: video (ролик из видео) и audio (только звук: песня, подкаст, голосовое сообщение).
 
 export type Aspect = "9:16" | "1:1" | "16:9";
 
@@ -10,6 +11,9 @@ export const ASPECTS: { id: Aspect; ru: string; en: string; w: number; h: number
 ];
 
 export const MAX_CLIP = 60;
+/** Допустимые длины проекта: ролик/трек до минуты, видео до 15 минут, видео или музыка до 3 часов */
+export const LIMITS = [60, 900, 10800] as const;
+export type ProjectLimit = (typeof LIMITS)[number];
 export const MAX_CLIPS = 8;
 export const MAX_AUDIOS = 6;
 export const MAX_LINKS = 3;
@@ -47,9 +51,15 @@ export type PublishedInfo = {
   community: string; communityName: string; postId: number; video: string; at: number; photo?: boolean;
 };
 
+export type ProjectKind = "video" | "audio";
+
 export type VideoProject = {
   v: 2;
   id: string; title: string; createdAt: number; updatedAt: number;
+  /** video — ролик из видео; audio — только звук (песня, подкаст, голосовое сообщение) */
+  kind: ProjectKind;
+  /** максимальная длительность проекта в секундах: 60, 900 или 10800 */
+  limit: ProjectLimit;
   source: SourceVideo | null;
   clips: Clip[];
   aspect: Aspect;
@@ -72,9 +82,18 @@ export type VideoProject = {
 
 export const overlayId = () => Math.random().toString(36).slice(2, 10);
 
-export function newProject(now = Date.now()): VideoProject {
+export const limitOf = (p: Pick<VideoProject, "limit">): ProjectLimit => (LIMITS.includes(p.limit) ? p.limit : MAX_CLIP);
+export const isAudioProject = (p: Pick<VideoProject, "kind">) => p.kind === "audio";
+/** Запас отрезков и дорожек растёт с длительностью проекта: у длинного таймлайна он больше */
+export const maxClipsOf = (p: Pick<VideoProject, "limit">) => (limitOf(p) <= MAX_CLIP ? MAX_CLIPS : limitOf(p) <= 900 ? 24 : 48);
+export const maxAudiosOf = (p: Pick<VideoProject, "limit">) => (limitOf(p) <= MAX_CLIP ? MAX_AUDIOS : 40);
+
+export function newProject(now = Date.now(), init: { kind?: ProjectKind; limit?: ProjectLimit } = {}): VideoProject {
+  const kind: ProjectKind = init.kind === "audio" ? "audio" : "video";
+  const limit: ProjectLimit = init.limit && LIMITS.includes(init.limit) ? init.limit : MAX_CLIP;
   return {
     v: 2, id: `p-${now.toString(36)}-${overlayId()}`, title: "", createdAt: now, updatedAt: now,
+    kind, limit,
     source: null, clips: [], aspect: "9:16", fit: "cover", videoVolume: 1,
     texts: [], images: [], links: [], audios: [], cover: null, caption: "", link: "", scheduledAt: null,
     photoBg: "#0b1020", published: null,
@@ -83,7 +102,7 @@ export function newProject(now = Date.now()): VideoProject {
 
 /** Новый исходник: сбрасываем всё, что было привязано к старому видео */
 export function withSource(p: VideoProject, src: SourceVideo): VideoProject {
-  const end = Math.max(Math.min(src.duration, MIN_PART), Math.min(src.duration, MAX_CLIP));
+  const end = Math.max(Math.min(src.duration, MIN_PART), Math.min(src.duration, limitOf(p)));
   return {
     ...p, source: src, clips: [{ id: overlayId(), start: 0, end }],
     texts: [], images: [], links: [], audios: [], cover: null, published: null, scheduledAt: null,
@@ -92,25 +111,39 @@ export function withSource(p: VideoProject, src: SourceVideo): VideoProject {
 
 export type TimelineSeg = { clip: Clip; index: number; tlStart: number; tlEnd: number };
 
-/** Отрезки на таймлайне ролика 0…MAX_CLIP в том порядке, в каком они пойдут в готовое видео */
+/** Отрезки на таймлайне ролика 0…limit в том порядке, в каком они пойдут в готовое видео */
 export function timelineOf(p: VideoProject): TimelineSeg[] {
   const dur = p.source?.duration ?? 0;
+  const lim = limitOf(p);
   const out: TimelineSeg[] = [];
   let acc = 0;
   for (let i = 0; i < p.clips.length; i++) {
     const c = p.clips[i];
     const s = Math.max(0, c.start);
     const e = Math.min(dur || c.end, c.end);
-    if (e - s < 0.05 || acc >= MAX_CLIP) continue;
-    const take = Math.min(e - s, MAX_CLIP - acc);
+    if (e - s < 0.05 || acc >= lim) continue;
+    const take = Math.min(e - s, lim - acc);
     out.push({ clip: c, index: i, tlStart: acc, tlEnd: acc + take });
     acc += take;
   }
   return out;
 }
 
-/** Длительность готового ролика (сумма отрезков, не больше минуты) */
+/** Длина аудио-проекта: до конца самой дальней дорожки; зацикленная дорожка тянется на весь лимит */
+export function audioSpan(p: VideoProject): number {
+  const lim = limitOf(p);
+  let end = 0;
+  for (const t of p.audios) {
+    const piece = Math.max(0, Math.min(t.duration, t.trimEnd) - t.trimStart);
+    if (piece < 0.05) continue;
+    end = Math.max(end, t.loop ? lim : Math.min(lim, t.start + piece));
+  }
+  return end;
+}
+
+/** Длительность готового ролика (сумма отрезков, не больше limit). У аудио-проекта длина считается по звуковым дорожкам */
 export function clipLength(p: VideoProject): number {
+  if (isAudioProject(p)) return audioSpan(p);
   const segs = timelineOf(p);
   return segs.length ? segs[segs.length - 1].tlEnd : 0;
 }
@@ -151,8 +184,11 @@ export function migrateProject(raw: unknown): VideoProject {
   const r = (raw && typeof raw === "object" ? raw : {}) as Record<string, unknown>;
   const created = num(r.createdAt, Date.now());
   const base = newProject(created);
+  const kind: ProjectKind = r.kind === "audio" ? "audio" : "video";
+  const limRaw = num(r.limit);
+  const limit: ProjectLimit = LIMITS.includes(limRaw as ProjectLimit) ? (limRaw as ProjectLimit) : MAX_CLIP;
   const srcRaw = r.source as Partial<SourceVideo> | null | undefined;
-  const source: SourceVideo | null = srcRaw && isBlob(srcRaw.blob) && num(srcRaw.duration) > 0
+  const source: SourceVideo | null = kind === "video" && srcRaw && isBlob(srcRaw.blob) && num(srcRaw.duration) > 0
     ? { blob: srcRaw.blob, name: str(srcRaw.name, "video"), duration: num(srcRaw.duration), width: num(srcRaw.width), height: num(srcRaw.height) }
     : null;
   const dur = source?.duration ?? 0;
@@ -171,7 +207,7 @@ export function migrateProject(raw: unknown): VideoProject {
     const end = clampN(num(r.trimEnd, Math.min(dur, MAX_CLIP)), start + MIN_PART, Math.max(start + MIN_PART, dur));
     clips.push({ id: overlayId(), start, end });
   }
-  if (source && clips.length === 0) clips = withSource({ ...base, source }, source).clips;
+  if (source && clips.length === 0) clips = withSource({ ...base, kind, limit, source }, source).clips;
   if (!source) clips = [];
 
   const texts: TextOverlay[] = Array.isArray(r.texts) ? (r.texts as Partial<TextOverlay>[]).filter((t) => t && typeof t.id === "string").map((t) => ({
@@ -209,7 +245,7 @@ export function migrateProject(raw: unknown): VideoProject {
       audios = [{ id: overlayId(), name: "voice", blob: v.blob, mime: str(v.mime, "audio/webm"), duration: d, trimStart: 0, trimEnd: d, start: Math.max(0, num(v.start)), volume: clampN(num(v.volume, 1), 0, 1), loop: false }];
     }
   }
-  audios = audios.slice(0, MAX_AUDIOS);
+  audios = audios.slice(0, maxAudiosOf({ limit }));
 
   return {
     ...base,
@@ -217,6 +253,8 @@ export function migrateProject(raw: unknown): VideoProject {
     title: str(r.title),
     createdAt: created,
     updatedAt: num(r.updatedAt, created),
+    kind,
+    limit,
     source,
     clips,
     aspect: r.aspect === "1:1" || r.aspect === "16:9" ? r.aspect : "9:16",

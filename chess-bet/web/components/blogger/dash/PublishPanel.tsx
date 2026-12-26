@@ -3,7 +3,9 @@
 // «Опубликовать сейчас» (реально в ленту HiMeet) и «Запланировать» (слот в контент-плане).
 
 import { useEffect, useRef, useState } from "react";
+import Link from "next/link";
 import { useApp } from "@/lib/ctx";
+import { hrefForAppRoute } from "@/lib/routeRegistry";
 import { useSocial } from "@/lib/social";
 import { contextOf, generateAi, viaLabel, type AiKind } from "../studio/ai";
 import { useDash } from "./store";
@@ -71,6 +73,7 @@ export default function PublishPanel({ onOpenPlanner }: Props) {
   };
 
   const canSubmit = !!(draft.text.trim() || draft.title.trim() || asset);
+  const himeetOn = draft.platforms.includes("himeet");
 
   return (
     <section className="rounded-2xl border bg-white p-4 shadow-sm sm:p-5 dark:bg-slate-950" aria-labelledby="composer-title">
@@ -120,7 +123,7 @@ export default function PublishPanel({ onOpenPlanner }: Props) {
       <fieldset className="mt-4">
         <legend className="mb-1.5 text-xs font-semibold opacity-70">{ru ? "Куда публикуем" : "Where to publish"}</legend>
         <div className="flex flex-wrap gap-1.5">
-          {PLATFORMS.map((p) => {
+          {PLATFORMS.filter((p) => p.id !== "himeet").map((p) => {
             const on = draft.platforms.includes(p.id);
             return (
               <label key={p.id} className={"flex cursor-pointer select-none items-center gap-1.5 rounded-full border px-2.5 py-1.5 text-xs font-semibold transition " + (on ? p.cls : "opacity-60 hover:opacity-100")}>
@@ -131,10 +134,21 @@ export default function PublishPanel({ onOpenPlanner }: Props) {
             );
           })}
         </div>
+        <label className={"mt-3 flex cursor-pointer select-none items-start gap-2.5 rounded-xl border p-3 text-xs font-semibold transition " + (himeetOn ? "border-emerald-500/50 bg-emerald-500/10" : "border-dashed opacity-70 hover:opacity-100")}>
+          <input type="checkbox" className="sr-only" checked={himeetOn} onChange={() => toggle("himeet")} />
+          <span aria-hidden="true" className={"mt-0.5 grid h-4 w-4 shrink-0 place-items-center rounded border text-[10px] leading-none " + (himeetOn ? "border-emerald-600 bg-emerald-600 text-white" : "border-current")}>{himeetOn ? "✓" : ""}</span>
+          <span>
+            <span className="block">✅ {ru ? "Опубликовать также в сообщества HiMeet" : "Publish to HiMeet communities as well"}</span>
+            <span className="mt-0.5 block font-normal leading-relaxed opacity-70">
+              {ru ? "«Опубликовать сейчас» отправляет пост в общую ленту HiMeet. В своём сообществе опубликуйте из раздела «Сообщества HiMeet»." : "“Publish now” sends the post to the main HiMeet feed. To post inside your own community, use the HiMeet Communities tab."}{" "}
+              <Link href={hrefForAppRoute("communities")} className="font-semibold text-violet-600 underline-offset-2 hover:underline">{ru ? "Открыть сообщества →" : "Open communities →"}</Link>
+            </span>
+          </span>
+        </label>
         <p className="mt-1.5 text-[11px] leading-relaxed opacity-60">
           {ru
-            ? "Сейчас пост реально уходит только в ленту сообщества HiMeet. Площадки из списка отмечаются в плане как площадки публикации: авто-постинг в YouTube, TikTok и другие сети появится позже."
-            : "Right now a post is actually sent only to the HiMeet community feed. The networks above are recorded in the plan as target platforms: auto-posting to YouTube, TikTok and others comes later."}
+            ? "Площадки выше отмечаются в плане как площадки публикации: авто-постинг в YouTube, TikTok и другие сети настраивается во вкладке «Моя Студия»."
+            : "The networks above are recorded in the plan as target platforms: auto-posting to YouTube, TikTok and others is set up in the My Studio tab."}
         </p>
       </fieldset>
 
@@ -174,7 +188,7 @@ export default function PublishPanel({ onOpenPlanner }: Props) {
           {publishing ? (ru ? "Публикуем…" : "Publishing…") : (ru ? "Опубликовать сейчас" : "Publish now")}
         </button>
         <button type="button" onClick={onSchedule} disabled={publishing || !canSubmit} className="btn btn-ghost rounded-xl px-4 py-2.5 text-sm font-bold disabled:opacity-60">
-          📅 {ru ? "Запланировать" : "Schedule"}
+          📅 {ru ? "Запланировать в Еженедельник" : "Schedule in the Week planner"}
         </button>
         {!canSubmit && <span className="text-[11px] opacity-60">{ru ? "Добавьте медиафайл, заголовок или описание" : "Add a media file, title or description"}</span>}
         {onOpenPlanner && (

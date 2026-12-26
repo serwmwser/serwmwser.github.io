@@ -12,11 +12,13 @@ import Studio from "./studio/Studio";
 import { DashProvider, useDash } from "./dash/store";
 import DashboardLayout, { type DashSection } from "./dash/DashboardLayout";
 import MediaUploader from "./dash/MediaUploader";
+import VoiceBlock from "./dash/VoiceBlock";
 import PublishPanel from "./dash/PublishPanel";
 import PublishScheduler from "./dash/PublishScheduler";
 import AnalyticsCards from "./dash/AnalyticsCards";
 import RecentPosts from "./dash/RecentPosts";
 import CommunitiesPanel from "./dash/CommunitiesPanel";
+import PlatformAccounts from "./dash/PlatformAccounts";
 
 export type BloggerSection = DashSection;
 
@@ -46,6 +48,7 @@ function WeekView() {
         <PublishPanel onOpenPlanner={openPlanner} />
         <MediaUploader />
       </section>
+      <VoiceBlock />
       <div id="dash-week" className="scroll-mt-4">
         <PublishScheduler />
       </div>
@@ -66,11 +69,11 @@ function StudioView() {
   const ru = lang === "ru";
   return (
     <section className="rounded-2xl border bg-white p-4 shadow-sm sm:p-5 dark:bg-slate-950">
-      <h2 className="text-lg font-extrabold">{ru ? "Блогер-студия: ролик до 1 минуты" : "Blogger Studio: a video of up to 1 minute"}</h2>
+      <h2 className="text-lg font-extrabold">{ru ? "Блогер-студия: видео, музыка и сообщения" : "Blogger Studio: video, music and voice messages"}</h2>
       <p className="mt-1 max-w-3xl text-sm opacity-70">
         {ru
-          ? "Запишите ролик с камеры или загрузите готовое видео, добавьте титры, картинки и озвучку, соберите его прямо на устройстве и опубликуйте в сообщество HiMeet. Во вкладке «ИИ» — бесплатный помощник: описание, хештеги, идеи и сценарий. Черновики хранятся только в этом браузере."
-          : "Record with the camera or upload a ready video, add text, stickers and voiceover, render it on your device and publish it to a HiMeet community. The AI tab is a free assistant for captions, hashtags, ideas and scripts. Drafts are stored in this browser only."}
+          ? "Создайте видео до 1 минуты, 15 минут или 3 часов — с камеры или из готового файла, — а также музыку, песню или голосовое сообщение до тех же лимитов. Добавьте титры, картинки и звук, соберите всё прямо на устройстве и опубликуйте в сообщество HiMeet. Во вкладке «ИИ» — бесплатный помощник: описание, хештеги, идеи и сценарий. Черновики хранятся только в этом браузере."
+          : "Create video up to 1 minute, 15 minutes or 3 hours — from the camera or a ready file — and music, songs or voice messages up to the same limits. Add text, stickers and audio, render it on your device and publish it to a HiMeet community. The AI tab is a free assistant for captions, hashtags, ideas and scripts. Drafts are stored in this browser only."}
       </p>
       <div className="mt-4"><Studio /></div>
     </section>
@@ -174,10 +177,17 @@ function AccountsView() {
   };
 
   return (
-    <section className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(260px,.8fr)]">
+    <div className="space-y-5">
+      <section aria-labelledby="pub-accounts-title">
+        <h2 id="pub-accounts-title" className="text-lg font-extrabold">{ru ? "Автопубликация: площадки" : "Auto-posting: platforms"}</h2>
+        <p className="mb-3 mt-1 text-sm opacity-65">{ru ? "Подключите соцсети один раз — и публикуйте ролик сразу на все из «Моей Студии». Токены площадок хранятся только на сервере." : "Connect your networks once and publish a clip to all of them from My Studio. Platform tokens are kept on the server only."}</p>
+        <PlatformAccounts />
+      </section>
+      <section aria-labelledby="pub-links-title">
+        <h2 id="pub-links-title" className="text-lg font-extrabold">{ru ? "Публичные ссылки на каналы" : "Public channel links"}</h2>
+        <p className="mb-3 mt-1 text-sm opacity-65">{ru ? "Необязательно: укажите ссылки на свои каналы, чтобы видеть их в одном месте. На автопубликацию они не влияют." : "Optional: keep links to your channels in one place. They do not affect auto-posting."}</p>
+      <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(260px,.8fr)]">
       <div className="rounded-2xl border bg-white p-4 shadow-sm sm:p-5 dark:bg-slate-950">
-        <h2 className="text-lg font-extrabold">{ru ? "Ссылки на площадки" : "Platform links"}</h2>
-        <p className="mt-1 text-sm opacity-65">{ru ? "Добавляйте публичные ссылки на свои каналы. Это не OAuth-подключение: авто-постинг появится позже." : "Add public links to your channels. This is not an OAuth connection: auto-posting comes later."}</p>
         {notice && <p role="status" className="mt-3 rounded-xl border border-violet-500/30 bg-violet-500/5 p-3 text-sm">{notice}</p>}
         <label className="mt-4 block text-sm font-semibold">{ru ? "Площадка" : "Platform"}
           <select value={accountPlatform} onChange={(e) => setAccountPlatform(e.target.value as Platform)} className="mt-1 w-full rounded-xl border bg-transparent px-3 py-3 font-normal">
@@ -205,7 +215,9 @@ function AccountsView() {
           </ul>
         ) : <p className="mt-3 text-sm opacity-65">{ru ? "Пока нет добавленных ссылок." : "No links added yet."}</p>}
       </div>
-    </section>
+      </div>
+      </section>
+    </div>
   );
 }
 

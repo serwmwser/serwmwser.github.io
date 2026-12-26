@@ -8,10 +8,11 @@ const DIR = process.env.MEDIA_DIR || "./data/media";
 fs.mkdirSync(DIR, { recursive: true });
 const MAX = 2 * 1024 * 1024;
 const FMAX = 20 * 1024 * 1024; // вложения в чате и результатах заказа
-const VMAX = 40 * 1024 * 1024; // ролик из «Блогер-студии»: до 60 секунд, mp4 или webm
-const NAME_RE = /^[a-f0-9]{20}\.(jpg|png|webp|webm|webmv|ogg|m4a|pdf|zip|mp4)$/;
+const VMAX = 40 * 1024 * 1024; // ролик из «Блогер-студии»: mp4 или webm
+const AUMAX = 32 * 1024 * 1024; // аудио из «Блогер-студии» (песня, подкаст, голосовое сообщение): webm/ogg/m4a/mp3/wav
+const NAME_RE = /^[a-f0-9]{20}\.(jpg|png|webp|webm|webmv|ogg|m4a|mp3|wav|pdf|zip|mp4)$/;
 // webm из голосовых и webmv из роликов — один контейнер, но расширения разные: голос отдаём как audio/webm, ролик как video/webm
-const MIME: Record<string, string> = { jpg: "image/jpeg", png: "image/png", webp: "image/webp", webm: "audio/webm", webmv: "video/webm", ogg: "audio/ogg", m4a: "audio/mp4", pdf: "application/pdf", zip: "application/zip", mp4: "video/mp4" };
+const MIME: Record<string, string> = { jpg: "image/jpeg", png: "image/png", webp: "image/webp", webm: "audio/webm", webmv: "video/webm", ogg: "audio/ogg", m4a: "audio/mp4", mp3: "audio/mpeg", wav: "audio/wav", pdf: "application/pdf", zip: "application/zip", mp4: "video/mp4" };
 
 /** Тип по первым байтам файла (расширению и заголовку от клиента не верим) */
 function kind(b: Buffer): "jpg" | "png" | "webp" | "" {
@@ -33,6 +34,15 @@ function voiceKind(b: Buffer): "webm" | "ogg" | "m4a" | "" {
 function videoKind(b: Buffer): "mp4" | "webmv" | "" {
   if (b.length > 64 && b.toString("ascii", 4, 8) === "ftyp" && b.toString("ascii", 8, 12) !== "M4A ") return "mp4";
   if (b.length > 64 && b[0] === 0x1a && b[1] === 0x45 && b[2] === 0xdf && b[3] === 0xa3) return "webmv";
+  return "";
+}
+
+/** Аудио из «Блогер-студии» по первым байтам: webm, ogg, m4a, mp3, wav */
+function audioKind(b: Buffer): "webm" | "ogg" | "m4a" | "mp3" | "wav" | "" {
+  const v = voiceKind(b);
+  if (v) return v;
+  if (b.length > 64 && (b.toString("ascii", 0, 3) === "ID3" || (b[0] === 0xff && (b[1] & 0xe0) === 0xe0))) return "mp3";
+  if (b.length > 64 && b.toString("ascii", 0, 4) === "RIFF" && b.toString("ascii", 8, 12) === "WAVE") return "wav";
   return "";
 }
 
@@ -70,7 +80,7 @@ const GVMAX = 1024 * 1024; // голос гостя до 1 МБ (около 30 �
 const GFMAX = 2 * 1024 * 1024; // фото гостя до 2 МБ
 const ipOf = (req: http.IncomingMessage) => String(req.headers["x-forwarded-for"] ?? "").split(",").pop()?.trim() || req.socket.remoteAddress || "?";
 
-/** Маршруты: POST /api/upload (картинка), POST /api/upload-voice (голос), POST /api/upload-file (фото или PDF), GET /media/<имя>.
+/** Маршруты: POST /api/upload (картинка), POST /api/upload-voice (голос), POST /api/upload-audio (аудио студии), POST /api/upload-file (фото или PDF), GET /media/<имя>.
  *  Для загрузки нужен вход, тело = сам файл. viewer = кошелёк из токена или "".
  *  Гости без регистрации: POST /api/guest/upload-voice и /api/guest/upload-file с заголовком x-guest (id гостя), жёсткие лимиты, только фото (без PDF). */
 export async function handleMedia(req: http.IncomingMessage, res: http.ServerResponse, url: URL, viewer: string): Promise<void> {
@@ -137,6 +147,19 @@ export async function handleMedia(req: http.IncomingMessage, res: http.ServerRes
     try { buf = await readRaw(req, VMAX); } catch { return json(413, { ok: false, error: "too_big" }); }
     const ext = videoKind(buf);
     if (!ext) return json(400, { ok: false, error: "bad_video" });
+    const name = crypto.createHash("sha256").update(buf).digest("hex").slice(0, 20) + "." + ext;
+    const file = path.join(DIR, name);
+    if (!fs.existsSync(file)) { fs.writeFileSync(file + ".tmp", buf); fs.renameSync(file + ".tmp", file); }
+    return json(200, { ok: true, path: "/media/" + name });
+  }
+
+  if (req.method === "POST" && url.pathname === "/api/upload-audio") {
+    if (!viewer) return json(401, { ok: false, error: "auth" });
+    if (limited("au:" + viewer, 12, 3600000) || limited("auday:" + viewer, 40, 86400000)) return json(429, { ok: false, error: "slow_down" });
+    let buf: Buffer;
+    try { buf = await readRaw(req, AUMAX); } catch { return json(413, { ok: false, error: "too_big" }); }
+    const ext = audioKind(buf);
+    if (!ext) return json(400, { ok: false, error: "bad_audio" });
     const name = crypto.createHash("sha256").update(buf).digest("hex").slice(0, 20) + "." + ext;
     const file = path.join(DIR, name);
     if (!fs.existsSync(file)) { fs.writeFileSync(file + ".tmp", buf); fs.renameSync(file + ".tmp", file); }

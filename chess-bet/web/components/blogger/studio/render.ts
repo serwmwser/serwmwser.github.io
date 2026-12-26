@@ -1,7 +1,7 @@
 // Рисование кадра (превью и экспорт используют одну функцию) и экспорт ролика:
 // холст + звук → MediaRecorder → MP4/WebM. Ролик собирается из отрезков исходника + наложенных звуковых дорожек.
-import { ASPECTS, MAX_CLIP, locate, timelineOf, trackAt, type AudioTrack, type ImageOverlay, type LinkOverlay, type TextOverlay, type VideoProject } from "./types";
-import { recorderFormat } from "./meta";
+import { ASPECTS, audioSpan, limitOf, locate, timelineOf, trackAt, type Aspect, type AudioTrack, type ImageOverlay, type LinkOverlay, type TextOverlay, type VideoProject } from "./types";
+import { audioRecorderFormat, recorderFormat } from "./meta";
 
 const FONT = 'system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif';
 export const FPS = 30;
@@ -183,11 +183,14 @@ export async function captureCover(project: VideoProject, time?: number): Promis
   } catch { return null; } finally { URL.revokeObjectURL(url); v.removeAttribute("src"); }
 }
 
-export type ExportResult = { blob: Blob; mime: string; ext: "mp4" | "webm"; duration: number };
+export type AudioExt = "m4a" | "ogg" | "mp3" | "wav";
+export type ExportResult = { blob: Blob; mime: string; ext: "mp4" | "webm" | AudioExt; duration: number };
 
-/** Собирает ролик: отрезки исходника идут друг за другом (до 60 с), поверх — наложенные звуковые дорожки.
+/** Собирает ролик: отрезки исходника идут друг за другом (до limit проекта секунд), поверх — наложенные звуковые дорожки.
  *  Проигрывание идёт в реальном времени, поэтому во время экспорта вкладку лучше не сворачивать. */
-export async function exportProject(project: VideoProject, opts: { onProgress?: (p: number) => void; signal?: AbortSignal; monitor?: boolean } = {}): Promise<ExportResult> {
+export async function exportProject(project: VideoProject, opts: { onProgress?: (p: number) => void; signal?: AbortSignal; monitor?: boolean; aspect?: Aspect } = {}): Promise<ExportResult> {
+  // aspect — собрать ролик в другом формате (9:16 для Shorts/Reels/TikTok, 16:9 для YouTube), не меняя проект
+  if (opts.aspect && opts.aspect !== project.aspect) project = { ...project, aspect: opts.aspect };
   const src = project.source;
   if (!src) throw new Error("no_source");
   const segs = timelineOf(project);
@@ -198,7 +201,7 @@ export async function exportProject(project: VideoProject, opts: { onProgress?: 
   if (!AC) throw new Error("no_recorder");
 
   const { W, H } = aspectSize(project);
-  const total = Math.max(0.2, Math.min(MAX_CLIP, segs[segs.length - 1].tlEnd));
+  const total = Math.max(0.2, Math.min(limitOf(project), segs[segs.length - 1].tlEnd));
   const vUrl = URL.createObjectURL(src.blob);
   const tracks: { tr: AudioTrack; url: string; el: HTMLAudioElement; gain: GainNode; playing: boolean }[] = [];
   const bitmaps = await loadBitmaps(project.images);
@@ -340,12 +343,123 @@ export async function exportProject(project: VideoProject, opts: { onProgress?: 
   }
 }
 
+function audioExt(mime: string): { ext: ExportResult["ext"]; mime: string } {
+  if (/webm/i.test(mime)) return { ext: "webm", mime: "audio/webm" };
+  if (/mp4|m4a|aac/i.test(mime)) return { ext: "m4a", mime: "audio/mp4" };
+  if (/ogg/i.test(mime)) return { ext: "ogg", mime: "audio/ogg" };
+  if (/mpeg|mp3/i.test(mime)) return { ext: "mp3", mime: "audio/mpeg" };
+  if (/wav/i.test(mime)) return { ext: "wav", mime: "audio/wav" };
+  return { ext: "webm", mime: "audio/webm" };
+}
+
+/** Собирает аудио-проект (песню, подкаст, голосовое сообщение) в один файл: дорожки сводятся на таймлайне.
+ *  Одна нетронутая дорожка отдаётся как есть, без перекодирования; всё остальное сводится в реальном времени. */
+export async function exportAudio(project: VideoProject, opts: { onProgress?: (p: number) => void; signal?: AbortSignal; monitor?: boolean } = {}): Promise<ExportResult> {
+  const total = Math.min(limitOf(project), audioSpan(project));
+  if (!project.audios.length || total < 0.2) throw new Error("no_audio");
+  const only = project.audios.length === 1 ? project.audios[0] : null;
+  if (only && !only.loop && only.start <= 0.001 && only.trimStart <= 0.001 && only.trimEnd >= only.duration - 0.001 && only.volume >= 0.999) {
+    const { ext, mime } = audioExt(only.mime || only.blob.type || "");
+    opts.onProgress?.(1);
+    return { blob: only.blob.type ? only.blob : new Blob([only.blob], { type: mime }), mime, ext, duration: total };
+  }
+  const fmt = audioRecorderFormat();
+  const AC = window.AudioContext ?? (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
+  if (!fmt || !AC) throw new Error("no_recorder");
+
+  const ac = new AC();
+  const tracks: { tr: AudioTrack; url: string; el: HTMLAudioElement; playing: boolean }[] = [];
+  const cleanup = () => {
+    for (const t of tracks) { try { t.el.pause(); } catch { /* уже остановлен */ } URL.revokeObjectURL(t.url); }
+    void ac.close().catch(() => undefined);
+  };
+  try {
+    await Promise.race([ac.resume().catch(() => undefined), new Promise<void>((r) => setTimeout(r, 2000))]);
+    const dest = ac.createMediaStreamDestination();
+    const stream = dest.stream;
+    for (const tr of project.audios) {
+      const url = URL.createObjectURL(tr.blob);
+      const el = new Audio();
+      el.preload = "auto";
+      el.src = url;
+      const gain = ac.createGain();
+      gain.gain.value = Math.max(0, Math.min(1, tr.volume));
+      try {
+        ac.createMediaElementSource(el).connect(gain);
+        gain.connect(dest);
+        if (opts.monitor !== false) gain.connect(ac.destination);
+        tracks.push({ tr, url, el, playing: false });
+      } catch { URL.revokeObjectURL(url); }
+    }
+    if (!tracks.length) throw new Error("no_audio");
+
+    let rec: MediaRecorder;
+    try {
+      rec = new MediaRecorder(stream, { mimeType: fmt.mime, audioBitsPerSecond: 128_000 });
+    } catch {
+      rec = new MediaRecorder(stream, { mimeType: fmt.mime });
+    }
+    const chunks: Blob[] = [];
+    rec.ondataavailable = (e) => { if (e.data && e.data.size) chunks.push(e.data); };
+    const recDone = new Promise<void>((res, rej) => { rec.onstop = () => res(); rec.onerror = () => rej(new Error("recorder_error")); });
+
+    rec.start(1000);
+    const t0 = performance.now();
+    let stopped = false;
+    const stop = () => {
+      if (stopped) return;
+      stopped = true;
+      try { if (rec.state !== "inactive") rec.stop(); } catch { /* уже остановлен */ }
+      for (const t of tracks) { try { t.el.pause(); } catch { /* уже остановлен */ } }
+    };
+    const onAbort = () => stop();
+    opts.signal?.addEventListener("abort", onAbort, { once: true });
+
+    await new Promise<void>((resolve) => {
+      const tick = () => {
+        if (stopped) { resolve(); return; }
+        const t = (performance.now() - t0) / 1000;
+        const tt = Math.min(t, total);
+        opts.onProgress?.(Math.min(1, t / total));
+        for (const tr of tracks) {
+          const w = trackAt(tr.tr, tt);
+          if (w.active) {
+            if (!tr.playing) {
+              tr.playing = true;
+              try { tr.el.currentTime = w.at; void tr.el.play().catch(() => undefined); } catch { /* не смогли запустить */ }
+            } else if (Math.abs(tr.el.currentTime - w.at) > 0.18) {
+              try { tr.el.currentTime = w.at; } catch { /* не смогли перемотать */ }
+            }
+          } else if (tr.playing) {
+            tr.playing = false;
+            try { tr.el.pause(); } catch { /* уже остановлен */ }
+          }
+        }
+        if (t >= total) { stop(); resolve(); return; }
+        requestAnimationFrame(tick);
+      };
+      requestAnimationFrame(tick);
+    });
+    opts.signal?.removeEventListener("abort", onAbort);
+    await recDone;
+    stream.getTracks().forEach((tr) => tr.stop());
+    if (opts.signal?.aborted) throw new Error("aborted");
+    const { ext, mime } = audioExt(rec.mimeType || fmt.mime);
+    const blob = new Blob(chunks, { type: mime });
+    if (!blob.size) throw new Error("empty_recording");
+    return { blob, mime, ext, duration: total };
+  } finally {
+    cleanup();
+  }
+}
+
 /** Ошибка экспорта понятными словами */
 export function exportError(e: unknown, ru: boolean): string {
   const m = (e as Error)?.message || "";
-  if (m === "no_recorder" || m === "no_canvas") return ru ? "Этот браузер не умеет записывать видео. Откройте страницу в свежем Chrome, Edge, Firefox или Safari." : "This browser cannot record video. Open the page in a recent Chrome, Edge, Firefox or Safari.";
+  if (m === "no_audio") return ru ? "Сначала запишите или загрузите звук." : "Record or upload audio first.";
+  if (m === "no_recorder" || m === "no_canvas") return ru ? "Этот браузер не умеет записывать видео и звук. Откройте страницу в свежем Chrome, Edge, Firefox или Safari." : "This browser cannot record video or audio. Open the page in a recent Chrome, Edge, Firefox or Safari.";
   if (m === "no_source") return ru ? "Сначала запишите или загрузите видео." : "Record or upload a video first.";
   if (m === "aborted") return ru ? "Экспорт отменён." : "Export cancelled.";
   if (m === "bad_video") return ru ? "Браузер не смог прочитать исходное видео. Загрузите MP4 или WebM." : "The browser could not read the source video. Upload an MP4 or WebM.";
-  return ru ? "Не удалось собрать ролик. Попробуйте ещё раз или загрузите другое видео." : "Could not render the video. Try again or upload another file.";
+  return ru ? "Не удалось собрать файл. Попробуйте ещё раз или загрузите другое видео." : "Could not render the file. Try again or upload another file.";
 }

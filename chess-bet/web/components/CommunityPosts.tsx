@@ -10,7 +10,7 @@ import Avatar from "@/components/Avatar";
 import CPostActions from "./CPostActions";
 import { profileUrl } from "@/lib/urls";
 import { uploadImage } from "./PostComposer";
-import { CPOST_MAX_PHOTOS, CPOST_MAX_TEXT, cpostError, deleteCPost, isMediaVideo, isVideoLink, listCPosts, saveCPost, type CPost } from "@/lib/cposts";
+import { CPOST_MAX_PHOTOS, CPOST_MAX_TEXT, cpostError, deleteCPost, isMediaAudio, isMediaVideo, isVideoLink, listCPosts, saveCPost, type CPost } from "@/lib/cposts";
 
 const field = "w-full rounded-xl border border-black/15 dark:border-white/20 bg-transparent px-3 py-2 text-sm";
 type Form = { id: number; text: string; photos: string[]; video: string; link: string };
@@ -136,7 +136,10 @@ export default function CommunityPosts({ c }: { c: Community }) {
               ))}
             </div>
           )}
-          {p.video && (isMediaVideo(p.video) ? (
+          {p.video && (isMediaAudio(p.video) ? (
+            /* аудио из «Блогер-студии» (песня, подкаст, голосовое сообщение) */
+            <audio controls preload="metadata" className="w-full" src={mediaSrc(p.video)} />
+          ) : isMediaVideo(p.video) ? (
             /* ролик, загруженный файлом из «Блогер-студии» */
             <video controls playsInline preload="metadata" poster={p.thumb ? mediaSrc(p.thumb) : undefined} className="max-h-[70vh] w-full rounded-2xl bg-black" src={mediaSrc(p.video)} />
           ) : (

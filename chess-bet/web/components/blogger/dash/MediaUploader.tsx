@@ -39,6 +39,7 @@ export default function MediaUploader() {
   const ru = lang === "ru";
   const { assets, draft, setDraft, addFiles, removeAsset, filesBusy, filesError } = useDash();
   const inputRef = useRef<HTMLInputElement>(null);
+  const active = assets.find((a) => a.id === draft.assetId) || null;
   const [over, setOver] = useState(false);
   const dragDepth = useRef(0);
 
@@ -108,6 +109,17 @@ export default function MediaUploader() {
             {ru ? "Что делать?" : "What to do?"}
           </button>
         </p>
+      )}
+
+      {active && active.kind !== "image" && (
+        <div className="mt-4 rounded-2xl border p-3">
+          <p className="mb-1.5 text-xs font-bold">{ru ? "Предпросмотр" : "Preview"} <span className="font-normal opacity-60">· {active.name}</span></p>
+          {active.kind === "video" ? (
+            <video key={active.id} controls playsInline preload="metadata" src={active.url} className="max-h-[360px] w-full rounded-xl bg-black" aria-label={active.name} />
+          ) : (
+            <audio key={active.id} controls preload="metadata" src={active.url} className="w-full" aria-label={active.name} />
+          )}
+        </div>
       )}
 
       {assets.length === 0 ? null : (

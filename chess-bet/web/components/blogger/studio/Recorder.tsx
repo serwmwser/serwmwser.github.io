@@ -140,7 +140,7 @@ export default function Recorder({ ru, max, onDone, onCancel }: {
             <button type="button" onClick={() => setFacing((f) => (f === "user" ? "environment" : "user"))} disabled={rec || !ready} className="btn btn-ghost px-3 py-2 text-xs" title={ru ? "Сменить камеру (фронтальная / основная)" : "Switch camera (front / back)"}>
               {ru ? "Сменить камеру" : "Switch camera"}
             </button>
-            <span className="text-xs opacity-65">{ru ? `До ${max} секунд, камера и микрофон` : `Up to ${max} seconds, camera and microphone`}</span>
+            <span className="text-xs opacity-65">{ru ? `До ${fmtTime(max)}, камера и микрофон` : `Up to ${fmtTime(max)}, camera and microphone`}</span>
           </div>
           <div className="flex items-center gap-2">
             {!rec

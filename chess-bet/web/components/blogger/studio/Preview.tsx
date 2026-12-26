@@ -30,6 +30,7 @@ export default function Preview({ project, ru, handleRef }: {
   const [ready, setReady] = useState(false);
   const [err, setErr] = useState("");
   const total = clipLength(project);
+  const audioOnly = project.kind === "audio";
   const { W, H } = aspectSize(project);
 
   const srcUrl = useMemo(() => (project.source ? URL.createObjectURL(project.source.blob) : ""), [project.source]);
@@ -80,7 +81,7 @@ export default function Preview({ project, ru, handleRef }: {
 
   const play = useCallback(() => {
     const p = projRef.current, v = videoRef.current;
-    if (!v || playingRef.current || !p.source) return;
+    if (!v || playingRef.current || (!p.source && p.kind !== "audio")) return;
     const tot = clipLength(p);
     if (tot < 0.2) return;
     let start = tRef.current;
@@ -150,6 +151,7 @@ export default function Preview({ project, ru, handleRef }: {
     setErr("");
     tRef.current = 0;
     setT(0);
+    if (audioOnly) { readyRef.current = true; setReady(true); return; }
     if (!v || !srcUrl) return;
     const onData = () => {
       readyRef.current = true;
@@ -162,7 +164,7 @@ export default function Preview({ project, ru, handleRef }: {
     v.addEventListener("loadeddata", onData);
     v.addEventListener("error", onErr);
     return () => { v.removeEventListener("loadeddata", onData); v.removeEventListener("error", onErr); };
-  }, [srcUrl, ru, draw, pauseAll]);
+  }, [srcUrl, ru, draw, pauseAll, audioOnly]);
 
   // перемотка исходника (наша или браузера) на паузе — перерисовать кадр
   useEffect(() => {
@@ -194,7 +196,7 @@ export default function Preview({ project, ru, handleRef }: {
   useEffect(() => {
     if (playingRef.current) return;
     drawAt(Math.min(tRef.current, clipLength(project)));
-  }, [project.clips, project.aspect, project.fit, project.texts, project.images, project.links, project.videoVolume, drawAt]);
+  }, [project.clips, project.audios, project.aspect, project.fit, project.texts, project.images, project.links, project.videoVolume, drawAt]);
 
   useEffect(() => () => {
     playingRef.current = false;
@@ -218,9 +220,21 @@ export default function Preview({ project, ru, handleRef }: {
 
   return (
     <div className="space-y-3">
-      {!project.source ? (
+      {audioOnly && project.audios.length > 0 ? (
+        <div className="grid min-h-[160px] place-items-center rounded-2xl border bg-black/5 p-6 text-center dark:bg-white/5">
+          <div>
+            <div aria-hidden="true" className="text-4xl">🎵</div>
+            <p className="mt-2 text-sm font-semibold">{ru ? "Аудио-проект" : "Audio project"}</p>
+            <p className="mt-1 text-xs opacity-70">
+              {ru ? `${project.audios.length} дорожк. · ${fmtTime(total)} · соберётся в один файл при экспорте` : `${project.audios.length} track(s) · ${fmtTime(total)} · rendered into one file on export`}
+            </p>
+          </div>
+        </div>
+      ) : !project.source ? (
         <div className="grid min-h-[160px] place-items-center rounded-2xl border border-dashed p-6 text-center text-sm opacity-70">
-          {ru ? "Запишите или загрузите видео — здесь появится превью." : "Record or upload a video — the preview will appear here."}
+          {audioOnly
+            ? (ru ? "Запишите или загрузите звук во вкладке «Звук» — тогда проект можно будет проиграть и экспортировать." : "Record or upload audio in the Audio tab — then the project can be played and exported.")
+            : (ru ? "Запишите или загрузите видео — здесь появится превью." : "Record or upload a video — the preview will appear here.")}
         </div>
       ) : (
         <div className="relative mx-auto w-fit max-w-full overflow-hidden rounded-2xl bg-black">

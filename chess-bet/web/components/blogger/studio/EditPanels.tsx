@@ -1,8 +1,8 @@
 "use client";
 // Панели монтажа «Блогер-студии»: исходник, отрезки и склейка, кадр, титры, картинки, звуковые дорожки, ссылки, обложка, описание.
 // Каждая панель меняет только свой кусок проекта через onPatch.
-import { useEffect, useRef, useState, type ReactNode } from "react";
-import { ASPECTS, MAX_IMAGES, MAX_LINKS, MAX_TEXTS, MIN_PART, clipLength, clipsSpan, limitOf, maxAudiosOf, maxClipsOf, overlayId, timelineOf, type AudioTrack, type Clip, type ImageOverlay, type LinkOverlay, type TextOverlay, type VideoProject } from "./types";
+import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { ASPECTS, MAX_IMAGES, MAX_LINKS, MAX_TEXTS, MIN_PART, clipEnd, clipFrom, clipLength, clipStart, clipsSpan, limitOf, windowEnd, windowStart, maxAudiosOf, maxClipsOf, overlayId, timelineOf, type AudioTrack, type Clip, type ImageOverlay, type LinkOverlay, type TextOverlay, type VideoProject } from "./types";
 import { audioDuration, audioRecorderFormat, cameraError, fmtSize, fmtTime, isAudioFile } from "./meta";
 import { useApp } from "@/lib/ctx";
 import { useSocial } from "@/lib/social";
@@ -81,15 +81,65 @@ export function SourcePanel({ project, ru, loading, onRecord, onFile }: {
 
 // ─── Отрезки и склейка ─────────────────────────────────────────────────────
 
+/** Полоса-обзор исходника: где на длинном видео лежат отрезки. Только показывает раскладку, двигают начало и конец ползунками ниже. */
+function SourceMap({ dur, clips, activeId, ru }: { dur: number; clips: Clip[]; activeId: string; ru: boolean }) {
+  return (
+    <div>
+      <div className="relative h-9 overflow-hidden rounded-lg border bg-black/5 dark:bg-white/5" role="img"
+        aria-label={ru ? "Где отрезки лежат на исходном видео" : "Where the segments sit in the source video"}>
+        {clips.map((c, i) => {
+          const left = (Math.max(0, c.start) / dur) * 100;
+          const width = (Math.max(0, Math.min(dur, c.end) - Math.max(0, c.start)) / dur) * 100;
+          const on = c.id === activeId;
+          return (
+            <span key={c.id} title={`${ru ? "Отрезок" : "Segment"} ${i + 1}: ${fmtTime(c.start)}–${fmtTime(c.end)}`}
+              className={`absolute inset-y-1 overflow-hidden rounded-md border text-[10px] font-bold leading-none ${on ? "z-10 border-emerald-600 bg-emerald-500/45" : "border-sky-500/70 bg-sky-500/25"}`}
+              style={{ left: `${left}%`, width: `max(2px, ${width}%)` }}>
+              <span className="block truncate px-1 py-1">{i + 1}</span>
+            </span>
+          );
+        })}
+      </div>
+      <div className="mt-1 flex justify-between text-[10px] tabular-nums opacity-60"><span>00:00</span><span>{fmtTime(dur)}</span></div>
+    </div>
+  );
+}
+
 export function ClipsPanel({ project, ru, onPatch }: { project: VideoProject; ru: boolean; onPatch: Patch }) {
-  const dur = project.source?.duration ?? 0;
-  if (!dur) return <p className="text-sm opacity-70">{ru ? "Сначала загрузите видео." : "Upload a video first."}</p>;
+  const src = project.source;
+  const dur = src?.duration ?? 0;
   const clips = project.clips;
   const segs = timelineOf(project);
   const total = clipLength(project);
   const span = clipsSpan(clips);
   const limit = limitOf(project);
   const maxClips = maxClipsOf(project);
+  const [selId, setSelId] = useState("");
+  const [pos, setPos] = useState(0);
+  const vidRef = useRef<HTMLVideoElement>(null);
+  const stopAtRef = useRef<number | null>(null);
+  const srcUrl = useMemo(() => (src ? URL.createObjectURL(src.blob) : ""), [src]);
+  useEffect(() => () => { if (srcUrl) URL.revokeObjectURL(srcUrl); }, [srcUrl]);
+
+  const active = clips.find((c) => c.id === selId) ?? clips[0] ?? null;
+  const activeId = active?.id ?? "";
+  const activeStartRef = useRef(0);
+  activeStartRef.current = active?.start ?? 0;
+
+  // выбранный отрезок: исходник перематывается на его начало
+  useEffect(() => {
+    const v = vidRef.current;
+    if (!v || !activeId || !srcUrl) return;
+    stopAtRef.current = null;
+    v.pause();
+    const at = Math.max(0, Math.min(activeStartRef.current, Math.max(0, dur - 0.05)));
+    const go = () => { try { v.currentTime = at; } catch { /* ещё не готов */ } setPos(at); };
+    if (v.readyState >= 1) go(); else v.addEventListener("loadedmetadata", go, { once: true });
+    return () => v.removeEventListener("loadedmetadata", go);
+  }, [activeId, srcUrl, dur]);
+
+  if (!src || !dur) return <p className="text-sm opacity-70">{ru ? "Сначала загрузите видео." : "Upload a video first."}</p>;
+
   const upd = (id: string, p: Partial<Clip>) => onPatch({ clips: clips.map((c) => (c.id === id ? { ...c, ...p } : c)) });
   const move = (i: number, d: number) => {
     const j = i + d;
@@ -99,53 +149,108 @@ export function ClipsPanel({ project, ru, onPatch }: { project: VideoProject; ru
     onPatch({ clips: next });
   };
   const remove = (id: string) => onPatch({ clips: clips.filter((c) => c.id !== id) });
-  const add = () => {
-    // новый отрезок по умолчанию — первый ещё не занятый кусок исходника (или начало, если исходник уже разобран)
-    let s = 0;
-    for (const c of [...clips].sort((a, b) => a.start - b.start)) { if (c.start - s >= 0.5) break; s = Math.max(s, c.end); }
-    if (dur - s < MIN_PART) s = 0;
-    const end = Math.min(dur, s + Math.min(5, dur - s));
-    onPatch({ clips: [...clips, { id: overlayId(), start: s, end: Math.max(s + MIN_PART, end) }] });
+  const addAt = (from?: number) => {
+    if (clips.length >= maxClips) return;
+    let range: { start: number; end: number };
+    if (from !== undefined) range = clipFrom(dur, from);
+    else {
+      // новый отрезок по умолчанию — первый ещё не занятый кусок исходника (или начало, если исходник уже разобран)
+      let s = 0;
+      for (const c of [...clips].sort((a, b) => a.start - b.start)) { if (c.start - s >= 0.5) break; s = Math.max(s, c.end); }
+      if (dur - s < MIN_PART) s = 0;
+      range = { start: s, end: Math.min(dur, s + Math.min(5, dur - s)) };
+    }
+    const id = overlayId();
+    onPatch({ clips: [...clips, { id, ...range }] });
+    setSelId(id);
   };
+
+  const round = (v: number) => Math.round(v * 100) / 100;
+  const markStart = (v: number) => { if (active) upd(active.id, { start: clipStart(active, round(v), dur) }); };
+  const markEnd = (v: number) => { if (active) upd(active.id, { end: clipEnd(active, round(v), dur) }); };
+  const seekSource = (t: number) => {
+    const v = vidRef.current;
+    const at = Math.max(0, Math.min(t, dur));
+    if (v) { try { v.currentTime = at; } catch { /* */ } }
+    setPos(at);
+  };
+  const playSegment = () => {
+    const v = vidRef.current;
+    if (!v || !active) return;
+    stopAtRef.current = active.end;
+    try { v.currentTime = active.start; } catch { /* */ }
+    void v.play().catch(() => undefined);
+  };
+  const markStartHere = () => {
+    if (!active) return;
+    const s = clipStart(active, round(pos), dur);
+    upd(active.id, { start: s });
+    stopAtRef.current = null;
+    vidRef.current?.pause();
+    seekSource(s);
+  };
+  const markEndHere = () => {
+    if (!active) return;
+    upd(active.id, { end: clipEnd(active, round(pos), dur) });
+    stopAtRef.current = null;
+    vidRef.current?.pause();
+  };
+
+  const activeTl = active ? segs.find((s) => s.clip.id === active.id) : undefined;
+  const activeIndex = active ? clips.findIndex((c) => c.id === active.id) : -1;
+
   return (
     <div className="space-y-3">
       <p className="text-sm opacity-70">
         {ru
-          ? "Один исходник можно разрезать на несколько отрезков и склеить их в любом порядке: уберите лишнее, переставьте куски местами, добавьте тот же момент ещё раз. В готовый ролик отрезки идут сверху вниз и занимают не больше выбранной длительности проекта."
-          : "One source can be cut into several segments and stitched in any order: remove the dull parts, swap pieces, reuse a moment. Segments go into the video top to bottom, never longer than the project limit."}
+          ? "Один исходник режется на отрезки, а в готовый ролик они идут сверху вниз и вместе занимают не больше выбранной длительности проекта."
+          : "One source is cut into segments; they go into the video top to bottom and together never exceed the project limit."}
       </p>
+      <ol className="list-decimal space-y-1 rounded-xl bg-sky-500/10 p-3 pl-7 text-xs">
+        <li>{ru ? "Перемотайте видео ниже на кадр, с которого начнётся отрезок, и нажмите «Начало здесь»." : "Scrub the video below to the frame where the segment starts and press “Start here”."}</li>
+        <li>{ru ? "Перемотайте к кадру, где отрезок заканчивается, и нажмите «Конец здесь»." : "Scrub to the frame where it ends and press “End here”."}</li>
+        <li>{ru ? "Нужен ещё кусок — нажмите «Отрезок с текущего кадра» и повторите. Порядок отрезков в ролике меняют стрелки ↑ ↓." : "Need another piece? Press “Segment from this frame” and repeat. Reorder segments in the video with ↑ ↓."}</li>
+      </ol>
       {clips.length === 0 && (
         <p className="rounded-xl border border-dashed p-3 text-sm opacity-70">{ru ? "Отрезков нет — добавьте хотя бы один, иначе ролик не собрать." : "No segments — add at least one, or there is nothing to render."}</p>
       )}
-      {clips.map((c, i) => {
-        const tl = segs.find((s) => s.clip.id === c.id);
-        const len = Math.max(0, c.end - c.start);
-        const startMax = Math.max(0, Math.min(dur, c.end) - MIN_PART);
-        const endMin = Math.min(dur, c.start + MIN_PART);
-        return (
-          <div key={c.id} className="space-y-3 rounded-xl border p-3">
-            <div className="flex flex-wrap items-center gap-2">
-              <span className="text-xs font-semibold opacity-70">{ru ? `Отрезок ${i + 1}` : `Segment ${i + 1}`}</span>
-              <span className="text-xs tabular-nums opacity-60">{fmtTime(c.start)}–{fmtTime(c.end)} · {fmtTime(len)}</span>
-              <span className="min-w-0 flex-1" />
-              <button type="button" onClick={() => move(i, -1)} disabled={i === 0} aria-label={ru ? "Выше" : "Move up"} className="btn btn-ghost px-2 py-1 text-xs disabled:opacity-30">↑</button>
-              <button type="button" onClick={() => move(i, 1)} disabled={i === clips.length - 1} aria-label={ru ? "Ниже" : "Move down"} className="btn btn-ghost px-2 py-1 text-xs disabled:opacity-30">↓</button>
-              <button type="button" onClick={() => remove(c.id)} aria-label={ru ? "Удалить отрезок" : "Remove segment"} className="btn btn-ghost px-2 py-1 text-xs">✕</button>
-            </div>
-            <RangeField label={ru ? "Начало в исходнике" : "Start in the source"} min={0} max={startMax} step={0.05} value={Math.min(c.start, startMax)} text={fmtTime(Math.min(c.start, startMax))} onChange={(v) => upd(c.id, { start: v })} />
-            <RangeField label={ru ? "Конец в исходнике" : "End in the source"} min={endMin} max={dur} step={0.05} value={Math.max(Math.min(c.end, dur), endMin)} text={fmtTime(Math.max(Math.min(c.end, dur), endMin))} onChange={(v) => upd(c.id, { end: v })} />
-            <p className="text-[11px] opacity-60">
-              {tl
-                ? (ru ? `В готовом ролике: ${fmtTime(tl.tlStart)}–${fmtTime(tl.tlEnd)}` : `In the video: ${fmtTime(tl.tlStart)}–${fmtTime(tl.tlEnd)}`)
-                : (ru ? "Не попадёт в ролик: отрезок пустой или лимит длительности уже набран." : "Will not make it into the video: the segment is empty or the duration limit is already reached.")}
-            </p>
-          </div>
-        );
-      })}
+
+      <SourceMap dur={dur} clips={clips} activeId={activeId} ru={ru} />
+
+      {clips.length > 0 && (
+        <ul className="space-y-2">
+          {clips.map((c, i) => {
+            const tl = segs.find((s) => s.clip.id === c.id);
+            const on = c.id === activeId;
+            const len = Math.max(0, c.end - c.start);
+            return (
+              <li key={c.id} className={`flex items-center gap-1 rounded-xl border p-1.5 ${on ? "border-emerald-500 bg-emerald-500/10" : ""}`}>
+                <button type="button" onClick={() => setSelId(c.id)} aria-pressed={on} className="flex min-w-0 flex-1 items-center gap-2 rounded-lg px-2 py-1 text-left">
+                  <span className={`grid h-6 w-6 shrink-0 place-items-center rounded-full text-[11px] font-bold ${on ? "bg-emerald-500 text-white" : "bg-black/10 dark:bg-white/10"}`}>{i + 1}</span>
+                  <span className="min-w-0 flex-1">
+                    <span className="block text-sm font-semibold tabular-nums">{fmtTime(c.start)}–{fmtTime(c.end)} <span className="text-xs font-normal opacity-60">· {ru ? "длина" : "length"} {fmtTime(len)}</span></span>
+                    <span className={`block text-[11px] ${tl ? "opacity-65" : "text-amber-700 dark:text-amber-300"}`}>
+                      {tl
+                        ? (ru ? `В ролике: ${fmtTime(tl.tlStart)}–${fmtTime(tl.tlEnd)}` : `In the video: ${fmtTime(tl.tlStart)}–${fmtTime(tl.tlEnd)}`)
+                        : (ru ? "Не попадёт в ролик: пустой отрезок или лимит уже набран" : "Left out: empty segment or the limit is reached")}
+                    </span>
+                  </span>
+                </button>
+                <button type="button" onClick={() => move(i, -1)} disabled={i === 0} aria-label={ru ? "Выше" : "Move up"} className="btn btn-ghost px-2 py-1 text-xs disabled:opacity-30">↑</button>
+                <button type="button" onClick={() => move(i, 1)} disabled={i === clips.length - 1} aria-label={ru ? "Ниже" : "Move down"} className="btn btn-ghost px-2 py-1 text-xs disabled:opacity-30">↓</button>
+                <button type="button" onClick={() => remove(c.id)} aria-label={ru ? "Удалить отрезок" : "Remove segment"} className="btn btn-ghost px-2 py-1 text-xs">✕</button>
+              </li>
+            );
+          })}
+        </ul>
+      )}
+
       <div className="flex flex-wrap items-center gap-2">
-        <button type="button" onClick={add} disabled={clips.length >= maxClips} className="btn btn-primary px-3 py-2 text-xs">＋ {ru ? "Добавить отрезок" : "Add segment"}</button>
+        <button type="button" onClick={() => addAt()} disabled={clips.length >= maxClips} className="btn btn-ghost px-3 py-2 text-xs">＋ {ru ? "Добавить отрезок" : "Add segment"}</button>
+        <button type="button" onClick={() => addAt(pos)} disabled={clips.length >= maxClips} className="btn btn-primary px-3 py-2 text-xs">✂ {ru ? `Отрезок с текущего кадра (${fmtTime(pos)})` : `Segment from this frame (${fmtTime(pos)})`}</button>
         <span className="text-xs opacity-65 tabular-nums">{clips.length} / {maxClips}</span>
       </div>
+
       <p className="text-sm">
         <span className="opacity-70">{ru ? "Длительность ролика:" : "Video length:"}</span>{" "}
         <b className="tabular-nums">{fmtTime(total)}</b> <span className="opacity-60">/ {fmtTime(limit)}</span>
@@ -157,6 +262,59 @@ export function ClipsPanel({ project, ru, onPatch }: { project: VideoProject; ru
             : `The segments are ${fmtTime(span - limit)} over the project limit: whatever does not fit will be left out. Shorten or remove the last segments.`}
         </p>
       )}
+
+      {active && (
+        <div className="space-y-3 rounded-xl border border-emerald-500/40 p-3">
+          <div className="flex flex-wrap items-baseline gap-x-2">
+            <h4 className="text-sm font-bold">{ru ? `Настройка отрезка ${activeIndex + 1}` : `Segment ${activeIndex + 1}`}</h4>
+            <span className="text-xs tabular-nums opacity-65">{fmtTime(active.start)}–{fmtTime(active.end)} · {fmtTime(Math.max(0, active.end - active.start))}</span>
+          </div>
+          <video
+            key={srcUrl} ref={vidRef} src={srcUrl} controls playsInline preload="metadata"
+            className="mx-auto max-h-64 w-auto max-w-full rounded-xl bg-black"
+            onTimeUpdate={(e) => {
+              const v = e.currentTarget;
+              setPos(v.currentTime);
+              const stopAt = stopAtRef.current;
+              if (stopAt !== null && v.currentTime >= stopAt) {
+                stopAtRef.current = null;
+                v.pause();
+                try { v.currentTime = stopAt; } catch { /* */ }
+              }
+            }}
+            onSeeked={(e) => setPos(e.currentTarget.currentTime)}
+            onLoadedMetadata={(e) => setPos(e.currentTarget.currentTime)}
+          />
+          <p className="text-center text-xs tabular-nums opacity-70">
+            {ru ? "Кадр в исходнике:" : "Frame in the source:"} <b>{fmtTime(pos)}</b>
+            {" · "}
+            <button type="button" onClick={playSegment} className="underline decoration-dotted underline-offset-2">{ru ? "▶ посмотреть отрезок" : "▶ play segment"}</button>
+          </p>
+          <div className="grid gap-2 sm:grid-cols-2">
+            <button type="button" onClick={markStartHere} className="btn btn-ghost px-3 py-2 text-xs">⏺ {ru ? "Начало здесь" : "Start here"}</button>
+            <button type="button" onClick={markEndHere} className="btn btn-ghost px-3 py-2 text-xs">⏺ {ru ? "Конец здесь" : "End here"}</button>
+          </div>
+          <label className="block">
+            <span className="flex items-baseline justify-between gap-2 text-xs font-semibold opacity-70">
+              <span>{ru ? "Начало отрезка" : "Segment start"}</span><span className="font-normal tabular-nums">{fmtTime(active.start)}</span>
+            </span>
+            <input type="range" min={0} max={dur} step={0.05} value={Math.max(0, Math.min(dur, active.start))} onChange={(e) => markStart(Number(e.target.value))} className="mt-1 h-8 w-full accent-emerald-500" aria-label={ru ? "Начало отрезка в исходнике" : "Segment start in the source"} />
+          </label>
+          <label className="block">
+            <span className="flex items-baseline justify-between gap-2 text-xs font-semibold opacity-70">
+              <span>{ru ? "Конец отрезка" : "Segment end"}</span><span className="font-normal tabular-nums">{fmtTime(active.end)}</span>
+            </span>
+            <input type="range" min={0} max={dur} step={0.05} value={Math.max(0, Math.min(dur, active.end))} onChange={(e) => markEnd(Number(e.target.value))} className="mt-1 h-8 w-full accent-emerald-500" aria-label={ru ? "Конец отрезка в исходнике" : "Segment end in the source"} />
+          </label>
+          <p className="text-[11px] opacity-60">
+            {activeTl
+              ? (ru ? `В готовом ролике: ${fmtTime(activeTl.tlStart)}–${fmtTime(activeTl.tlEnd)}.` : `In the video: ${fmtTime(activeTl.tlStart)}–${fmtTime(activeTl.tlEnd)}.`)
+              : (ru ? "Не попадёт в ролик: отрезок пустой или лимит длительности уже набран." : "Will not make it into the video: the segment is empty or the duration limit is already reached.")}
+            {" "}{ru ? "Ползунки «Начало» и «Конец» двигаются независимо: один не сдвигает второй." : "The Start and End sliders move independently: one never shifts the other."}
+          </p>
+        </div>
+      )}
+
       <p className="text-xs opacity-65">
         {ru ? "Титры, картинки, ссылки и звук отсчитываются от начала готового ролика — после перестановки отрезков проверьте их в превью." : "Text, stickers, links and audio are timed from the start of the finished video — check them in the preview after reordering segments."}
       </p>
@@ -232,8 +390,8 @@ export function TextsPanel({ project, ru, onPatch }: { project: VideoProject; ru
                 </select>
               </label>
             </div>
-            <RangeField label={ru ? "Начало, сек" : "Start, s"} min={0} max={Math.max(0, o.end - 0.3)} step={0.1} value={Math.min(o.start, Math.max(0, o.end - 0.3))} text={fmtTime(o.start)} onChange={(v) => upd(o.id, { start: v })} />
-            <RangeField label={ru ? "Конец, сек" : "End, s"} min={Math.min(total, o.start + 0.3)} max={total} step={0.1} value={Math.max(Math.min(total, o.start + 0.3), o.end)} text={fmtTime(o.end)} onChange={(v) => upd(o.id, { end: v })} />
+            <RangeField label={ru ? "Начало, сек" : "Start, s"} min={0} max={total} step={0.1} value={o.start} text={fmtTime(o.start)} onChange={(v) => upd(o.id, { start: windowStart(o.end, v, total) })} />
+            <RangeField label={ru ? "Конец, сек" : "End, s"} min={0} max={total} step={0.1} value={o.end} text={fmtTime(o.end)} onChange={(v) => upd(o.id, { end: windowEnd(o.start, v, total) })} />
             <RangeField label={ru ? "Размер шрифта" : "Font size"} min={0.035} max={0.14} step={0.005} value={o.size} text={`${Math.round((o.size / 0.14) * 100)}%`} onChange={(v) => upd(o.id, { size: v })} />
             <label className="flex items-center gap-2 text-sm">
               <input type="checkbox" checked={o.bg !== "none"} onChange={(e) => upd(o.id, { bg: e.target.checked ? "#000000" : "none" })} className="h-4 w-4 accent-emerald-500" />
@@ -285,8 +443,8 @@ export function ImagesPanel({ project, ru, onPatch }: { project: VideoProject; r
             <RangeField label={ru ? "Поворот" : "Rotation"} min={-180} max={180} step={1} value={o.rotation} text={`${Math.round(o.rotation)}°`} onChange={(v) => upd(o.id, { rotation: v })} />
             <RangeField label={ru ? "Прозрачность" : "Opacity"} min={0.05} max={1} step={0.05} value={o.opacity} text={`${Math.round(o.opacity * 100)}%`} onChange={(v) => upd(o.id, { opacity: v })} />
             <RangeField label={ru ? "Скругление углов" : "Corner rounding"} min={0} max={0.5} step={0.01} value={o.radius} text={`${Math.round(o.radius * 100)}%`} onChange={(v) => upd(o.id, { radius: v })} />
-            <RangeField label={ru ? "Начало, сек" : "Start, s"} min={0} max={Math.max(0, o.end - 0.3)} step={0.1} value={Math.min(o.start, Math.max(0, o.end - 0.3))} text={fmtTime(o.start)} onChange={(v) => upd(o.id, { start: v })} />
-            <RangeField label={ru ? "Конец, сек" : "End, s"} min={Math.min(total, o.start + 0.3)} max={total} step={0.1} value={Math.max(Math.min(total, o.start + 0.3), o.end)} text={fmtTime(o.end)} onChange={(v) => upd(o.id, { end: v })} />
+            <RangeField label={ru ? "Начало, сек" : "Start, s"} min={0} max={total} step={0.1} value={o.start} text={fmtTime(o.start)} onChange={(v) => upd(o.id, { start: windowStart(o.end, v, total) })} />
+            <RangeField label={ru ? "Конец, сек" : "End, s"} min={0} max={total} step={0.1} value={o.end} text={fmtTime(o.end)} onChange={(v) => upd(o.id, { end: windowEnd(o.start, v, total) })} />
           </div>
         );
       })}
@@ -415,8 +573,6 @@ export function AudiosPanel({ project, ru, onPatch }: { project: VideoProject; r
       )}
       {tracks.map((t, i) => {
         const piece = Math.max(0, Math.min(t.duration, t.trimEnd) - t.trimStart);
-        const tsMax = Math.max(0, Math.min(t.duration, t.trimEnd) - MIN_PART);
-        const teMin = Math.min(t.duration, t.trimStart + MIN_PART);
         const startMax = Math.max(0, limit - MIN_PART);
         const onTlEnd = t.loop ? total : Math.min(total, t.start + piece);
         return (
@@ -426,8 +582,8 @@ export function AudiosPanel({ project, ru, onPatch }: { project: VideoProject; r
               <span className="min-w-0 flex-1 truncate text-xs opacity-65" title={t.name}>{t.name} · {fmtTime(t.duration)}</span>
               <button type="button" onClick={() => remove(t.id)} aria-label={ru ? "Удалить дорожку" : "Remove track"} className="btn btn-ghost px-2 py-1 text-xs">✕</button>
             </div>
-            <RangeField label={ru ? "Вырезать: с секунды файла" : "Cut: from (file seconds)"} min={0} max={tsMax} step={0.05} value={Math.min(t.trimStart, tsMax)} text={fmtTime(Math.min(t.trimStart, tsMax))} onChange={(v) => upd(t.id, { trimStart: v })} />
-            <RangeField label={ru ? "Вырезать: по секунду файла" : "Cut: to (file seconds)"} min={teMin} max={t.duration} step={0.05} value={Math.max(Math.min(t.trimEnd, t.duration), teMin)} text={fmtTime(Math.max(Math.min(t.trimEnd, t.duration), teMin))} onChange={(v) => upd(t.id, { trimEnd: v })} />
+            <RangeField label={ru ? "Вырезать: с секунды файла" : "Cut: from (file seconds)"} min={0} max={t.duration} step={0.05} value={t.trimStart} text={fmtTime(t.trimStart)} onChange={(v) => upd(t.id, { trimStart: windowStart(t.trimEnd, v, t.duration, MIN_PART) })} />
+            <RangeField label={ru ? "Вырезать: по секунду файла" : "Cut: to (file seconds)"} min={0} max={t.duration} step={0.05} value={t.trimEnd} text={fmtTime(t.trimEnd)} onChange={(v) => upd(t.id, { trimEnd: windowEnd(t.trimStart, v, t.duration, MIN_PART) })} />
             <p className="text-[11px] tabular-nums opacity-60">{ru ? "Кусок дорожки:" : "Piece:"} {fmtTime(piece)}</p>
             <RangeField label={ru ? "Начинается в ролике с" : "Starts in the video at"} min={0} max={startMax} step={0.05} value={Math.min(t.start, startMax)} text={fmtTime(Math.min(t.start, startMax))} onChange={(v) => upd(t.id, { start: v })} />
             <RangeField label={ru ? "Громкость дорожки" : "Track volume"} min={0} max={1} step={0.05} value={t.volume} text={`${Math.round(t.volume * 100)}%`} onChange={(v) => upd(t.id, { volume: v })} />
@@ -479,7 +635,6 @@ export function LinksPanel({ project, ru, onPatch }: { project: VideoProject; ru
       </p>
       {links.map((o, i) => {
         const yId = LINK_POS.reduce((best, cur) => (Math.abs(cur[3] - o.y) < Math.abs(best[3] - o.y) ? cur : best), LINK_POS[0])[0];
-        const startMax = Math.max(0, o.end - 0.3);
         return (
           <div key={o.id} className="space-y-3 rounded-xl border p-3">
             <div className="flex items-center justify-between gap-2">
@@ -511,8 +666,8 @@ export function LinksPanel({ project, ru, onPatch }: { project: VideoProject; ru
                 </select>
               </label>
             </div>
-            <RangeField label={ru ? "Начало, сек" : "Start, s"} min={0} max={startMax} step={0.1} value={Math.min(o.start, startMax)} text={fmtTime(Math.min(o.start, startMax))} onChange={(v) => upd(o.id, { start: v })} />
-            <RangeField label={ru ? "Конец, сек" : "End, s"} min={Math.min(total, o.start + 0.3)} max={total} step={0.1} value={Math.max(Math.min(total, o.start + 0.3), o.end)} text={fmtTime(Math.max(Math.min(total, o.start + 0.3), o.end))} onChange={(v) => upd(o.id, { end: v })} />
+            <RangeField label={ru ? "Начало, сек" : "Start, s"} min={0} max={total} step={0.1} value={o.start} text={fmtTime(o.start)} onChange={(v) => upd(o.id, { start: windowStart(o.end, v, total) })} />
+            <RangeField label={ru ? "Конец, сек" : "End, s"} min={0} max={total} step={0.1} value={o.end} text={fmtTime(o.end)} onChange={(v) => upd(o.id, { end: windowEnd(o.start, v, total) })} />
             <RangeField label={ru ? "Размер плашки" : "Plate size"} min={0.03} max={0.08} step={0.0025} value={o.size} text={`${Math.round((o.size / 0.08) * 100)}%`} onChange={(v) => upd(o.id, { size: v })} />
           </div>
         );

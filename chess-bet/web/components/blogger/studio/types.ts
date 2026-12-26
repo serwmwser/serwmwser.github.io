@@ -151,6 +151,34 @@ export function clipLength(p: VideoProject): number {
 /** Суммарная длина отрезков как их задал автор (без упора в лимит) */
 export const clipsSpan = (clips: Clip[]) => clips.reduce((s, c) => s + Math.max(0, c.end - c.start), 0);
 
+/** Начало отрезка: 0…(конец − MIN_PART). Ползунок начала не двигает конец. */
+export function clipStart(c: Pick<Clip, "start" | "end">, v: number, dur: number): number {
+  const hi = Math.max(0, Math.min(dur, c.end) - MIN_PART);
+  return Math.max(0, Math.min(hi, v));
+}
+
+/** Конец отрезка: (начало + MIN_PART)…dur. Ползунок конца не двигает начало. */
+export function clipEnd(c: Pick<Clip, "start" | "end">, v: number, dur: number): number {
+  const lo = Math.min(dur, c.start + MIN_PART);
+  return Math.max(lo, Math.min(dur, v));
+}
+
+/** Новый отрезок с секунды from: по умолчанию 5 секунд, но не меньше MIN_PART и не дальше конца исходника */
+export function clipFrom(dur: number, from: number, step = 5): { start: number; end: number } {
+  const start = Math.max(0, Math.min(Math.max(0, dur - MIN_PART), from));
+  return { start, end: Math.min(dur, start + Math.max(MIN_PART, step)) };
+}
+
+/** Начало окна показа на общей шкале 0…total: не позже (конец − minLen). Второй ползунок не двигает. */
+export function windowStart(end: number, v: number, total: number, minLen = 0.3): number {
+  return Math.max(0, Math.min(Math.max(0, Math.min(total, end) - minLen), v));
+}
+
+/** Конец окна показа на общей шкале 0…total: не раньше (начало + minLen). Первый ползунок не двигает. */
+export function windowEnd(start: number, v: number, total: number, minLen = 0.3): number {
+  return Math.max(Math.min(total, start + minLen), Math.min(total, v));
+}
+
 /** Где на таймлайне ролика оказывается секунда t: какой отрезок и какая секунда исходника */
 export function locate(p: VideoProject, t: number): { seg: TimelineSeg; src: number; offset: number } | null {
   const segs = timelineOf(p);

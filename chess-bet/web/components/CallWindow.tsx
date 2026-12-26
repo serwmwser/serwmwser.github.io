@@ -226,7 +226,7 @@ export default function CallWindow() {
     const unread = missedShown.filter((item) => !item.seen).length;
 
     return (
-      <div className="fixed bottom-3 left-3 right-3 z-[90] mx-auto flex max-w-md flex-col gap-2 text-sm">
+      <div className="hm-call-prompt fixed bottom-3 left-3 right-3 z-[90] mx-auto flex max-w-md flex-col gap-2 text-sm">
         {!!missedShown.length && (
           <div className="rounded-2xl border border-amber-400/40 bg-white p-3 text-gray-900 shadow-xl dark:bg-gray-900 dark:text-white">
             <div className="mb-2 flex items-center justify-between gap-2">

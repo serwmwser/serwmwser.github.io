@@ -2,7 +2,7 @@
 // Недельная сетка контент-плана: 7 дней × 3 слота (10:00, 15:00, 19:00).
 // Пост переносится перетаскиванием (мышь) или в два касания (телефон): нажать на пост, затем на ячейку.
 
-import { useEffect, useMemo, useRef, useState, type DragEvent, type KeyboardEvent } from "react";
+import { useMemo, useRef, useState, type DragEvent, type KeyboardEvent } from "react";
 import { useApp } from "@/lib/ctx";
 import { useDash } from "./store";
 import { addDays, dayKey, startOfWeek, slotAt, slotHour, DAYS_EN, DAYS_RU, fmtWhen, type DashPost } from "./types";
@@ -20,20 +20,6 @@ export default function PublishScheduler() {
   const [overKey, setOverKey] = useState<string | null>(null);
   const pickedRef = useRef<string | null>(null);
   pickedRef.current = pickedId;
-
-  // Еженедельник на телефоне: пока телефон держат вертикально и экран узкий, сетка сама
-  // показывается повёрнутой на 90° — все 7 дней видны сразу. Повернули телефон — сетка
-  // становится обычной; кнопка «📱 Повернуть экран» / «Обычный вид» — запасной переключатель.
-  const [phonePortrait, setPhonePortrait] = useState(false);
-  const [flat, setFlat] = useState(false);
-  useEffect(() => {
-    const mq = window.matchMedia("(orientation: portrait) and (max-width: 640px)");
-    const on = () => setPhonePortrait(mq.matches);
-    on();
-    mq.addEventListener("change", on);
-    return () => mq.removeEventListener("change", on);
-  }, []);
-  const rotated = phonePortrait && !flat;
 
   const todayKey = dayKey(new Date());
   const days = useMemo(() => Array.from({ length: 7 }, (_, i) => addDays(weekStart, i)), [weekStart]);
@@ -99,24 +85,11 @@ export default function PublishScheduler() {
   return (
     <section className="rounded-2xl border bg-white p-4 shadow-sm sm:p-5 dark:bg-slate-950" aria-labelledby="scheduler-title">
       <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
-        <div className="flex items-center gap-2">
-          <button
-            type="button"
-            onClick={() => setFlat((v) => !v)}
-            aria-pressed={rotated}
-            title={rotated
-              ? (ru ? "Показать сетку как обычно, с прокруткой вбок" : "Show the grid normally, scrolling sideways")
-              : (ru ? "Повернуть сетку: все 7 дней сразу" : "Rotate the grid: all 7 days at once")}
-            className="shrink-0 rounded-lg border border-violet-500/40 bg-violet-500/10 px-2.5 py-1.5 text-xs font-bold text-violet-700 sm:hidden dark:text-violet-300"
-          >
-            {rotated ? (ru ? "↕ Обычный вид" : "↕ Normal view") : (ru ? "📱 Повернуть экран" : "📱 Rotate")}
-          </button>
-          <div>
-            <h2 id="scheduler-title" className="text-base font-extrabold">{ru ? "Еженедельник публикаций" : "Publishing week"}</h2>
-            <p className="text-[11px] opacity-65">{rangeLabel()} · {ru ? `в плане: ${weekCount}` : `in plan: ${weekCount}`}</p>
-          </div>
+        <div>
+          <h2 id="scheduler-title" className="text-base font-extrabold">{ru ? "Еженедельник публикаций" : "Publishing week"}</h2>
+          <p className="text-[11px] opacity-65">{rangeLabel()} · {ru ? `в плане: ${weekCount}` : `in plan: ${weekCount}`}</p>
         </div>
-        <div className="flex flex-wrap items-center gap-1.5">
+        <div className="flex items-center gap-1.5">
           <button type="button" onClick={() => setWeekStart((w) => addDays(w, -7))} className="rounded-lg border px-2.5 py-1.5 text-sm font-bold hover:bg-violet-500/10" aria-label={ru ? "Предыдущая неделя" : "Previous week"}>‹</button>
           <button type="button" onClick={() => setWeekStart(startOfWeek(new Date()))} className="rounded-lg border px-3 py-1.5 text-xs font-bold hover:bg-violet-500/10">{ru ? "Эта неделя" : "This week"}</button>
           <button type="button" onClick={() => setWeekStart((w) => addDays(w, 7))} className="rounded-lg border px-2.5 py-1.5 text-sm font-bold hover:bg-violet-500/10" aria-label={ru ? "Следующая неделя" : "Next week"}>›</button>
@@ -129,12 +102,7 @@ export default function PublishScheduler() {
           : "Drag a scheduled post or draft into a day and time. On a phone: tap the post, then tap the slot."}
       </p>
 
-      {/* На телефоне в вертикальном положении сетка сама повёрнута в горизонтальное (см. .sched-land в globals.css),
-          на широком экране и в горизонтальном положении телефона — обычный ряд из 7 дней. */}
-      <div className={rotated ? "mb-2 rounded-xl border border-violet-500/30 bg-violet-500/[.06] px-2 py-1.5 text-[11px] font-semibold text-violet-700 dark:text-violet-300" : "hidden"}>
-        {ru ? "📱 Сетка развёрнута в горизонтальное положение — все 7 дней видны сразу. Поверните телефон боком, и она встанет как обычно." : "📱 The grid is rotated to landscape — all 7 days at once. Turn the phone sideways and it returns to normal."}
-      </div>
-      <div className={"sched-stage" + (rotated ? " sched-land" : "")}>
+      {/* На узком экране сетка прокручивается по горизонтали, чтобы ячейки оставались читаемыми. */}
       <div className="sched-scroll -mx-4 overflow-x-auto px-4 pb-1 sm:mx-0 sm:px-0">
         <div className="sched-grid grid min-w-[760px] grid-cols-[52px_repeat(7,minmax(0,1fr))] gap-1.5" role="grid" aria-label={ru ? "Сетка публикаций на неделю" : "Weekly publishing grid"}>
           <div role="columnheader" aria-hidden="true" />
@@ -175,13 +143,13 @@ export default function PublishScheduler() {
                       onDragLeave={() => { if (overKey === cellKey) setOverKey(null); }}
                       onDrop={(e) => onDrop(e, target)}
                       className={
-                        "sched-cell min-h-[92px] rounded-xl border p-1 transition outline-none focus-visible:ring-2 focus-visible:ring-violet-500 " +
+                        "min-h-[92px] rounded-xl border p-1 transition outline-none focus-visible:ring-2 focus-visible:ring-violet-500 " +
                         (over ? "border-violet-500 bg-violet-500/15" : "border-dashed " + (past ? "border-current/10 opacity-60" : "border-current/20")) +
                         (pickable && !past ? " cursor-pointer hover:border-violet-500 hover:bg-violet-500/[.07]" : "")
                       }
                     >
                       {list.length === 0 ? (
-                        <span className="sched-empty grid h-full min-h-[80px] place-items-center text-center text-[10px] leading-tight opacity-45">
+                        <span className="grid h-full min-h-[80px] place-items-center text-center text-[10px] leading-tight opacity-45">
                           {pickable ? (ru ? "Перенести сюда" : "Move here") : past ? "—" : (ru ? "+ слот свободен" : "+ free slot")}
                         </span>
                       ) : (
@@ -227,7 +195,6 @@ export default function PublishScheduler() {
             );
           })}
         </div>
-      </div>
       </div>
 
       <div className="mt-4 rounded-2xl border border-dashed p-3">

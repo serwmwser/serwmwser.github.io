@@ -71,7 +71,7 @@ export default function ShellModeSwitch() {
   }
 
   return (
-    <div className="mx-auto flex w-full max-w-7xl flex-wrap items-center justify-between gap-2 px-3 pt-2 sm:px-5" aria-label={ru ? "Переключение оболочки приложения" : "App shell switcher"}>
+    <div className="hm-shell-switch mx-auto flex w-full max-w-7xl flex-wrap items-center justify-between gap-2 px-3 pt-2 sm:px-5" aria-label={ru ? "Переключение оболочки приложения" : "App shell switcher"}>
       <span className="text-xs font-semibold opacity-70">{ru ? "Режим приложения" : "App mode"}</span>
       <div className="flex flex-wrap gap-2" role="group" aria-label={ru ? "Выберите оболочку" : "Choose app shell"}>
         <button type="button" onClick={() => choose("himeet")} aria-pressed={activeMode === "himeet"} className={`min-h-9 rounded-lg px-3 text-xs font-semibold ${activeMode === "himeet" ? "bg-violet-700 text-white" : "border border-violet-300/70 bg-white/70 text-violet-900 dark:border-violet-400/30 dark:bg-slate-950/60 dark:text-violet-100"}`}>HiMeet</button>

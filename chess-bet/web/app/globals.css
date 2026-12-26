@@ -2851,16 +2851,21 @@ input:not([type=checkbox]):not([type=radio]),select,textarea{max-width:100%;min-
 }
 .diary-page .diary-calendar-entry { display: block; width: 100%; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 
-/* Еженедельник на телефоне: в портретной ориентации сетка 7 дней сама поворачивается в горизонтальное
-   положение (класс .sched-land ставит компонент), а в альбомной — помещается целиком без прокрутки. */
-@media (max-width: 640px) and (orientation: portrait) {
-  .sched-stage.sched-land { position: relative; height: 100vh; height: 100dvh; margin-left: -1rem; margin-right: -1rem; overflow: hidden; }
-  .sched-land > .sched-scroll { position: absolute; left: 0; top: 0; display: flex; width: 100vh; height: 100vw; width: 100dvh; height: 100dvw; margin: 0 !important; padding: 0 10px !important; overflow: auto !important; transform-origin: top left; transform: rotate(90deg) translateY(-100%); }
-  .sched-land .sched-grid { flex: none; min-width: 0 !important; width: 100%; margin: auto 0; grid-template-columns: 44px repeat(7, minmax(0, 1fr)) !important; }
-  .sched-land .sched-cell { min-height: 74px !important; }
-  .sched-land .sched-empty { min-height: 62px !important; }
-}
-@media (orientation: landscape) and (max-height: 540px) {
-  .sched-scroll { margin-left: 0 !important; margin-right: 0 !important; padding-left: 0 !important; padding-right: 0 !important; overflow-x: visible !important; }
-  .sched-grid { min-width: 0 !important; grid-template-columns: 44px repeat(7, minmax(0, 1fr)) !important; }
-}
+/* «Панель управления блогера» на телефоне — вся страница целиком (шапка, меню сайта, панель).
+   Вертикально телефон — страница обычная, как на компьютере: вкладки лентой, недельная сетка листается вбок.
+   Телефон повернули боком или нажали кнопку «Горизонтально» — на body класс hm-dash-land (ставит DashOrientation):
+   меню разделов сайта скрывается, шапка не липнет, а недельная сетка помещается по ширине целиком.
+   Пока телефон вертикально, кнопка «Горизонтально» поворачивает всю страницу на 90° (body.hm-dash-rot):
+   .hm-dash-window становится экраном, а .hm-dash-stage — окном 100dvh × 100dvw, повёрнутым на 90°. */
+body.hm-dash-land .hm-shell-switch,
+body.hm-dash-land .hm-site-nav { display: none; }
+body.hm-dash-land .hm-header { position: static; }
+body.hm-dash-land .sched-scroll { margin-left: 0 !important; margin-right: 0 !important; padding-left: 0 !important; padding-right: 0 !important; overflow-x: visible !important; }
+body.hm-dash-land .sched-grid { min-width: 0 !important; grid-template-columns: 44px repeat(7, minmax(0, 1fr)) !important; }
+
+/* Подсказка о пропущенных звонках живёт в body вне повёрнутой страницы — на время поворота скрываем её. */
+body.hm-dash-rot .hm-call-prompt { display: none; }
+body.hm-dash-rot { overflow: hidden; }
+body.hm-dash-rot .hm-dash-window { position: fixed; inset: 0; z-index: 60; overflow: hidden; background-color: #f7f6fc; }
+.dark body.hm-dash-rot .hm-dash-window { background-color: #100d1c; }
+body.hm-dash-rot .hm-dash-stage { position: absolute; left: 0; top: 0; width: 100vh; height: 100vw; width: 100dvh; height: 100dvw; overflow-x: hidden; overflow-y: auto; -webkit-overflow-scrolling: touch; overscroll-behavior: contain; transform-origin: top left; transform: rotate(90deg) translateY(-100%); }

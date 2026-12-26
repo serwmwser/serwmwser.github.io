@@ -47,10 +47,7 @@ export const PLATFORM_META: Record<PlatformId, { kind: PlatformKind; title: stri
 };
 
 export function platformConfigured(p: PlatformId): boolean {
-  if (p === "vk") {
-    const mode = (process.env.VK_OAUTH_MODE || "id").trim().toLowerCase();
-    return Boolean(process.env.VK_CLIENT_ID && (mode === "legacy" ? process.env.VK_CLIENT_SECRET : true));
-  }
+  if (p === "vk") return Boolean(process.env.VK_CLIENT_ID && process.env.VK_CLIENT_SECRET);
   if (PLATFORM_META[p].kind === "manual") return true; // подключение на сервере не нужно: файл готовит студия
   const env = PLATFORM_META[p].env;
   if (!env || !env[0]) return false;

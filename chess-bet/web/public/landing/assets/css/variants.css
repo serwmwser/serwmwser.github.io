@@ -1,0 +1,78 @@
+/* HiMeet — Creators landing: theme overrides for the two alternative versions.
+   Shared by variant-chess.html (.theme-chess) and variant-diary.html (.theme-diary).
+   Base layout, typography and components stay in styles.css. */
+
+/* ---------- Variant 1: Шахматы на USDC — сочный зелёно-голубой CTA, мятный фон ---------- */
+.theme-chess { --mesh-1: rgba(31, 240, 166, 0.34); --mesh-2: rgba(46, 197, 255, 0.3); }
+.theme-chess .hero {
+  background: linear-gradient(180deg, #d6fbee 0%, #f2f7ff 58%, #f2f7ff 100%);
+}
+.theme-chess .hero-bg::after {
+  background-image: linear-gradient(rgba(15, 174, 122, 0.07) 1px, transparent 1px), linear-gradient(90deg, rgba(15, 174, 122, 0.07) 1px, transparent 1px);
+}
+.theme-chess .hero-orb.orb-1 { background: radial-gradient(circle, rgba(15, 174, 122, 0.3), transparent 66%); }
+.theme-chess .hero-orb.orb-2 { background: radial-gradient(circle, rgba(47, 140, 255, 0.24), transparent 66%); }
+.theme-chess .hero-orb.orb-3 { background: radial-gradient(circle, rgba(39, 225, 154, 0.22), transparent 68%); }
+
+.theme-chess .btn-primary,
+.theme-chess .btn-accent {
+  background: linear-gradient(120deg, #2ee6a0 0%, #00d4b0 45%, #0b8cff 100%);
+  color: #04261f;
+  box-shadow: 0 16px 34px -14px rgba(15, 174, 122, 0.68);
+}
+.theme-chess .btn-primary:hover,
+.theme-chess .btn-accent:hover {
+  box-shadow: 0 20px 38px -14px rgba(15, 174, 122, 0.84);
+}
+.theme-chess .hero h1 .grad {
+  background: linear-gradient(100deg, #067a52 0%, #0aa66f 46%, #1668f0 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+/* Шеврон шахматной партии в первом экране */
+.theme-chess .chess-window { max-width: 480px; }
+.theme-chess .chess-body {
+  background: radial-gradient(circle at 18% 12%, #123a8c 0%, #0a2154 54%, #050f2a 100%);
+  color: #fff;
+}
+.theme-chess .chess-body .app-kicker { color: rgba(255, 255, 255, 0.62); }
+.theme-chess .chess-body .app-status { background: rgba(255, 255, 255, 0.1); color: #d9fbee; }
+.theme-chess .chess-body .app-metric { background: rgba(255, 255, 255, 0.07); border-color: rgba(255, 255, 255, 0.14); }
+.theme-chess .chess-body .app-metric small { color: rgba(255, 255, 255, 0.62); }
+.theme-chess .chess-body .app-metric em { color: #5ff0bb; }
+.theme-chess .chess-art-hero { padding: 8px 0 14px; }
+.theme-chess .chess-art-hero .chess-board { width: min(268px, 78vw); transform: rotate(-3deg); }
+.theme-chess .chess-art-hero .chess-piece { font-size: clamp(1.05rem, 4.4vw, 1.9rem); }
+
+/* ---------- Variant 2: Ежедневник блогера — оранжево-коралловые CTA, тёплый фон ---------- */
+.theme-diary { --mesh-1: rgba(255, 122, 26, 0.3); --mesh-2: rgba(30, 130, 255, 0.28); }
+.theme-diary .hero {
+  background: linear-gradient(180deg, #ffe6c7 0%, #f2f7ff 58%, #f2f7ff 100%);
+}
+.theme-diary .hero-bg::after {
+  background-image: linear-gradient(rgba(232, 89, 12, 0.06) 1px, transparent 1px), linear-gradient(90deg, rgba(232, 89, 12, 0.06) 1px, transparent 1px);
+}
+.theme-diary .hero-orb.orb-1 { background: radial-gradient(circle, rgba(255, 150, 60, 0.3), transparent 66%); }
+.theme-diary .hero-orb.orb-2 { background: radial-gradient(circle, rgba(30, 130, 255, 0.22), transparent 66%); }
+.theme-diary .hero-orb.orb-3 { background: radial-gradient(circle, rgba(255, 140, 50, 0.22), transparent 68%); }
+
+.theme-diary .btn-primary,
+.theme-diary .btn-accent {
+  background: linear-gradient(120deg, #ffa41f 0%, #ff7a1a 55%, #f0451e 100%);
+  color: #2a0d00;
+  box-shadow: 0 16px 34px -14px rgba(255, 106, 43, 0.62);
+}
+.theme-diary .btn-primary:hover,
+.theme-diary .btn-accent:hover {
+  box-shadow: 0 20px 38px -14px rgba(255, 106, 43, 0.8);
+}
+.theme-diary .hero h1 .grad {
+  background: linear-gradient(100deg, #a83208 0%, #c23d05 46%, #0b4fd6 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+/* В варианте с ежедневником блок захвата email стоит после FAQ, а не после тарифов */
+.theme-diary .lead { padding-top: clamp(56px, 7vw, 88px); }

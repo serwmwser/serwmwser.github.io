@@ -1,0 +1,387 @@
+"use client";
+// Панели монтажа «Блогер-студии»: исходник, обрезка, кадр, титры, картинки, озвучка, обложка, описание.
+// Каждая панель меняет только свой кусок проекта через onPatch.
+import { useEffect, useRef, useState, type ReactNode } from "react";
+import { ASPECTS, MAX_CLIP, clipLength, overlayId, type ImageOverlay, type TextOverlay, type VideoProject } from "./types";
+import { audioDuration, audioRecorderFormat, cameraError, fmtSize, fmtTime, isAudioFile } from "./meta";
+
+type Patch = (p: Partial<VideoProject>) => void;
+
+const INPUT = "w-full rounded-xl border bg-transparent px-3 py-2 text-sm";
+const BTN_ON = "rounded-xl border border-emerald-400 bg-emerald-500/15 px-3 py-2 text-xs font-semibold";
+const BTN_OFF = "rounded-xl border px-3 py-2 text-xs font-semibold opacity-75 hover:opacity-100";
+
+function RangeField({ label, value, min, max, step, onChange, text }: {
+  label: string; value: number; min: number; max: number; step: number; onChange: (v: number) => void; text?: string;
+}) {
+  const hi = Math.max(min, max);
+  return (
+    <label className="block">
+      <span className="flex items-baseline justify-between gap-2 text-xs font-semibold opacity-70">
+        <span>{label}</span>{text && <span className="font-normal tabular-nums">{text}</span>}
+      </span>
+      <input type="range" min={min} max={hi} step={step} value={Math.min(hi, Math.max(min, value))} onChange={(e) => onChange(Number(e.target.value))} className="mt-1 h-8 w-full accent-emerald-500" />
+    </label>
+  );
+}
+
+/** Скрытый input[type=file] под видом кнопки */
+function FilePick({ accept, onPick, disabled, children }: { accept: string; onPick: (f: File) => void; disabled?: boolean; children: ReactNode }) {
+  return (
+    <label className={`btn btn-ghost ${disabled ? "pointer-events-none opacity-40" : "cursor-pointer"}`}>
+      {children}
+      <input type="file" accept={accept} className="hidden" disabled={disabled} onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ""; if (f) onPick(f); }} />
+    </label>
+  );
+}
+
+function BlobImg({ blob, alt, className = "h-12 w-12" }: { blob: Blob; alt: string; className?: string }) {
+  const [url, setUrl] = useState("");
+  useEffect(() => { const u = URL.createObjectURL(blob); setUrl(u); return () => URL.revokeObjectURL(u); }, [blob]);
+  return url ? <img src={url} alt={alt} className={`${className} shrink-0 rounded-lg object-cover`} /> : <span className={`${className} shrink-0 rounded-lg border border-dashed`} />;
+}
+
+// ─── Исходник ────────────────────────────────────────────────────────────────
+
+export function SourcePanel({ project, ru, loading, onRecord, onFile }: {
+  project: VideoProject; ru: boolean; loading: boolean; onRecord: () => void; onFile: (f: File) => void;
+}) {
+  const s = project.source;
+  return (
+    <div className="space-y-3">
+      {!s && (
+        <p className="text-sm opacity-70">
+          {ru
+            ? "Запишите короткое видео с камеры или загрузите готовый файл — MP4, WebM или MOV. Студия делает ролики до 1 минуты: из длинного видео выберете нужный отрезок."
+            : "Record a short video with your camera or upload a file — MP4, WebM or MOV. The studio makes videos up to 1 minute: from a long video you pick the segment you need."}
+        </p>
+      )}
+      <div className="flex flex-wrap gap-2">
+        <button type="button" onClick={onRecord} disabled={loading} className="btn btn-primary">
+          🎥 {s ? (ru ? "Перезаписать с камеры" : "Record again") : (ru ? "Записать с камеры" : "Record with camera")}
+        </button>
+        <FilePick accept="video/*" onPick={onFile} disabled={loading}>
+          📁 {s ? (ru ? "Заменить файлом" : "Replace with a file") : (ru ? "Загрузить видео" : "Upload video")}
+        </FilePick>
+      </div>
+      {loading && <p className="text-sm opacity-70" role="status">{ru ? "Читаем видео…" : "Reading the video…"}</p>}
+      {s && (
+        <div className="rounded-xl bg-black/5 p-3 text-sm dark:bg-white/5">
+          <p className="break-all font-semibold">{s.name}</p>
+          <p className="mt-1 text-xs tabular-nums opacity-70">{fmtTime(s.duration)} · {s.width}×{s.height} · {fmtSize(s.blob.size, ru)}</p>
+          <p className="mt-1 text-xs opacity-65">{ru ? "Новый исходник сбрасывает обрезку, титры, картинки и озвучку." : "A new source resets the trim, text, stickers and voiceover."}</p>
+        </div>
+      )}
+    </div>
+  );
+}
+
+// ─── Обрезка ────────────────────────────────────────────────────────────────
+
+export function TrimPanel({ project, ru, onPatch }: { project: VideoProject; ru: boolean; onPatch: Patch }) {
+  const dur = project.source?.duration ?? 0;
+  if (!dur) return <p className="text-sm opacity-70">{ru ? "Сначала загрузите видео." : "Upload a video first."}</p>;
+  const lo = Math.min(project.trimStart, Math.max(0, dur - 0.2));
+  const hi = Math.min(Math.max(project.trimEnd, lo + 0.2), dur);
+  const endMin = Math.min(dur, lo + 0.2);
+  const endMax = Math.min(dur, lo + MAX_CLIP);
+  const startMax = Math.max(0, hi - 0.2);
+  return (
+    <div className="space-y-3">
+      <RangeField label={ru ? "Начало ролика" : "Clip start"} min={0} max={startMax} step={0.05} value={lo} text={fmtTime(lo)} onChange={(v) => onPatch({ trimStart: v })} />
+      <RangeField label={ru ? "Конец ролика" : "Clip end"} min={endMin} max={endMax} step={0.05} value={hi} text={fmtTime(hi)} onChange={(v) => onPatch({ trimEnd: v })} />
+      <p className="text-sm">
+        <span className="opacity-70">{ru ? "Длительность ролика:" : "Clip length:"}</span>{" "}
+        <b className="tabular-nums">{fmtTime(clipLength(project))}</b> <span className="opacity-60">/ {fmtTime(MAX_CLIP)}</span>
+      </p>
+      {dur > MAX_CLIP && (
+        <p className="text-xs opacity-65">
+          {ru ? "Исходник длиннее минуты: двигайте начало и конец, чтобы выбрать лучший отрезок — больше минуты студия не соберёт." : "The source is over a minute: move the start and end to pick the best segment — the studio will not render more than a minute."}
+        </p>
+      )}
+      <p className="text-xs opacity-65">
+        {ru ? "Титры, картинки и озвучка отсчитываются от начала выбранного отрезка — после смены обрезки проверьте их в превью." : "Text, stickers and voiceover are timed from the start of the segment — check them in the preview after changing the trim."}
+      </p>
+    </div>
+  );
+}
+
+// ─── Кадр ───────────────────────────────────────────────────────────────────
+
+export function FramePanel({ project, ru, onPatch }: { project: VideoProject; ru: boolean; onPatch: Patch }) {
+  return (
+    <div className="space-y-4">
+      <div>
+        <p className="text-xs font-semibold opacity-70">{ru ? "Формат кадра" : "Frame format"}</p>
+        <div className="mt-1.5 flex flex-wrap gap-2">
+          {ASPECTS.map((a) => (
+            <button key={a.id} type="button" onClick={() => onPatch({ aspect: a.id })} aria-pressed={project.aspect === a.id} className={project.aspect === a.id ? BTN_ON : BTN_OFF}>
+              {ru ? a.ru : a.en}
+            </button>
+          ))}
+        </div>
+      </div>
+      <div>
+        <p className="text-xs font-semibold opacity-70">{ru ? "Как вписать видео в кадр" : "How to fit the video"}</p>
+        <div className="mt-1.5 flex flex-wrap gap-2">
+          <button type="button" onClick={() => onPatch({ fit: "cover" })} aria-pressed={project.fit === "cover"} className={project.fit === "cover" ? BTN_ON : BTN_OFF}>
+            {ru ? "Заполнить (края обрежутся)" : "Fill (crop edges)"}
+          </button>
+          <button type="button" onClick={() => onPatch({ fit: "contain" })} aria-pressed={project.fit === "contain"} className={project.fit === "contain" ? BTN_ON : BTN_OFF}>
+            {ru ? "Вписать целиком (поля)" : "Fit whole (letterbox)"}
+          </button>
+        </div>
+      </div>
+      <RangeField label={ru ? "Громкость исходного видео" : "Source video volume"} min={0} max={1} step={0.05} value={project.videoVolume} text={`${Math.round(project.videoVolume * 100)}%`} onChange={(v) => onPatch({ videoVolume: v })} />
+    </div>
+  );
+}
+
+// ─── Титры ──────────────────────────────────────────────────────────────────
+
+const Y_PRESETS: [string, string, number][] = [["top", "верх", 0.16], ["mid", "центр", 0.5], ["bot", "низ", 0.82]];
+const TEXT_COLORS: [string, string][] = [["#ffffff", "белый"], ["#111111", "чёрный"], ["#ff7a1a", "оранжевый"], ["#3d8bff", "синий"], ["#ff4d4d", "красный"]];
+
+export function TextsPanel({ project, ru, onPatch }: { project: VideoProject; ru: boolean; onPatch: Patch }) {
+  const total = Math.max(0.5, clipLength(project));
+  const upd = (id: string, p: Partial<TextOverlay>) => onPatch({ texts: project.texts.map((o) => (o.id === id ? { ...o, ...p } : o)) });
+  const add = () => onPatch({ texts: [...project.texts, { id: overlayId(), text: "", start: 0, end: Math.min(total, 3), x: 0.5, y: 0.82, size: 0.07, color: "#ffffff", bg: "#000000" }] });
+  return (
+    <div className="space-y-3">
+      {project.texts.length === 0 && (
+        <p className="text-sm opacity-70">{ru ? "Титры ложатся поверх видео на выбранные секунды: крючок в первые 3 секунды, подпись в конце, призыв подписаться." : "Text sits over the video for the chosen seconds: a hook in the first 3 seconds, a caption at the end, a call to follow."}</p>
+      )}
+      {project.texts.map((o, i) => {
+        const yId = Y_PRESETS.reduce((best, cur) => (Math.abs(cur[2] - o.y) < Math.abs(best[2] - o.y) ? cur : best), Y_PRESETS[0])[0];
+        return (
+          <div key={o.id} className="space-y-3 rounded-xl border p-3">
+            <div className="flex items-center justify-between gap-2">
+              <span className="text-xs font-semibold opacity-70">{ru ? `Титр ${i + 1}` : `Text ${i + 1}`}</span>
+              <button type="button" onClick={() => onPatch({ texts: project.texts.filter((x) => x.id !== o.id) })} className="btn btn-ghost px-2 py-1 text-xs">✕ {ru ? "Удалить" : "Remove"}</button>
+            </div>
+            <textarea value={o.text} rows={2} maxLength={140} onChange={(e) => upd(o.id, { text: e.target.value })} placeholder={ru ? "Текст титра (до 140 знаков)" : "Text (up to 140 characters)"} className={`${INPUT} resize-y`} />
+            <div className="grid grid-cols-2 gap-2">
+              <label className="block text-xs font-semibold opacity-70">
+                {ru ? "Где" : "Where"}
+                <select value={yId} onChange={(e) => upd(o.id, { x: 0.5, y: Y_PRESETS.find((p) => p[0] === e.target.value)?.[2] ?? 0.82 })} className={`${INPUT} mt-1 font-normal`}>
+                  {Y_PRESETS.map(([id, r, en]) => <option key={id} value={id}>{ru ? r : en}</option>)}
+                </select>
+              </label>
+              <label className="block text-xs font-semibold opacity-70">
+                {ru ? "Цвет" : "Color"}
+                <select value={TEXT_COLORS.some(([c]) => c === o.color) ? o.color : "#ffffff"} onChange={(e) => upd(o.id, { color: e.target.value })} className={`${INPUT} mt-1 font-normal`}>
+                  {TEXT_COLORS.map(([c, r]) => <option key={c} value={c}>{ru ? r : ({ белый: "white", чёрный: "black", оранжевый: "orange", синий: "blue", красный: "red" } as Record<string, string>)[r]}</option>)}
+                </select>
+              </label>
+            </div>
+            <RangeField label={ru ? "Начало, сек" : "Start, s"} min={0} max={Math.max(0, o.end - 0.3)} step={0.1} value={Math.min(o.start, Math.max(0, o.end - 0.3))} text={fmtTime(o.start)} onChange={(v) => upd(o.id, { start: v })} />
+            <RangeField label={ru ? "Конец, сек" : "End, s"} min={Math.min(total, o.start + 0.3)} max={total} step={0.1} value={Math.max(Math.min(total, o.start + 0.3), o.end)} text={fmtTime(o.end)} onChange={(v) => upd(o.id, { end: v })} />
+            <RangeField label={ru ? "Размер шрифта" : "Font size"} min={0.035} max={0.14} step={0.005} value={o.size} text={`${Math.round((o.size / 0.14) * 100)}%`} onChange={(v) => upd(o.id, { size: v })} />
+            <label className="flex items-center gap-2 text-sm">
+              <input type="checkbox" checked={o.bg !== "none"} onChange={(e) => upd(o.id, { bg: e.target.checked ? "#000000" : "none" })} className="h-4 w-4 accent-emerald-500" />
+              {ru ? "Тёмная подложка (читается на любом фоне)" : "Dark backing (readable on any background)"}
+            </label>
+          </div>
+        );
+      })}
+      <button type="button" onClick={add} disabled={project.texts.length >= 8} className="btn btn-ghost">＋ {ru ? "Добавить титр" : "Add text"}</button>
+    </div>
+  );
+}
+
+// ─── Картинки-наклейки ──────────────────────────────────────────────────────
+
+const POS_PRESETS: [string, string, string, number, number][] = [
+  ["tl", "сверху слева", "top left", 0.2, 0.2], ["tr", "сверху справа", "top right", 0.8, 0.2],
+  ["c", "по центру", "center", 0.5, 0.5], ["bl", "снизу слева", "bottom left", 0.2, 0.8], ["br", "снизу справа", "bottom right", 0.8, 0.8],
+];
+
+export function ImagesPanel({ project, ru, onPatch }: { project: VideoProject; ru: boolean; onPatch: Patch }) {
+  const total = Math.max(0.5, clipLength(project));
+  const upd = (id: string, p: Partial<ImageOverlay>) => onPatch({ images: project.images.map((o) => (o.id === id ? { ...o, ...p } : o)) });
+  const addImg = (f: File) => {
+    if (!(f.type || "").startsWith("image/")) return;
+    onPatch({ images: [...project.images, { id: overlayId(), blob: f, name: f.name, start: 0, end: Math.min(total, 5), x: 0.8, y: 0.2, width: 0.3 }] });
+  };
+  return (
+    <div className="space-y-3">
+      {project.images.length === 0 && (
+        <p className="text-sm opacity-70">{ru ? "Логотип, скриншот, стрелка, плашка с ценой — картинка ляжет поверх видео на выбранные секунды. PNG с прозрачным фоном работает как наклейка." : "A logo, a screenshot, an arrow, a price badge — the image sits over the video for the chosen seconds. A PNG with transparency works as a sticker."}</p>
+      )}
+      {project.images.map((o, i) => {
+        const posId = POS_PRESETS.reduce((best, cur) => (Math.hypot(cur[3] - o.x, cur[4] - o.y) < Math.hypot(best[3] - o.x, best[4] - o.y) ? cur : best), POS_PRESETS[0])[0];
+        return (
+          <div key={o.id} className="space-y-3 rounded-xl border p-3">
+            <div className="flex items-center gap-2">
+              <BlobImg blob={o.blob} alt={o.name} />
+              <span className="min-w-0 flex-1 truncate text-xs font-semibold" title={o.name}>{ru ? `Картинка ${i + 1}` : `Image ${i + 1}`} · {o.name}</span>
+              <button type="button" onClick={() => onPatch({ images: project.images.filter((x) => x.id !== o.id) })} className="btn btn-ghost px-2 py-1 text-xs">✕</button>
+            </div>
+            <label className="block text-xs font-semibold opacity-70">
+              {ru ? "Где" : "Where"}
+              <select value={posId} onChange={(e) => { const p = POS_PRESETS.find((x) => x[0] === e.target.value); if (p) upd(o.id, { x: p[3], y: p[4] }); }} className={`${INPUT} mt-1 font-normal`}>
+                {POS_PRESETS.map(([id, r, en]) => <option key={id} value={id}>{ru ? r : en}</option>)}
+              </select>
+            </label>
+            <RangeField label={ru ? "Ширина картинки (доля кадра)" : "Image width (share of frame)"} min={0.1} max={0.85} step={0.01} value={o.width} text={`${Math.round(o.width * 100)}%`} onChange={(v) => upd(o.id, { width: v })} />
+            <RangeField label={ru ? "Начало, сек" : "Start, s"} min={0} max={Math.max(0, o.end - 0.3)} step={0.1} value={Math.min(o.start, Math.max(0, o.end - 0.3))} text={fmtTime(o.start)} onChange={(v) => upd(o.id, { start: v })} />
+            <RangeField label={ru ? "Конец, сек" : "End, s"} min={Math.min(total, o.start + 0.3)} max={total} step={0.1} value={Math.max(Math.min(total, o.start + 0.3), o.end)} text={fmtTime(o.end)} onChange={(v) => upd(o.id, { end: v })} />
+          </div>
+        );
+      })}
+      <FilePick accept="image/*" onPick={addImg} disabled={project.images.length >= 4}>
+        ＋ {ru ? "Добавить картинку" : "Add image"}
+      </FilePick>
+    </div>
+  );
+}
+
+// ─── Озвучка ────────────────────────────────────────────────────────────────
+
+export function VoicePanel({ project, ru, onPatch }: { project: VideoProject; ru: boolean; onPatch: Patch }) {
+  const total = Math.max(0.5, clipLength(project));
+  const v = project.voice;
+  const [rec, setRec] = useState(false);
+  const [elapsed, setElapsed] = useState(0);
+  const [busy, setBusy] = useState(false);
+  const [err, setErr] = useState("");
+  const ref = useRef<{ stream: MediaStream; mr: MediaRecorder; timer: number } | null>(null);
+
+  useEffect(() => () => {
+    const r = ref.current;
+    if (!r) return;
+    clearInterval(r.timer);
+    try { if (r.mr.state !== "inactive") r.mr.stop(); } catch { /* */ }
+    r.stream.getTracks().forEach((t) => t.stop());
+    ref.current = null;
+  }, []);
+
+  const start = async () => {
+    setErr("");
+    const fmt = audioRecorderFormat();
+    if (!fmt || !navigator.mediaDevices?.getUserMedia || typeof MediaRecorder === "undefined") {
+      setErr(ru ? "Этот браузер не умеет записывать голос. Загрузите готовый аудиофайл." : "This browser cannot record voice. Upload an audio file instead.");
+      return;
+    }
+    try {
+      const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+      const mr = new MediaRecorder(stream, { mimeType: fmt.mime });
+      const chunks: Blob[] = [];
+      let timer = 0;
+      const finish = () => {
+        clearInterval(timer);
+        stream.getTracks().forEach((t) => t.stop());
+        if (ref.current?.mr === mr) ref.current = null;
+        setRec(false);
+      };
+      mr.ondataavailable = (e) => { if (e.data.size) chunks.push(e.data); };
+      mr.onstop = async () => {
+        finish();
+        setBusy(true);
+        const blob = new Blob(chunks, { type: fmt.mime });
+        const d = await audioDuration(blob);
+        setBusy(false);
+        if (d < 0.2) { setErr(ru ? "Запись слишком короткая — скажите хотя бы пару слов." : "The recording is too short — say at least a few words."); return; }
+        onPatch({ voice: { blob, mime: fmt.mime, start: 0, duration: d, volume: 1 } });
+      };
+      mr.start();
+      const t0 = performance.now();
+      timer = window.setInterval(() => {
+        const el = (performance.now() - t0) / 1000;
+        setElapsed(el);
+        if (el >= total) { clearInterval(timer); if (mr.state !== "inactive") mr.stop(); } // дольше ролика не пишем
+      }, 100);
+      ref.current = { stream, mr, timer };
+      setElapsed(0);
+      setRec(true);
+    } catch (e) { setErr(cameraError(e, ru)); }
+  };
+
+  const stop = () => {
+    const r = ref.current;
+    if (!r) return;
+    clearInterval(r.timer);
+    if (r.mr.state !== "inactive") r.mr.stop();
+  };
+
+  const pickFile = async (f: File) => {
+    if (!isAudioFile(f)) { setErr(ru ? "Нужен аудиофайл: mp3, m4a, ogg, wav или webm." : "Pick an audio file: mp3, m4a, ogg, wav or webm."); return; }
+    setErr("");
+    setBusy(true);
+    const d = await audioDuration(f);
+    setBusy(false);
+    if (d < 0.2) { setErr(ru ? "Не удалось прочитать аудиофайл." : "Could not read the audio file."); return; }
+    onPatch({ voice: { blob: f, mime: f.type || "audio/mpeg", start: 0, duration: d, volume: 1 } });
+  };
+
+  return (
+    <div className="space-y-3">
+      <p className="text-sm opacity-70">
+        {ru ? "Наговорите текст поверх ролика или загрузите готовую запись. Совет: наденьте наушники — иначе микрофон запишет и звук самого видео." : "Narrate over the video or upload a recording. Tip: wear headphones, or the microphone will also pick up the video's own sound."}
+      </p>
+      {rec ? (
+        <div className="flex flex-wrap items-center gap-3" role="status">
+          <span className="text-sm font-semibold tabular-nums">● {ru ? "Идёт запись" : "Recording"} {fmtTime(elapsed)} / {fmtTime(total)}</span>
+          <button type="button" onClick={stop} className="btn btn-primary">⏹ {ru ? "Остановить" : "Stop"}</button>
+        </div>
+      ) : (
+        <div className="flex flex-wrap gap-2">
+          <button type="button" onClick={() => void start()} disabled={busy} className="btn btn-primary">🎙 {v ? (ru ? "Записать заново" : "Record again") : (ru ? "Записать голос" : "Record voice")}</button>
+          <FilePick accept="audio/*" onPick={(f) => void pickFile(f)} disabled={busy}>{busy ? (ru ? "Читаем…" : "Reading…") : `📁 ${ru ? "Загрузить аудио" : "Upload audio"}`}</FilePick>
+        </div>
+      )}
+      {err && <p role="alert" className="rounded-xl border border-red-400/40 bg-red-500/10 p-3 text-sm">{err}</p>}
+      {v && (
+        <div className="space-y-3 rounded-xl border p-3">
+          <p className="text-sm"><span className="opacity-70">{ru ? "Озвучка записана:" : "Voiceover:"}</span> <b className="tabular-nums">{fmtTime(v.duration)}</b></p>
+          <RangeField label={ru ? "С какой секунды ролика звучит" : "Starts at (seconds into the clip)"} min={0} max={Math.max(0, total - 0.1)} step={0.1} value={Math.min(v.start, Math.max(0, total - 0.1))} text={fmtTime(v.start)} onChange={(x) => onPatch({ voice: { ...v, start: x } })} />
+          <RangeField label={ru ? "Громкость озвучки" : "Voiceover volume"} min={0} max={1} step={0.05} value={v.volume} text={`${Math.round(v.volume * 100)}%`} onChange={(x) => onPatch({ voice: { ...v, volume: x } })} />
+          {v.duration > clipLength(project) && <p className="text-xs opacity-65">{ru ? "Озвучка длиннее ролика — её конец не попадёт в видео." : "The voiceover is longer than the clip — its tail will not make it into the video."}</p>}
+          <button type="button" onClick={() => onPatch({ voice: null })} className="btn btn-ghost px-3 py-1.5 text-xs">✕ {ru ? "Удалить озвучку" : "Remove voiceover"}</button>
+        </div>
+      )}
+    </div>
+  );
+}
+
+// ─── Обложка ────────────────────────────────────────────────────────────────
+
+export function CoverPanel({ project, ru, busy, onCapture, onFile, onClear }: {
+  project: VideoProject; ru: boolean; busy: boolean; onCapture: () => void; onFile: (f: File) => void; onClear: () => void;
+}) {
+  return (
+    <div className="space-y-3">
+      <p className="text-sm opacity-70">
+        {ru ? "Обложку видно в ленте сообщества до нажатия «play». Кадр из ролика берётся там, где сейчас стоит ползунок превью. Для YouTube сначала переключите формат кадра на 16:9." : "The cover is shown in the community feed before play. A frame is taken at the preview playhead. For YouTube, switch the frame format to 16:9 first."}
+      </p>
+      <div className="flex flex-wrap items-center gap-3">
+        {project.cover ? <BlobImg blob={project.cover} alt={ru ? "Обложка ролика" : "Video cover"} className="h-20 w-20" /> : <span className="grid h-20 w-20 shrink-0 place-items-center rounded-xl border border-dashed text-xs opacity-60">{ru ? "нет" : "none"}</span>}
+        <div className="flex flex-wrap gap-2">
+          <button type="button" onClick={onCapture} disabled={busy || !project.source} className="btn btn-primary">📸 {ru ? "Кадр из ролика" : "Frame from video"}</button>
+          <FilePick accept="image/*" onPick={onFile} disabled={busy}>🖼 {ru ? "Загрузить картинку" : "Upload image"}</FilePick>
+          {project.cover && <button type="button" onClick={onClear} disabled={busy} className="btn btn-ghost">✕ {ru ? "Убрать" : "Remove"}</button>}
+        </div>
+      </div>
+    </div>
+  );
+}
+
+// ─── Описание ───────────────────────────────────────────────────────────────
+
+export function CaptionPanel({ project, ru, onPatch }: { project: VideoProject; ru: boolean; onPatch: Patch }) {
+  return (
+    <div className="space-y-3">
+      <label className="block text-xs font-semibold opacity-70">
+        {ru ? "Название проекта" : "Project name"}
+        <input value={project.title} maxLength={120} onChange={(e) => onPatch({ title: e.target.value })} placeholder={ru ? "Например: распаковка нового смартфона" : "e.g. Unboxing the new phone"} className={`${INPUT} mt-1`} />
+      </label>
+      <label className="block text-xs font-semibold opacity-70">
+        <span className="flex justify-between gap-2"><span>{ru ? "Описание к публикации" : "Post description"}</span><span className="font-normal tabular-nums">{project.caption.length} / 1500</span></span>
+        <textarea value={project.caption} maxLength={1500} rows={6} onChange={(e) => onPatch({ caption: e.target.value })} placeholder={ru ? "О чём ролик, призыв подписаться, хештеги: #shorts #reels #tiktok" : "What the video is about, a call to follow, hashtags: #shorts #reels #tiktok"} className={`${INPUT} mt-1 resize-y`} />
+      </label>
+      <p className="text-xs opacity-65">
+        {ru ? "Этот текст уходит в пост сообщества HiMeet. В разделе «Публикация» его можно скопировать одной кнопкой и вставить в описание YouTube Shorts, TikTok или Reels." : "This text goes into the HiMeet community post. In the Publish tab you can copy it with one button and paste it into the description on YouTube Shorts, TikTok or Reels."}
+      </p>
+    </div>
+  );
+}

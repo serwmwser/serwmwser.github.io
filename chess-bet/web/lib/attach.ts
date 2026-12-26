@@ -68,6 +68,22 @@ export async function uploadFile(token: string, file: File): Promise<{ path: str
   return { path: j.path, bytes: blob.size };
 }
 
+export const VIDEO_MAX = 40 * 1024 * 1024;
+
+/** Загружает готовый ролик из «Блогер-студии» (mp4 или webm, до 40 МБ), возвращает путь /media/... (нужен вход) */
+export async function uploadVideoBlob(token: string, blob: Blob): Promise<{ path: string; bytes: number }> {
+  if (blob.size > VIDEO_MAX) throw new Error("too_big");
+  const [wallet, tok] = token.split("|");
+  const r = await fetch(`${API_URL}/api/upload-video`, {
+    method: "POST",
+    headers: { "content-type": "application/octet-stream", ...(tok ? { authorization: `Bearer ${tok}`, "x-wallet": wallet } : {}) },
+    body: blob,
+  });
+  const j = (await r.json().catch(() => ({}))) as { ok?: boolean; path?: string; error?: string };
+  if (!j.ok || !j.path) throw new Error(j.error || "error");
+  return { path: j.path, bytes: blob.size };
+}
+
 export function fileErr(e: unknown, ru: boolean): string {
   const m = (e as Error)?.message;
   if (m === "bad_type" || m === "bad_file") return ru ? "Можно прикрепить фото (JPG, PNG, WebP) или PDF" : "You can attach a photo (JPG, PNG, WebP) or a PDF";

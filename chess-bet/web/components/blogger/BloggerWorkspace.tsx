@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useApp } from "@/lib/ctx";
 import { useSocial } from "@/lib/social";
 import { hrefForAppRoute } from "@/lib/routeRegistry";
+import Studio from "./studio/Studio";
 
 type Section = "dashboard" | "content" | "publish" | "analytics" | "accounts" | "settings";
 type Platform = "HiMeet" | "YouTube" | "TikTok" | "Instagram" | "ВКонтакте";
@@ -155,6 +156,12 @@ export default function BloggerWorkspace({ section }: { section: Section }) {
           </div>
         </section>
       </>}
+
+      {section === "content" && <section className="rounded-2xl border p-5">
+        <h2 className="text-lg font-bold">{ru ? "Блогер-студия: ролик до 1 минуты" : "Blogger Studio: a video of up to 1 minute"}</h2>
+        <p className="mt-1 text-sm opacity-65">{ru ? "Запишите ролик с камеры или загрузите готовое видео, добавьте титры, картинки и озвучку, соберите его на устройстве и опубликуйте в сообщество HiMeet. Черновики хранятся только в этом браузере." : "Record with the camera or upload a ready video, add text, stickers and voiceover, render it on your device and publish it to a HiMeet community. Drafts are stored in this browser only."}</p>
+        <div className="mt-4"><Studio /></div>
+      </section>}
 
       {section === "content" && <section className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(260px,.8fr)]">
         <div className="rounded-2xl border p-5">

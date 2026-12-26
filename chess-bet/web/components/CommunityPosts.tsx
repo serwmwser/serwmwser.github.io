@@ -10,7 +10,7 @@ import Avatar from "@/components/Avatar";
 import CPostActions from "./CPostActions";
 import { profileUrl } from "@/lib/urls";
 import { uploadImage } from "./PostComposer";
-import { CPOST_MAX_PHOTOS, CPOST_MAX_TEXT, cpostError, deleteCPost, isVideoLink, listCPosts, saveCPost, type CPost } from "@/lib/cposts";
+import { CPOST_MAX_PHOTOS, CPOST_MAX_TEXT, cpostError, deleteCPost, isMediaVideo, isVideoLink, listCPosts, saveCPost, type CPost } from "@/lib/cposts";
 
 const field = "w-full rounded-xl border border-black/15 dark:border-white/20 bg-transparent px-3 py-2 text-sm";
 type Form = { id: number; text: string; photos: string[]; video: string; link: string };
@@ -136,11 +136,14 @@ export default function CommunityPosts({ c }: { c: Community }) {
               ))}
             </div>
           )}
-          {p.video && (
+          {p.video && (isMediaVideo(p.video) ? (
+            /* ролик, загруженный файлом из «Блогер-студии» */
+            <video controls playsInline preload="metadata" poster={p.thumb ? mediaSrc(p.thumb) : undefined} className="max-h-[70vh] w-full rounded-2xl bg-black" src={mediaSrc(p.video)} />
+          ) : (
             <div className="relative aspect-video w-full overflow-hidden rounded-2xl bg-black">
               <iframe src={p.video} title={ru ? "Видео" : "Video"} loading="lazy" allowFullScreen className="absolute inset-0 h-full w-full border-0" allow="accelerometer; autoplay; encrypted-media; picture-in-picture; fullscreen" referrerPolicy="strict-origin-when-cross-origin" />
             </div>
-          )}
+          ))}
           {p.link && <a href={p.link} target="_blank" rel="noopener noreferrer nofollow ugc" className="inline-block max-w-full truncate rounded-xl bg-violet-100 px-3 py-2 text-sm font-semibold text-violet-800 dark:bg-violet-500/25 dark:text-violet-200">🔗 {host(p.link)}</a>}
           <div className="flex flex-wrap items-center gap-2 text-xs opacity-70">
             <span>{new Date(p.created).toLocaleDateString(ru ? "ru-RU" : "en-US", { day: "numeric", month: "long", year: "numeric" })}{p.edited ? (ru ? " · изменено" : " · edited") : ""}</span>

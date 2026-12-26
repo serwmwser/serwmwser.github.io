@@ -2736,3 +2736,9 @@ Blogger, социальные ссылки профилей/сообществ, 
 - Итоговый PR CI для HEAD `1f1375c10bc90a2e5c7f55790280726f4ed4b8b0`: frontend `npm ci`, `npm run typecheck`, `npm run build` — success; backend `npm ci`, `npm run typecheck` — success (workflow run `51942214580`).
 - GitHub Pages deployment для merge commit запущен: run `51943175590`; при последней проверке build был `in_progress`. Публикацию считать завершённой только после success build/deploy на итоговом коммите.
 - Backend VPS не обновлялся и не требуется для этой frontend-only функции. Состояние VPS из пользовательского snapshot в этом разделе остаётся неприкосновенным; не выполнять pull/reset/clean или перезапись файлов. Messenger, API/backend, DB, авторизация, звонки и платежи не менялись.
+
+
+**Финальное подтверждение публикации PR #117 (26.12.2026):**
+- GitHub Pages run `51943175590` для непосредственного merge commit `8b28a36e2342cfa1f3c597b57cfaad81d1e32129` был отменён после запуска следующего deploy из-за обновления техкарты; это не является ошибкой сборки.
+- Следующий Pages run `51943221719` для main commit `9d2756627a5aaacf21be1df21702b934c73ea950` завершился `success`: jobs `build` и `deploy` успешны; шаги `npm ci`, `npm run typecheck`, `npm run build`, upload artifact и deploy-pages также успешны. Этот main commit содержит merge PR #117 и документирующее обновление.
+- Следовательно, frontend-изменение PR #117 опубликовано через GitHub Pages. Backend/VPS для этой функции не требовались и не обновлялись. Production-проверка визуального поведения в браузере отдельно не выполнялась.

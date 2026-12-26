@@ -1,5 +1,5 @@
-// Черновики роликов в IndexedDB: браузер хранит и исходное видео, и озвучку, и обложку. Ничего не уходит на сервер, пока автор не нажмёт «Опубликовать».
-import type { VideoProject } from "./types";
+// Черновики роликов в IndexedDB: браузер хранит исходное видео, отрезки, звуковые дорожки и обложку. Ничего не уходит на сервер, пока автор не нажмёт «Опубликовать».
+import { migrateProject, type VideoProject } from "./types";
 
 const DB_NAME = "hm-blogger-studio";
 const STORE = "projects";
@@ -28,10 +28,14 @@ function run<T>(mode: IDBTransactionMode, fn: (s: IDBObjectStore) => IDBRequest<
 /** Все черновики, свежие сверху */
 export async function listProjects(): Promise<VideoProject[]> {
   const all = await run<VideoProject[]>("readonly", (s) => s.getAll() as IDBRequest<VideoProject[]>);
-  return all.sort((a, b) => b.updatedAt - a.updatedAt);
+  // Черновики, сохранённые до появления склейки отрезков (trimStart/trimEnd + voice), читаются в новой модели
+  return all.map(migrateProject).sort((a, b) => b.updatedAt - a.updatedAt);
 }
 
-export const getProject = (id: string) => run<VideoProject | undefined>("readonly", (s) => s.get(id) as IDBRequest<VideoProject | undefined>);
+export const getProject = async (id: string) => {
+  const p = await run<VideoProject | undefined>("readonly", (s) => s.get(id) as IDBRequest<VideoProject | undefined>);
+  return p ? migrateProject(p) : undefined;
+};
 export const saveProject = (p: VideoProject) => run<IDBValidKey>("readwrite", (s) => s.put({ ...p, updatedAt: Date.now() })).then(() => undefined);
 export const removeProject = (id: string) => run<undefined>("readwrite", (s) => s.delete(id));
 

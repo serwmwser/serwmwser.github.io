@@ -3,7 +3,7 @@
 import crypto from "node:crypto";
 import {
   type AccountRow, type PlatformId, type TargetId, decryptSecret, mediaFile, mediaBuffer, mediaUrl,
-  platformConfigured, updateAccountTokens, webBase,
+  platformConfigured, updateAccountTokens, webBase, publicBase,
 } from "./publishcore.js";
 
 export class PublishError extends Error {
@@ -289,7 +289,7 @@ async function vkRefresh(refreshToken: string, row?: AccountRow): Promise<TokenS
   const deviceId = String(meta.deviceId || "");
   if (!deviceId) throw new PublishError("reauth", "VK ID: отсутствует device_id — подключите VK заново");
   const state = crypto.randomBytes(24).toString("base64url");
-  const params = new URLSearchParams({ grant_type: "refresh_token", client_id: process.env.VK_CLIENT_ID!, redirect_uri: `${process.env.PUBLISH_PUBLIC_URL || "https://api.himeet.online"}/api/publish/callback`, device_id: deviceId, state });
+  const params = new URLSearchParams({ grant_type: "refresh_token", client_id: process.env.VK_CLIENT_ID!, redirect_uri: `${publicBase()}/api/publish/callback`, device_id: deviceId, state });
   const res = await req(`${VK_TOKEN}?${params.toString()}`, { method: "POST", headers: { "content-type": "application/x-www-form-urlencoded" }, body: new URLSearchParams({ refresh_token: refreshToken }) }, "VK ID");
   const j = await tokenJson(res, "VK ID refresh");
   if (String(j.state || "") !== state) throw new PublishError("oauth", "VK ID: не совпал state при обновлении токена");
@@ -317,7 +317,7 @@ async function vkUpload(_target: TargetId, token: string, path: string, c: Uploa
 }
 
 const vk: OAuthProvider = {
-  authorizeUrl: (state, redirectUri, verifier = "") => `${VK_AUTH}?${q({ client_id: process.env.VK_CLIENT_ID!, redirect_uri: redirectUri, response_type: "code", scope: VK_SCOPE, state, code_challenge: crypto.createHash("sha256").update(verifier).digest("base64url"), code_challenge_method: "S256" })}`,
+  authorizeUrl: (state, redirectUri, verifier = "") => `${VK_AUTH}?${q({ client_id: process.env.VK_CLIENT_ID!, redirect_uri: redirectUri, response_type: "code", scope: VK_SCOPE, state, code_challenge: crypto.createHash("sha256").update(verifier).digest("base64url"), code_challenge_method: "s256" })}`,
   exchange: vkExchange,
   refresh: vkRefresh,
   upload: vkUpload,

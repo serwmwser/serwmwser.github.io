@@ -5,6 +5,10 @@ on:
     paths:
       - 'chess-bet/server/**'
       - '.github/workflows/server-check.yml'
+  pull_request:
+    paths:
+      - 'chess-bet/server/**'
+      - '.github/workflows/server-check.yml'
   workflow_dispatch:
 permissions:
   contents: read

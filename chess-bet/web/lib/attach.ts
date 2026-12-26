@@ -47,6 +47,24 @@ async function shrink(f: File): Promise<Blob> {
   } catch { return f; }
 }
 
+const authHeaders = (token: string): Record<string, string> => {
+  const [wallet, tok] = (token || "").split("|");
+  return tok ? { authorization: `Bearer ${tok}`, "x-wallet": wallet } : {};
+};
+
+/** Отправка бинарного файла на /api/upload*; возвращает путь /media/...; ошибка — кодом сервера, "http_<статус>" или "network" */
+async function postMedia(path: string, headers: Record<string, string>, blob: Blob): Promise<string> {
+  let r: Response;
+  try {
+    r = await fetch(`${API_URL}${path}`, { method: "POST", headers: { "content-type": "application/octet-stream", ...headers }, body: blob });
+  } catch { throw new Error("network"); }
+  const raw = await r.text().catch(() => "");
+  let j: { ok?: boolean; path?: string; error?: string };
+  try { j = JSON.parse(raw); } catch { j = {}; }
+  if (!j.ok || !j.path) throw new Error(j.error || (r.status === 401 ? "auth" : `http_${r.status}`));
+  return j.path;
+}
+
 /** Загружает фото или PDF (нужен вход; гость с токеном guest:<id> может только фото), возвращает путь /media/... и размер */
 export async function uploadFile(token: string, file: File): Promise<{ path: string; bytes: number }> {
   const guest = token.startsWith("guest:");
@@ -55,17 +73,10 @@ export async function uploadFile(token: string, file: File): Promise<{ path: str
   if (!okType) throw new Error("bad_type");
   const blob = await shrink(file);
   if (blob.size > (guest ? GUEST_FILE_MAX : FILE_MAX)) throw new Error("too_big");
-  const [wallet, tok] = token.split("|");
-  const r = await fetch(`${API_URL}${guest ? "/api/guest/upload-file" : "/api/upload-file"}`, {
-    method: "POST",
-    headers: guest
-      ? { "content-type": "application/octet-stream", "x-guest": token.slice(6) }
-      : { "content-type": "application/octet-stream", ...(tok ? { authorization: `Bearer ${tok}`, "x-wallet": wallet } : {}) },
-    body: blob,
-  });
-  const j = (await r.json().catch(() => ({}))) as { ok?: boolean; path?: string; error?: string };
-  if (!j.ok || !j.path) throw new Error(j.error || "error");
-  return { path: j.path, bytes: blob.size };
+  const path = guest
+    ? await postMedia("/api/guest/upload-file", { "x-guest": token.slice(6) }, blob)
+    : await postMedia("/api/upload-file", authHeaders(token), blob);
+  return { path, bytes: blob.size };
 }
 
 export const VIDEO_MAX = 40 * 1024 * 1024;
@@ -73,15 +84,8 @@ export const VIDEO_MAX = 40 * 1024 * 1024;
 /** Загружает готовый ролик из «Блогер-студии» (mp4 или webm, до 40 МБ), возвращает путь /media/... (нужен вход) */
 export async function uploadVideoBlob(token: string, blob: Blob): Promise<{ path: string; bytes: number }> {
   if (blob.size > VIDEO_MAX) throw new Error("too_big");
-  const [wallet, tok] = token.split("|");
-  const r = await fetch(`${API_URL}/api/upload-video`, {
-    method: "POST",
-    headers: { "content-type": "application/octet-stream", ...(tok ? { authorization: `Bearer ${tok}`, "x-wallet": wallet } : {}) },
-    body: blob,
-  });
-  const j = (await r.json().catch(() => ({}))) as { ok?: boolean; path?: string; error?: string };
-  if (!j.ok || !j.path) throw new Error(j.error || "error");
-  return { path: j.path, bytes: blob.size };
+  const path = await postMedia("/api/upload-video", authHeaders(token), blob);
+  return { path, bytes: blob.size };
 }
 
 export const AUDIO_MAX = 32 * 1024 * 1024;
@@ -89,15 +93,8 @@ export const AUDIO_MAX = 32 * 1024 * 1024;
 /** Загружает готовое аудио из «Блогер-студии» (webm/ogg/m4a/mp3/wav, до 32 МБ), возвращает путь /media/... (нужен вход) */
 export async function uploadAudioBlob(token: string, blob: Blob): Promise<{ path: string; bytes: number }> {
   if (blob.size > AUDIO_MAX) throw new Error("too_big");
-  const [wallet, tok] = token.split("|");
-  const r = await fetch(`${API_URL}/api/upload-audio`, {
-    method: "POST",
-    headers: { "content-type": "application/octet-stream", ...(tok ? { authorization: `Bearer ${tok}`, "x-wallet": wallet } : {}) },
-    body: blob,
-  });
-  const j = (await r.json().catch(() => ({}))) as { ok?: boolean; path?: string; error?: string };
-  if (!j.ok || !j.path) throw new Error(j.error || "error");
-  return { path: j.path, bytes: blob.size };
+  const path = await postMedia("/api/upload-audio", authHeaders(token), blob);
+  return { path, bytes: blob.size };
 }
 
 export function fileErr(e: unknown, ru: boolean): string {

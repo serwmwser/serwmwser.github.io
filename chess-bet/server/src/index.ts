@@ -800,7 +800,7 @@ const server = http.createServer((req, res) => {
   if (url.pathname.startsWith("/api/dm/")) { handleDm(req, res, url, viewerOf(req)).catch(() => { if (!res.headersSent) res.writeHead(500); res.end(); }); return; }
   if (url.pathname.startsWith("/api/mail/")) { handleMail(req, res, url, viewerOf(req)).catch(() => { if (!res.headersSent) res.writeHead(500); res.end(); }); return; }
   if (url.pathname.startsWith("/api/publish/")) { handlePublish(req, res, url, viewerOf(req)).catch(() => { if (!res.headersSent) res.writeHead(500); res.end(); }); return; }
-  if (parts[0] === "media" || url.pathname === "/api/upload" || url.pathname === "/api/upload-voice" || url.pathname === "/api/upload-video" || url.pathname === "/api/upload-file") { handleMedia(req, res, url, viewerOf(req)).catch(() => { if (!res.headersSent) res.writeHead(500); res.end(); }); return; }
+  if (parts[0] === "media" || url.pathname === "/api/upload" || url.pathname === "/api/upload-voice" || url.pathname === "/api/upload-video" || url.pathname === "/api/upload-audio" || url.pathname === "/api/upload-file") { handleMedia(req, res, url, viewerOf(req)).catch(() => { if (!res.headersSent) res.writeHead(500); res.end(); }); return; }
   if (parts[0] === "api") { handleSocial(req, res, url).catch(() => { if (!res.headersSent) res.writeHead(500); res.end(); }); return; }
   if (parts[0] === "tg") {
     if (req.method === "GET" && parts[1] === "status") return out(tgStatus(url.searchParams.get("addr") ?? ""));

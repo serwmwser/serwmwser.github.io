@@ -15,24 +15,35 @@ export type CPostInput = { id?: number; community: string; text: string; photos:
 
 async function call<T>(path: string, token: string, post?: unknown): Promise<T> {
   const [wallet, tok] = (token || "").split("|");
-  const r = await fetch(`${API_URL}${path}`, {
-    method: post !== undefined ? "POST" : "GET",
-    cache: "no-store",
-    headers: {
-      ...(post !== undefined ? { "content-type": "application/json" } : {}),
-      ...(tok ? { authorization: `Bearer ${tok}`, "x-wallet": wallet } : {}),
-    },
-    body: post !== undefined ? JSON.stringify(post) : undefined,
-  });
-  const j = (await r.json().catch(() => ({}))) as { ok?: boolean; error?: string } & T;
-  if (!j.ok) throw new Error(j.error || "error");
+  let r: Response;
+  try {
+    r = await fetch(`${API_URL}${path}`, {
+      method: post !== undefined ? "POST" : "GET",
+      cache: "no-store",
+      headers: {
+        ...(post !== undefined ? { "content-type": "application/json" } : {}),
+        ...(tok ? { authorization: `Bearer ${tok}`, "x-wallet": wallet } : {}),
+      },
+      body: post !== undefined ? JSON.stringify(post) : undefined,
+    });
+  } catch { throw new Error("network"); }
+  const raw = await r.text().catch(() => "");
+  let j: { ok?: boolean; error?: string } & T;
+  try { j = JSON.parse(raw); } catch { j = {} as { ok?: boolean; error?: string } & T; }
+  // Ответ без JSON (например, прокси вернул HTML) — сообщаем код HTTP, а не «error»
+  if (!j.ok) throw new Error(j.error || (r.status === 401 ? "auth" : `http_${r.status}`));
   return j;
 }
 
 /** Лента постов сообщества, новые сверху; before = id последнего загруженного поста (для «Показать ещё») */
 export const listCPosts = (community: string, token = "", before = 0) =>
   call<CPostList & { ok: true }>(`/api/cposts?community=${encodeURIComponent(community)}${before ? `&before=${before}` : ""}`, token);
-export const saveCPost = (token: string, d: CPostInput) => call<{ post: CPost }>("/api/cposts/save", token, d).then((r) => r.post);
+export const saveCPost = (token: string, d: CPostInput) =>
+  call<{ post?: CPost }>("/api/cposts/save", token, d).then((r) => {
+    // Старый сервер может ответить ok без поста — не роняем публикацию TypeError-ом
+    if (!r.post || typeof r.post.id !== "number") throw new Error("error");
+    return r.post;
+  });
 export const deleteCPost = (token: string, id: number) => call<{ ok: true }>("/api/cposts/delete", token, { id });
 export const likeCPost = (token: string, id: number) => call<{ liked: boolean; likes: number }>("/api/cposts/like", token, { id });
 export const listCComments = (post: number, token = "", after = 0) =>
@@ -62,8 +73,24 @@ const ERRORS: Record<string, [string, string]> = {
   slow_down: ["Слишком часто. Подождите немного", "Too many posts. Please wait a little"],
   too_many_links: ["В комментарии не больше двух ссылок", "At most two links in a comment"],
   too_big: ["Слишком большой пост", "The post is too large"],
+  bad_file: ["Сервер не принял фото: нужен JPG, PNG или WebP. Сохраните фото в JPG и повторите.", "The server rejected the photo: JPG, PNG or WebP needed. Save it as JPG and try again."],
+  bad_type: ["Фото не принято: нужен JPG, PNG или WebP.", "The photo was rejected: use JPG, PNG or WebP."],
+  bad_json: ["Сервер HiMeet не принял запрос или файл. Обновите страницу и повторите.", "The HiMeet server could not read the request or the file. Reload the page and try again."],
+  network: ["Нет связи с сервером HiMeet. Проверьте интернет и попробуйте ещё раз.", "Cannot reach the HiMeet server. Check your connection and try again."],
+  server: ["Сервер HiMeet временно не смог сохранить публикацию. Попробуйте ещё раз через минуту.", "The HiMeet server could not save the post right now. Try again in a minute."],
+  expired: ["Сессия истекла — войдите в HiMeet заново.", "Your session expired — sign in to HiMeet again."],
+  banned: ["Аккаунт заблокирован.", "The account is blocked."],
+};
+/** Код ошибки, который не жалко показать человеку: короткий ASCII-код сервера или http_500 */
+const safeCode = (e: unknown) => {
+  const m = e instanceof Error ? e.message : "";
+  return /^[a-z0-9_]{1,40}$|^http_\d{3}$/.test(m) && m !== "error" ? m : "";
 };
 export const cpostError = (e: unknown, ru: boolean) => {
-  const t = ERRORS[e instanceof Error ? e.message : ""];
-  return t ? (ru ? t[0] : t[1]) : ru ? "Не получилось. Попробуйте ещё раз." : "Something went wrong. Please try again.";
+  const m = e instanceof Error ? e.message : "";
+  const key = ERRORS[m] ? m : m === "error" ? "server" : /^http_5\d\d$/.test(m) ? "server" : m === "http_413" ? "too_big" : "";
+  const t = ERRORS[key];
+  if (t) return ru ? t[0] : t[1];
+  const c = safeCode(e);
+  return ru ? `Не получилось. Попробуйте ещё раз.${c ? ` (код: ${c})` : ""}` : `Something went wrong. Please try again.${c ? ` (code: ${c})` : ""}`;
 };

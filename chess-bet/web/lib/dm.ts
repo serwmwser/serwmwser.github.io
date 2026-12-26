@@ -10,17 +10,22 @@ export type DmThread = { peer: { name: string; avatar: string }; messages: DmMsg
 
 async function call<T>(path: string, token: string, post?: unknown): Promise<T> {
   const [wallet, tok] = token.split("|");
-  const r = await fetch(`${API_URL}${path}`, {
-    method: post !== undefined ? "POST" : "GET",
-    cache: "no-store",
-    headers: {
-      ...(post !== undefined ? { "content-type": "application/json" } : {}),
-      ...(tok ? { authorization: `Bearer ${tok}`, "x-wallet": wallet } : {}),
-    },
-    body: post !== undefined ? JSON.stringify(post) : undefined,
-  });
-  const j = (await r.json()) as { ok: boolean; error?: string } & T;
-  if (!j.ok) throw new Error(j.error || "error");
+  let r: Response;
+  try {
+    r = await fetch(`${API_URL}${path}`, {
+      method: post !== undefined ? "POST" : "GET",
+      cache: "no-store",
+      headers: {
+        ...(post !== undefined ? { "content-type": "application/json" } : {}),
+        ...(tok ? { authorization: `Bearer ${tok}`, "x-wallet": wallet } : {}),
+      },
+      body: post !== undefined ? JSON.stringify(post) : undefined,
+    });
+  } catch { throw new Error("network"); }
+  const raw = await r.text().catch(() => "");
+  let j: { ok?: boolean; error?: string } & T;
+  try { j = JSON.parse(raw); } catch { j = {} as { ok?: boolean; error?: string } & T; }
+  if (!j.ok) throw new Error(j.error || (r.status === 401 ? "auth" : `http_${r.status}`));
   return j;
 }
 

@@ -6,6 +6,7 @@ import { useApp } from "@/lib/ctx";
 import Recorder from "./Recorder";
 import Preview, { type PreviewHandle } from "./Preview";
 import PublishPanel from "./PublishPanel";
+import AiPanel from "./AiPanel";
 import { CaptionPanel, CoverPanel, FramePanel, ImagesPanel, SourcePanel, TextsPanel, TrimPanel, VoicePanel } from "./EditPanels";
 import { MAX_CLIP, clipLength, newProject, withSource, type SourceVideo, type VideoProject } from "./types";
 import { fmtTime, isVideoFile, loadVideoMeta } from "./meta";
@@ -20,6 +21,7 @@ const TABS = [
   { id: "voice", t: "Озвучка", icon: "🎙" },
   { id: "cover", t: "Обложка", icon: "📸" },
   { id: "caption", t: "Описание", icon: "📝" },
+  { id: "ai", t: "ИИ", icon: "✨" },
   { id: "publish", t: "Публикация", icon: "🚀" },
 ] as const;
 type TabId = (typeof TABS)[number]["id"];
@@ -277,7 +279,7 @@ export default function Studio() {
               <button key={t.id} type="button" role="tab" id={`studio-tab-${t.id}`} aria-selected={tab === t.id} aria-controls="studio-panel"
                 onClick={() => setTab(t.id)}
                 className={`rounded-xl px-3 py-2 text-xs font-semibold transition ${tab === t.id ? "bg-emerald-500 text-white" : "bg-black/5 hover:bg-black/10 dark:bg-white/10 dark:hover:bg-white/15"}`}>
-                <span aria-hidden="true" className="mr-1">{t.icon}</span>{ru ? t.t : ({ Исходник: "Source", Обрезка: "Trim", Кадр: "Frame", Титры: "Text", Картинки: "Images", Озвучка: "Voice", Обложка: "Cover", Описание: "Caption", Публикация: "Publish" } as Record<string, string>)[t.t]}
+                <span aria-hidden="true" className="mr-1">{t.icon}</span>{ru ? t.t : ({ Исходник: "Source", Обрезка: "Trim", Кадр: "Frame", Титры: "Text", Картинки: "Images", Озвучка: "Voice", Обложка: "Cover", Описание: "Caption", ИИ: "AI", Публикация: "Publish" } as Record<string, string>)[t.t]}
               </button>
             ))}
           </div>
@@ -299,6 +301,7 @@ export default function Studio() {
             {tab === "voice" && <VoicePanel project={project} ru={ru} onPatch={patch} />}
             {tab === "cover" && <CoverPanel project={project} ru={ru} busy={false} onCapture={() => void onCoverCapture()} onFile={onCoverFile} onClear={() => patch({ cover: null })} />}
             {tab === "caption" && <CaptionPanel project={project} ru={ru} onPatch={patch} />}
+            {tab === "ai" && <AiPanel project={project} onPatch={patch} />}
             {tab === "publish" && (
               <PublishPanel project={project} onPublished={(info) => {
                 patch({ published: info });

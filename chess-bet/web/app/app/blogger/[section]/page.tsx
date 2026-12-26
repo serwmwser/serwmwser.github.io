@@ -10,7 +10,7 @@ export const metadata: Metadata = {
   robots: { index: false, follow: false },
 };
 
-const SECTIONS = ["dashboard", "content", "publish", "analytics", "accounts", "settings"] as const;
+const SECTIONS = ["dashboard", "content", "communities", "analytics", "publish", "accounts", "settings"] as const;
 
 export function generateStaticParams() {
   return SECTIONS.map(section => ({ section }));

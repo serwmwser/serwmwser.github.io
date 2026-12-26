@@ -4,6 +4,9 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { ASPECTS, MAX_CLIP, clipLength, overlayId, type ImageOverlay, type TextOverlay, type VideoProject } from "./types";
 import { audioDuration, audioRecorderFormat, cameraError, fmtSize, fmtTime, isAudioFile } from "./meta";
+import { useApp } from "@/lib/ctx";
+import { useSocial } from "@/lib/social";
+import { contextOf, generateAi, viaLabel, type AiKind } from "./ai";
 
 type Patch = (p: Partial<VideoProject>) => void;
 
@@ -369,6 +372,32 @@ export function CoverPanel({ project, ru, busy, onCapture, onFile, onClear }: {
 // ─── Описание ───────────────────────────────────────────────────────────────
 
 export function CaptionPanel({ project, ru, onPatch }: { project: VideoProject; ru: boolean; onPatch: Patch }) {
+  const { toast } = useApp();
+  const { token } = useSocial();
+  const [aiBusy, setAiBusy] = useState<"" | AiKind>("");
+  const [aiErr, setAiErr] = useState("");
+  const abortRef = useRef<AbortController | null>(null);
+  useEffect(() => () => { abortRef.current?.abort(); }, []);
+
+  const aiCaption = async (kind: "caption" | "hashtags") => {
+    if (aiBusy) return;
+    if (kind === "caption" && project.caption.trim() && !window.confirm(ru ? "Заменить текущее описание сгенерированным?" : "Replace the current caption with the generated one?")) return;
+    setAiErr("");
+    setAiBusy(kind);
+    const ac = new AbortController();
+    abortRef.current = ac;
+    try {
+      const r = await generateAi(kind, contextOf({ title: project.title, caption: project.caption, aspect: project.aspect, duration: clipLength(project) }), { ru, token, signal: ac.signal });
+      if (kind === "caption") onPatch({ caption: r.text.slice(0, 1500) });
+      else onPatch({ caption: `${project.caption.trim()} ${r.text}`.trim().slice(0, 1500) });
+      toast(r.note || `${ru ? "Готово" : "Done"} · ${viaLabel(r.via, ru)}`, r.via === "local" && r.note ? "err" : "ok");
+    } catch {
+      if (!ac.signal.aborted) setAiErr(ru ? "ИИ не ответил. Попробуйте ещё раз или откройте вкладку «ИИ»." : "The AI did not answer. Try again or open the AI tab.");
+    } finally {
+      setAiBusy("");
+    }
+  };
+
   return (
     <div className="space-y-3">
       <label className="block text-xs font-semibold opacity-70">
@@ -379,8 +408,18 @@ export function CaptionPanel({ project, ru, onPatch }: { project: VideoProject; 
         <span className="flex justify-between gap-2"><span>{ru ? "Описание к публикации" : "Post description"}</span><span className="font-normal tabular-nums">{project.caption.length} / 1500</span></span>
         <textarea value={project.caption} maxLength={1500} rows={6} onChange={(e) => onPatch({ caption: e.target.value })} placeholder={ru ? "О чём ролик, призыв подписаться, хештеги: #shorts #reels #tiktok" : "What the video is about, a call to follow, hashtags: #shorts #reels #tiktok"} className={`${INPUT} mt-1 resize-y`} />
       </label>
+      <div className="flex flex-wrap items-center gap-2">
+        <button type="button" onClick={() => void aiCaption("caption")} disabled={!!aiBusy} className="btn btn-primary px-3 py-2 text-xs" aria-busy={aiBusy === "caption"}>
+          {aiBusy === "caption" ? (ru ? "ИИ пишет…" : "AI is writing…") : `✨ ${ru ? "Сгенерировать описание" : "Generate caption"}`}
+        </button>
+        <button type="button" onClick={() => void aiCaption("hashtags")} disabled={!!aiBusy} className="btn btn-ghost px-3 py-2 text-xs" aria-busy={aiBusy === "hashtags"}>
+          {aiBusy === "hashtags" ? (ru ? "Подбираем…" : "Picking…") : `# ${ru ? "Добавить хештеги" : "Add hashtags"}`}
+        </button>
+        <span className="text-[11px] opacity-65">{ru ? "Бесплатно, без ключа" : "Free, no key"}</span>
+      </div>
+      {aiErr && <p role="alert" className="rounded-xl border border-red-400/40 bg-red-500/10 p-3 text-sm">{aiErr}</p>}
       <p className="text-xs opacity-65">
-        {ru ? "Этот текст уходит в пост сообщества HiMeet. В разделе «Публикация» его можно скопировать одной кнопкой и вставить в описание YouTube Shorts, TikTok или Reels." : "This text goes into the HiMeet community post. In the Publish tab you can copy it with one button and paste it into the description on YouTube Shorts, TikTok or Reels."}
+        {ru ? "Этот текст уходит в пост сообщества HiMeet. В разделе «Публикация» его можно скопировать одной кнопкой и вставить в описание YouTube Shorts, TikTok или Reels. Больше вариантов — во вкладке «ИИ»." : "This text goes into the HiMeet community post. In the Publish tab you can copy it with one button and paste it into the description on YouTube Shorts, TikTok or Reels. More options are in the AI tab."}
       </p>
     </div>
   );

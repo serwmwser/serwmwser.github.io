@@ -308,7 +308,7 @@ export async function handleCalls(req: http.IncomingMessage, res: http.ServerRes
     if (p === "/api/calls/online") {
       const u = userByName(String(url.searchParams.get("name") ?? ""));
       if (!u || u.banned || u.addr === viewer || blocked(viewer, u.addr) || blocked(u.addr, viewer)) return out(200, { ok: true, online: false, busy: false });
-      return out(200, { ok: true, online: online.has(u.addr) || hasPush(u.addr), site: online.has(u.addr), busy: byUser.has(u.addr) }); // с включёнными уведомлениями дозвониться можно и при закрытом сайте
+      return out(200, { ok: true, online: online.has(u.addr), site: online.has(u.addr), busy: byUser.has(u.addr) }); // push-доступность не означает, что пользователь сейчас в сети
     }
     if (p === "/api/calls/history") {
       const rows = db.prepare("SELECT id,a,b,started,secs,reason FROM call_log WHERE a=@me OR b=@me ORDER BY ended DESC LIMIT 20").all({ me: viewer }) as { id: string; a: string; b: string; started: number; secs: number; reason: string }[];

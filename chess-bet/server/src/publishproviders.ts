@@ -258,6 +258,9 @@ const instagram: OAuthProvider = {
 
 const VK_AUTH = "https://id.vk.ru/authorize";
 const VK_TOKEN = "https://id.vk.ru/oauth2/auth";
+const VK_LEGACY_AUTH = "https://oauth.vk.com/authorize";
+const VK_LEGACY_TOKEN = "https://oauth.vk.com/access_token";
+const VK_LEGACY_SCOPE = "video,wall,offline";
 const VK_USER_INFO = "https://id.vk.ru/oauth2/user_info";
 const VK_API = "https://api.vk.com/method";
 const VK_V = "5.199";
@@ -266,6 +269,27 @@ const VK_SCOPE = "vkid.personal_info video wall offline";
 type OAuthExchangeContext = { deviceId?: string; state?: string };
 
 async function vkExchange(code: string, redirectUri: string, verifier: string, context?: OAuthExchangeContext): Promise<ConnectResult> {
+  if ((process.env.VK_OAUTH_MODE || "id").trim().toLowerCase() === "legacy") {
+    const params = new URLSearchParams({
+      client_id: process.env.VK_CLIENT_ID!,
+      client_secret: process.env.VK_CLIENT_SECRET!,
+      code,
+      redirect_uri: redirectUri,
+    });
+    const res = await req(`${VK_LEGACY_TOKEN}?${params.toString()}`, {}, "VK OAuth");
+    const j = await tokenJson(res, "VK OAuth");
+    const profileRes = await req(`${VK_API}/users.get?${q({ access_token: j.access_token, v: VK_V })}`, {}, "VK profile");
+    const profileJson = await body(profileRes);
+    if (!profileRes.ok || profileJson.error) fail("VK profile", profileRes, profileJson);
+    const user = Array.isArray(profileJson.response) ? profileJson.response[0] : null;
+    const accountId = String(user?.id || j.user_id || "");
+    const name = [user?.first_name, user?.last_name].filter(Boolean).join(" ").trim() || "VK";
+    if (!accountId) throw new PublishError("oauth", "VK OAuth не вернул идентификатор пользователя");
+    return {
+      name, accountId, scopes: VK_LEGACY_SCOPE, accessToken: j.access_token,
+      expiresAt: expiresAt(j.expires_in), meta: { authMode: "legacy" },
+    };
+  }
   const deviceId = String(context?.deviceId || "");
   const state = String(context?.state || "");
   if (!deviceId || !state || !verifier) throw new PublishError("oauth", "VK ID: отсутствуют параметры PKCE или device_id");
@@ -286,6 +310,7 @@ async function vkExchange(code: string, redirectUri: string, verifier: string, c
 async function vkRefresh(refreshToken: string, row?: AccountRow): Promise<TokenSet> {
   let meta: Record<string, unknown> = {};
   try { meta = JSON.parse(row?.meta_json || "{}"); } catch { meta = {}; }
+  if (meta.authMode === "legacy") throw new PublishError("reauth", "VK OAuth: подключите аккаунт повторно");
   const deviceId = String(meta.deviceId || "");
   if (!deviceId) throw new PublishError("reauth", "VK ID: отсутствует device_id — подключите VK заново");
   const state = crypto.randomBytes(24).toString("base64url");
@@ -317,7 +342,9 @@ async function vkUpload(_target: TargetId, token: string, path: string, c: Uploa
 }
 
 const vk: OAuthProvider = {
-  authorizeUrl: (state, redirectUri, verifier = "") => `${VK_AUTH}?${q({ client_id: process.env.VK_CLIENT_ID!, redirect_uri: redirectUri, response_type: "code", scope: VK_SCOPE, state, code_challenge: crypto.createHash("sha256").update(verifier).digest("base64url"), code_challenge_method: "s256" })}`,
+  authorizeUrl: (state, redirectUri, verifier = "") => (process.env.VK_OAUTH_MODE || "id").trim().toLowerCase() === "legacy"
+    ? `${VK_LEGACY_AUTH}?${q({ client_id: process.env.VK_CLIENT_ID!, redirect_uri: redirectUri, response_type: "code", scope: VK_LEGACY_SCOPE, state, v: VK_V })}`
+    : `${VK_AUTH}?${q({ client_id: process.env.VK_CLIENT_ID!, redirect_uri: redirectUri, response_type: "code", scope: VK_SCOPE, state, code_challenge: crypto.createHash("sha256").update(verifier).digest("base64url"), code_challenge_method: "s256" })}`,
   exchange: vkExchange,
   refresh: vkRefresh,
   upload: vkUpload,

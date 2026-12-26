@@ -67,11 +67,11 @@ function StudioView() {
   const ru = lang === "ru";
   return (
     <section className="rounded-2xl border bg-white p-4 shadow-sm sm:p-5 dark:bg-slate-950">
-      <h2 className="text-lg font-extrabold">{ru ? "Блогер-студия: ролик до 1 минуты" : "Blogger Studio: a video of up to 1 minute"}</h2>
+      <h2 className="text-lg font-extrabold">{ru ? "Блогер-студия: видео, музыка и сообщения" : "Blogger Studio: video, music and voice messages"}</h2>
       <p className="mt-1 max-w-3xl text-sm opacity-70">
         {ru
-          ? "Запишите ролик с камеры или загрузите готовое видео, добавьте титры, картинки и озвучку, соберите его прямо на устройстве и опубликуйте в сообщество HiMeet. Во вкладке «ИИ» — бесплатный помощник: описание, хештеги, идеи и сценарий. Черновики хранятся только в этом браузере."
-          : "Record with the camera or upload a ready video, add text, stickers and voiceover, render it on your device and publish it to a HiMeet community. The AI tab is a free assistant for captions, hashtags, ideas and scripts. Drafts are stored in this browser only."}
+          ? "Создайте видео до 1 минуты, 15 минут или 3 часов — с камеры или из готового файла, — а также музыку, песню или голосовое сообщение до тех же лимитов. Добавьте титры, картинки и звук, соберите всё прямо на устройстве и опубликуйте в сообщество HiMeet. Во вкладке «ИИ» — бесплатный помощник: описание, хештеги, идеи и сценарий. Черновики хранятся только в этом браузере."
+          : "Create video up to 1 minute, 15 minutes or 3 hours — from the camera or a ready file — and music, songs or voice messages up to the same limits. Add text, stickers and audio, render it on your device and publish it to a HiMeet community. The AI tab is a free assistant for captions, hashtags, ideas and scripts. Drafts are stored in this browser only."}
       </p>
       <div className="mt-4"><Studio /></div>
     </section>

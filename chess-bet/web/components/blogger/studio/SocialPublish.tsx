@@ -164,6 +164,29 @@ export default function SocialPublish({ project }: { project: VideoProject }) {
     } finally { setBusy(""); }
   };
 
+  // StarMaker не открывает API загрузки: собираем ролик 9:16 в браузере и отдаём файл для загрузки в приложении.
+  const hasStarMaker = (status?.platforms ?? []).some((p) => p.id === "starmaker" && p.kind === "manual");
+  const doStarMaker = async () => {
+    const pr = projectRef.current;
+    if (!pr.source) { setErr(ru ? "Сначала запишите или загрузите видео в студии." : "Record or upload a video in the studio first."); return; }
+    setErr("");
+    setBusy("render"); setRendering("9:16"); setProgress(0);
+    const ac = new AbortController();
+    abortRef.current = ac;
+    try {
+      const r = await exportProject(pr, { aspect: "9:16", signal: ac.signal, onProgress: setProgress, monitor: false });
+      const url = URL.createObjectURL(r.blob);
+      const a = document.createElement("a");
+      a.href = url; a.download = `himeet-starmaker-${pr.id.slice(0, 6)}.${r.ext}`;
+      document.body.appendChild(a); a.click(); a.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 30_000);
+      toast(ru ? "Файл для StarMaker сохранён" : "StarMaker file saved", "ok");
+      window.open("https://www.starmakerstudios.com/", "_blank", "noopener,noreferrer");
+    } catch (e) {
+      setErr(exportError(e, ru));
+    } finally { abortRef.current = null; setRendering(""); setProgress(0); setBusy(""); }
+  };
+
   const cancelJob = async (id: string) => {
     if (!token) return;
     try { await cancelPublishJob(token, id); refreshJobs(); }
@@ -199,7 +222,7 @@ export default function SocialPublish({ project }: { project: VideoProject }) {
             <fieldset className="mt-3">
               <legend className="text-sm font-semibold">{ru ? "Куда публиковать" : "Where to publish"}</legend>
               <div className="mt-2 grid gap-2 sm:grid-cols-2">
-                {targets.map((t) => {
+                {targets.filter((t) => t.platform !== "starmaker").map((t) => {
                   const on = connected.has(t.platform);
                   const platform = status.platforms.find((p) => p.id === t.platform);
                   return (
@@ -262,6 +285,18 @@ export default function SocialPublish({ project }: { project: VideoProject }) {
                 </li>
               ))}
             </ul>
+          )}
+
+          {hasStarMaker && (
+            <div className="mt-4 rounded-xl border bg-violet-500/5 p-3">
+              <h4 className="text-sm font-bold">{ru ? "★ StarMaker: песни и онлайн-выступления" : "★ StarMaker: songs and live performances"}</h4>
+              <p className="mt-1 text-xs leading-relaxed opacity-75">
+                {ru ? "StarMaker не принимает загрузку через API. Студия соберёт ролик 9:16 в браузере и сохранит его файлом — загрузите файл в приложении StarMaker. Песню или голосовое сообщение создайте во вкладке «Музыка и сообщения» и скачайте там же." : "StarMaker does not accept uploads via an API. The studio renders a 9:16 clip in your browser and saves it as a file — upload it in the StarMaker app. Songs and voice messages are made in the Music & messages tab and downloaded there."}
+              </p>
+              <button type="button" onClick={() => void doStarMaker()} disabled={busy !== "" || !project.source} className="btn btn-ghost mt-2">
+                {busy === "render" && rendering === "9:16" ? (ru ? "Готовим ролик…" : "Rendering…") : (ru ? "★ Подготовить для StarMaker" : "★ Prepare for StarMaker")}
+              </button>
+            </div>
           )}
 
           {pending.length > 0 && (

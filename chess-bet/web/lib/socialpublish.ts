@@ -4,8 +4,8 @@ import { API_URL } from "./config";
 import { tokenFor } from "./social";
 import { ensureToken } from "./session";
 
-export type PublishPlatformId = "youtube" | "tiktok" | "instagram" | "vk" | "telegram" | "max" | "x" | "pinterest" | "twitch";
-export type PublishTargetId = "youtube" | "youtube_shorts" | "tiktok" | "instagram" | "vk" | "telegram" | "max" | "x" | "pinterest" | "twitch";
+export type PublishPlatformId = "youtube" | "tiktok" | "instagram" | "vk" | "telegram" | "max" | "x" | "pinterest" | "twitch" | "starmaker";
+export type PublishTargetId = "youtube" | "youtube_shorts" | "tiktok" | "instagram" | "vk" | "telegram" | "max" | "x" | "pinterest" | "twitch" | "starmaker";
 export type PublishAspect = "9:16" | "16:9";
 
 export type PublishBoard = { id: string; name: string };
@@ -14,7 +14,7 @@ export type PublishAccount = {
   connectedAt: number; expiresAt: number; status: string; statusText: string;
 };
 export type PublishPlatform = {
-  id: PublishPlatformId; title: string; kind: "oauth" | "target" | "unsupported"; needsTarget: boolean; targetHint: string;
+  id: PublishPlatformId; title: string; kind: "oauth" | "target" | "unsupported" | "manual"; needsTarget: boolean; targetHint: string;
   configured: boolean; connected: boolean; account: PublishAccount | null;
 };
 export type PublishTarget = { id: PublishTargetId; platform: PublishPlatformId; aspect: PublishAspect; title: string };

@@ -13,24 +13,25 @@ export type Aspect = "9:16" | "16:9";
 export type AspectKey = "portrait" | "landscape";
 
 /** Площадки, к которым подключается аккаунт (одна запись на площадку у пользователя). */
-export const ACCOUNT_PLATFORMS = ["youtube", "tiktok", "instagram", "vk", "telegram", "max", "x", "pinterest", "twitch"] as const;
+export const ACCOUNT_PLATFORMS = ["youtube", "tiktok", "instagram", "vk", "telegram", "max", "x", "pinterest", "twitch", "starmaker"] as const;
 export type PlatformId = (typeof ACCOUNT_PLATFORMS)[number];
 
 /** Куда именно публикуется ролик: у YouTube два формата (16:9 и Shorts 9:16). */
-export const TARGETS = ["youtube", "youtube_shorts", "tiktok", "instagram", "vk", "telegram", "max", "x", "pinterest", "twitch"] as const;
+export const TARGETS = ["youtube", "youtube_shorts", "tiktok", "instagram", "vk", "telegram", "max", "x", "pinterest", "twitch", "starmaker"] as const;
 export type TargetId = (typeof TARGETS)[number];
 
 export const TARGET_PLATFORM: Record<TargetId, PlatformId> = {
   youtube: "youtube", youtube_shorts: "youtube", tiktok: "tiktok", instagram: "instagram", vk: "vk",
-  telegram: "telegram", max: "max", x: "x", pinterest: "pinterest", twitch: "twitch",
+  telegram: "telegram", max: "max", x: "x", pinterest: "pinterest", twitch: "twitch", starmaker: "starmaker",
 };
 export const TARGET_ASPECT: Record<TargetId, Aspect> = {
   youtube: "16:9", youtube_shorts: "9:16", tiktok: "9:16", instagram: "9:16", vk: "9:16",
-  telegram: "9:16", max: "9:16", x: "9:16", pinterest: "9:16", twitch: "9:16",
+  telegram: "9:16", max: "9:16", x: "9:16", pinterest: "9:16", twitch: "9:16", starmaker: "9:16",
 };
 
-/** oauth — вход через сайт площадки; target — бот + chat id канала; unsupported — площадка не принимает видео через API. */
-export type PlatformKind = "oauth" | "target" | "unsupported";
+/** oauth — вход через сайт площадки; target — бот + chat id канала; unsupported — площадка не принимает видео через API;
+ *  manual — у площадки нет публичного API загрузки: студия готовит файл, а пользователь загружает его в приложении площадки. */
+export type PlatformKind = "oauth" | "target" | "unsupported" | "manual";
 export const PLATFORM_META: Record<PlatformId, { kind: PlatformKind; title: string; needsTarget: boolean; targetHint?: string; env?: [string, string] }> = {
   youtube: { kind: "oauth", title: "YouTube", needsTarget: false, env: ["YT_CLIENT_ID", "YT_CLIENT_SECRET"] },
   tiktok: { kind: "oauth", title: "TikTok", needsTarget: false, env: ["TIKTOK_CLIENT_KEY", "TIKTOK_CLIENT_SECRET"] },
@@ -41,9 +42,12 @@ export const PLATFORM_META: Record<PlatformId, { kind: PlatformKind; title: stri
   x: { kind: "oauth", title: "X (Twitter)", needsTarget: false, env: ["X_CLIENT_ID", "X_CLIENT_SECRET"] },
   pinterest: { kind: "oauth", title: "Pinterest", needsTarget: true, targetHint: "доска", env: ["PINTEREST_CLIENT_ID", "PINTEREST_CLIENT_SECRET"] },
   twitch: { kind: "unsupported", title: "Twitch", needsTarget: false },
+  // StarMaker (караоке и онлайн-выступления) не открывает публичного API загрузки: ролик 9:16 или песня готовятся в студии и загружаются в приложении StarMaker
+  starmaker: { kind: "manual", title: "StarMaker", needsTarget: false },
 };
 
 export function platformConfigured(p: PlatformId): boolean {
+  if (PLATFORM_META[p].kind === "manual") return true; // подключение на сервере не нужно: файл готовит студия
   const env = PLATFORM_META[p].env;
   if (!env || !env[0]) return false;
   return Boolean(process.env[env[0]] && (!env[1] || process.env[env[1]]));

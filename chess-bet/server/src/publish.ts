@@ -92,6 +92,7 @@ export async function runPublish(viewer: string, req: PublishRequest): Promise<R
     const base = { target, platform };
     try {
       if (PLATFORM_META[platform].kind === "unsupported") throw new PublishError("unsupported", `«${PLATFORM_META[platform].title}» не принимает готовые видео через API — только прямые трансляции`);
+      if (PLATFORM_META[platform].kind === "manual") throw new PublishError("manual", `«${PLATFORM_META[platform].title}» не принимает файлы через API: скачайте ролик кнопкой «Подготовить для StarMaker» в студии и загрузите его в приложении StarMaker.`);
       const row = getAccount(viewer, platform);
       if (!row || row.status !== "connected") throw new PublishError("not_connected", `«${PLATFORM_META[platform].title}» не подключён — подключите во вкладке «Аккаунты»`);
       if (PLATFORM_META[platform].needsTarget && !row.target) throw new PublishError("no_target", `Для «${PLATFORM_META[platform].title}» укажите ${PLATFORM_META[platform].targetHint || "канал"}`);
@@ -210,6 +211,7 @@ export async function handlePublish(req: IncomingMessage, res: ServerResponse, u
       if (!(ACCOUNT_PLATFORMS as readonly string[]).includes(platform)) return json(400, { ok: false, error: "bad_request", message: "Неизвестная площадка" });
       const meta = PLATFORM_META[platform];
       if (meta.kind === "unsupported") return json(400, { ok: false, error: "unsupported", message: `«${meta.title}» не принимает готовые видео через API — только прямые трансляции` });
+      if (meta.kind === "manual") return json(400, { ok: false, error: "manual", message: `«${meta.title}» не принимает файлы через API: подготовьте ролик в студии и загрузите его в приложении StarMaker` });
       if (!platformConfigured(platform)) return json(503, { ok: false, error: "not_configured", message: `«${meta.title}» ещё не настроен на сервере (нужны ключи площадки)` });
       if (meta.kind === "target") return json(200, await connectByTarget(viewer, platform, String(body.target || "")));
       const provider = OAUTH_PROVIDERS[platform];

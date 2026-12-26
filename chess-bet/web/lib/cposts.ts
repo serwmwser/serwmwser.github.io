@@ -1,5 +1,5 @@
 "use client";
-// Посты сообщества. Сервер: server/src/cposts.ts (маршруты /api/cposts/*). Пишет владелец сообщества или администратор.
+// Посты сообщества. Сервер: server/src/cposts.ts (маршруты /api/cposts/*). В общей ленте HiMeet писать может любой вошедший, в остальных сообществах — владелец, администратор и участники.
 import { API_URL } from "./config";
 
 export const CPOST_MAX_TEXT = 1500;
@@ -43,17 +43,21 @@ export const deleteCComment = (token: string, id: number) => call<{ count: numbe
 /** Ролик, загруженный файлом из «Блогер-студии» (/api/upload-video → /media/<hash>.mp4|.webmv); остальные значения поля video — встроенные плееры */
 export const MEDIA_VIDEO_RE = /^\/media\/[a-f0-9]{20}\.(mp4|webmv)$/;
 export const isMediaVideo = (v: string) => MEDIA_VIDEO_RE.test(v || "");
+/** Аудио из «Блогер-студии» (/api/upload-audio → /media/<hash>.mp3|.wav|.m4a|.ogg|.webm), хранится в том же поле video */
+export const MEDIA_AUDIO_RE = /^\/media\/[a-f0-9]{20}\.(mp3|wav|m4a|ogg|webm)$/;
+export const isMediaAudio = (v: string) => MEDIA_AUDIO_RE.test(v || "");
 
 /** Ссылка на видео принимается только с YouTube, Vimeo и RuTube (https) */
 export const isVideoLink = (u: string) => /^https:\/\/((www|m)\.)?(youtube\.com|youtu\.be|youtube-nocookie\.com|vimeo\.com|player\.vimeo\.com|rutube\.ru)\//i.test(u.trim());
 
 const ERRORS: Record<string, [string, string]> = {
   auth: ["Войдите в аккаунт", "Please sign in"],
-  forbidden: ["Писать могут участники сообщества", "Only community members can do this"],
+  forbidden: ["Писать могут участники сообщества (а в общей ленте HiMeet — любой вошедший)", "Only community members can post here (anyone signed in can post to the main HiMeet feed)"],
   not_found: ["Не найдено", "Not found"],
   empty: ["Добавьте текст, фото, видео или ссылку", "Add text, a photo, a video or a link"],
   bad_photos: ["Фото: не больше 3, загруженные или по ссылке https", "Photos: up to 3, uploaded or an https link"],
-  bad_video: ["Видео: ссылка на YouTube, Vimeo или RuTube (https)", "Video: a YouTube, Vimeo or RuTube link (https)"],
+  bad_video: ["Видео: ссылка на YouTube, Vimeo или RuTube (https) либо файл из студии", "Video: a YouTube, Vimeo or RuTube link (https), or a file from the studio"],
+  bad_audio: ["Сервер не принял аудиофайл. Пересоберите его.", "The server rejected the audio file. Render it again."],
   bad_link: ["Ссылка должна начинаться с https://", "The link must start with https://"],
   slow_down: ["Слишком часто. Подождите немного", "Too many posts. Please wait a little"],
   too_many_links: ["В комментарии не больше двух ссылок", "At most two links in a comment"],

@@ -533,6 +533,7 @@ export async function uploadToPlatform(platform: PlatformId, target: TargetId, r
   if (platform === "telegram") return telegramUpload(target, token, path, c, row);
   if (platform === "max") return maxUpload(target, token, path, c, row);
   if (platform === "twitch") throw new PublishError("unsupported", "Twitch не принимает готовые видео через API — только прямые трансляции. Опубликуйте анонс вручную.");
+  if (platform === "starmaker") throw new PublishError("manual", "StarMaker не принимает файлы через API: скачайте ролик из студии и загрузите его в приложении StarMaker.");
   const provider = OAUTH_PROVIDERS[platform];
   if (!provider) throw new PublishError("unsupported", "Площадка пока не поддерживается");
   return provider.upload(target, token, path, c, row);

@@ -31,7 +31,7 @@ if (!(db.prepare("PRAGMA table_info(cposts)").all() as { name: string }[]).some(
 }
 
 const MAX_TEXT = 1500, MAX_PHOTOS = 3, PAGE = 20, MAX_COMMENT = 500, COMMENTS_PAGE = 30, DAY = 86400000;
-const MAIN = "himeet"; // в главном сообществе HiMeet посты пишет только владелец или администратор
+const MAIN = "himeet"; // в общей ленте HiMeet писать может любой вошедший; в остальных сообществах — владелец, администратор и участники с доступом
 const ADMINS = new Set((process.env.MOD_ADMIN || "").split(",").map((s) => s.trim().toLowerCase()).filter((s) => /^0x[0-9a-f]{40}$/.test(s)));
 const isAdm = (a: string) => !!a && ADMINS.has(a.toLowerCase());
 type Post = { id: number; community: string; text: string; photos: string; video: string; thumb: string; link: string; created: number; updated: number; deleted: number; author: string };
@@ -42,8 +42,10 @@ const cleanText = (s: unknown, max: number) =>
   String(s ?? "").replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F\u202A-\u202E]/g, "").replace(/\r/g, "").replace(/\n{3,}/g, "\n\n").trim().slice(0, max);
 const IMG_RE = /^(https:\/\/[^\s"'<>]{3,300}|\/media\/[A-Za-z0-9._-]{3,80})$/;
 const LINK_RE = /^https:\/\/[^\s"'<>]{4,300}$/;
-// Ролик «Блогер-студии» и его обложка — только файлы с нашего /media (см. server/src/media.ts, /api/upload-video)
+// Ролик, аудио «Блогер-студии» и обложка — только файлы с нашего /media (см. server/src/media.ts, /api/upload-video, /api/upload-audio)
 const MEDIA_VIDEO_RE = /^\/media\/[a-f0-9]{20}\.(mp4|webmv)$/;
+const MEDIA_AUDIO_RE = /^\/media\/[a-f0-9]{20}\.(mp3|wav|m4a|ogg|webm)$/;
+const MEDIA_LOCAL_RE = /^\/media\/[a-f0-9]{20}\.(mp4|webmv|mp3|wav|m4a|ogg|webm)$/;
 const MEDIA_THUMB_RE = /^\/media\/[a-f0-9]{20}\.(jpg|png|webp)$/;
 const communityRow = (slug: string) => db.prepare("SELECT slug, owner, visibility, status FROM communities WHERE slug=?").get(slug) as { slug: string; owner: string; visibility: string; status: string } | undefined;
 const canManage = (viewer: string, owner: string) => !!viewer && (isAdm(viewer) || (!!owner && owner.toLowerCase() === viewer.toLowerCase()));
@@ -110,8 +112,8 @@ export async function handleCposts(req: http.IncomingMessage, res: http.ServerRe
       const before = Number(url.searchParams.get("before")) || 0;
       const rows = db.prepare(POST_SQL + ` WHERE p.community=@s AND p.deleted=0 ${before ? "AND p.id<@b" : ""} ORDER BY p.id DESC LIMIT @n`)
         .all({ s: slug, v: viewer, b: before, n: PAGE + 1 }) as PostRow[];
-      // писать может владелец или участник (кроме главного сообщества): форму показываем только им
-      const canPost = manage || (slug !== MAIN && hasAccess(slug, viewer));
+      // писать может владелец, участник сообщества или любой вошедший — в общей ленте HiMeet (MAIN)
+      const canPost = manage || slug === MAIN || hasAccess(slug, viewer);
       return out(200, { ok: true, items: rows.slice(0, PAGE).map((r) => shape(r, viewer, manage)), manage, canPost, locked: false, more: rows.length > PAGE });
     }
     if (req.method === "POST" && p === "/api/cposts/save") {
@@ -128,24 +130,24 @@ export async function handleCposts(req: http.IncomingMessage, res: http.ServerRe
       const mgr = canManage(viewer, c.owner);
       if (old) { if (!mgr && !same(old.author, viewer)) return bad("forbidden", 403); }
       else if (!mgr) {
-        if (slug === MAIN || !hasAccess(slug, viewer)) return bad("forbidden", 403);
+        if (slug !== MAIN && !hasAccess(slug, viewer)) return bad("forbidden", 403);
         if (limited("cpm:" + viewer, 10, 3600000)) return bad("slow_down", 429);
       }
       const text = cleanText(m.text, MAX_TEXT);
       const photosIn = Array.isArray(m.photos) ? m.photos.map((x) => String(x ?? "").trim()).filter(Boolean) : [];
       if (photosIn.length > MAX_PHOTOS || photosIn.some((x) => !IMG_RE.test(x))) return bad("bad_photos");
       let video = "", thumb = "";
-      // Ролик из «Блогер-студии» приходит уже загруженным файлом /media/<hash>.mp4|.webmv — его может приложить любой участник с правом писать.
+      // Ролик или аудио из «Блогер-студии» приходит уже загруженным файлом /media/<hash>.(mp4|webmv|mp3|wav|m4a|ogg|webm) — его может приложить любой, кому можно писать.
       // Внешние ссылки (YouTube/Vimeo/RuTube) и ссылка-кнопка по-прежнему только у владельца сообщества.
       const vIn = String(m.video ?? "").trim();
-      if (MEDIA_VIDEO_RE.test(vIn)) { video = vIn; thumb = MEDIA_THUMB_RE.test(String(m.thumb ?? "").trim()) ? String(m.thumb).trim() : ""; }
+      if (MEDIA_VIDEO_RE.test(vIn) || MEDIA_AUDIO_RE.test(vIn)) { video = vIn; thumb = MEDIA_VIDEO_RE.test(vIn) && MEDIA_THUMB_RE.test(String(m.thumb ?? "").trim()) ? String(m.thumb).trim() : ""; }
       else if (mgr && vIn) { const pv = parseVideo(vIn); if (!pv) return bad("bad_video"); video = pv.url; thumb = pv.thumb; }
       else if (vIn) return bad("bad_video");
       let link = mgr ? String(m.link ?? "").trim() : "";
       if (mgr && link && !LINK_RE.test(link)) return bad("bad_link");
       // участник редактирует свой пост: встроенное видео и ссылку владельца не стираем; свой загруженный ролик можно заменить, но не стереть пустым полем
       if (!mgr && old && old.video) {
-        if (!MEDIA_VIDEO_RE.test(old.video)) { video = old.video; thumb = old.thumb; link = old.link; }
+        if (!MEDIA_LOCAL_RE.test(old.video)) { video = old.video; thumb = old.thumb; link = old.link; }
         else if (!video) { video = old.video; thumb = old.thumb; }
       }
       if (!text && !photosIn.length && !video && !link) return bad("empty");

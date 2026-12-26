@@ -5,13 +5,14 @@
 import { useCallback, useEffect, useState } from "react";
 import { useActiveAccount } from "thirdweb/react";
 import { useApp } from "@/lib/ctx";
+import { hrefForAppRoute } from "@/lib/routeRegistry";
 import {
   connectPublishPlatform, disconnectPublishPlatform, getPublishStatus, publishTokenFor, updatePublishTarget,
   type PublishPlatform, type PublishPlatformId, type PublishStatus,
 } from "@/lib/socialpublish";
 
 const ICONS: Record<PublishPlatformId, string> = {
-  youtube: "▶", tiktok: "♪", instagram: "◉", vk: "vk", telegram: "✈", max: "M", x: "𝕏", pinterest: "P", twitch: "◈",
+  youtube: "▶", tiktok: "♪", instagram: "◉", vk: "vk", telegram: "✈", max: "M", x: "𝕏", pinterest: "P", twitch: "◈", starmaker: "★",
 };
 
 export default function PlatformAccounts() {
@@ -107,19 +108,25 @@ export default function PlatformAccounts() {
           const acc = p.account;
           const boards = acc?.boards || [];
           const current = drafts[p.id] ?? (p.kind === "target" ? (acc?.target || "") : "");
-          const disabled = busy !== "" || !p.configured || p.kind === "unsupported";
+          const disabled = busy !== "" || !p.configured || p.kind === "unsupported" || p.kind === "manual";
           return (
             <article key={p.id} className="flex min-w-0 flex-col gap-2 rounded-2xl border bg-white p-4 shadow-sm dark:bg-slate-950">
               <header className="flex items-center gap-2">
                 <span aria-hidden="true" className="grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-violet-700 text-base font-bold text-white">{ICONS[p.id]}</span>
                 <h3 className="min-w-0 flex-1 truncate text-base font-extrabold">{p.title}</h3>
-                <span className={"shrink-0 rounded-full px-2 py-0.5 text-[11px] font-bold " + (p.connected ? "bg-emerald-500/15 text-emerald-800 dark:text-emerald-300" : p.configured && p.kind !== "unsupported" ? "bg-slate-500/10 opacity-75" : "bg-amber-500/15 text-amber-800 dark:text-amber-300")}>
-                  {p.connected ? (ru ? "Подключено" : "Connected") : p.kind === "unsupported" ? (ru ? "Недоступно" : "Unavailable") : !p.configured ? (ru ? "Не настроено" : "Not configured") : (ru ? "Не подключено" : "Not connected")}
+                <span className={"shrink-0 rounded-full px-2 py-0.5 text-[11px] font-bold " + (p.connected ? "bg-emerald-500/15 text-emerald-800 dark:text-emerald-300" : p.kind === "manual" ? "bg-sky-500/15 text-sky-800 dark:text-sky-300" : p.configured && p.kind !== "unsupported" ? "bg-slate-500/10 opacity-75" : "bg-amber-500/15 text-amber-800 dark:text-amber-300")}>
+                  {p.connected ? (ru ? "Подключено" : "Connected") : p.kind === "manual" ? (ru ? "Через приложение" : "Via the app") : p.kind === "unsupported" ? (ru ? "Недоступно" : "Unavailable") : !p.configured ? (ru ? "Не настроено" : "Not configured") : (ru ? "Не подключено" : "Not connected")}
                 </span>
               </header>
 
               {p.kind === "unsupported" && (
                 <p className="text-xs leading-relaxed opacity-70">{ru ? "Twitch не принимает готовые видео через API — только прямые трансляции. Ролик для Twitch можно скачать из студии." : "Twitch does not accept uploaded videos via its API — live streams only. Download the clip from the studio for Twitch."}</p>
+              )}
+              {p.kind === "manual" && (
+                <p className="text-xs leading-relaxed opacity-70">
+                  {ru ? "У StarMaker нет публичного API загрузки, поэтому подключение аккаунта не нужно. В студии нажмите «Подготовить для StarMaker» — ролик 9:16 или песня сохранятся файлом, а вы загрузите его в приложении StarMaker." : "StarMaker has no public upload API, so no account connection is needed. In the studio press “Prepare for StarMaker” — the 9:16 clip or song is saved as a file for you to upload in the StarMaker app."}{" "}
+                  <a href={hrefForAppRoute("blogger-publish")} className="font-semibold underline">{ru ? "Открыть студию" : "Open the studio"}</a>
+                </p>
               )}
               {p.kind !== "unsupported" && !p.configured && (
                 <p className="text-xs leading-relaxed opacity-70">{ru ? "Площадка ещё не подключена администратором HiMeet (нужны ключи приложения площадки на сервере)." : "Not enabled by the HiMeet admin yet (the platform's app keys are needed on the server)."}</p>

@@ -1,6 +1,6 @@
 "use client";
-// Мини-студия блогера: запись/загрузка ролика до 1 минуты, монтаж (склейка отрезков, титры, картинки, звуковые дорожки, ссылки, обложка),
-// сборка на устройстве и публикация в сообщество HiMeet. Черновики лежат в IndexedDB браузера.
+// Мини-студия блогера: ролик до 1 минуты, 15 минут или 3 часов либо аудио (песня, подкаст, голосовое сообщение) до 3 часов:
+// запись/загрузка, монтаж (склейка отрезков, титры, картинки, звуковые дорожки, ссылки, обложка), сборка на устройстве и публикация. Черновики лежат в IndexedDB браузера.
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useApp } from "@/lib/ctx";
 import Recorder from "./Recorder";
@@ -8,7 +8,7 @@ import Preview, { type PreviewHandle } from "./Preview";
 import PublishPanel from "./PublishPanel";
 import AiPanel from "./AiPanel";
 import { AudiosPanel, CaptionPanel, ClipsPanel, CoverPanel, FramePanel, ImagesPanel, LinksPanel, SourcePanel, TextsPanel } from "./EditPanels";
-import { MAX_CLIP, clipLength, newProject, withSource, type SourceVideo, type VideoProject } from "./types";
+import { LIMITS, clipLength, isAudioProject, limitOf, newProject, withSource, type ProjectKind, type ProjectLimit, type SourceVideo, type VideoProject } from "./types";
 import { fmtTime, isVideoFile, loadVideoMeta } from "./meta";
 import { listProjects, removeProject, saveProject, storageError } from "./db";
 
@@ -27,6 +27,11 @@ const TABS = [
   { id: "publish", t: "Публикация", icon: "🚀" },
 ] as const;
 type TabId = (typeof TABS)[number]["id"];
+// у аудио-проекта нет видео-дорожки: остаются звук, описание, ИИ, расписание и публикация
+const AUDIO_TABS: readonly TabId[] = ["voice", "caption", "ai", "schedule", "publish"];
+
+const limitLabel = (l: ProjectLimit, ru: boolean) =>
+  l === 60 ? (ru ? "до 1 минуты" : "up to 1 min") : l === 900 ? (ru ? "до 15 минут" : "up to 15 min") : (ru ? "до 3 часов" : "up to 3 hours");
 
 const openDate = (ms: number, ru: boolean) =>
   new Date(ms).toLocaleDateString(ru ? "ru-RU" : "en-GB", { day: "numeric", month: "short" });
@@ -36,8 +41,9 @@ const projectLabel = (p: VideoProject, ru: boolean) =>
 
 function projectMeta(p: VideoProject, ru: boolean) {
   const bits = [openDate(p.updatedAt, ru)];
-  if (p.source) bits.push(fmtTime(clipLength(p)));
-  bits.push(p.aspect);
+  if (p.source || isAudioProject(p)) bits.push(fmtTime(clipLength(p)));
+  if (p.kind === "audio") bits.push(ru ? "аудио" : "audio");
+  else bits.push(p.aspect);
   return bits.join(" · ");
 }
 
@@ -53,6 +59,8 @@ export default function Studio() {
   const [saved, setSaved] = useState<"idle" | "saving" | "saved" | "error">("idle");
   const [err, setErr] = useState("");
   const [armed, setArmed] = useState("");
+  const [newKind, setNewKind] = useState<ProjectKind>("video");
+  const [newLimit, setNewLimit] = useState<ProjectLimit>(60);
   const previewRef = useRef<PreviewHandle | null>(null);
   const curRef = useRef<VideoProject | null>(null);
   curRef.current = project;
@@ -113,12 +121,13 @@ export default function Studio() {
     setTab("source");
   };
 
-  const createNew = (startRecording = false) => {
+  const createNew = (startRecording = false, init: { kind?: ProjectKind; limit?: ProjectLimit } = {}) => {
+    const kind = init.kind ?? newKind;
     setArmed("");
     setErr("");
-    setProject(newProject());
-    setTab("source");
-    if (startRecording) setRecording(true);
+    setProject(newProject(Date.now(), { kind, limit: init.limit ?? newLimit }));
+    setTab(kind === "audio" ? "voice" : "source");
+    if (startRecording && kind === "video") setRecording(true);
   };
 
   const deleteProject = async (id: string) => {
@@ -143,7 +152,7 @@ export default function Studio() {
       const src: SourceVideo = { blob: file, name, duration: meta.duration, width: meta.width, height: meta.height };
       setProject((p) => (p ? withSource(p, src) : p));
       setTab("trim");
-      toast(ru ? "Видео добавлено — выберите отрезок до минуты." : "Video added — pick a segment of up to a minute.", "ok");
+      toast(ru ? "Видео добавлено — выберите отрезки на таймлайне." : "Video added — pick segments on the timeline.", "ok");
     } catch {
       toast(ru ? "Не удалось прочитать видео. Попробуйте MP4 (H.264) или WebM." : "Could not read the video. Try MP4 (H.264) or WebM.", "err");
     } finally {
@@ -198,19 +207,39 @@ export default function Studio() {
         {err && <p role="alert" className="rounded-2xl border border-red-400/40 bg-red-500/10 p-4 text-sm">{err}</p>}
         {recording && (
           <div className="fixed inset-0 z-50 grid place-items-center overflow-y-auto bg-black/70 p-4">
-            <Recorder ru={ru} max={MAX_CLIP} onCancel={() => setRecording(false)} onDone={onRecordedToNew} />
+            <Recorder ru={ru} max={newLimit} onCancel={() => setRecording(false)} onDone={onRecordedToNew} />
           </div>
         )}
         <div className="rounded-2xl border p-5 sm:p-6">
           <h3 className="text-lg font-extrabold sm:text-xl">{ru ? "Блогер-студия" : "Blogger Studio"}</h3>
           <p className="mt-2 max-w-2xl text-sm opacity-75">
             {ru
-              ? "Снимите или загрузите ролик до 1 минуты, добавьте титры, картинки и озвучку, соберите видео на своём устройстве и опубликуйте его в сообщество HiMeet. Черновики хранятся только в этом браузере."
-              : "Record or upload a video of up to 1 minute, cut it into segments, add text, stickers, links and audio tracks, render it on your device and publish it to a HiMeet community. Drafts are stored in this browser only."}
+              ? "Создайте ролик до 1 минуты, до 15 минут или до 3 часов — либо песню, подкаст или голосовое сообщение до 3 часов. Добавьте титры, картинки и озвучку, соберите файл на своём устройстве и опубликуйте его. Черновики хранятся только в этом браузере."
+              : "Create a video of up to 1 minute, 15 minutes or 3 hours — or a song, podcast or voice message of up to 3 hours. Add text, stickers and audio tracks, render the file on your device and publish it. Drafts are stored in this browser only."}
           </p>
+          <div className="mt-4 flex flex-wrap gap-1.5" role="group" aria-label={ru ? "Что создаём" : "What to create"}>
+            {(["video", "audio"] as const).map((k) => (
+              <button key={k} type="button" aria-pressed={newKind === k} onClick={() => setNewKind(k)}
+                className={`rounded-xl px-3 py-2 text-xs font-semibold transition ${newKind === k ? "bg-emerald-500 text-white" : "bg-black/5 hover:bg-black/10 dark:bg-white/10 dark:hover:bg-white/15"}`}>
+                {k === "video" ? (ru ? "🎬 Видео" : "🎬 Video") : (ru ? "🎵 Музыка и сообщения" : "🎵 Music and messages")}
+              </button>
+            ))}
+          </div>
+          <div className="mt-2 flex flex-wrap gap-1.5" role="group" aria-label={ru ? "Длительность" : "Duration"}>
+            {LIMITS.map((l) => (
+              <button key={l} type="button" aria-pressed={newLimit === l} onClick={() => setNewLimit(l)}
+                className={`rounded-xl px-3 py-2 text-xs font-semibold transition ${newLimit === l ? "bg-sky-500 text-white" : "bg-black/5 hover:bg-black/10 dark:bg-white/10 dark:hover:bg-white/15"}`}>
+                {limitLabel(l, ru)}
+              </button>
+            ))}
+          </div>
           <div className="mt-4 flex flex-wrap gap-2">
-            <button type="button" onClick={() => setRecording(true)} className="btn btn-primary">🎥 {ru ? "Записать с камеры" : "Record with camera"}</button>
-            <button type="button" onClick={() => createNew()} className="btn btn-ghost">＋ {ru ? "Новый ролик из файла" : "New video from a file"}</button>
+            {newKind === "video" && (
+              <button type="button" onClick={() => createNew(true, { kind: "video", limit: newLimit })} className="btn btn-primary">🎥 {ru ? "Записать с камеры" : "Record with camera"}</button>
+            )}
+            <button type="button" onClick={() => createNew(false, { kind: newKind, limit: newLimit })} className="btn btn-ghost">
+              ＋ {newKind === "audio" ? (ru ? "Создать аудио" : "Create audio") : (ru ? "Создать видео из файла" : "Create video from a file")}
+            </button>
           </div>
         </div>
         <div>
@@ -224,7 +253,7 @@ export default function Studio() {
               {list.map((p) => (
                 <li key={p.id} className="flex items-center gap-2 rounded-2xl border p-2">
                   <button type="button" onClick={() => void openProject(p)} className="flex min-w-0 flex-1 items-center gap-3 rounded-xl p-2 text-left hover:bg-black/5 dark:hover:bg-white/5">
-                    <span className="grid h-12 w-12 shrink-0 place-items-center overflow-hidden rounded-xl bg-black/10 text-lg">{p.source ? "🎬" : "📄"}</span>
+                    <span className="grid h-12 w-12 shrink-0 place-items-center overflow-hidden rounded-xl bg-black/10 text-lg">{p.kind === "audio" ? "🎵" : p.source ? "🎬" : "📄"}</span>
                     <span className="min-w-0 flex-1">
                       <span className="block truncate text-sm font-semibold">{projectLabel(p, ru)}</span>
                       <span className="block text-xs tabular-nums opacity-65">{projectMeta(p, ru)}</span>
@@ -247,7 +276,7 @@ export default function Studio() {
     <div className="space-y-4">
       {recording && (
         <div className="fixed inset-0 z-50 grid place-items-center overflow-y-auto bg-black/70 p-4">
-          <Recorder ru={ru} max={MAX_CLIP} onCancel={() => setRecording(false)} onDone={onRecorded} />
+          <Recorder ru={ru} max={limitOf(project)} onCancel={() => setRecording(false)} onDone={onRecorded} />
         </div>
       )}
       {err && <p role="alert" className="rounded-2xl border border-red-400/40 bg-red-500/10 p-4 text-sm">{err}</p>}
@@ -258,8 +287,10 @@ export default function Studio() {
           <h3 className="truncate text-base font-extrabold sm:text-lg">{projectLabel(project, ru)}</h3>
           <p className="text-xs opacity-65" role="status">{statusLine}</p>
         </div>
-        <button type="button" onClick={() => createNew(true)} className="btn btn-primary px-3 py-2 text-xs">🎥 {ru ? "Записать" : "Record"}</button>
-        <button type="button" onClick={() => createNew()} className="btn btn-ghost px-3 py-2 text-xs">＋ {ru ? "Новый" : "New"}</button>
+        {project.kind === "video" && (
+          <button type="button" onClick={() => createNew(true, { kind: "video", limit: project.limit })} className="btn btn-primary px-3 py-2 text-xs">🎥 {ru ? "Записать" : "Record"}</button>
+        )}
+        <button type="button" onClick={() => createNew(false, { kind: project.kind, limit: project.limit })} className="btn btn-ghost px-3 py-2 text-xs">＋ {ru ? "Новый" : "New"}</button>
         <button type="button" onClick={() => void deleteProject(project.id)} className={`btn px-3 py-2 text-xs ${armed === project.id ? "btn-danger" : "btn-ghost"}`}>
           {armed === project.id ? (ru ? "Точно удалить?" : "Delete for sure?") : "✕"}
         </button>
@@ -269,15 +300,17 @@ export default function Studio() {
         <div className="min-w-0 space-y-3 lg:sticky lg:top-4 lg:self-start">
           <Preview project={project} ru={ru} handleRef={previewRef} />
           <p className="text-center text-xs opacity-60">
-            {project.source
-              ? (ru ? `Ролик ${fmtTime(clipLength(project))} · кадр ${project.aspect} · превью ровно как в готовом видео` : `Clip ${fmtTime(clipLength(project))} · frame ${project.aspect} · the preview matches the rendered video`)
-              : (ru ? "Пока нет исходника" : "No source yet")}
+            {project.kind === "audio"
+              ? (ru ? `Аудио ${fmtTime(clipLength(project))} · ${limitLabel(limitOf(project), ru)}` : `Audio ${fmtTime(clipLength(project))} · ${limitLabel(limitOf(project), ru)}`)
+              : project.source
+                ? (ru ? `Ролик ${fmtTime(clipLength(project))} · ${limitLabel(limitOf(project), ru)} · кадр ${project.aspect}` : `Clip ${fmtTime(clipLength(project))} · ${limitLabel(limitOf(project), ru)} · frame ${project.aspect}`)
+                : (ru ? `Пока нет исходника · ${limitLabel(limitOf(project), ru)}` : `No source yet · ${limitLabel(limitOf(project), ru)}`)}
           </p>
         </div>
 
         <div className="min-w-0 space-y-3">
           <div role="tablist" aria-label={ru ? "Разделы монтажа" : "Editing tabs"} className="flex flex-wrap gap-1.5">
-            {TABS.map((t) => (
+            {(isAudioProject(project) ? TABS.filter((t) => AUDIO_TABS.includes(t.id)) : TABS).map((t) => (
               <button key={t.id} type="button" role="tab" id={`studio-tab-${t.id}`} aria-selected={tab === t.id} aria-controls="studio-panel"
                 onClick={() => setTab(t.id)}
                 className={`rounded-xl px-3 py-2 text-xs font-semibold transition ${tab === t.id ? "bg-emerald-500 text-white" : "bg-black/5 hover:bg-black/10 dark:bg-white/10 dark:hover:bg-white/15"}`}>
@@ -335,7 +368,7 @@ export default function Studio() {
       const src: SourceVideo = { blob: file, name: file.name, duration: good.duration, width: good.width, height: good.height };
       setProject(withSource(newProject(), src));
       setTab("trim");
-      toast(ru ? "Видео добавлено — выберите отрезок до минуты." : "Video added — pick a segment of up to a minute.", "ok");
+      toast(ru ? "Видео добавлено — выберите отрезки на таймлайне." : "Video added — pick segments on the timeline.", "ok");
     }).catch(() => {
       toast(ru ? "Не удалось прочитать запись." : "Could not read the recording.", "err");
     }).finally(() => setSrcBusy(false));

@@ -2,7 +2,7 @@
 // Панели монтажа «Блогер-студии»: исходник, отрезки и склейка, кадр, титры, картинки, звуковые дорожки, ссылки, обложка, описание.
 // Каждая панель меняет только свой кусок проекта через onPatch.
 import { useEffect, useRef, useState, type ReactNode } from "react";
-import { ASPECTS, MAX_AUDIOS, MAX_CLIP, MAX_CLIPS, MAX_IMAGES, MAX_LINKS, MAX_TEXTS, MIN_PART, clipLength, clipsSpan, overlayId, timelineOf, type AudioTrack, type Clip, type ImageOverlay, type LinkOverlay, type TextOverlay, type VideoProject } from "./types";
+import { ASPECTS, MAX_IMAGES, MAX_LINKS, MAX_TEXTS, MIN_PART, clipLength, clipsSpan, limitOf, maxAudiosOf, maxClipsOf, overlayId, timelineOf, type AudioTrack, type Clip, type ImageOverlay, type LinkOverlay, type TextOverlay, type VideoProject } from "./types";
 import { audioDuration, audioRecorderFormat, cameraError, fmtSize, fmtTime, isAudioFile } from "./meta";
 import { useApp } from "@/lib/ctx";
 import { useSocial } from "@/lib/social";
@@ -88,6 +88,8 @@ export function ClipsPanel({ project, ru, onPatch }: { project: VideoProject; ru
   const segs = timelineOf(project);
   const total = clipLength(project);
   const span = clipsSpan(clips);
+  const limit = limitOf(project);
+  const maxClips = maxClipsOf(project);
   const upd = (id: string, p: Partial<Clip>) => onPatch({ clips: clips.map((c) => (c.id === id ? { ...c, ...p } : c)) });
   const move = (i: number, d: number) => {
     const j = i + d;
@@ -109,8 +111,8 @@ export function ClipsPanel({ project, ru, onPatch }: { project: VideoProject; ru
     <div className="space-y-3">
       <p className="text-sm opacity-70">
         {ru
-          ? "Один исходник можно разрезать на несколько отрезков и склеить их в любом порядке: уберите лишнее, переставьте куски местами, добавьте тот же момент ещё раз. В готовый ролик отрезки идут сверху вниз, всего до минуты."
-          : "One source can be cut into several segments and stitched in any order: remove the dull parts, swap pieces, reuse a moment. Segments go into the video top to bottom, one minute in total."}
+          ? "Один исходник можно разрезать на несколько отрезков и склеить их в любом порядке: уберите лишнее, переставьте куски местами, добавьте тот же момент ещё раз. В готовый ролик отрезки идут сверху вниз и занимают не больше выбранной длительности проекта."
+          : "One source can be cut into several segments and stitched in any order: remove the dull parts, swap pieces, reuse a moment. Segments go into the video top to bottom, never longer than the project limit."}
       </p>
       {clips.length === 0 && (
         <p className="rounded-xl border border-dashed p-3 text-sm opacity-70">{ru ? "Отрезков нет — добавьте хотя бы один, иначе ролик не собрать." : "No segments — add at least one, or there is nothing to render."}</p>
@@ -135,24 +137,24 @@ export function ClipsPanel({ project, ru, onPatch }: { project: VideoProject; ru
             <p className="text-[11px] opacity-60">
               {tl
                 ? (ru ? `В готовом ролике: ${fmtTime(tl.tlStart)}–${fmtTime(tl.tlEnd)}` : `In the video: ${fmtTime(tl.tlStart)}–${fmtTime(tl.tlEnd)}`)
-                : (ru ? "Не попадёт в ролик: отрезок пустой или лимит минуты уже набран." : "Will not make it into the video: the segment is empty or the one-minute limit is already reached.")}
+                : (ru ? "Не попадёт в ролик: отрезок пустой или лимит длительности уже набран." : "Will not make it into the video: the segment is empty or the duration limit is already reached.")}
             </p>
           </div>
         );
       })}
       <div className="flex flex-wrap items-center gap-2">
-        <button type="button" onClick={add} disabled={clips.length >= MAX_CLIPS} className="btn btn-primary px-3 py-2 text-xs">＋ {ru ? "Добавить отрезок" : "Add segment"}</button>
-        <span className="text-xs opacity-65 tabular-nums">{clips.length} / {MAX_CLIPS}</span>
+        <button type="button" onClick={add} disabled={clips.length >= maxClips} className="btn btn-primary px-3 py-2 text-xs">＋ {ru ? "Добавить отрезок" : "Add segment"}</button>
+        <span className="text-xs opacity-65 tabular-nums">{clips.length} / {maxClips}</span>
       </div>
       <p className="text-sm">
         <span className="opacity-70">{ru ? "Длительность ролика:" : "Video length:"}</span>{" "}
-        <b className="tabular-nums">{fmtTime(total)}</b> <span className="opacity-60">/ {fmtTime(MAX_CLIP)}</span>
+        <b className="tabular-nums">{fmtTime(total)}</b> <span className="opacity-60">/ {fmtTime(limit)}</span>
       </p>
-      {span > MAX_CLIP + 0.05 && (
+      {span > limit + 0.05 && (
         <p role="alert" className="rounded-xl border border-amber-400/50 bg-amber-500/10 p-3 text-xs">
           {ru
-            ? `Отрезки длиннее минуты на ${fmtTime(span - MAX_CLIP)}: всё, что не поместилось, не попадёт в ролик. Укоротите или удалите последние отрезки.`
-            : `The segments are ${fmtTime(span - MAX_CLIP)} longer than a minute: whatever does not fit will be left out. Shorten or remove the last segments.`}
+            ? `Отрезки длиннее лимита проекта на ${fmtTime(span - limit)}: всё, что не поместилось, не попадёт в ролик. Укоротите или удалите последние отрезки.`
+            : `The segments are ${fmtTime(span - limit)} over the project limit: whatever does not fit will be left out. Shorten or remove the last segments.`}
         </p>
       )}
       <p className="text-xs opacity-65">
@@ -299,6 +301,9 @@ export function ImagesPanel({ project, ru, onPatch }: { project: VideoProject; r
 
 export function AudiosPanel({ project, ru, onPatch }: { project: VideoProject; ru: boolean; onPatch: Patch }) {
   const total = Math.max(0.5, clipLength(project));
+  const limit = limitOf(project);
+  const maxAudios = maxAudiosOf(project);
+  const audioOnly = project.kind === "audio";
   const tracks = project.audios;
   const tracksRef = useRef(tracks);
   tracksRef.current = tracks;
@@ -321,14 +326,14 @@ export function AudiosPanel({ project, ru, onPatch }: { project: VideoProject; r
   const remove = (id: string) => onPatch({ audios: tracksRef.current.filter((t) => t.id !== id) });
   const addTrack = (blob: Blob, name: string, mime: string, d: number) => {
     const cur = tracksRef.current;
-    if (cur.length >= MAX_AUDIOS) { setErr(ru ? `В одном ролике не больше ${MAX_AUDIOS} звуковых дорожек — удалите лишнюю.` : `Up to ${MAX_AUDIOS} audio tracks per video — remove one first.`); return; }
+    if (cur.length >= maxAudios) { setErr(ru ? `В одном проекте не больше ${maxAudios} звуковых дорожек — удалите лишнюю.` : `Up to ${maxAudios} audio tracks per project — remove one first.`); return; }
     setErr("");
     onPatch({ audios: [...cur, { id: overlayId(), name, blob, mime, duration: d, trimStart: 0, trimEnd: d, start: 0, volume: 1, loop: false }] });
   };
 
   const start = async () => {
     setErr("");
-    if (tracksRef.current.length >= MAX_AUDIOS) { setErr(ru ? `В одном ролике не больше ${MAX_AUDIOS} звуковых дорожек — удалите лишнюю.` : `Up to ${MAX_AUDIOS} audio tracks per video — remove one first.`); return; }
+    if (tracksRef.current.length >= maxAudios) { setErr(ru ? `В одном проекте не больше ${maxAudios} звуковых дорожек — удалите лишнюю.` : `Up to ${maxAudios} audio tracks per project — remove one first.`); return; }
     const fmt = audioRecorderFormat();
     if (!fmt || !navigator.mediaDevices?.getUserMedia || typeof MediaRecorder === "undefined") {
       setErr(ru ? "Этот браузер не умеет записывать звук. Загрузите готовый аудиофайл." : "This browser cannot record audio. Upload an audio file instead.");
@@ -338,7 +343,7 @@ export function AudiosPanel({ project, ru, onPatch }: { project: VideoProject; r
       const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
       const mr = new MediaRecorder(stream, { mimeType: fmt.mime });
       const chunks: Blob[] = [];
-      const limit = Math.max(2, Math.min(MAX_CLIP, total));
+      const recLimit = Math.max(2, Math.min(limit, total));
       let timer = 0;
       const finish = () => {
         clearInterval(timer);
@@ -361,7 +366,7 @@ export function AudiosPanel({ project, ru, onPatch }: { project: VideoProject; r
       timer = window.setInterval(() => {
         const el = (performance.now() - t0) / 1000;
         setElapsed(el);
-        if (el >= limit) { clearInterval(timer); if (mr.state !== "inactive") mr.stop(); } // дольше ролика не пишем
+        if (el >= recLimit) { clearInterval(timer); if (mr.state !== "inactive") mr.stop(); } // дольше проекта не пишем
       }, 100);
       ref.current = { stream, mr, timer };
       setElapsed(0);
@@ -395,7 +400,7 @@ export function AudiosPanel({ project, ru, onPatch }: { project: VideoProject; r
       </p>
       {rec ? (
         <div className="flex flex-wrap items-center gap-3" role="status">
-          <span className="text-sm font-semibold tabular-nums">● {ru ? "Идёт запись" : "Recording"} {fmtTime(elapsed)} / {fmtTime(Math.max(2, Math.min(MAX_CLIP, total)))}</span>
+          <span className="text-sm font-semibold tabular-nums">● {ru ? "Идёт запись" : "Recording"} {fmtTime(elapsed)} / {fmtTime(Math.max(2, Math.min(limit, total)))}</span>
           <button type="button" onClick={stop} className="btn btn-primary">⏹ {ru ? "Остановить" : "Stop"}</button>
         </div>
       ) : (
@@ -412,7 +417,7 @@ export function AudiosPanel({ project, ru, onPatch }: { project: VideoProject; r
         const piece = Math.max(0, Math.min(t.duration, t.trimEnd) - t.trimStart);
         const tsMax = Math.max(0, Math.min(t.duration, t.trimEnd) - MIN_PART);
         const teMin = Math.min(t.duration, t.trimStart + MIN_PART);
-        const startMax = Math.max(0, MAX_CLIP - MIN_PART);
+        const startMax = Math.max(0, limit - MIN_PART);
         const onTlEnd = t.loop ? total : Math.min(total, t.start + piece);
         return (
           <div key={t.id} className="space-y-3 rounded-xl border p-3">
@@ -426,10 +431,12 @@ export function AudiosPanel({ project, ru, onPatch }: { project: VideoProject; r
             <p className="text-[11px] tabular-nums opacity-60">{ru ? "Кусок дорожки:" : "Piece:"} {fmtTime(piece)}</p>
             <RangeField label={ru ? "Начинается в ролике с" : "Starts in the video at"} min={0} max={startMax} step={0.05} value={Math.min(t.start, startMax)} text={fmtTime(Math.min(t.start, startMax))} onChange={(v) => upd(t.id, { start: v })} />
             <RangeField label={ru ? "Громкость дорожки" : "Track volume"} min={0} max={1} step={0.05} value={t.volume} text={`${Math.round(t.volume * 100)}%`} onChange={(v) => upd(t.id, { volume: v })} />
-            <label className="flex items-center gap-2 text-sm">
-              <input type="checkbox" checked={t.loop} onChange={(e) => upd(t.id, { loop: e.target.checked })} className="h-4 w-4 accent-emerald-500" />
-              {ru ? "Повторять кусок, пока идёт ролик" : "Loop the piece while the video plays"}
-            </label>
+            {!audioOnly && (
+              <label className="flex items-center gap-2 text-sm">
+                <input type="checkbox" checked={t.loop} onChange={(e) => upd(t.id, { loop: e.target.checked })} className="h-4 w-4 accent-emerald-500" />
+                {ru ? "Повторять кусок, пока идёт ролик" : "Loop the piece while the video plays"}
+              </label>
+            )}
             <p className="text-[11px] opacity-60">
               {ru ? `Звучит в ролике: ${fmtTime(t.start)}–${fmtTime(Math.max(t.start, onTlEnd))}` : `Plays in the video: ${fmtTime(t.start)}–${fmtTime(Math.max(t.start, onTlEnd))}`}
               {!t.loop && t.start + piece > total + 0.05 ? (ru ? " · конец не попадёт в видео" : " · the tail will be cut off") : ""}
@@ -437,7 +444,7 @@ export function AudiosPanel({ project, ru, onPatch }: { project: VideoProject; r
           </div>
         );
       })}
-      {tracks.length > 0 && <p className="text-xs opacity-65 tabular-nums">{tracks.length} / {MAX_AUDIOS}</p>}
+      {tracks.length > 0 && <p className="text-xs opacity-65 tabular-nums">{tracks.length} / {maxAudios}</p>}
     </div>
   );
 }

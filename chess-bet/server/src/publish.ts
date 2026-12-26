@@ -170,7 +170,8 @@ async function handleCallback(res: ServerResponse, url: URL) {
   const fail = (msg: string) => go(`publish=error&message=${encodeURIComponent(msg.slice(0, 200))}`);
   const err = url.searchParams.get("error");
   if (err) return fail(err === "access_denied" ? "Доступ отклонён на стороне площадки" : `Площадка вернула ошибку: ${err.slice(0, 60)}`);
-  const st = readState(url.searchParams.get("state") || "");
+  const stateRaw = url.searchParams.get("state") || "";
+  const st = readState(stateRaw);
   if (!st) return fail("Ссылка подключения устарела — попробуйте ещё раз");
   const pending = takePending(st.nonce);
   if (!pending || pending.platform !== st.platform || pending.viewer !== st.viewer) return fail("Сессия подключения не найдена — попробуйте ещё раз");
@@ -179,7 +180,7 @@ async function handleCallback(res: ServerResponse, url: URL) {
   if (!provider) return fail("Площадка не поддерживается");
   if (!code) return fail("Площадка не передала код доступа");
   try {
-    const a = await provider.exchange(code, redirectUri(), pending.verifier);
+    const a = await provider.exchange(code, redirectUri(), pending.verifier, { deviceId: url.searchParams.get("device_id") || "", state: stateRaw });
     let target = "", meta: Record<string, unknown> = { ...(a.meta || {}) };
     if (st.platform === "pinterest") {
       const after = await boardsAfterConnect(a.accessToken).catch(() => ({ target: "", meta: {} }));

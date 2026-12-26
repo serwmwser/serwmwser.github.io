@@ -2851,21 +2851,12 @@ input:not([type=checkbox]):not([type=radio]),select,textarea{max-width:100%;min-
 }
 .diary-page .diary-calendar-entry { display: block; width: 100%; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 
-/* «Панель управления блогера» на телефоне — вся страница целиком (шапка, меню сайта, панель).
+/* «Панель управления блогера» на телефоне.
    Вертикально телефон — страница обычная, как на компьютере: вкладки лентой, недельная сетка листается вбок.
-   Телефон повернули боком или нажали кнопку «Горизонтально» — на body класс hm-dash-land (ставит DashOrientation):
-   меню разделов сайта скрывается, шапка не липнет, а недельная сетка помещается по ширине целиком.
-   Пока телефон вертикально, кнопка «Горизонтально» поворачивает всю страницу на 90° (body.hm-dash-rot):
-   .hm-dash-window становится экраном, а .hm-dash-stage — окном 100dvh × 100dvw, повёрнутым на 90°. */
+   Телефон повернули боком — на body класс hm-dash-land (ставит DashOrientation): меню разделов сайта
+   и переключатель оболочки скрываются, шапка не липнет, а недельная сетка помещается по ширине целиком. */
 body.hm-dash-land .hm-shell-switch,
 body.hm-dash-land .hm-site-nav { display: none; }
 body.hm-dash-land .hm-header { position: static; }
 body.hm-dash-land .sched-scroll { margin-left: 0 !important; margin-right: 0 !important; padding-left: 0 !important; padding-right: 0 !important; overflow-x: visible !important; }
 body.hm-dash-land .sched-grid { min-width: 0 !important; grid-template-columns: 44px repeat(7, minmax(0, 1fr)) !important; }
-
-/* Подсказка о пропущенных звонках живёт в body вне повёрнутой страницы — на время поворота скрываем её. */
-body.hm-dash-rot .hm-call-prompt { display: none; }
-body.hm-dash-rot { overflow: hidden; }
-body.hm-dash-rot .hm-dash-window { position: fixed; inset: 0; z-index: 60; overflow: hidden; background-color: #f7f6fc; }
-.dark body.hm-dash-rot .hm-dash-window { background-color: #100d1c; }
-body.hm-dash-rot .hm-dash-stage { position: absolute; left: 0; top: 0; width: 100vh; height: 100vw; width: 100dvh; height: 100dvw; overflow-x: hidden; overflow-y: auto; -webkit-overflow-scrolling: touch; overscroll-behavior: contain; transform-origin: top left; transform: rotate(90deg) translateY(-100%); }

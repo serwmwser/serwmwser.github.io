@@ -9,7 +9,6 @@ import { useApp } from "@/lib/ctx";
 import { useSocial } from "@/lib/social";
 import { hrefForAppRoute } from "@/lib/routeRegistry";
 import { useDash } from "./store";
-import { useDashOrientation } from "../DashOrientation";
 
 export type DashSection = "dashboard" | "content" | "communities" | "analytics" | "publish" | "accounts" | "settings";
 
@@ -41,7 +40,6 @@ export default function DashboardLayout({ section, children }: { section: DashSe
   const { lang } = useApp();
   const ru = lang === "ru";
   const { ready, posts, assets, saveError } = useDash();
-  const { canTurn, rotated, toggle } = useDashOrientation();
   const account = useActiveAccount();
   const { token, me } = useSocial();
   const addr = account?.address || "";
@@ -82,17 +80,6 @@ export default function DashboardLayout({ section, children }: { section: DashSe
           <p className="mt-1 max-w-2xl text-sm opacity-70">
             {ru ? "Контент-план, медиатека, ИИ-помощник и публикация в сообщества HiMeet — в одном месте." : "Content plan, media library, AI assistant and publishing to HiMeet communities — all in one place."}
           </p>
-          {canTurn && (
-            <button
-              type="button"
-              onClick={toggle}
-              aria-pressed={rotated}
-              className="mt-2 inline-flex min-h-9 items-center gap-1.5 rounded-xl border border-violet-500/40 bg-violet-500/10 px-3 py-1.5 text-xs font-bold text-violet-700 hover:bg-violet-500/20 dark:border-violet-300/30 dark:text-violet-200"
-            >
-              <span aria-hidden="true">{rotated ? "↕" : "↔"}</span>
-              {rotated ? (ru ? "Вертикально" : "Portrait") : (ru ? "Горизонтально" : "Landscape")}
-            </button>
-          )}
         </div>
           <div className="flex flex-wrap items-center gap-2">
             {addr ? (

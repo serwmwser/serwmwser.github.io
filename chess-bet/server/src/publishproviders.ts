@@ -3,7 +3,7 @@
 import crypto from "node:crypto";
 import {
   type AccountRow, type PlatformId, type TargetId, decryptSecret, mediaFile, mediaBuffer, mediaUrl,
-  platformConfigured, updateAccountTokens, webBase,
+  platformConfigured, updateAccountTokens, webBase, publicBase,
 } from "./publishcore.js";
 
 export class PublishError extends Error {
@@ -224,8 +224,8 @@ async function instagramUpload(target: TargetId, token: string, path: string, c:
 
 export type OAuthProvider = {
   authorizeUrl: (state: string, redirectUri: string, verifier?: string) => string;
-  exchange: (code: string, redirectUri: string, verifier: string) => Promise<ConnectResult>;
-  refresh: (refreshToken: string) => Promise<TokenSet>;
+  exchange: (code: string, redirectUri: string, verifier: string, context?: { deviceId?: string; state?: string }) => Promise<ConnectResult>;
+  refresh: (refreshToken: string, row?: AccountRow) => Promise<TokenSet>;
   upload: (target: TargetId, token: string, path: string, c: UploadCtx, row: AccountRow) => Promise<UploadResult>;
   /** после обмена кода: что сохранить в аккаунт (например, список досок Pinterest) */
   afterConnect?: (acc: { accessToken: string; accountId: string; target?: string }) => Promise<{ target?: string; meta?: Record<string, unknown> }>;
@@ -256,21 +256,44 @@ const instagram: OAuthProvider = {
 
 // ─── VK (OAuth, video.save + загрузка файла) ────────────────────────────────────────────────
 
-const VK_AUTH = "https://oauth.vk.com/authorize";
-const VK_TOKEN = "https://oauth.vk.com/access_token";
+const VK_AUTH = "https://id.vk.ru/authorize";
+const VK_TOKEN = "https://id.vk.ru/oauth2/auth";
+const VK_USER_INFO = "https://id.vk.ru/oauth2/user_info";
 const VK_API = "https://api.vk.com/method";
 const VK_V = "5.199";
-const VK_SCOPE = "video,wall,offline";
+const VK_SCOPE = "vkid.personal_info video wall offline";
 
-async function vkExchange(code: string, redirectUri: string): Promise<ConnectResult> {
-  const res = await req(`${VK_TOKEN}?client_id=${encodeURIComponent(process.env.VK_CLIENT_ID!)}&client_secret=${encodeURIComponent(process.env.VK_CLIENT_SECRET!)}&redirect_uri=${encodeURIComponent(redirectUri)}&code=${encodeURIComponent(code)}`, {}, "VK");
-  const j = await tokenJson(res, "VK");
-  let name = "VK";
-  if (j.user_id) {
-    const u = await fetch(`${VK_API}/users.get?user_ids=${j.user_id}&fields=screen_name&v=${VK_V}&access_token=${encodeURIComponent(j.access_token)}`, { signal: AbortSignal.timeout(20_000) }).catch(() => null);
-    if (u && u.ok) { const x = (await body(u)).response?.[0]; if (x) name = `${x.first_name || ""} ${x.last_name || ""}`.trim() || String(x.screen_name || name); }
-  }
-  return { name, accountId: String(j.user_id || ""), accessToken: j.access_token, expiresAt: 0 };
+type OAuthExchangeContext = { deviceId?: string; state?: string };
+
+async function vkExchange(code: string, redirectUri: string, verifier: string, context?: OAuthExchangeContext): Promise<ConnectResult> {
+  const deviceId = String(context?.deviceId || "");
+  const state = String(context?.state || "");
+  if (!deviceId || !state || !verifier) throw new PublishError("oauth", "VK ID: отсутствуют параметры PKCE или device_id");
+  const params = new URLSearchParams({ grant_type: "authorization_code", client_id: process.env.VK_CLIENT_ID!, redirect_uri: redirectUri, code_verifier: verifier, device_id: deviceId, state });
+  const res = await req(`${VK_TOKEN}?${params.toString()}`, { method: "POST", headers: { "content-type": "application/x-www-form-urlencoded" }, body: new URLSearchParams({ code }) }, "VK ID");
+  const j = await tokenJson(res, "VK ID");
+  if (String(j.state || "") !== state) throw new PublishError("oauth", "VK ID: не совпал state при обмене кода");
+  const profileRes = await req(`${VK_USER_INFO}?${new URLSearchParams({ client_id: process.env.VK_CLIENT_ID! }).toString()}`, { method: "POST", headers: { "content-type": "application/x-www-form-urlencoded" }, body: new URLSearchParams({ access_token: j.access_token }) }, "VK ID");
+  const profileJson = await body(profileRes);
+  if (!profileRes.ok || profileJson.error) fail("VK ID profile", profileRes, profileJson);
+  const user = profileJson.user || profileJson;
+  const accountId = String(user.user_id || j.user_id || "");
+  const name = [user.first_name, user.last_name].filter(Boolean).join(" ").trim() || String(user.screen_name || "VK");
+  if (!accountId) throw new PublishError("oauth", "VK ID не вернул идентификатор пользователя");
+  return { name, accountId, scopes: String(j.scope || VK_SCOPE), accessToken: j.access_token, refreshToken: j.refresh_token, expiresAt: expiresAt(j.expires_in), meta: { deviceId } };
+}
+
+async function vkRefresh(refreshToken: string, row?: AccountRow): Promise<TokenSet> {
+  let meta: Record<string, unknown> = {};
+  try { meta = JSON.parse(row?.meta_json || "{}"); } catch { meta = {}; }
+  const deviceId = String(meta.deviceId || "");
+  if (!deviceId) throw new PublishError("reauth", "VK ID: отсутствует device_id — подключите VK заново");
+  const state = crypto.randomBytes(24).toString("base64url");
+  const params = new URLSearchParams({ grant_type: "refresh_token", client_id: process.env.VK_CLIENT_ID!, redirect_uri: `${publicBase()}/api/publish/callback`, device_id: deviceId, state });
+  const res = await req(`${VK_TOKEN}?${params.toString()}`, { method: "POST", headers: { "content-type": "application/x-www-form-urlencoded" }, body: new URLSearchParams({ refresh_token: refreshToken }) }, "VK ID");
+  const j = await tokenJson(res, "VK ID refresh");
+  if (String(j.state || "") !== state) throw new PublishError("oauth", "VK ID: не совпал state при обновлении токена");
+  return { accessToken: j.access_token, refreshToken: j.refresh_token || refreshToken, expiresAt: expiresAt(j.expires_in) };
 }
 
 async function vkUpload(_target: TargetId, token: string, path: string, c: UploadCtx, row: AccountRow): Promise<UploadResult> {
@@ -294,9 +317,9 @@ async function vkUpload(_target: TargetId, token: string, path: string, c: Uploa
 }
 
 const vk: OAuthProvider = {
-  authorizeUrl: (state, redirectUri) => `${VK_AUTH}?${q({ client_id: process.env.VK_CLIENT_ID!, redirect_uri: redirectUri, response_type: "code", scope: VK_SCOPE, state, v: VK_V })}`,
+  authorizeUrl: (state, redirectUri, verifier = "") => `${VK_AUTH}?${q({ client_id: process.env.VK_CLIENT_ID!, redirect_uri: redirectUri, response_type: "code", scope: VK_SCOPE, state, code_challenge: crypto.createHash("sha256").update(verifier).digest("base64url"), code_challenge_method: "s256" })}`,
   exchange: vkExchange,
-  refresh: async () => { throw new PublishError("reauth", "VK: подключите VK заново"); },
+  refresh: vkRefresh,
   upload: vkUpload,
 };
 
@@ -508,7 +531,7 @@ export async function freshToken(row: AccountRow): Promise<string> {
   const provider = OAUTH_PROVIDERS[row.platform];
   if (!refresh || !provider) return token;
   try {
-    const t = await provider.refresh(refresh);
+    const t = await provider.refresh(refresh, row);
     updateAccountTokens(row.viewer, row.platform, t);
     return t.accessToken;
   } catch (e) {

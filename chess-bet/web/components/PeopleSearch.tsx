@@ -17,6 +17,7 @@ export default function PeopleSearch({ me }: { me?: string }) {
   const [lg, setLg] = useState("");
   const [list, setList] = useState<P[] | null>(null);
   const [err, setErr] = useState(false);
+  const hasPeople = (list?.length ?? 0) > 0;
 
   useEffect(() => {
     let stop = false;
@@ -26,6 +27,23 @@ export default function PeopleSearch({ me }: { me?: string }) {
     }, 300);
     return () => { stop = true; clearTimeout(id); };
   }, [q, lg]);
+
+  // Пока результаты поиска открыты, обновляем их присутствие, не оставляя устаревшую зелёную точку.
+  useEffect(() => {
+    if (!hasPeople) return;
+    let stop = false;
+    const refreshPresence = () => {
+      if (document.visibilityState === "hidden") return;
+      findPeople(q.trim(), lg).then((r) => { if (!stop) setList(r); }).catch(() => {});
+    };
+    const timer = setInterval(refreshPresence, 15000);
+    document.addEventListener("visibilitychange", refreshPresence);
+    return () => {
+      stop = true;
+      clearInterval(timer);
+      document.removeEventListener("visibilitychange", refreshPresence);
+    };
+  }, [q, lg, hasPeople]);
 
   const nameOf = (c: string) => LANGS.find((l) => l[0] === c)?.[ru ? 1 : 2] ?? c;
   const shown = (list ?? []).filter((p) => p.name !== me);

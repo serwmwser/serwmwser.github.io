@@ -8,6 +8,10 @@ import { ethers } from "ethers";
 import { checkSession } from "./session.js";
 import { tchOnPost } from "./tch.js";
 
+// Источник реального присутствия задаётся серверной точкой входа из WebSocket звонков.
+let onlinePresence: (addr: string) => boolean = () => false;
+export function setPresenceResolver(resolve: (addr: string) => boolean) { onlinePresence = resolve; }
+
 const DB_FILE = process.env.SOCIAL_DB || "./data/social.db";
 const KEY_FILE = process.env.SOCIAL_KEY_FILE || "./data/social.key";
 fs.mkdirSync(path.dirname(DB_FILE), { recursive: true });
@@ -55,10 +59,12 @@ function touchSeen(addr: string): void {
   if (seenMap.size > 50000) seenMap.clear();
   try { db.prepare("UPDATE users SET seen_at=? WHERE addr=?").run(now, addr); } catch { /* не критично */ }
 }
-// Грубый статус без точного времени: 2 = в сети (до 5 мин), 1 = был(а) недавно (до 24 ч), 0 = не показываем
-function presenceOf(seen?: number): number {
+// 2 = подтверждённое активное WebSocket-соединение; 1 = был(а) недавно (до 24 ч); 0 = не показываем.
+// seen_at отражает последнюю активность API и сам по себе не доказывает, что пользователь сейчас онлайн.
+function presenceOf(seen?: number, addr?: string): number {
+  if (addr && onlinePresence(addr)) return 2;
   const d = Date.now() - (seen || 0);
-  return !seen ? 0 : d < 300000 ? 2 : d < 86400000 ? 1 : 0;
+  return !seen ? 0 : d < 86400000 ? 1 : 0;
 }
 
 // Секрет для токенов входа: создаётся один раз и хранится в data/
@@ -218,7 +224,7 @@ function profile(u: U, viewer: string) {
     following: c("SELECT COUNT(*) n FROM follows WHERE a=?", u.addr),
     followers: c("SELECT COUNT(*) n FROM follows WHERE b=?", u.addr),
     posts: c("SELECT COUNT(*) n FROM posts WHERE addr=? AND deleted=0", u.addr),
-    presence: viewer === u.addr ? 0 : presenceOf(u.seen_at),
+    presence: viewer === u.addr ? 0 : presenceOf(u.seen_at, u.addr),
     me: viewer === u.addr,
     follows: viewer && viewer !== u.addr ? !!db.prepare("SELECT 1 FROM follows WHERE a=? AND b=?").get(viewer, u.addr) : false,
     contact: viewer && viewer !== u.addr ? !!db.prepare("SELECT 1 FROM contacts WHERE a=? AND b=?").get(viewer, u.addr) : false,
@@ -267,8 +273,8 @@ export async function handleSocial(req: http.IncomingMessage, res: http.ServerRe
       }
       if (p === "/api/contacts") { // мои контакты: те, кого я добавил в мессенджере
         if (!viewer) return bad("auth", 401);
-        const rows = db.prepare("SELECT u.name AS name, u.avatar AS avatar, u.seen_at AS seen_at, c.created AS added FROM contacts c JOIN users u ON u.addr=c.b WHERE c.a=? AND u.banned=0 ORDER BY c.created DESC LIMIT 500").all(viewer) as { name: string; avatar: string; seen_at: number; added: number }[];
-        return out(200, { ok: true, items: rows.map((r) => ({ name: r.name, avatar: r.avatar, presence: presenceOf(r.seen_at), added: r.added })) });
+        const rows = db.prepare("SELECT u.addr AS addr, u.name AS name, u.avatar AS avatar, u.seen_at AS seen_at, c.created AS added FROM contacts c JOIN users u ON u.addr=c.b WHERE c.a=? AND u.banned=0 ORDER BY c.created DESC LIMIT 500").all(viewer) as { addr: string; name: string; avatar: string; seen_at: number; added: number }[];
+        return out(200, { ok: true, items: rows.map((r) => ({ name: r.name, avatar: r.avatar, presence: presenceOf(r.seen_at, r.addr), added: r.added })) });
       }
       if (p === "/api/posts") { // посты пользователя или общая лента новых постов
         const n = clean(q.get("name"), 20).toLowerCase();
@@ -294,9 +300,9 @@ export async function handleSocial(req: http.IncomingMessage, res: http.ServerRe
         const s = clean(q.get("q"), 20).toLowerCase().replace(/[^a-z0-9_]/g, "");
         const lg = clean(q.get("lang"), 5).toLowerCase();
         const lang = LANG_CODES.has(lg) ? lg : "";
-        const rows = db.prepare("SELECT name,avatar,bio,langs,seen_at FROM users WHERE banned=0 AND name LIKE ? AND (? = '' OR (',' || langs || ',') LIKE ?) ORDER BY created DESC LIMIT 20")
-          .all(s + "%", lang, "%," + lang + ",%") as { name: string; avatar: string; bio: string; langs: string; seen_at: number }[];
-        return out(200, { ok: true, users: rows.map((r) => ({ name: r.name, avatar: r.avatar, bio: r.bio, langs: langsOf(r.langs), presence: presenceOf(r.seen_at) })) });
+        const rows = db.prepare("SELECT addr,name,avatar,bio,langs,seen_at FROM users WHERE banned=0 AND name LIKE ? AND (? = '' OR (',' || langs || ',') LIKE ?) ORDER BY created DESC LIMIT 20")
+          .all(s + "%", lang, "%," + lang + ",%") as { addr: string; name: string; avatar: string; bio: string; langs: string; seen_at: number }[];
+        return out(200, { ok: true, users: rows.map((r) => ({ name: r.name, avatar: r.avatar, bio: r.bio, langs: langsOf(r.langs), presence: presenceOf(r.seen_at, r.addr) })) });
       }
       return bad("not_found", 404);
     }

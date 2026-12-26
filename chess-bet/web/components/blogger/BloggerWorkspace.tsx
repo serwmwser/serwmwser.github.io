@@ -17,6 +17,7 @@ import PublishScheduler from "./dash/PublishScheduler";
 import AnalyticsCards from "./dash/AnalyticsCards";
 import RecentPosts from "./dash/RecentPosts";
 import CommunitiesPanel from "./dash/CommunitiesPanel";
+import PlatformAccounts from "./dash/PlatformAccounts";
 
 export type BloggerSection = DashSection;
 
@@ -174,10 +175,17 @@ function AccountsView() {
   };
 
   return (
-    <section className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(260px,.8fr)]">
+    <div className="space-y-5">
+      <section aria-labelledby="pub-accounts-title">
+        <h2 id="pub-accounts-title" className="text-lg font-extrabold">{ru ? "Автопубликация: площадки" : "Auto-posting: platforms"}</h2>
+        <p className="mb-3 mt-1 text-sm opacity-65">{ru ? "Подключите соцсети один раз — и публикуйте ролик сразу на все из «Моей Студии». Токены площадок хранятся только на сервере." : "Connect your networks once and publish a clip to all of them from My Studio. Platform tokens are kept on the server only."}</p>
+        <PlatformAccounts />
+      </section>
+      <section aria-labelledby="pub-links-title">
+        <h2 id="pub-links-title" className="text-lg font-extrabold">{ru ? "Публичные ссылки на каналы" : "Public channel links"}</h2>
+        <p className="mb-3 mt-1 text-sm opacity-65">{ru ? "Необязательно: укажите ссылки на свои каналы, чтобы видеть их в одном месте. На автопубликацию они не влияют." : "Optional: keep links to your channels in one place. They do not affect auto-posting."}</p>
+      <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(260px,.8fr)]">
       <div className="rounded-2xl border bg-white p-4 shadow-sm sm:p-5 dark:bg-slate-950">
-        <h2 className="text-lg font-extrabold">{ru ? "Ссылки на площадки" : "Platform links"}</h2>
-        <p className="mt-1 text-sm opacity-65">{ru ? "Добавляйте публичные ссылки на свои каналы. Это не OAuth-подключение: авто-постинг появится позже." : "Add public links to your channels. This is not an OAuth connection: auto-posting comes later."}</p>
         {notice && <p role="status" className="mt-3 rounded-xl border border-violet-500/30 bg-violet-500/5 p-3 text-sm">{notice}</p>}
         <label className="mt-4 block text-sm font-semibold">{ru ? "Площадка" : "Platform"}
           <select value={accountPlatform} onChange={(e) => setAccountPlatform(e.target.value as Platform)} className="mt-1 w-full rounded-xl border bg-transparent px-3 py-3 font-normal">
@@ -205,7 +213,9 @@ function AccountsView() {
           </ul>
         ) : <p className="mt-3 text-sm opacity-65">{ru ? "Пока нет добавленных ссылок." : "No links added yet."}</p>}
       </div>
-    </section>
+      </div>
+      </section>
+    </div>
   );
 }
 

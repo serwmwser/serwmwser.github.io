@@ -1,6 +1,6 @@
 // Рисование кадра (превью и экспорт используют одну функцию) и экспорт ролика:
 // холст + звук → MediaRecorder → MP4/WebM. Ролик собирается из отрезков исходника + наложенных звуковых дорожек.
-import { ASPECTS, MAX_CLIP, locate, timelineOf, trackAt, type AudioTrack, type ImageOverlay, type LinkOverlay, type TextOverlay, type VideoProject } from "./types";
+import { ASPECTS, MAX_CLIP, locate, timelineOf, trackAt, type Aspect, type AudioTrack, type ImageOverlay, type LinkOverlay, type TextOverlay, type VideoProject } from "./types";
 import { recorderFormat } from "./meta";
 
 const FONT = 'system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif';
@@ -187,7 +187,9 @@ export type ExportResult = { blob: Blob; mime: string; ext: "mp4" | "webm"; dura
 
 /** Собирает ролик: отрезки исходника идут друг за другом (до 60 с), поверх — наложенные звуковые дорожки.
  *  Проигрывание идёт в реальном времени, поэтому во время экспорта вкладку лучше не сворачивать. */
-export async function exportProject(project: VideoProject, opts: { onProgress?: (p: number) => void; signal?: AbortSignal; monitor?: boolean } = {}): Promise<ExportResult> {
+export async function exportProject(project: VideoProject, opts: { onProgress?: (p: number) => void; signal?: AbortSignal; monitor?: boolean; aspect?: Aspect } = {}): Promise<ExportResult> {
+  // aspect — собрать ролик в другом формате (9:16 для Shorts/Reels/TikTok, 16:9 для YouTube), не меняя проект
+  if (opts.aspect && opts.aspect !== project.aspect) project = { ...project, aspect: opts.aspect };
   const src = project.source;
   if (!src) throw new Error("no_source");
   const segs = timelineOf(project);

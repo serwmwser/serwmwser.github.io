@@ -10,6 +10,7 @@ import { uploadImage } from "@/components/PostComposer";
 import { exportError, exportProject, type ExportResult } from "./render";
 import { fmtSize, fmtTime } from "./meta";
 import { clipLength, type PublishedInfo, type VideoProject } from "./types";
+import SocialPublish from "./SocialPublish";
 
 export default function PublishPanel({ project, onPublished }: { project: VideoProject; onPublished: (info: PublishedInfo) => void }) {
   const { lang, toast } = useApp();
@@ -214,17 +215,7 @@ export default function PublishPanel({ project, onPublished }: { project: VideoP
         )}
       </div>
 
-      <div className="rounded-2xl border p-4">
-        <h3 className="text-base font-bold">{ru ? "YouTube, TikTok, Instagram, VK" : "YouTube, TikTok, Instagram, VK"}</h3>
-        <p className="mt-1 text-sm opacity-70">
-          {ru
-            ? "Автопубликация в эти площадки пока не подключена. Скачайте готовый ролик, скопируйте описание и загрузите в приложение или студию платформы. Ролик уже в нужном формате (9:16 для Shorts, Reels и TikTok, 16:9 для YouTube)."
-            : "Auto-posting to these platforms is not connected yet. Download the finished video, copy the description and upload it in the platform's app or studio. The video is already in the right shape (9:16 for Shorts, Reels and TikTok, 16:9 for YouTube)."}
-        </p>
-        {res && !published && (
-          <p className="mt-2 text-xs opacity-60">{ru ? "Ссылка для шаринга появится после публикации в HiMeet." : "The share link appears after publishing to HiMeet."}</p>
-        )}
-      </div>
+      <SocialPublish project={project} />
     </div>
   );
 }

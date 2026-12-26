@@ -13,6 +13,7 @@ import { imgFromMeta, renderNft } from "./nftImg.js";
 import { startTg, tgChallenge, tgConfirm, tgNotify, tgStatus } from "./tg.js";
 import { handleSocial, viewerOf, setLegacy, socialPublic, socialNameOwner } from "./social.js";
 import { handleMedia } from "./media.js";
+import { handlePublish, startPublishScheduler } from "./publish.js";
 import { handleDm, setDmNotify } from "./dm.js";
 import { handleMail, setMailNotify } from "./mail.js";
 import { handleComments } from "./comments.js";
@@ -795,6 +796,7 @@ const server = http.createServer((req, res) => {
   if (url.pathname.startsWith("/api/push/")) { handlePush(req, res, url, viewerOf(req)).catch(() => { if (!res.headersSent) res.writeHead(500); res.end(); }); return; }
   if (url.pathname.startsWith("/api/dm/")) { handleDm(req, res, url, viewerOf(req)).catch(() => { if (!res.headersSent) res.writeHead(500); res.end(); }); return; }
   if (url.pathname.startsWith("/api/mail/")) { handleMail(req, res, url, viewerOf(req)).catch(() => { if (!res.headersSent) res.writeHead(500); res.end(); }); return; }
+  if (url.pathname.startsWith("/api/publish/")) { handlePublish(req, res, url, viewerOf(req)).catch(() => { if (!res.headersSent) res.writeHead(500); res.end(); }); return; }
   if (parts[0] === "media" || url.pathname === "/api/upload" || url.pathname === "/api/upload-voice" || url.pathname === "/api/upload-video" || url.pathname === "/api/upload-file") { handleMedia(req, res, url, viewerOf(req)).catch(() => { if (!res.headersSent) res.writeHead(500); res.end(); }); return; }
   if (parts[0] === "api") { handleSocial(req, res, url).catch(() => { if (!res.headersSent) res.writeHead(500); res.end(); }); return; }
   if (parts[0] === "tg") {
@@ -1156,6 +1158,7 @@ async function main() {
   setInterval(() => void sync().catch((e) => console.error("sync:", e.message)), Math.max(1000, Number(SYNC_MS) || 60_000));
   startWorldNewsRefresh();
   startDiaryScheduler();
+  startPublishScheduler();
   startTg();
   startMemberPay(); // доводит до конца платежи ЮKassa, по которым покупатель не вернулся на сайт
   setFinishHook((i) => { recordGame(i); onGameFinished(i); tchOnGame(i); }); // окончание бесплатной партии: задания, очки, турниры

@@ -1,14 +1,14 @@
 "use client";
-// Превью ролика: холст ровно с тем же кадром, что уйдёт в экспорт, плюс проигрывание обрезанного клипа с озвучкой.
+// Превью ролика: холст ровно с тем же кадром, что уйдёт в экспорт, плюс проигрывание склейки отрезков с наложенным звуком.
 import { useCallback, useEffect, useMemo, useRef, useState, type MutableRefObject } from "react";
 import { aspectSize, drawTimeline, loadBitmaps, type BitmapOverlay } from "./render";
-import { clipLength, type VideoProject } from "./types";
+import { clipLength, locate, trackAt, type TimelineSeg, type VideoProject } from "./types";
 import { fmtTime } from "./meta";
 
 export type PreviewHandle = {
   /** Кадр превью в текущей позиции как JPEG (для обложки) */
   capture: () => Promise<Blob | null>;
-  /** Перейти к секунде t обрезанного клипа (только на паузе) */
+  /** Перейти к секунде t готового ролика (только на паузе) */
   seek: (t: number) => void;
 };
 
@@ -17,7 +17,7 @@ export default function Preview({ project, ru, handleRef }: {
 }) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const videoRef = useRef<HTMLVideoElement>(null);
-  const voiceRef = useRef<HTMLAudioElement>(null);
+  const audioRefs = useRef<Map<string, HTMLAudioElement>>(new Map());
   const rafRef = useRef(0);
   const tRef = useRef(0);
   const projRef = useRef(project);
@@ -33,9 +33,11 @@ export default function Preview({ project, ru, handleRef }: {
   const { W, H } = aspectSize(project);
 
   const srcUrl = useMemo(() => (project.source ? URL.createObjectURL(project.source.blob) : ""), [project.source]);
-  const voiceUrl = useMemo(() => (project.voice ? URL.createObjectURL(project.voice.blob) : ""), [project.voice]);
   useEffect(() => () => { if (srcUrl) URL.revokeObjectURL(srcUrl); }, [srcUrl]);
-  useEffect(() => () => { if (voiceUrl) URL.revokeObjectURL(voiceUrl); }, [voiceUrl]);
+
+  const audios = project.audios;
+  const audioList = useMemo(() => audios.map((a) => ({ id: a.id, url: URL.createObjectURL(a.blob) })), [audios]);
+  useEffect(() => () => { for (const a of audioList) URL.revokeObjectURL(a.url); }, [audioList]);
 
   const draw = useCallback((tt: number) => {
     const c = canvasRef.current, v = videoRef.current, p = projRef.current;
@@ -48,7 +50,12 @@ export default function Preview({ project, ru, handleRef }: {
     drawTimeline(ctx, size.W, size.H, v, p, tt, bitmapsRef.current);
   }, []);
 
-  /** Показать кадр на секунде tt (на паузе): переводит исходник в нужное место и перерисовывает по событию seeked */
+  const pauseAll = useCallback(() => {
+    videoRef.current?.pause();
+    audioRefs.current.forEach((a) => a.pause());
+  }, []);
+
+  /** Показать кадр на секунде tt (на паузе): переводит исходник в нужное место отрезка и перерисовывает по событию seeked */
   const drawAt = useCallback((tt: number) => {
     const p = projRef.current, v = videoRef.current;
     const clamped = Math.max(0, Math.min(clipLength(p), tt));
@@ -56,8 +63,11 @@ export default function Preview({ project, ru, handleRef }: {
     setT(clamped);
     draw(clamped);
     if (v && v.readyState >= 1) {
-      const target = p.trimStart + clamped;
-      if (Math.abs(v.currentTime - target) > 0.02) { try { v.currentTime = target; } catch { /* */ } }
+      const at = locate(p, clamped);
+      if (at) {
+        const target = at.src;
+        if (Math.abs(v.currentTime - target) > 0.02) { try { v.currentTime = target; } catch { /* */ } }
+      }
     }
   }, [draw]);
 
@@ -65,9 +75,8 @@ export default function Preview({ project, ru, handleRef }: {
     playingRef.current = false;
     cancelAnimationFrame(rafRef.current);
     setPlaying(false);
-    videoRef.current?.pause();
-    voiceRef.current?.pause();
-  }, []);
+    pauseAll();
+  }, [pauseAll]);
 
   const play = useCallback(() => {
     const p = projRef.current, v = videoRef.current;
@@ -76,9 +85,10 @@ export default function Preview({ project, ru, handleRef }: {
     if (tot < 0.2) return;
     let start = tRef.current;
     if (start >= tot - 0.05) { start = 0; tRef.current = 0; }
-    const a0 = voiceRef.current;
-    if (a0) a0.pause();
-    try { v.currentTime = p.trimStart + start; } catch { /* */ }
+    audioRefs.current.forEach((a) => a.pause());
+    let curSeg: TimelineSeg | null = locate(p, start)?.seg ?? null;
+    const at0 = locate(p, start);
+    try { v.currentTime = at0 ? at0.src : 0; } catch { /* */ }
     v.muted = p.videoVolume <= 0.001;
     v.volume = Math.max(0, Math.min(1, p.videoVolume));
     void v.play().catch(() => undefined);
@@ -97,22 +107,29 @@ export default function Preview({ project, ru, handleRef }: {
         stop();
         return;
       }
-      // исходник держим рядом с часами; если отстал (буферизация) — перескакиваем
-      const want = pr.trimStart + tt;
-      if (Math.abs(v.currentTime - want) > 0.3) { try { v.currentTime = want; } catch { /* */ } }
+      const at = locate(pr, tt);
+      if (at) {
+        if (at.seg !== curSeg) {
+          // склейка: переходим к следующему отрезку исходника
+          curSeg = at.seg;
+          try { v.currentTime = at.src; } catch { /* */ }
+        } else if (Math.abs(v.currentTime - at.src) > 0.3) {
+          // исходник отстал (буферизация) — догоняем, но остаёмся внутри текущего отрезка
+          try { v.currentTime = Math.min(at.src, at.seg.clip.end - 0.02); } catch { /* */ }
+        }
+      }
       v.volume = Math.max(0, Math.min(1, pr.videoVolume));
       v.muted = pr.videoVolume <= 0.001;
-      const a = voiceRef.current;
-      if (a) {
-        if (pr.voice) {
-          const vt = tt - pr.voice.start;
-          a.volume = Math.max(0, Math.min(1, pr.voice.volume));
-          if (vt >= 0 && vt < pr.voice.duration) {
-            if (a.paused) { try { a.currentTime = vt; } catch { /* */ } void a.play().catch(() => undefined); }
-            else if (Math.abs(a.currentTime - vt) > 0.3) { try { a.currentTime = vt; } catch { /* */ } }
-          } else if (!a.paused) a.pause();
+      audioRefs.current.forEach((a, id) => {
+        const tr = pr.audios.find((x) => x.id === id);
+        if (!tr) { if (!a.paused) a.pause(); return; }
+        const w = trackAt(tr, tt);
+        a.volume = Math.max(0, Math.min(1, tr.volume));
+        if (w.active) {
+          if (a.paused) { try { a.currentTime = w.at; } catch { /* */ } void a.play().catch(() => undefined); }
+          else if (Math.abs(a.currentTime - w.at) > 0.3) { try { a.currentTime = w.at; } catch { /* */ } }
         } else if (!a.paused) a.pause();
-      }
+      });
       tRef.current = tt;
       setT(tt);
       draw(tt);
@@ -127,6 +144,7 @@ export default function Preview({ project, ru, handleRef }: {
     playingRef.current = false;
     cancelAnimationFrame(rafRef.current);
     setPlaying(false);
+    pauseAll();
     readyRef.current = false;
     setReady(false);
     setErr("");
@@ -136,14 +154,15 @@ export default function Preview({ project, ru, handleRef }: {
     const onData = () => {
       readyRef.current = true;
       setReady(true);
-      try { v.currentTime = projRef.current.trimStart; } catch { /* */ }
+      const at = locate(projRef.current, 0);
+      try { v.currentTime = at ? at.src : 0; } catch { /* */ }
       draw(tRef.current);
     };
     const onErr = () => setErr(ru ? "Браузер не может прочитать это видео. Загрузите MP4 или WebM." : "This browser cannot read this video. Upload an MP4 or WebM.");
     v.addEventListener("loadeddata", onData);
     v.addEventListener("error", onErr);
     return () => { v.removeEventListener("loadeddata", onData); v.removeEventListener("error", onErr); };
-  }, [srcUrl, ru, draw]);
+  }, [srcUrl, ru, draw, pauseAll]);
 
   // перемотка исходника (наша или браузера) на паузе — перерисовать кадр
   useEffect(() => {
@@ -171,11 +190,11 @@ export default function Preview({ project, ru, handleRef }: {
     return () => { dead = true; };
   }, [project.images, draw]);
 
-  // правки (обрезка, формат, титры, громкость) на паузе — сразу в превью
+  // правки (отрезки, формат, титры, ссылки, наклейки, громкость) на паузе — сразу в превью
   useEffect(() => {
     if (playingRef.current) return;
     drawAt(Math.min(tRef.current, clipLength(project)));
-  }, [project.trimStart, project.trimEnd, project.aspect, project.fit, project.texts, project.images, project.videoVolume, drawAt]);
+  }, [project.clips, project.aspect, project.fit, project.texts, project.images, project.links, project.videoVolume, drawAt]);
 
   useEffect(() => () => {
     playingRef.current = false;
@@ -213,7 +232,12 @@ export default function Preview({ project, ru, handleRef }: {
         </div>
       )}
       <video ref={videoRef} src={srcUrl || undefined} playsInline preload="auto" className="hidden" />
-      <audio ref={voiceRef} src={voiceUrl || undefined} preload="auto" className="hidden" />
+      {audioList.map((a) => (
+        <audio
+          key={a.id} src={a.url} preload="auto" className="hidden"
+          ref={(el) => { if (el) audioRefs.current.set(a.id, el); else audioRefs.current.delete(a.id); }}
+        />
+      ))}
 
       <div className="flex items-center gap-2">
         <button type="button" onClick={() => (playing ? stop() : play())} disabled={!ready} className="btn btn-primary shrink-0 px-4">

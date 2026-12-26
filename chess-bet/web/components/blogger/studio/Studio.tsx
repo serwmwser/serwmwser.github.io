@@ -1,5 +1,5 @@
 "use client";
-// Мини-студия блогера: запись/загрузка ролика до 1 минуты, монтаж (обрезка, титры, картинки, озвучка, обложка),
+// Мини-студия блогера: запись/загрузка ролика до 1 минуты, монтаж (склейка отрезков, титры, картинки, звуковые дорожки, ссылки, обложка),
 // сборка на устройстве и публикация в сообщество HiMeet. Черновики лежат в IndexedDB браузера.
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useApp } from "@/lib/ctx";
@@ -7,21 +7,23 @@ import Recorder from "./Recorder";
 import Preview, { type PreviewHandle } from "./Preview";
 import PublishPanel from "./PublishPanel";
 import AiPanel from "./AiPanel";
-import { CaptionPanel, CoverPanel, FramePanel, ImagesPanel, SourcePanel, TextsPanel, TrimPanel, VoicePanel } from "./EditPanels";
+import { AudiosPanel, CaptionPanel, ClipsPanel, CoverPanel, FramePanel, ImagesPanel, LinksPanel, SourcePanel, TextsPanel } from "./EditPanels";
 import { MAX_CLIP, clipLength, newProject, withSource, type SourceVideo, type VideoProject } from "./types";
 import { fmtTime, isVideoFile, loadVideoMeta } from "./meta";
 import { listProjects, removeProject, saveProject, storageError } from "./db";
 
 const TABS = [
   { id: "source", t: "Исходник", icon: "🎥" },
-  { id: "trim", t: "Обрезка", icon: "✂" },
+  { id: "trim", t: "Отрезки", icon: "✂" },
   { id: "frame", t: "Кадр", icon: "▭" },
   { id: "texts", t: "Титры", icon: "Aa" },
   { id: "images", t: "Картинки", icon: "🖼" },
-  { id: "voice", t: "Озвучка", icon: "🎙" },
+  { id: "voice", t: "Звук", icon: "🎙" },
+  { id: "links", t: "Ссылки", icon: "🔗" },
   { id: "cover", t: "Обложка", icon: "📸" },
   { id: "caption", t: "Описание", icon: "📝" },
   { id: "ai", t: "ИИ", icon: "✨" },
+  { id: "schedule", t: "Расписание", icon: "🗓" },
   { id: "publish", t: "Публикация", icon: "🚀" },
 ] as const;
 type TabId = (typeof TABS)[number]["id"];
@@ -163,10 +165,10 @@ export default function Studio() {
   };
 
   const clearSource = () => {
-    const ok = typeof window === "undefined" || window.confirm(ru ? "Убрать исходник? Обрезка, титры, картинки и озвучка сбросятся." : "Remove the source? Trim, text, stickers and voiceover will reset.");
+    const ok = typeof window === "undefined" || window.confirm(ru ? "Убрать исходник? Отрезки, титры, картинки, ссылки и звуковые дорожки сбросятся." : "Remove the source? Segments, text, stickers, links and audio tracks will reset.");
     if (!ok) return;
     previewRef.current?.seek(0);
-    patch({ source: null, trimStart: 0, trimEnd: MAX_CLIP, texts: [], images: [], voice: null });
+    patch({ source: null, clips: [], texts: [], images: [], links: [], audios: [], scheduledAt: null });
     setTab("source");
   };
 
@@ -204,7 +206,7 @@ export default function Studio() {
           <p className="mt-2 max-w-2xl text-sm opacity-75">
             {ru
               ? "Снимите или загрузите ролик до 1 минуты, добавьте титры, картинки и озвучку, соберите видео на своём устройстве и опубликуйте его в сообщество HiMeet. Черновики хранятся только в этом браузере."
-              : "Record or upload a video of up to 1 minute, add text, stickers and voiceover, render it on your device and publish it to a HiMeet community. Drafts are stored in this browser only."}
+              : "Record or upload a video of up to 1 minute, cut it into segments, add text, stickers, links and audio tracks, render it on your device and publish it to a HiMeet community. Drafts are stored in this browser only."}
           </p>
           <div className="mt-4 flex flex-wrap gap-2">
             <button type="button" onClick={() => setRecording(true)} className="btn btn-primary">🎥 {ru ? "Записать с камеры" : "Record with camera"}</button>
@@ -279,7 +281,7 @@ export default function Studio() {
               <button key={t.id} type="button" role="tab" id={`studio-tab-${t.id}`} aria-selected={tab === t.id} aria-controls="studio-panel"
                 onClick={() => setTab(t.id)}
                 className={`rounded-xl px-3 py-2 text-xs font-semibold transition ${tab === t.id ? "bg-emerald-500 text-white" : "bg-black/5 hover:bg-black/10 dark:bg-white/10 dark:hover:bg-white/15"}`}>
-                <span aria-hidden="true" className="mr-1">{t.icon}</span>{ru ? t.t : ({ Исходник: "Source", Обрезка: "Trim", Кадр: "Frame", Титры: "Text", Картинки: "Images", Озвучка: "Voice", Обложка: "Cover", Описание: "Caption", ИИ: "AI", Публикация: "Publish" } as Record<string, string>)[t.t]}
+                <span aria-hidden="true" className="mr-1">{t.icon}</span>{ru ? t.t : ({ Исходник: "Source", Отрезки: "Clips", Кадр: "Frame", Титры: "Text", Картинки: "Images", Звук: "Audio", Ссылки: "Links", Расписание: "Schedule", Обложка: "Cover", Описание: "Caption", ИИ: "AI", Публикация: "Publish" } as Record<string, string>)[t.t]}
               </button>
             ))}
           </div>
@@ -294,11 +296,18 @@ export default function Studio() {
                 )}
               </>
             )}
-            {tab === "trim" && <TrimPanel project={project} ru={ru} onPatch={patch} />}
+            {tab === "trim" && <ClipsPanel project={project} ru={ru} onPatch={patch} />}
             {tab === "frame" && <FramePanel project={project} ru={ru} onPatch={patch} />}
             {tab === "texts" && <TextsPanel project={project} ru={ru} onPatch={patch} />}
             {tab === "images" && <ImagesPanel project={project} ru={ru} onPatch={patch} />}
-            {tab === "voice" && <VoicePanel project={project} ru={ru} onPatch={patch} />}
+            {tab === "voice" && <AudiosPanel project={project} ru={ru} onPatch={patch} />}
+            {tab === "links" && <LinksPanel project={project} ru={ru} onPatch={patch} />}
+            {tab === "schedule" && (
+              <>
+                <CaptionPanel project={project} ru={ru} onPatch={patch} scheduleOnly />
+                <p className="mt-3 text-xs opacity-65">{ru ? "Дата публикации запоминается в черновике и в панели «Публикация»: ролик встанет в расписание сообщества, когда вы нажмёте «Опубликовать». Напомним о нём в «Еженедельнике»." : "The publish date is saved in the draft and used by the Publish panel: the video is scheduled in the community when you press Publish. It shows in the Weekly planner."}</p>
+              </>
+            )}
             {tab === "cover" && <CoverPanel project={project} ru={ru} busy={false} onCapture={() => void onCoverCapture()} onFile={onCoverFile} onClear={() => patch({ cover: null })} />}
             {tab === "caption" && <CaptionPanel project={project} ru={ru} onPatch={patch} />}
             {tab === "ai" && <AiPanel project={project} onPatch={patch} />}

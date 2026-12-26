@@ -2851,9 +2851,16 @@ input:not([type=checkbox]):not([type=radio]),select,textarea{max-width:100%;min-
 }
 .diary-page .diary-calendar-entry { display: block; width: 100%; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 
-/* Еженедельник публикаций: в горизонтальной ориентации телефона сетка 7 дней помещается без прокрутки. */
+/* Еженедельник на телефоне: в портретной ориентации сетка 7 дней сама поворачивается в горизонтальное
+   положение (класс .sched-land ставит компонент), а в альбомной — помещается целиком без прокрутки. */
+@media (max-width: 640px) and (orientation: portrait) {
+  .sched-stage.sched-land { position: relative; height: 100vh; height: 100dvh; margin-left: -1rem; margin-right: -1rem; overflow: hidden; }
+  .sched-land > .sched-scroll { position: absolute; left: 0; top: 0; display: flex; width: 100vh; height: 100vw; width: 100dvh; height: 100dvw; margin: 0 !important; padding: 0 10px !important; overflow: auto !important; transform-origin: top left; transform: rotate(90deg) translateY(-100%); }
+  .sched-land .sched-grid { flex: none; min-width: 0 !important; width: 100%; margin: auto 0; grid-template-columns: 44px repeat(7, minmax(0, 1fr)) !important; }
+  .sched-land .sched-cell { min-height: 74px !important; }
+  .sched-land .sched-empty { min-height: 62px !important; }
+}
 @media (orientation: landscape) and (max-height: 540px) {
   .sched-scroll { margin-left: 0 !important; margin-right: 0 !important; padding-left: 0 !important; padding-right: 0 !important; overflow-x: visible !important; }
   .sched-grid { min-width: 0 !important; grid-template-columns: 44px repeat(7, minmax(0, 1fr)) !important; }
 }
-.sched-rot .sched-grid { min-width: 0 !important; grid-template-columns: 44px repeat(7, minmax(0, 1fr)) !important; }

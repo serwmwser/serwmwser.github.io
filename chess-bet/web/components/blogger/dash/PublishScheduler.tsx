@@ -2,7 +2,7 @@
 // Недельная сетка контент-плана: 7 дней × 3 слота (10:00, 15:00, 19:00).
 // Пост переносится перетаскиванием (мышь) или в два касания (телефон): нажать на пост, затем на ячейку.
 
-import { useEffect, useMemo, useRef, useState, type CSSProperties, type DragEvent, type KeyboardEvent } from "react";
+import { useEffect, useMemo, useRef, useState, type DragEvent, type KeyboardEvent } from "react";
 import { useApp } from "@/lib/ctx";
 import { useDash } from "./store";
 import { addDays, dayKey, startOfWeek, slotAt, slotHour, DAYS_EN, DAYS_RU, fmtWhen, type DashPost } from "./types";
@@ -21,71 +21,19 @@ export default function PublishScheduler() {
   const pickedRef = useRef<string | null>(null);
   pickedRef.current = pickedId;
 
-  // «⤢ Горизонтально»: на Android — полноэкранный режим и блокировка альбомной ориентации;
-  // на iPhone (где блокировки нет) сетка поворачивается на 90°, пока телефон держат вертикально,
-  // и выпрямляется сама, как только телефон повернули.
-  const [fit, setFit] = useState<"" | "native" | "css">("");
-  const [portrait, setPortrait] = useState(false);
-  const boxRef = useRef<HTMLDivElement>(null);
-
+  // Еженедельник на телефоне: пока телефон держат вертикально и экран узкий, сетка сама
+  // показывается повёрнутой на 90° — все 7 дней видны сразу. Повернули телефон — сетка
+  // становится обычной; кнопка «📱 Повернуть экран» / «Обычный вид» — запасной переключатель.
+  const [phonePortrait, setPhonePortrait] = useState(false);
+  const [flat, setFlat] = useState(false);
   useEffect(() => {
-    const mq = window.matchMedia("(orientation: portrait)");
-    const on = () => setPortrait(mq.matches);
+    const mq = window.matchMedia("(orientation: portrait) and (max-width: 640px)");
+    const on = () => setPhonePortrait(mq.matches);
     on();
     mq.addEventListener("change", on);
     return () => mq.removeEventListener("change", on);
   }, []);
-
-  useEffect(() => {
-    // Выход из полноэкранного режима системной кнопкой «Назад» тоже сбрасывает состояние.
-    const on = () => { if (!document.fullscreenElement) setFit((v) => (v === "native" ? "" : v)); };
-    document.addEventListener("fullscreenchange", on);
-    return () => document.removeEventListener("fullscreenchange", on);
-  }, []);
-
-  useEffect(() => {
-    if (!fit) return;
-    const prev = document.body.style.overflow;
-    document.body.style.overflow = "hidden";
-    const onKey = (e: globalThis.KeyboardEvent) => { if (e.key === "Escape") setFit(""); };
-    if (fit === "css") window.addEventListener("keydown", onKey);
-    return () => {
-      document.body.style.overflow = prev;
-      if (fit === "css") window.removeEventListener("keydown", onKey);
-    };
-  }, [fit]);
-
-  const collapse = () => {
-    if (document.fullscreenElement) void document.exitFullscreen().catch(() => {});
-    if (fit === "native") { try { screen.orientation.unlock(); } catch { /* не поддерживается */ } }
-    setFit("");
-  };
-
-  const widen = async () => {
-    if (fit) { collapse(); return; }
-    const box = boxRef.current;
-    const isPortrait = window.matchMedia("(orientation: portrait)").matches;
-    if (box && typeof box.requestFullscreen === "function") {
-      try { await box.requestFullscreen(); } catch { /* запрещено — попробуем повернуть сетку сами */ }
-      if (document.fullscreenElement === box) {
-        const lock = (screen.orientation as ScreenOrientation & { lock?: (o: "landscape") => Promise<void> }).lock;
-        if (lock) {
-          try { await lock.call(screen.orientation, "landscape"); setFit("native"); return; } catch { /* iPhone/ПК: блокировка недоступна */ }
-        }
-        if (!isPortrait) { setFit("native"); return; }
-      }
-    }
-    if (isPortrait) setFit("css");
-  };
-
-  const rotate = fit === "css" && portrait;
-  const outerCls = fit === "css"
-    ? "fixed inset-0 z-[120] bg-white dark:bg-slate-950"
-    : fit === "native" ? "min-h-[100dvh] overflow-auto bg-white p-3 dark:bg-slate-950" : "";
-  const innerCls = rotate ? "sched-rot absolute left-0 top-0 overflow-auto p-3" : fit === "css" ? "h-full overflow-auto p-3" : "";
-  const innerStyle: CSSProperties | undefined = rotate
-    ? { width: "100dvh", height: "100dvw", transformOrigin: "top left", transform: "rotate(90deg) translateY(-100%)" }
-    : undefined;
+  const rotated = phonePortrait && !flat;
 
   const todayKey = dayKey(new Date());
   const days = useMemo(() => Array.from({ length: 7 }, (_, i) => addDays(weekStart, i)), [weekStart]);
@@ -149,38 +97,44 @@ export default function PublishScheduler() {
   };
 
   return (
-    <div ref={boxRef} className={outerCls}>
-      <div className={innerCls} style={innerStyle}>
     <section className="rounded-2xl border bg-white p-4 shadow-sm sm:p-5 dark:bg-slate-950" aria-labelledby="scheduler-title">
       <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
-        <div>
-          <h2 id="scheduler-title" className="text-base font-extrabold">{ru ? "Еженедельник публикаций" : "Publishing week"}</h2>
-          <p className="text-[11px] opacity-65">{rangeLabel()} · {ru ? `в плане: ${weekCount}` : `in plan: ${weekCount}`}</p>
+        <div className="flex items-center gap-2">
+          <button
+            type="button"
+            onClick={() => setFlat((v) => !v)}
+            aria-pressed={rotated}
+            title={rotated
+              ? (ru ? "Показать сетку как обычно, с прокруткой вбок" : "Show the grid normally, scrolling sideways")
+              : (ru ? "Повернуть сетку: все 7 дней сразу" : "Rotate the grid: all 7 days at once")}
+            className="shrink-0 rounded-lg border border-violet-500/40 bg-violet-500/10 px-2.5 py-1.5 text-xs font-bold text-violet-700 sm:hidden dark:text-violet-300"
+          >
+            {rotated ? (ru ? "↕ Обычный вид" : "↕ Normal view") : (ru ? "📱 Повернуть экран" : "📱 Rotate")}
+          </button>
+          <div>
+            <h2 id="scheduler-title" className="text-base font-extrabold">{ru ? "Еженедельник публикаций" : "Publishing week"}</h2>
+            <p className="text-[11px] opacity-65">{rangeLabel()} · {ru ? `в плане: ${weekCount}` : `in plan: ${weekCount}`}</p>
+          </div>
         </div>
-        <div className="flex items-center gap-1.5">
+        <div className="flex flex-wrap items-center gap-1.5">
           <button type="button" onClick={() => setWeekStart((w) => addDays(w, -7))} className="rounded-lg border px-2.5 py-1.5 text-sm font-bold hover:bg-violet-500/10" aria-label={ru ? "Предыдущая неделя" : "Previous week"}>‹</button>
           <button type="button" onClick={() => setWeekStart(startOfWeek(new Date()))} className="rounded-lg border px-3 py-1.5 text-xs font-bold hover:bg-violet-500/10">{ru ? "Эта неделя" : "This week"}</button>
           <button type="button" onClick={() => setWeekStart((w) => addDays(w, 7))} className="rounded-lg border px-2.5 py-1.5 text-sm font-bold hover:bg-violet-500/10" aria-label={ru ? "Следующая неделя" : "Next week"}>›</button>
-          <button
-            type="button"
-            onClick={() => void widen()}
-            aria-pressed={!!fit}
-            title={ru ? "Открыть сетку на весь экран в горизонтальной ориентации" : "Open the grid full screen in landscape"}
-            className="rounded-lg border px-2.5 py-1.5 text-xs font-bold hover:bg-violet-500/10"
-          >
-            {fit ? (ru ? "⤡ Свернуть" : "⤡ Collapse") : (ru ? "⤢ Горизонтально" : "⤢ Landscape")}
-          </button>
         </div>
       </div>
 
       <p className="mb-2 text-[11px] leading-relaxed opacity-65">
         {ru
-          ? "Перетащите запланированный пост или черновик в нужный день и время. На телефоне: коснитесь поста, затем коснитесь ячейки. Узкий экран? Нажмите «⤢ Горизонтально» — сетка откроется во весь экран."
-          : "Drag a scheduled post or draft into a day and time. On a phone: tap the post, then tap the slot. Narrow screen? Tap “⤢ Landscape” to open the grid full screen."}
+          ? "Перетащите запланированный пост или черновик в нужный день и время. На телефоне: коснитесь поста, затем коснитесь ячейки."
+          : "Drag a scheduled post or draft into a day and time. On a phone: tap the post, then tap the slot."}
       </p>
 
-      {/* На узком экране сетка прокручивается по горизонтали, чтобы ячейки оставались читаемыми;
-          в горизонтальной ориентации (или в режиме «⤢ Горизонтально») она помещается целиком. */}
+      {/* На телефоне в вертикальном положении сетка сама повёрнута в горизонтальное (см. .sched-land в globals.css),
+          на широком экране и в горизонтальном положении телефона — обычный ряд из 7 дней. */}
+      <div className={rotated ? "mb-2 rounded-xl border border-violet-500/30 bg-violet-500/[.06] px-2 py-1.5 text-[11px] font-semibold text-violet-700 dark:text-violet-300" : "hidden"}>
+        {ru ? "📱 Сетка развёрнута в горизонтальное положение — все 7 дней видны сразу. Поверните телефон боком, и она встанет как обычно." : "📱 The grid is rotated to landscape — all 7 days at once. Turn the phone sideways and it returns to normal."}
+      </div>
+      <div className={"sched-stage" + (rotated ? " sched-land" : "")}>
       <div className="sched-scroll -mx-4 overflow-x-auto px-4 pb-1 sm:mx-0 sm:px-0">
         <div className="sched-grid grid min-w-[760px] grid-cols-[52px_repeat(7,minmax(0,1fr))] gap-1.5" role="grid" aria-label={ru ? "Сетка публикаций на неделю" : "Weekly publishing grid"}>
           <div role="columnheader" aria-hidden="true" />
@@ -221,13 +175,13 @@ export default function PublishScheduler() {
                       onDragLeave={() => { if (overKey === cellKey) setOverKey(null); }}
                       onDrop={(e) => onDrop(e, target)}
                       className={
-                        "min-h-[92px] rounded-xl border p-1 transition outline-none focus-visible:ring-2 focus-visible:ring-violet-500 " +
+                        "sched-cell min-h-[92px] rounded-xl border p-1 transition outline-none focus-visible:ring-2 focus-visible:ring-violet-500 " +
                         (over ? "border-violet-500 bg-violet-500/15" : "border-dashed " + (past ? "border-current/10 opacity-60" : "border-current/20")) +
                         (pickable && !past ? " cursor-pointer hover:border-violet-500 hover:bg-violet-500/[.07]" : "")
                       }
                     >
                       {list.length === 0 ? (
-                        <span className="grid h-full min-h-[80px] place-items-center text-center text-[10px] leading-tight opacity-45">
+                        <span className="sched-empty grid h-full min-h-[80px] place-items-center text-center text-[10px] leading-tight opacity-45">
                           {pickable ? (ru ? "Перенести сюда" : "Move here") : past ? "—" : (ru ? "+ слот свободен" : "+ free slot")}
                         </span>
                       ) : (
@@ -274,6 +228,7 @@ export default function PublishScheduler() {
           })}
         </div>
       </div>
+      </div>
 
       <div className="mt-4 rounded-2xl border border-dashed p-3">
         <p className="mb-1.5 text-xs font-bold">{ru ? "Идеи и черновики" : "Ideas and drafts"} <span className="font-normal opacity-60">({drafts.length})</span></p>
@@ -299,7 +254,5 @@ export default function PublishScheduler() {
         )}
       </div>
     </section>
-      </div>
-    </div>
   );
 }

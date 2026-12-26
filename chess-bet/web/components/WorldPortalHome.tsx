@@ -130,40 +130,55 @@ export default function WorldPortalHome() {
     setRadioLoading(true);
     setRadioError(false);
     const loadStations = async () => {
-      try {
-        const fetchStations = async (state?: string) => {
-          const params = new URLSearchParams({
-            limit: "25",
-            hidebroken: "true",
-            order: "clickcount",
-            reverse: "true",
-          });
-          if (countryCode) params.set("countrycode", countryCode);
-          if (state) params.set("state", state);
-          const response = await fetch(`https://de1.api.radio-browser.info/json/stations/search?${params.toString()}`, {
-            signal: AbortSignal.timeout(9000),
-            cache: "no-store",
-          });
-          if (!response.ok) throw new Error("radio unavailable");
-          return await response.json() as RadioStation[];
-        };
-        let stations = region ? await fetchStations(region) : [];
-        if (!stations.length) stations = await fetchStations();
-        const playable = stations
-          .filter((station) => station.stationuuid && station.name && /^https?:\/\//i.test(station.url_resolved || "") && Number(station.lastcheckok) === 1)
-          .slice(0, 5);
-        if (active) {
-          setRadioStations(playable);
-          setRadioError(playable.length === 0);
-          setRadioLoading(false);
-        }
-      } catch {
-        if (active) {
-          setRadioStations([]);
-          setRadioError(true);
-          setRadioLoading(false);
+      const fetchStations = async (state?: string, includeCountry = true): Promise<RadioStation[]> => {
+        const params = new URLSearchParams({
+          limit: "25",
+          hidebroken: "true",
+          order: "clickcount",
+          reverse: "true",
+        });
+        if (includeCountry && countryCode) params.set("countrycode", countryCode);
+        if (state) params.set("state", state);
+        const response = await fetch(`https://de1.api.radio-browser.info/json/stations/search?${params.toString()}`, {
+          signal: AbortSignal.timeout(9000),
+          cache: "no-store",
+        });
+        if (!response.ok) throw new Error(`Radio Browser HTTP ${response.status}`);
+        const payload: unknown = await response.json();
+        return Array.isArray(payload) ? payload as RadioStation[] : [];
+      };
+
+      const searches: Array<{ state?: string; includeCountry: boolean }> = [];
+      if (region) searches.push({ state: region, includeCountry: true });
+      if (countryCode) searches.push({ includeCountry: true });
+      // Always keep a worldwide fallback when regional/country filters fail.
+      searches.push({ includeCountry: false });
+
+      let playable: RadioStation[] = [];
+      for (const search of searches) {
+        try {
+          const stations = await fetchStations(search.state, search.includeCountry);
+          const candidates = stations
+            .filter((station) =>
+              station.stationuuid &&
+              station.name &&
+              /^https?:\/\//i.test(station.url_resolved || "") &&
+              Number(station.lastcheckok) === 1
+            )
+            .slice(0, 5);
+          if (candidates.length) {
+            playable = candidates;
+            break;
+          }
+        } catch {
+          // A failed regional request must not prevent country/global fallback.
         }
       }
+
+      if (!active) return;
+      setRadioStations(playable);
+      setRadioError(playable.length === 0);
+      setRadioLoading(false);
     };
     void loadStations();
     return () => { active = false; };

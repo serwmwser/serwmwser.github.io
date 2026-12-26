@@ -1,15 +1,16 @@
 "use client";
 // Запросы сайта к соцсети на сервере. Вход общий с сайтом: одна подпись кошелька даёт токен на 14 дней (lib/session.ts).
-import { useCallback, useEffect, useState } from "react";
-import { useActiveAccount } from "thirdweb/react";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { useActiveAccount, useActiveWallet } from "thirdweb/react";
 import { API_URL } from "./config";
-import { dropToken, ensureToken, getToken } from "./session";
+import { dropToken, ensureToken, getToken, lastAddr } from "./session";
+import { needsTap } from "./signmode";
 
 export type SUser = {
   name: string; bio: string; country: string; link: string; avatar: string; banner: string; joined: number; langs?: string[]; interests?: string[]; socials?: Record<string, string>;
   following: number; followers: number; posts: number; me: boolean; follows: boolean; followsMe?: boolean; presence?: number; addr?: string;
 };
-export type SPost = { id: number; edited: number; text: string; media: string[]; created: number; user: { name: string; avatar: string }; likes: number; liked: boolean; comments?: number };
+export type SPost = { id: number; edited: number; text: string; media: string[]; link?: string; created: number; user: { name: string; avatar: string }; likes: number; liked: boolean; comments?: number };
 
 /** Признак «не входить автоматически»: ставится, если игрок отказался от подписи или нажал «Выйти» (до закрытия вкладки) */
 export const AUTO_OFF = "cb_autologin_off";
@@ -18,9 +19,12 @@ export const SESSION_EVENT = "cb-session";
 /** Токен для запросов: «адрес|токен». Так компонентам не нужно знать, как устроен вход */
 const pack = (addr: string, t: string) => `${addr.toLowerCase()}|${t}`;
 export const tokenFor = (addr?: string): string => {
-  if (!addr) return "";
-  const t = getToken(addr);
-  return t ? pack(addr, t) : "";
+  const own = addr ? getToken(addr) : null;
+  if (own) return pack(addr!, own);
+  // Кошелёк после перехода между разделами ещё не подключился заново, а вход уже есть — берём последний сохранённый
+  const last = lastAddr();
+  const t = last ? getToken(last) : null;
+  return t ? pack(last, t) : "";
 };
 
 async function call<T>(path: string, opt: { post?: unknown; token?: string } = {}): Promise<T> {
@@ -63,7 +67,7 @@ export const findPeople = (q: string, lang = "") => call<{ users: { name: string
 export const saveProfile = (token: string, p: Partial<Pick<SUser, "name" | "bio" | "country" | "link" | "avatar" | "banner" | "langs" | "interests" | "socials">>) =>
   call<{ user: SUser }>("/api/profile", { token, post: p }).then((r) => r.user);
 export const follow = (token: string, name: string, on: boolean) => call<{ user: SUser }>("/api/follow", { token, post: { name, on } }).then((r) => r.user);
-export const publish = (token: string, text: string, media: string[] = []) => call<{ post: SPost }>("/api/post", { token, post: { text, media } }).then((r) => r.post);
+export const publish = (token: string, text: string, media: string[] = [], link = "") => call<{ post: SPost }>("/api/post", { token, post: { text, media, link } }).then((r) => r.post);
 export const editPost = (token: string, id: number, text: string) => call<{ post: SPost }>("/api/post/edit", { token, post: { id, text } }).then((r) => r.post);
 export const like = (token: string, id: number, on: boolean) => call<{ likes: number; liked: boolean }>("/api/like", { token, post: { id, on } });
 export const removePost = (token: string, id: number) => call<unknown>("/api/delete", { token, post: { id } });
@@ -77,7 +81,9 @@ export function errText(e: unknown, ru: boolean): string {
     name_taken: ["Этот ник занят", "This name is taken"],
     bad_social: ["Не удалось распознать ссылку: укажите @имя или ссылку на профиль (Telegram, VK, X, Instagram)", "Could not read the link: enter @name or a profile link (Telegram, VK, X, Instagram)"],
     bad_link: ["Ссылка должна начинаться с https://", "Link must start with https://"],
-    empty: ["Напишите текст или добавьте фото", "Write something or add a photo"],
+    empty: ["Напишите текст, добавьте фото, видео или ссылку", "Write something or add a photo, video or link"],
+    bad_video: ["Видео: файл MP4 или WebM до 40 МБ", "Video: an MP4 or WebM file up to 40 MB"],
+    too_big: ["Файл слишком большой", "The file is too large"],
     slow_down: ["Слишком часто, подождите минуту", "Too fast, wait a minute"],
     not_found: ["Не найдено", "Not found"],
     banned: ["Аккаунт заблокирован", "Account is blocked"],
@@ -94,16 +100,41 @@ export function errText(e: unknown, ru: boolean): string {
 /** Хук: текущий кошелёк, токен входа, «Войти» и «Выйти». Вход один на весь сайт (одна подпись на 14 дней) */
 export function useSocial() {
   const account = useActiveAccount();
+  const wallet = useActiveWallet();
   const addr = account?.address;
   const [token, setToken] = useState("");
   const [me, setMe] = useState<SUser | null>(null);
   const [busy, setBusy] = useState(false);
+  // Кошелёк и аккаунт thirdweb могут быть новым объектом на каждый рендер, а перезапрашивать профиль нужно только при смене адреса
+  const accRef = useRef(account); accRef.current = account;
+  const walletRef = useRef(wallet); walletRef.current = wallet;
 
   const refresh = useCallback(() => {
     const t = tokenFor(addr);
     setToken(t);
     if (!t) { setMe(null); return; }
-    getMe(t).then(setMe).catch(() => { setMe(null); });
+    getMe(t).then(setMe).catch((e) => {
+      setMe(null);
+      if ((e as Error)?.message !== "auth") return; // сеть или сервер недоступны — вход не трогаем
+      // Сервер не узнал токен (например, его хранилище сессий очистилось). Молча просим одну автоматическую подпись,
+      // чтобы человек не оказывался «вышедшим» из профиля. Отказ от входа и режим «Выйти» уважаем.
+      const acc = accRef.current;
+      const dirty = (cur: string) => (cur === t ? "" : cur); // не сбрасываем токен, если он уже обновлён другим запросом
+      let heal = !!acc;
+      if (heal) { try { if (sessionStorage.getItem(AUTO_OFF)) heal = false; } catch { /* без хранилища */ } }
+      if (heal && needsTap(walletRef.current?.id)) heal = false;
+      if (!heal) {
+        const la = lastAddr();
+        if (la) dropToken(la);
+        setToken(dirty);
+        return;
+      }
+      dropToken(acc!.address);
+      ensureToken(acc!).then((nt) => {
+        if (nt) window.dispatchEvent(new Event(SESSION_EVENT));
+        else setToken(dirty);
+      }).catch(() => setToken(dirty));
+    });
   }, [addr]);
   useEffect(() => {
     refresh();
@@ -126,7 +157,8 @@ export function useSocial() {
     } finally { setBusy(false); }
   }, [account]);
   const signOut = useCallback(() => {
-    if (addr) dropToken(addr);
+    const a = addr || lastAddr(); // после перехода кошелёк может быть ещё не подключён, а вход — из сохранённого адреса
+    if (a) dropToken(a);
     try { sessionStorage.setItem(AUTO_OFF, "1"); } catch { /* без хранилища */ }
     setToken(""); setMe(null);
     window.dispatchEvent(new Event(SESSION_EVENT));

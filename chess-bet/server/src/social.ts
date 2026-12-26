@@ -24,7 +24,7 @@ CREATE TABLE IF NOT EXISTS users(
   avatar TEXT NOT NULL DEFAULT '', banner TEXT NOT NULL DEFAULT '', created INTEGER NOT NULL, banned INTEGER NOT NULL DEFAULT 0);
 CREATE TABLE IF NOT EXISTS posts(
   id INTEGER PRIMARY KEY AUTOINCREMENT, addr TEXT NOT NULL, text TEXT NOT NULL,
-  media TEXT NOT NULL DEFAULT '[]', created INTEGER NOT NULL, deleted INTEGER NOT NULL DEFAULT 0);
+  media TEXT NOT NULL DEFAULT '[]', link TEXT NOT NULL DEFAULT '', created INTEGER NOT NULL, deleted INTEGER NOT NULL DEFAULT 0);
 CREATE INDEX IF NOT EXISTS posts_addr ON posts(addr, id);
 CREATE TABLE IF NOT EXISTS follows(a TEXT NOT NULL, b TEXT NOT NULL, created INTEGER NOT NULL, PRIMARY KEY(a, b));
 CREATE INDEX IF NOT EXISTS follows_b ON follows(b);
@@ -46,6 +46,7 @@ export function mainOf(addr: string): string {
 }
 
 try { db.exec("ALTER TABLE posts ADD COLUMN edited INTEGER NOT NULL DEFAULT 0"); } catch { /* колонка уже есть */ }
+try { db.exec("ALTER TABLE posts ADD COLUMN link TEXT NOT NULL DEFAULT ''"); } catch { /* колонка уже есть */ } // ссылка к посту ленты
 try { db.exec("ALTER TABLE users ADD COLUMN langs TEXT NOT NULL DEFAULT ''"); } catch { /* колонка уже есть */ } // HiMeet langs
 try { db.exec("ALTER TABLE users ADD COLUMN interests TEXT NOT NULL DEFAULT ''"); } catch { /* колонка уже есть */ } // HiMeet interests
 try { db.exec("ALTER TABLE users ADD COLUMN seen_at INTEGER NOT NULL DEFAULT 0"); } catch { /* колонка уже есть */ } // HiMeet seen
@@ -128,6 +129,8 @@ setInterval(() => {
 
 const clean = (s: unknown, max: number) =>
   String(s ?? "").replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F\u202A-\u202E]/g, "").trim().slice(0, max);
+/** Ссылка к посту ленты: только https, без пробелов и кавычек (как в постах сообществ) */
+const LINK_RE = /^https:\/\/[^\s"'<>]{4,300}$/;
 
 type U = { addr: string; name: string; bio: string; country: string; link: string; avatar: string; banner: string; created: number; langs?: string; interests?: string; seen_at?: number; socials?: string };
 const userByName = (n: string) => db.prepare("SELECT * FROM users WHERE name=? AND banned=0").get(n) as U | undefined;
@@ -233,8 +236,8 @@ function profile(u: U, viewer: string) {
   };
 }
 
-type PRow = { id: number; edited: number; text: string; media: string; created: number; name: string; avatar: string; likes: number; liked: number; comments: number };
-const POST_SELECT = `SELECT p.id,p.edited,p.text,p.media,p.created,u.name,u.avatar,
+type PRow = { id: number; edited: number; text: string; media: string; link: string; created: number; name: string; avatar: string; likes: number; liked: number; comments: number };
+const POST_SELECT = `SELECT p.id,p.edited,p.text,p.media,p.link,p.created,u.name,u.avatar,
   (SELECT COUNT(*) FROM likes l WHERE l.post=p.id) likes,
   EXISTS(SELECT 1 FROM likes l WHERE l.post=p.id AND l.addr=@v) liked,
   (SELECT COUNT(*) FROM comments cm JOIN users cu ON cu.addr=cm.addr WHERE cm.post=p.id AND cm.deleted=0 AND cu.banned=0) comments
@@ -242,7 +245,7 @@ const POST_SELECT = `SELECT p.id,p.edited,p.text,p.media,p.created,u.name,u.avat
 const shape = (r: PRow) => {
   let media: string[] = [];
   try { media = JSON.parse(r.media); } catch { /* пусто */ }
-  return { id: r.id, edited: r.edited, text: r.text, media, created: r.created, user: { name: r.name, avatar: r.avatar }, likes: r.likes, liked: !!r.liked, comments: r.comments };
+  return { id: r.id, edited: r.edited, text: r.text, media, link: r.link || "", created: r.created, user: { name: r.name, avatar: r.avatar }, likes: r.likes, liked: !!r.liked, comments: r.comments };
 };
 
 function readBody(req: http.IncomingMessage): Promise<Record<string, unknown>> {
@@ -393,18 +396,20 @@ export async function handleSocial(req: http.IncomingMessage, res: http.ServerRe
     if (p === "/api/post") {
       const text = clean(m.text, POST_MAX);
       const media = Array.isArray(m.media) ? m.media.map((x) => clean(x, 200)).filter((x) => /^\/media\/[a-z0-9_.-]+$/i.test(x)).slice(0, 4) : [];
-      if (!text && !media.length) return bad("empty");
+      const link = clean(m.link, 300).trim();
+      if (link && !LINK_RE.test(link)) return bad("bad_link");
+      if (!text && !media.length && !link) return bad("empty");
       if (limited("post:" + viewer, 10, 60000) || limited("postday:" + viewer, 200, 86400000)) return bad("slow_down", 429);
-      const r = db.prepare("INSERT INTO posts(addr,text,media,created) VALUES(?,?,?,?)").run(viewer, text, JSON.stringify(media), Date.now());
+      const r = db.prepare("INSERT INTO posts(addr,text,media,link,created) VALUES(?,?,?,?,?)").run(viewer, text, JSON.stringify(media), link, Date.now());
       tchOnPost(viewer, Number(r.lastInsertRowid), text); // награда TCH за пост (с лимитами)
       const row = db.prepare(`${POST_SELECT} WHERE p.id=@id`).get({ v: viewer, id: r.lastInsertRowid }) as PRow;
       return out(200, { ok: true, post: shape(row) });
     }
     if (p === "/api/post/edit") {
       const id = Number(m.id), text = clean(m.text, POST_MAX);
-      const row = db.prepare("SELECT media FROM posts WHERE id=? AND addr=? AND deleted=0").get(id, viewer) as { media: string } | undefined;
+      const row = db.prepare("SELECT media, link FROM posts WHERE id=? AND addr=? AND deleted=0").get(id, viewer) as { media: string; link: string } | undefined;
       if (!row) return bad("not_found", 404);
-      if (!text && row.media === "[]") return bad("empty");
+      if (!text && row.media === "[]" && !row.link) return bad("empty");
       if (limited("edit:" + viewer, 30, 60000)) return bad("slow_down", 429);
       db.prepare("UPDATE posts SET text=?, edited=? WHERE id=?").run(text, Date.now(), id);
       const r = db.prepare(`${POST_SELECT} WHERE p.id=@id`).get({ v: viewer, id }) as PRow;

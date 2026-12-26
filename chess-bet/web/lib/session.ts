@@ -5,19 +5,34 @@ type Acc = { address: string; signMessage: (a: { message: string }) => Promise<s
 type Saved = { token: string; exp: number };
 
 const key = (a: string) => `cb_sess_${a.toLowerCase()}`;
+// Адрес, для которого сохранён токен. При переходе между разделами (особенно при полной перезагрузке) кошелёк thirdweb
+// может ещё не подключиться заново, и адреса у страницы нет — а вход уже есть, берём его отсюда.
+const LAST = "cb_sess_last";
 const inflight = new Map<string, { p: Promise<string | null>; t: number }>();
 
 /** Действующий токен из браузера (с запасом в 2 минуты) или null. */
 export function getToken(addr: string): string | null {
   try {
     const s = JSON.parse(localStorage.getItem(key(addr)) || "null") as Saved | null;
-    if (s && typeof s.token === "string" && s.exp > Date.now() + 120_000) return s.token;
+    if (s && typeof s.token === "string" && s.exp > Date.now() + 120_000) {
+      const a = addr.toLowerCase();
+      if (a && localStorage.getItem(LAST) !== a) localStorage.setItem(LAST, a); // старый токен без отметки адреса
+      return s.token;
+    }
   } catch {}
   return null;
 }
 
+/** Адрес последнего входа или пустая строка */
+export function lastAddr(): string {
+  try { return (localStorage.getItem(LAST) || "").toLowerCase(); } catch { return ""; }
+}
+
 export function dropToken(addr: string) {
-  try { localStorage.removeItem(key(addr)); } catch {}
+  try {
+    localStorage.removeItem(key(addr));
+    if (lastAddr() === addr.toLowerCase()) localStorage.removeItem(LAST);
+  } catch {}
 }
 
 export const STALE_EVENT = "cb-stale-wallet";
@@ -82,7 +97,10 @@ async function create(account: Acc): Promise<string | null> {
     if (j && !j.ok && j.error) { alog("ошибка сервера: " + j.error); throw new Error(j.error); }
     if (j && j.ok && j.token && j.exp) {
       alog("вход выполнен");
-      try { localStorage.setItem(key(account.address), JSON.stringify({ token: j.token, exp: j.exp })); } catch {}
+      try {
+        localStorage.setItem(key(account.address), JSON.stringify({ token: j.token, exp: j.exp }));
+        localStorage.setItem(LAST, account.address.toLowerCase());
+      } catch {}
       return j.token;
     }
   } catch (e) { if ((e as Error).message !== "Unexpected end of JSON input" && /^[a-z_]+$/.test((e as Error).message)) throw e; }

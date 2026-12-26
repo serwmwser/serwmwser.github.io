@@ -5,6 +5,7 @@ import { useApp } from "@/lib/ctx";
 import { absoluteUrl, postUrl, profileUrl } from "@/lib/urls";
 import { editPost, errText, like, removePost, type SPost } from "@/lib/social";
 import { targetLang, translateError, translateText } from "@/lib/translate";
+import { isMediaVideo, videoEmbed } from "@/lib/cposts";
 import Avatar, { mediaUrl } from "./Avatar";
 import ShareMenu from "./ShareMenu";
 import ReportButton from "./ReportButton";
@@ -18,7 +19,12 @@ const ago = (t: number, ru: boolean) => {
   return new Date(t).toLocaleDateString(ru ? "ru-RU" : "en-US", { day: "numeric", month: "short" });
 };
 
-/** Карточка поста: автор, текст, фото, время, лайк, «Поделиться», «Изменить» и «Удалить» (у своих постов) */
+/** Короткая подпись ссылки: домен без www */
+function linkHost(u: string): string {
+  try { return new URL(u).hostname.replace(/^www\./, "") + (new URL(u).pathname.length > 1 ? new URL(u).pathname : ""); } catch { return u; }
+}
+
+/** Карточка поста: автор, текст, фото, видео или ссылка (YouTube/Vimeo/RuTube — плеером), время, лайк, «Поделиться», «Изменить» и «Удалить» (у своих постов) */
 export default function PostCard({ post, token, myName, onGone }: { post: SPost; token: string; myName?: string; onGone?: (id: number) => void }) {
   const { lang, toast } = useApp();
   const ru = lang === "ru";
@@ -38,6 +44,9 @@ export default function PostCard({ post, token, myName, onGone }: { post: SPost;
     setTranslating(false);
   }, [lang, text, post.id]);
   const mine = !!myName && myName.toLowerCase() === post.user.name.toLowerCase();
+  const vids = post.media.filter(isMediaVideo);
+  const pics = post.media.filter((m) => !isMediaVideo(m));
+  const embed = post.link ? videoEmbed(post.link) : null;
   const link = absoluteUrl(postUrl(post.id));
   const shareText = (text ? text.slice(0, 100) + (text.length > 100 ? "…" : "") + " — " : "") + "Rook Club";
 
@@ -110,14 +119,29 @@ export default function PostCard({ post, token, myName, onGone }: { post: SPost;
           text && <p className="mt-1 whitespace-pre-wrap break-words">{translated?.show ? translated.text : text}</p>
         )}
 
-        {post.media.length > 0 && (
-          <div className={`hm-post-media mt-3 grid gap-2 ${post.media.length > 1 ? "grid-cols-2" : "grid-cols-1"}`}>
-            {post.media.map((m) => (
+        {pics.length > 0 && (
+          <div className={`hm-post-media mt-3 grid gap-2 ${pics.length > 1 ? "grid-cols-2" : "grid-cols-1"}`}>
+            {pics.map((m) => (
               // eslint-disable-next-line @next/next/no-img-element
               <img key={m} src={mediaUrl(m)} alt="" loading="lazy" className="hm-post-media-image w-full rounded-xl object-cover max-h-96" />
             ))}
           </div>
         )}
+        {vids.map((m) => (
+          <video key={m} src={mediaUrl(m)} controls playsInline preload="metadata" className="hm-post-media-video mt-3 w-full rounded-xl bg-black max-h-[70vh]" />
+        ))}
+        {post.link && (embed ? (
+          <div className="hm-post-link mt-3 relative aspect-video w-full overflow-hidden rounded-xl bg-black">
+            <iframe src={embed} title={ru ? "Видео" : "Video"} loading="lazy" allowFullScreen
+              allow="accelerometer; autoplay; encrypted-media; picture-in-picture; fullscreen" referrerPolicy="strict-origin-when-cross-origin"
+              className="absolute inset-0 h-full w-full border-0" />
+          </div>
+        ) : (
+          <a href={post.link} target="_blank" rel="noopener noreferrer nofollow ugc"
+            className="hm-post-link mt-3 inline-flex max-w-full items-center gap-1 rounded-xl bg-violet-100 px-3 py-2 text-sm font-semibold text-violet-800 dark:bg-violet-500/25 dark:text-violet-200">
+            <span aria-hidden>🔗</span> <span className="truncate">{linkHost(post.link)}</span>
+          </a>
+        ))}
 
         <div className="hm-post-actions mt-3 flex items-center gap-4 text-sm relative">
           <button type="button" onClick={toggleLike} aria-pressed={liked} className="flex items-center gap-1" style={{ color: liked ? "#e0245e" : undefined, opacity: liked ? 1 : 0.7 }}>

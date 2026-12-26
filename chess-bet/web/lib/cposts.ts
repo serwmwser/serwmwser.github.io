@@ -61,6 +61,28 @@ export const isMediaAudio = (v: string) => MEDIA_AUDIO_RE.test(v || "");
 /** Ссылка на видео принимается только с YouTube, Vimeo и RuTube (https) */
 export const isVideoLink = (u: string) => /^https:\/\/((www|m)\.)?(youtube\.com|youtu\.be|youtube-nocookie\.com|vimeo\.com|player\.vimeo\.com|rutube\.ru)\//i.test(u.trim());
 
+/** Адрес встраиваемого плеера для ссылки на YouTube, Vimeo или RuTube (те же правила, что parseVideo на сервере), иначе null */
+export function videoEmbed(u: string): string | null {
+  let x: URL;
+  try { x = new URL((u || "").trim()); } catch { return null; }
+  if (x.protocol !== "https:") return null;
+  const h = x.hostname.toLowerCase().replace(/^(www|m)\./, "");
+  const seg = x.pathname.split("/").filter(Boolean);
+  if (h === "youtu.be" || h === "youtube.com" || h === "youtube-nocookie.com") {
+    const id = h === "youtu.be" ? seg[0] || "" : x.pathname === "/watch" ? x.searchParams.get("v") || "" : seg[0] === "shorts" || seg[0] === "embed" || seg[0] === "live" ? seg[1] || "" : "";
+    return /^[A-Za-z0-9_-]{6,15}$/.test(id) ? "https://www.youtube-nocookie.com/embed/" + id : null;
+  }
+  if (h === "vimeo.com" || h === "player.vimeo.com") {
+    const v = seg.filter((t) => /^\d{5,12}$/.test(t)).pop();
+    return v ? "https://player.vimeo.com/video/" + v : null;
+  }
+  if (h === "rutube.ru") {
+    const v = seg.find((t) => /^[a-f0-9]{32}$/i.test(t));
+    return v ? "https://rutube.ru/play/embed/" + v : null;
+  }
+  return null;
+}
+
 const ERRORS: Record<string, [string, string]> = {
   auth: ["Войдите в аккаунт", "Please sign in"],
   forbidden: ["Писать могут участники сообщества (а в общей ленте HiMeet — любой вошедший)", "Only community members can post here (anyone signed in can post to the main HiMeet feed)"],

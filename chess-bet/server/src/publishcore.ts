@@ -36,7 +36,7 @@ export const PLATFORM_META: Record<PlatformId, { kind: PlatformKind; title: stri
   youtube: { kind: "oauth", title: "YouTube", needsTarget: false, env: ["YT_CLIENT_ID", "YT_CLIENT_SECRET"] },
   tiktok: { kind: "oauth", title: "TikTok", needsTarget: false, env: ["TIKTOK_CLIENT_KEY", "TIKTOK_CLIENT_SECRET"] },
   instagram: { kind: "oauth", title: "Instagram", needsTarget: false, env: ["IG_CLIENT_ID", "IG_CLIENT_SECRET"] },
-  vk: { kind: "oauth", title: "VK", needsTarget: false, env: ["VK_CLIENT_ID", ""] },
+  vk: { kind: "oauth", title: "VK", needsTarget: false, env: ["VK_CLIENT_ID", "VK_CLIENT_SECRET"] },
   telegram: { kind: "target", title: "Telegram", needsTarget: true, targetHint: "@канал или -100… (бот — администратор канала)", env: ["PUBLISH_TG_BOT_TOKEN", ""] },
   max: { kind: "target", title: "MAX", needsTarget: true, targetHint: "числовой chat id канала (бот добавлен в канал)", env: ["PUBLISH_MAX_BOT_TOKEN", ""] },
   x: { kind: "oauth", title: "X (Twitter)", needsTarget: false, env: ["X_CLIENT_ID", "X_CLIENT_SECRET"] },
@@ -47,6 +47,10 @@ export const PLATFORM_META: Record<PlatformId, { kind: PlatformKind; title: stri
 };
 
 export function platformConfigured(p: PlatformId): boolean {
+  if (p === "vk") {
+    const mode = (process.env.VK_OAUTH_MODE || "id").trim().toLowerCase();
+    return Boolean(process.env.VK_CLIENT_ID && (mode === "legacy" ? process.env.VK_CLIENT_SECRET : true));
+  }
   if (PLATFORM_META[p].kind === "manual") return true; // подключение на сервере не нужно: файл готовит студия
   const env = PLATFORM_META[p].env;
   if (!env || !env[0]) return false;

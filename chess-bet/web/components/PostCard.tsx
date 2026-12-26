@@ -1,9 +1,10 @@
 "use client";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useApp } from "@/lib/ctx";
 import { absoluteUrl, postUrl, profileUrl } from "@/lib/urls";
 import { editPost, errText, like, removePost, type SPost } from "@/lib/social";
+import { targetLang, translateError, translateText } from "@/lib/translate";
 import Avatar, { mediaUrl } from "./Avatar";
 import ShareMenu from "./ShareMenu";
 import ReportButton from "./ReportButton";
@@ -28,9 +29,37 @@ export default function PostCard({ post, token, myName, onGone }: { post: SPost;
   const [edited, setEdited] = useState(post.edited > 0);
   const [editing, setEditing] = useState(false);
   const [draft, setDraft] = useState("");
+  const [translated, setTranslated] = useState<{ text: string; show: boolean } | null>(null);
+  const [translating, setTranslating] = useState(false);
+  const translationRequest = useRef(0);
+  useEffect(() => {
+    translationRequest.current += 1;
+    setTranslated(null);
+    setTranslating(false);
+  }, [lang, text, post.id]);
   const mine = !!myName && myName.toLowerCase() === post.user.name.toLowerCase();
   const link = absoluteUrl(postUrl(post.id));
   const shareText = (text ? text.slice(0, 100) + (text.length > 100 ? "…" : "") + " — " : "") + "Rook Club";
+
+  const toggleTranslation = async () => {
+    if (translating) return;
+    if (translated) { setTranslated({ ...translated, show: !translated.show }); return; }
+    const request = ++translationRequest.current;
+    setTranslating(true);
+    try {
+      const result = await translateText(token, text, targetLang(lang));
+      if (request !== translationRequest.current) return;
+      if (result.same) {
+        toast(ru ? "Пост уже на вашем языке" : "The post is already in your language", "info");
+        return;
+      }
+      setTranslated({ text: result.text, show: true });
+    } catch (e) {
+      if (request === translationRequest.current) toast(translateError((e as Error).message, ru), "err");
+    } finally {
+      if (request === translationRequest.current) setTranslating(false);
+    }
+  };
 
   const toggleLike = async () => {
     if (!token) { toast(errText(new Error("auth"), ru), "err"); return; }
@@ -78,7 +107,7 @@ export default function PostCard({ post, token, myName, onGone }: { post: SPost;
             </div>
           </div>
         ) : (
-          text && <p className="mt-1 whitespace-pre-wrap break-words">{text}</p>
+          text && <p className="mt-1 whitespace-pre-wrap break-words">{translated?.show ? translated.text : text}</p>
         )}
 
         {post.media.length > 0 && (
@@ -99,6 +128,9 @@ export default function PostCard({ post, token, myName, onGone }: { post: SPost;
             <span aria-hidden>💬</span> {post.comments ? post.comments : ""}
           </Link>
           <ShareMenu url={link} text={shareText} />
+          {!editing && !!text && <button type="button" onClick={() => void toggleTranslation()} disabled={translating} className="opacity-70 hover:opacity-100 disabled:opacity-40">
+            🌐 {translating ? "…" : translated?.show ? (ru ? "оригинал" : "original") : (ru ? "перевести" : "translate")}
+          </button>}
           {mine && !editing && <button type="button" onClick={startEdit} className="opacity-70 hover:opacity-100">✎ {ru ? "Изменить" : "Edit"}</button>}
           {mine && <button type="button" onClick={del} className="ms-auto text-xs opacity-60 hover:opacity-100">{ru ? "Удалить" : "Delete"}</button>}
           {!mine && <span className="ms-auto"><ReportButton kind="post" id={post.id} token={token} /></span>}

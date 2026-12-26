@@ -1,0 +1,17 @@
+{
+  "name": "HiMeet — контент-штаб для блогеров",
+  "short_name": "HiMeet",
+  "description": "Планируй, анализируй и публикуй контент на 7 платформах из одного места.",
+  "lang": "ru",
+  "start_url": "./",
+  "display": "standalone",
+  "background_color": "#f2f7ff",
+  "theme_color": "#0b5ce8",
+  "icons": [
+    {
+      "src": "assets/img/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png"
+    }
+  ]
+}

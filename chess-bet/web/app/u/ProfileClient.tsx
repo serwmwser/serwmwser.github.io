@@ -103,6 +103,25 @@ function Profile() {
     getUser(target, s.token).then(setU).catch(() => { setU(null); setMissing(true); });
   }, [target, s.token]);
 
+  // Обновляем присутствие открытого чужого профиля, чтобы зелёный статус не оставался после выхода пользователя.
+  useEffect(() => {
+    if (!target || u?.me) return;
+    let alive = true;
+    const refreshPresence = () => {
+      if (document.visibilityState === "hidden") return;
+      getUser(target, s.token).then((fresh) => {
+        if (alive) setU((current) => current ? { ...current, presence: fresh.presence } : current);
+      }).catch(() => {});
+    };
+    const timer = setInterval(refreshPresence, 15000);
+    document.addEventListener("visibilitychange", refreshPresence);
+    return () => {
+      alive = false;
+      clearInterval(timer);
+      document.removeEventListener("visibilitychange", refreshPresence);
+    };
+  }, [target, s.token, u?.me]);
+
   const load = useCallback(async (reset: boolean) => {
     if (!target) return;
     setLoading(true);

@@ -11,7 +11,7 @@ import { handleQuests, recordGame } from "./quests.js";
 import { handleTournaments, onGameFinished, startTournaments } from "./tournaments.js";
 import { imgFromMeta, renderNft } from "./nftImg.js";
 import { startTg, tgChallenge, tgConfirm, tgNotify, tgStatus } from "./tg.js";
-import { handleSocial, viewerOf, setLegacy, socialPublic, socialNameOwner } from "./social.js";
+import { handleSocial, viewerOf, setLegacy, socialPublic, socialNameOwner, setPresenceResolver } from "./social.js";
 import { handleMedia } from "./media.js";
 import { handleDm, setDmNotify } from "./dm.js";
 import { handleMail, setMailNotify } from "./mail.js";
@@ -44,6 +44,9 @@ import { handleBook } from "./bookpay.js";
 import { handleSso } from "./sso.js"; // единый вход для внешних досок (ads-ru)
 import { handleMemberPay, setMemberPayNotify, startMemberPay } from "./memberpay.js"; // оплата членства в рублях
 import { handlePay, setChainVerifier, setReferrerResolver } from "./payments.js";
+
+// Профильный статус «в сети» подтверждается тем же живым WebSocket, что обслуживает звонки.
+setPresenceResolver(isCallOnline);
 
 const SITE_URL = process.env.SITE_URL || "https://himeet.online";
 

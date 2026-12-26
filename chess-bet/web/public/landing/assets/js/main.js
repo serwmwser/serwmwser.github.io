@@ -20,12 +20,12 @@
     return isFinite(n) ? numberFmt.format(n) : String(value);
   }
   function storageGet(area, key) { try { return window[area].getItem(key) || ''; } catch (e) { return ''; } }
-  function storageSet(area, key, value) { try { window[area].setItem(key, value); } catch (e) { /* private mode */ } }
+  function storageSet(area, key, value) { try { window[area].setItem(key, value); return true; } catch (e) { return false; /* private mode */ } }
 
   // --- Referral forwarding -------------------------------------------------
   // The live product stores a first inviter from ?ref=<wallet 0x…> in localStorage.cb_ref.
   // A visitor's own ?ref= stays first (partner attribution); otherwise the owner's wallet wins,
-  // and signup buttons go to the /i/?u= invite link, which credits the inviter on its own.
+  // and signup buttons go to site.signupUrl, which already carries the owner's referral code.
   var params = new URLSearchParams(window.location.search);
   var visitorRef = (params.get('ref') || '').replace(/[\u0000-\u001f\u007f]/g, '').trim().slice(0, 128);
   if (!visitorRef) visitorRef = storageGet('localStorage', 'himeet_ref') || storageGet('sessionStorage', 'himeet_ref');
@@ -43,6 +43,15 @@
       return url.toString();
     } catch (e) { return href; }
   }
+  // Same target page as href, but with the visiting partner's code instead of the one already in the link.
+  function replaceRef(href, code) {
+    if (!code) return href;
+    try {
+      var url = new URL(href, window.location.href);
+      url.searchParams.set('ref', code);
+      return url.toString();
+    } catch (e) { return href; }
+  }
 
   function applyLinks() {
     $$('[data-link]').forEach(function (el) {
@@ -50,9 +59,9 @@
       if (!value) return;
       var href = value;
       if (el.hasAttribute('data-ref')) {
-        // Without a visiting partner's ?ref= the signup button keeps the clean invite link; with one,
-        // it goes to the main app so the invite page does not overwrite that partner's cb_ref.
-        href = el.hasAttribute('data-signup') ? (visitorRef && site.url ? withRef(site.url) : value) : withRef(value);
+        // Signup buttons keep their configured target (site.signupUrl); only a visiting partner's ?ref=
+        // swaps the code inside it, so that partner still gets the credit.
+        href = el.hasAttribute('data-signup') ? (visitorRef ? replaceRef(value, visitorRef) : value) : withRef(value);
       }
       el.setAttribute('href', href);
     });
@@ -375,7 +384,39 @@
     }
   }
 
+  // --- Visit counter -------------------------------------------------------
+  // One anonymous "open" event to the HiMeet funnel API per page view. No cookies or personal data:
+  // the random browser id hm_fid is the same one the app's funnel uses. Admin → Funnel → "By source"
+  // shows landing, landing_chess and landing_diary. Offline or blocked requests are ignored.
+  function landingSource(pathname) {
+    if (/\/variant-chess\.html$/.test(pathname)) return 'landing_chess';
+    if (/\/variant-diary\.html$/.test(pathname)) return 'landing_diary';
+    if (/\/landing\/?$/.test(pathname)) return 'landing';
+    return '';
+  }
+  function initVisitCounter() {
+    var api = String(site.apiUrl || '').replace(/\/+$/, '');
+    if (!api || typeof fetch !== 'function' || !/(^|\.)himeet\.online$/.test(window.location.hostname)) return;
+    var src = landingSource(window.location.pathname);
+    if (!src) return;
+    var g = storageGet('localStorage', 'hm_fid');
+    if (!/^[A-Za-z0-9_-]{8,64}$/.test(g)) {
+      if (!(window.crypto && window.crypto.getRandomValues)) return;
+      var bytes = new Uint8Array(12);
+      window.crypto.getRandomValues(bytes);
+      g = Array.prototype.map.call(bytes, function (b) { return ('0' + b.toString(16)).slice(-2); }).join('');
+      if (!storageSet('localStorage', 'hm_fid', g)) return;
+    }
+    fetch(api + '/api/funnel', {
+      method: 'POST',
+      keepalive: true,
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ g: g, ev: 'open', detail: '', src: src, lang: String(navigator.language || '').toLowerCase().slice(0, 12) })
+    }).catch(function () { /* no network — the page keeps working */ });
+  }
+
   safe(applyLinks);
+  safe(initVisitCounter);
   safe(bindText);
   safe(initHeader);
   safe(initReveal);

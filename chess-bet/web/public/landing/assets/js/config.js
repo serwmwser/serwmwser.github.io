@@ -6,12 +6,16 @@ window.HIMEET_CONFIG = {
   site: {
     name: 'HiMeet',
     url: 'https://himeet.online/',
-    // Приглашение @bankir: страница /i/ сохраняет его адрес как cb_ref и засчитывает регистрацию.
-    signupUrl: 'https://himeet.online/i/?u=bankir',
+    // Кнопки регистрации: создание сообщества с реферальным кодом @bankir (решение владельца, вариант В).
+    signupUrl: 'https://himeet.online/communities/new/?ref=0x6404abdeb8a95817282b5f171d046211db549bd6',
     // Адрес @bankir для ?ref= на остальных ссылках (формат 0x + 40 hex, как у самой платформы).
     refCode: '0x6404abdeb8a95817282b5f171d046211db549bd6',
+    // API HiMeet: анонимный счётчик посещений лендинга (POST /api/funnel, без cookie и личных данных).
+    apiUrl: 'https://api.himeet.online',
     affiliatesUrl: 'https://himeet.online/affiliates/',
     chessUrl: 'https://himeet.online/chess/',
+    cartoonUrl: 'https://himeet.online/cartoon/',
+    cartoon3dUrl: 'https://himeet.online/cartoon-3d/',
     adsUrl: 'https://himeet.online/ads/',
     bookUrl: 'https://himeet.online/book/?ref=c00c31af53',
     digitalGoodsUrl: 'https://himeet.online/sell-digital-goods/',

@@ -4,6 +4,7 @@ import fs from "node:fs";
 import crypto from "node:crypto";
 import Database from "better-sqlite3";
 import { hasPush, pushTo } from "./push.js";
+import { askStudioAi, readStudioAiBody } from "./studioai.js";
 
 type Json = Record<string, unknown>;
 
@@ -500,6 +501,20 @@ export async function handleDiary(req: http.IncomingMessage, res: http.ServerRes
         const message = (error as Error).message;
         const status = message === "diary_ai_rate_limited" ? 429 : message.startsWith("diary_ai_provider_") ? 502 : message === "diary_ai_bad_response" ? 502 : 503;
         return send(res, status, { ok: false, error: message === "diary_ai_rate_limited" || message.startsWith("diary_ai_provider_") || message === "diary_ai_bad_response" ? message : "diary_ai_unavailable" });
+      }
+    }
+
+    if (p === "/api/diary/studio-ai" && req.method === "POST") {
+      const body = await readBody(req, 16_000);
+      const input = readStudioAiBody(body);
+      if (!input) return send(res, 400, { ok: false, error: "studio_ai_bad_request" });
+      try {
+        const text = await askStudioAi(viewer, input.kind, input.ctx, input.lang);
+        return send(res, 200, { ok: true, text });
+      } catch (error) {
+        const message = (error as Error).message;
+        const status = message === "studio_ai_rate_limited" ? 429 : message === "studio_ai_unavailable" ? 503 : 502;
+        return send(res, status, { ok: false, error: message === "studio_ai_rate_limited" ? message : "studio_ai_unavailable" });
       }
     }
 

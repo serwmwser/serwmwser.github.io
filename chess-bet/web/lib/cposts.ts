@@ -11,7 +11,7 @@ export type CPost = {
 };
 export type CComment = { id: number; name: string; avatar: string; text: string; created: number; mine: boolean; canDelete: boolean };
 export type CPostList = { items: CPost[]; manage: boolean; canPost?: boolean; locked: boolean; more: boolean };
-export type CPostInput = { id?: number; community: string; text: string; photos: string[]; video: string; link: string };
+export type CPostInput = { id?: number; community: string; text: string; photos: string[]; video: string; link: string; thumb?: string };
 
 async function call<T>(path: string, token: string, post?: unknown): Promise<T> {
   const [wallet, tok] = (token || "").split("|");
@@ -39,6 +39,10 @@ export const listCComments = (post: number, token = "", after = 0) =>
   call<{ comments: CComment[]; more: boolean }>(`/api/cposts/comments?post=${post}${after ? `&after=${after}` : ""}`, token);
 export const addCComment = (token: string, post: number, text: string) => call<{ comment: CComment; count: number }>("/api/cposts/comment", token, { post, text });
 export const deleteCComment = (token: string, id: number) => call<{ count: number }>("/api/cposts/comment_delete", token, { id });
+
+/** Ролик, загруженный файлом из «Блогер-студии» (/api/upload-video → /media/<hash>.mp4|.webmv); остальные значения поля video — встроенные плееры */
+export const MEDIA_VIDEO_RE = /^\/media\/[a-f0-9]{20}\.(mp4|webmv)$/;
+export const isMediaVideo = (v: string) => MEDIA_VIDEO_RE.test(v || "");
 
 /** Ссылка на видео принимается только с YouTube, Vimeo и RuTube (https) */
 export const isVideoLink = (u: string) => /^https:\/\/((www|m)\.)?(youtube\.com|youtu\.be|youtube-nocookie\.com|vimeo\.com|player\.vimeo\.com|rutube\.ru)\//i.test(u.trim());

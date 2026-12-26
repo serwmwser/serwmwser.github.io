@@ -42,6 +42,9 @@ const cleanText = (s: unknown, max: number) =>
   String(s ?? "").replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F\u202A-\u202E]/g, "").replace(/\r/g, "").replace(/\n{3,}/g, "\n\n").trim().slice(0, max);
 const IMG_RE = /^(https:\/\/[^\s"'<>]{3,300}|\/media\/[A-Za-z0-9._-]{3,80})$/;
 const LINK_RE = /^https:\/\/[^\s"'<>]{4,300}$/;
+// Ролик «Блогер-студии» и его обложка — только файлы с нашего /media (см. server/src/media.ts, /api/upload-video)
+const MEDIA_VIDEO_RE = /^\/media\/[a-f0-9]{20}\.(mp4|webmv)$/;
+const MEDIA_THUMB_RE = /^\/media\/[a-f0-9]{20}\.(jpg|png|webp)$/;
 const communityRow = (slug: string) => db.prepare("SELECT slug, owner, visibility, status FROM communities WHERE slug=?").get(slug) as { slug: string; owner: string; visibility: string; status: string } | undefined;
 const canManage = (viewer: string, owner: string) => !!viewer && (isAdm(viewer) || (!!owner && owner.toLowerCase() === viewer.toLowerCase()));
 
@@ -132,10 +135,19 @@ export async function handleCposts(req: http.IncomingMessage, res: http.ServerRe
       const photosIn = Array.isArray(m.photos) ? m.photos.map((x) => String(x ?? "").trim()).filter(Boolean) : [];
       if (photosIn.length > MAX_PHOTOS || photosIn.some((x) => !IMG_RE.test(x))) return bad("bad_photos");
       let video = "", thumb = "";
-      const vIn = mgr ? String(m.video ?? "").trim() : "";
-      if (vIn) { const pv = parseVideo(vIn); if (!pv) return bad("bad_video"); video = pv.url; thumb = pv.thumb; }
-      const link = mgr ? String(m.link ?? "").trim() : "";
-      if (link && !LINK_RE.test(link)) return bad("bad_link");
+      // Ролик из «Блогер-студии» приходит уже загруженным файлом /media/<hash>.mp4|.webmv — его может приложить любой участник с правом писать.
+      // Внешние ссылки (YouTube/Vimeo/RuTube) и ссылка-кнопка по-прежнему только у владельца сообщества.
+      const vIn = String(m.video ?? "").trim();
+      if (MEDIA_VIDEO_RE.test(vIn)) { video = vIn; thumb = MEDIA_THUMB_RE.test(String(m.thumb ?? "").trim()) ? String(m.thumb).trim() : ""; }
+      else if (mgr && vIn) { const pv = parseVideo(vIn); if (!pv) return bad("bad_video"); video = pv.url; thumb = pv.thumb; }
+      else if (vIn) return bad("bad_video");
+      let link = mgr ? String(m.link ?? "").trim() : "";
+      if (mgr && link && !LINK_RE.test(link)) return bad("bad_link");
+      // участник редактирует свой пост: встроенное видео и ссылку владельца не стираем; свой загруженный ролик можно заменить, но не стереть пустым полем
+      if (!mgr && old && old.video) {
+        if (!MEDIA_VIDEO_RE.test(old.video)) { video = old.video; thumb = old.thumb; link = old.link; }
+        else if (!video) { video = old.video; thumb = old.thumb; }
+      }
       if (!text && !photosIn.length && !video && !link) return bad("empty");
       const now = Date.now();
       if (old) {

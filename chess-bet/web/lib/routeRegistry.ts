@@ -63,6 +63,7 @@ export const APP_ROUTE_REGISTRY: readonly AppRoute[] = [
   route("diary", "/diary/", "diary", "private", "diary-session", "NEXT_PUBLIC_FEATURE_DIARY"),
   route("blogger-dashboard", "/app/blogger/dashboard/", "diary", "private", "diary-session", "NEXT_PUBLIC_FEATURE_DIARY"),
   route("blogger-content", "/app/blogger/content/", "diary", "private", "diary-session", "NEXT_PUBLIC_FEATURE_DIARY"),
+  route("blogger-communities", "/app/blogger/communities/", "diary", "private", "diary-session", "NEXT_PUBLIC_FEATURE_DIARY"),
   route("blogger-publish", "/app/blogger/publish/", "diary", "private", "diary-session", "NEXT_PUBLIC_FEATURE_DIARY"),
   route("blogger-analytics", "/app/blogger/analytics/", "diary", "private", "diary-session", "NEXT_PUBLIC_FEATURE_DIARY"),
   route("blogger-accounts", "/app/blogger/accounts/", "diary", "private", "diary-session", "NEXT_PUBLIC_FEATURE_DIARY"),

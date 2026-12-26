@@ -2826,3 +2826,26 @@ Blogger, социальные ссылки профилей/сообществ, 
 **Статус проверки:** PR #118 слит в `main`: https://github.com/serwmwser/serwmwser.github.io/pull/118. Merge commit `12317b699119f62785dfc8b3829dcb54ffc150c3`. GitHub Actions Server typecheck для PR #118 завершился `success` (run `51976684889`, включая `npm ci` и `npm run typecheck`). Реальный OAuth round-trip с новым приложением, refresh токена VK ID и тестовая публикация ещё не выполнялись. Production VPS не обновлялся; не копировать ключи и не считать интеграцию работающей до точечной доставки исходников на VPS и проверки подключения. VPS обновлять только безопасно с учётом §13.104, без слепого `git pull`.
 
 **Официальная реализация VK, использованная как протокольный эталон:** `VKCOM/vkid-web-sdk`, `src/auth/auth.ts`: authorize parameters and PKCE method; `exchangeCode` passes `code_verifier`, `device_id`, `state`, `redirect_uri`, `client_id`; `refreshToken` requires `device_id`, `redirect_uri`, `state`; `userInfo` calls `/oauth2/user_info`. Ссылка: https://github.com/VKCOM/vkid-web-sdk/blob/master/src/auth/auth.ts.
+
+
+### 13.106. Альтернативное подключение VK через классический OAuth с Client Secret — 26.12.2026
+
+**Запрос:** отказаться от обязательного `VK_SERVICE_TOKEN` и добавить отдельный режим подключения VK через пару `VK_CLIENT_ID` + `VK_CLIENT_SECRET`.
+
+**Решение:** добавлен явный режим `VK_OAUTH_MODE=legacy`, использующий классический VK OAuth Authorization Code:
+- authorize: `https://oauth.vk.com/authorize`;
+- code exchange: `https://oauth.vk.com/access_token` с `client_id`, `client_secret`, `code` и точным `redirect_uri`;
+- профиль: VK API `users.get` с полученным пользовательским access token;
+- scopes: `video,wall,offline`;
+- callback HiMeet остаётся `https://api.himeet.online/api/publish/callback`;
+- серверная конфигурация legacy-режима требует `VK_CLIENT_ID` и `VK_CLIENT_SECRET`; `VK_SERVICE_TOKEN` не используется.
+
+**Включение:** в `/etc/chessbet.env` установить `VK_OAUTH_MODE=legacy`, `VK_CLIENT_ID=...`, `VK_CLIENT_SECRET=...`. Создать отдельное приложение типа **Web site** в кабинете VK Developers (https://dev.vk.ru/), получить App ID и Secure key / Client Secret, зарегистрировать callback HiMeet. Не использовать credentials нового VK ID приложения вместо пары классического Web site приложения. Секреты не пересылать в чат.
+
+**Обратная совместимость:** если `VK_OAUTH_MODE` не задан или равен `id`, остаётся прежний VK ID OAuth 2.1 + PKCE flow. Для аккаунта, уже подключённого через VK ID, после переключения режима нужно отключить VK в Publisher и подключить повторно, чтобы сохранить правильный `authMode` в метаданных. Старый VK ID refresh flow сохраняется для уже существующих ID-подключений.
+
+**Границы:** меняются только `server/src/publishproviders.ts`, `server/src/publishcore.ts` и эта техкарта. Не меняются общий OAuth callback/state/PKCE-хранилище, `video.save` и multipart upload, другие площадки, пользовательская авторизация HiMeet, Telegram, кошельки, звонки, платежи, БД schema и существующий ключ шифрования.
+
+**Проверки и статус:** PR/CI и реальный OAuth round-trip ещё должны быть проверены. Классический OAuth должен быть проверен именно на отдельном Web site приложении VK; наличие Client Secret само по себе не доказывает, что выбранное приложение поддерживает classic endpoints. До успешного обмена code, чтения профиля, повторного запуска Publisher и тестовой публикации не считать VK интеграцию работающей. VPS не обновлять до успешного CI и безопасного точечного deployment.
+
+**Основание протокола:** официальный VKCOM Java SDK описывает создание приложения типа Web site, App ID, secure key (Client Secret), redirect URI и OAuth 2.0 Authorization Code: https://github.com/VKCOM/vk-java-sdk. VK ID OAuth 2.1 — отдельный протокол с PKCE и без client_secret; не смешивать параметры двух режимов.

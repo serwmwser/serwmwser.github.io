@@ -275,7 +275,6 @@ async function vkExchange(code: string, redirectUri: string, verifier: string, c
     grant_type: "authorization_code",
     code,
     client_id: process.env.VK_CLIENT_ID!,
-    client_secret: clientSecret,
     service_token: clientSecret,
     redirect_uri: redirectUri,
     code_verifier: verifier,
@@ -306,7 +305,6 @@ async function vkRefresh(refreshToken: string, row?: AccountRow): Promise<TokenS
   const form = new URLSearchParams({
     grant_type: "refresh_token",
     client_id: process.env.VK_CLIENT_ID!,
-    client_secret: clientSecret,
     service_token: clientSecret,
     redirect_uri: `${publicBase()}/api/publish/callback`,
     device_id: deviceId,

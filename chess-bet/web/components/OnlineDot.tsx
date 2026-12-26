@@ -1,6 +1,6 @@
 "use client";
 
-/** HiMeet presence: зелёная точка «в сети» (до 5 мин) или «был(а) недавно» (до суток). Точное время не показываем. */
+/** HiMeet presence: зелёная точка только при активном WebSocket-соединении; иначе — «был(а) недавно» до суток. */
 export default function OnlineDot({ presence, ru }: { presence?: number; ru: boolean }) {
   if (presence !== 1 && presence !== 2) return null;
   const on = presence === 2;

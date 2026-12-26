@@ -2701,3 +2701,12 @@ Blogger, социальные ссылки профилей/сообществ, 
 **Границы:** не менялись WebRTC медиа-потоки, история звонков, сигнальный протокол, уведомления, push-подписки, Telegram, платежи, авторизация, БД и VPS.
 
 **Проверки и статус:** изменения внесены в отдельную ветку; перед merge обязательны server typecheck, web typecheck/build и проверка CI на итоговом SHA. После деплоя проверить три сценария: (1) активный клиентский WebSocket — «в сети»; (2) закрытая вкладка/приложение или разорванное соединение — не «в сети»; (3) push включён при закрытом приложении — офлайн-статус при сохранении возможности получить уведомление о звонке. До успешного CI и production-проверки исправление не считать опубликованным.
+
+
+**Обновление статуса после PR #116 (26.12.2026):**
+- PR #116 слит в `main` 26.12.2026; merge commit: `10359df7bfc7d7b7825a96a1e619539958bd25dc`. Изменения находятся в `main`.
+- PR CI для head SHA `c08904185b5069e39b051ddf5eedf47100508031`: workflow run `51938304853` завершился `success`; jobs `server` (npm ci + TypeScript typecheck) и `web` (npm ci + typecheck + production build) — `success`.
+- После merge для commit `10359df7bfc7d7b7825a96a1e619539958bd25dc`: GitHub Pages run `51938702840` завершился `success`, jobs `build` и `deploy` — `success`; backend Server typecheck run `51938702986` завершился `success`. Frontend опубликован через GitHub Pages.
+- Backend VPS **не обновлён**: у ассистента нет SSH/remote-shell доступа. Успешный server typecheck в GitHub Actions не означает, что код уже работает на production API. Перед VPS обновлением обязательно сверить фактический HEAD, dirty working tree и локальные файлы с учётом §§13.55–13.58 и §13.87; не выполнять общий `git pull`, reset/clean или перезапись файлов вслепую.
+- Production-проверка трёх сценариев из §13.101 ещё не выполнена. Не утверждать, что ложный онлайн-статус исправлен на production, пока backend не будет безопасно обновлён и проверен: активный WebSocket = online; закрытое приложение/потеря соединения = offline/recently seen; push при закрытом приложении не делает пользователя online.
+- БД и схема не менялись; миграции не требуются. WebRTC media, signalling, call history, push delivery, auth/session, Telegram и платежи не менялись.

@@ -150,3 +150,46 @@ export function readStudioAiBody(body: Record<string, unknown>): { kind: StudioA
   };
   return { kind, ctx, lang: body.lang === "en" ? "en" : "ru" };
 }
+
+// --- Озвучка текста (TTS) ---
+// Тот же OpenAI-совместимый сервер, что и у модели, но другой маршрут: POST <base>/audio/speech.
+// Если TTS на сервере не настроен или модель его не поддерживает, честно отвечаем tts_unavailable —
+// клиент предложит загрузить свою озвучку MP3.
+
+export const TTS_MAX_CHARS = 600;
+const TTS_MAX_BYTES = 32 * 1024 * 1024;
+
+export function readTtsBody(body: Record<string, unknown>): string | null {
+  if (typeof body.text !== "string") return null;
+  const text = clean(body.text, TTS_MAX_CHARS + 1);
+  if (text.length < 2 || text.length > TTS_MAX_CHARS) return null;
+  return text;
+}
+
+/** Синтез речи: возвращает MP3 целиком. Бросает tts_rate_limited | tts_unavailable */
+export async function synthesizeSpeech(viewer: string, text: string): Promise<Uint8Array> {
+  if (limited(viewer, Date.now())) throw new Error("tts_rate_limited");
+  const baseValue = process.env.DIARY_TTS_BASE_URL || process.env.DIARY_AI_BASE_URL || "http://127.0.0.1:11434/v1";
+  const base = baseValue.endsWith("/") ? baseValue.slice(0, -1) : baseValue;
+  const model = process.env.DIARY_TTS_MODEL || "tts-1";
+  const voice = process.env.DIARY_TTS_VOICE || "alloy";
+  const apiKey = process.env.DIARY_TTS_API_KEY || process.env.DIARY_AI_API_KEY || "";
+  let response: Response;
+  try {
+    response = await fetch(base + "/audio/speech", {
+      method: "POST",
+      headers: { "content-type": "application/json", ...(apiKey ? { authorization: "Bearer " + apiKey } : {}) },
+      signal: AbortSignal.timeout(60_000),
+      body: JSON.stringify({ model, input: text, voice, response_format: "mp3" }),
+    });
+  } catch {
+    throw new Error("tts_unavailable");
+  }
+  if (!response.ok) throw new Error("tts_unavailable");
+  // Провайдер может ответить 200 с JSON/HTML вместо звука — принимаем только audio/*.
+  if (!/^audio\//i.test(response.headers.get("content-type") || "")) throw new Error("tts_unavailable");
+  let audio: Uint8Array;
+  try { audio = new Uint8Array(await response.arrayBuffer()); } catch { throw new Error("tts_unavailable"); }
+  if (audio.byteLength < 256 || audio.byteLength > TTS_MAX_BYTES) throw new Error("tts_unavailable");
+  return audio;
+}

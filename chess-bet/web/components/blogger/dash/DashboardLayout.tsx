@@ -4,7 +4,9 @@
 
 import type { ReactNode } from "react";
 import Link from "next/link";
+import { useActiveAccount } from "thirdweb/react";
 import { useApp } from "@/lib/ctx";
+import { useSocial } from "@/lib/social";
 import { hrefForAppRoute } from "@/lib/routeRegistry";
 import { useDash } from "./store";
 
@@ -38,6 +40,10 @@ export default function DashboardLayout({ section, children }: { section: DashSe
   const { lang } = useApp();
   const ru = lang === "ru";
   const { ready, posts, assets, saveError } = useDash();
+  const account = useActiveAccount();
+  const { token, me } = useSocial();
+  const addr = account?.address || "";
+  const shortAddr = addr ? `${addr.slice(0, 6)}…${addr.slice(-4)}` : "";
   const active: DashSection = section === "publish" ? "dashboard" : section;
   const badges: Partial<Record<DashSection, number>> = {
     dashboard: posts.filter((p) => p.status === "scheduled").length,
@@ -75,8 +81,26 @@ export default function DashboardLayout({ section, children }: { section: DashSe
             {ru ? "Контент-план, медиатека, ИИ-помощник и публикация в сообщества HiMeet — в одном месте." : "Content plan, media library, AI assistant and publishing to HiMeet communities — all in one place."}
           </p>
         </div>
-        <Link href={hrefForAppRoute("diary")} className="rounded-xl border px-4 py-2 text-sm font-semibold hover:bg-violet-500/10">← {ru ? "В Ежедневник" : "Back to Diary"}</Link>
-      </header>
+          <div className="flex flex-wrap items-center gap-2">
+            {addr ? (
+              <span
+                title={addr}
+                className={"inline-flex items-center gap-2 rounded-xl border px-3 py-2 text-xs font-semibold " + (token ? "border-emerald-500/40 bg-emerald-500/10" : "border-amber-400/50 bg-amber-500/10")}
+              >
+                <span aria-hidden="true">◎</span>
+                <span>{ru ? "Кошелёк" : "Wallet"} {shortAddr}</span>
+                <span className={"h-2 w-2 rounded-full " + (token ? "bg-emerald-500" : "bg-amber-500")} aria-hidden="true" />
+                <span className="font-normal opacity-75">{token ? (me?.name ? me.name : ru ? "подключён" : "connected") : ru ? "не подписан" : "not signed"}</span>
+              </span>
+            ) : (
+              <Link href={hrefForAppRoute("diary")} className="inline-flex items-center gap-2 rounded-xl border border-dashed px-3 py-2 text-xs font-semibold opacity-80 hover:bg-violet-500/10 hover:opacity-100">
+                <span aria-hidden="true">◎</span>
+                {ru ? "Войти через кошелёк или Telegram" : "Sign in with wallet or Telegram"}
+              </Link>
+            )}
+            <Link href={hrefForAppRoute("diary")} className="rounded-xl border px-4 py-2 text-sm font-semibold hover:bg-violet-500/10">← {ru ? "В Ежедневник" : "Back to Diary"}</Link>
+          </div>
+        </header>
 
       <div className="grid gap-5 lg:grid-cols-[216px_minmax(0,1fr)]">
         <aside>

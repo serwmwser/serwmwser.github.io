@@ -4,7 +4,7 @@ import fs from "node:fs";
 import crypto from "node:crypto";
 import Database from "better-sqlite3";
 import { hasPush, pushTo } from "./push.js";
-import { askStudioAi, readStudioAiBody } from "./studioai.js";
+import { askStudioAi, readStudioAiBody, readTtsBody, synthesizeSpeech } from "./studioai.js";
 
 type Json = Record<string, unknown>;
 
@@ -515,6 +515,24 @@ export async function handleDiary(req: http.IncomingMessage, res: http.ServerRes
         const message = (error as Error).message;
         const status = message === "studio_ai_rate_limited" ? 429 : message === "studio_ai_unavailable" ? 503 : 502;
         return send(res, status, { ok: false, error: message === "studio_ai_rate_limited" ? message : "studio_ai_unavailable" });
+      }
+    }
+
+    if (p === "/api/ai/tts" && req.method === "POST") {
+      const body = await readBody(req, 8_000);
+      const text = readTtsBody(body);
+      if (!text) return send(res, 400, { ok: false, error: "tts_bad_request" });
+      try {
+        const audio = await synthesizeSpeech(viewer, text);
+        res.statusCode = 200;
+        res.setHeader("content-type", "audio/mpeg");
+        res.setHeader("content-length", String(audio.byteLength));
+        res.setHeader("cache-control", "no-store");
+        res.end(Buffer.from(audio));
+        return;
+      } catch (error) {
+        const message = (error as Error).message;
+        return send(res, message === "tts_rate_limited" ? 429 : 503, { ok: false, error: message === "tts_rate_limited" ? message : "tts_unavailable" });
       }
     }
 

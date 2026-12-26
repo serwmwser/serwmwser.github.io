@@ -12,6 +12,7 @@ import Studio from "./studio/Studio";
 import { DashProvider, useDash } from "./dash/store";
 import DashboardLayout, { type DashSection } from "./dash/DashboardLayout";
 import MediaUploader from "./dash/MediaUploader";
+import VoiceBlock from "./dash/VoiceBlock";
 import PublishPanel from "./dash/PublishPanel";
 import PublishScheduler from "./dash/PublishScheduler";
 import AnalyticsCards from "./dash/AnalyticsCards";
@@ -47,6 +48,7 @@ function WeekView() {
         <PublishPanel onOpenPlanner={openPlanner} />
         <MediaUploader />
       </section>
+      <VoiceBlock />
       <div id="dash-week" className="scroll-mt-4">
         <PublishScheduler />
       </div>

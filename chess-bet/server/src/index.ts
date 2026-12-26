@@ -776,7 +776,7 @@ const server = http.createServer((req, res) => {
   if (url.pathname === "/api/page-translate") { handlePageTranslate(req, res, url).catch(() => { if (!res.headersSent) res.writeHead(500); res.end(); }); return; }
   if (url.pathname === "/api/world-news") { handleWorldNews(req, res, url).catch(() => { if (!res.headersSent) res.writeHead(500); res.end(); }); return; }
   if (url.pathname === "/api/search") { handleUnifiedSearch(req, res, url).catch(() => { if (!res.headersSent) res.writeHead(500); res.end(); }); return; }
-  if (url.pathname === "/api/diary" || url.pathname.startsWith("/api/diary/")) {
+  if (url.pathname === "/api/diary" || url.pathname.startsWith("/api/diary/") || url.pathname === "/api/ai/tts") {
     handleDiary(req, res, url, viewerOf(req)).catch((error) => {
       const err = error instanceof Error ? error : new Error(String(error));
       const requestId = crypto.randomUUID();

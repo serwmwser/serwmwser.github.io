@@ -269,8 +269,10 @@ async function vkExchange(code: string, redirectUri: string, verifier: string, c
   const deviceId = String(context?.deviceId || "");
   const state = String(context?.state || "");
   if (!deviceId || !state || !verifier) throw new PublishError("oauth", "VK ID: отсутствуют параметры PKCE или device_id");
-  const params = new URLSearchParams({ grant_type: "authorization_code", client_id: process.env.VK_CLIENT_ID!, redirect_uri: redirectUri, code_verifier: verifier, device_id: deviceId, state });
-  const res = await req(`${VK_TOKEN}?${params.toString()}`, { method: "POST", headers: { "content-type": "application/x-www-form-urlencoded" }, body: new URLSearchParams({ code }) }, "VK ID");
+  const serviceToken = String(process.env.VK_SERVICE_TOKEN || "");
+  if (!serviceToken) throw new PublishError("config", "VK ID: на сервере не задан VK_SERVICE_TOKEN для конфиденциального приложения");
+  const form = new URLSearchParams({ grant_type: "authorization_code", code, code_verifier: verifier, redirect_uri: redirectUri, client_id: process.env.VK_CLIENT_ID!, device_id: deviceId, state, service_token: serviceToken });
+  const res = await req(VK_TOKEN, { method: "POST", headers: { "content-type": "application/x-www-form-urlencoded" }, body: form }, "VK ID");
   const j = await tokenJson(res, "VK ID");
   if (String(j.state || "") !== state) throw new PublishError("oauth", "VK ID: не совпал state при обмене кода");
   const profileRes = await req(`${VK_USER_INFO}?${new URLSearchParams({ client_id: process.env.VK_CLIENT_ID! }).toString()}`, { method: "POST", headers: { "content-type": "application/x-www-form-urlencoded" }, body: new URLSearchParams({ access_token: j.access_token }) }, "VK ID");
@@ -289,8 +291,10 @@ async function vkRefresh(refreshToken: string, row?: AccountRow): Promise<TokenS
   const deviceId = String(meta.deviceId || "");
   if (!deviceId) throw new PublishError("reauth", "VK ID: отсутствует device_id — подключите VK заново");
   const state = crypto.randomBytes(24).toString("base64url");
-  const params = new URLSearchParams({ grant_type: "refresh_token", client_id: process.env.VK_CLIENT_ID!, redirect_uri: `${publicBase()}/api/publish/callback`, device_id: deviceId, state });
-  const res = await req(`${VK_TOKEN}?${params.toString()}`, { method: "POST", headers: { "content-type": "application/x-www-form-urlencoded" }, body: new URLSearchParams({ refresh_token: refreshToken }) }, "VK ID");
+  const serviceToken = String(process.env.VK_SERVICE_TOKEN || "");
+  if (!serviceToken) throw new PublishError("config", "VK ID: на сервере не задан VK_SERVICE_TOKEN для конфиденциального приложения");
+  const form = new URLSearchParams({ grant_type: "refresh_token", client_id: process.env.VK_CLIENT_ID!, redirect_uri: `${publicBase()}/api/publish/callback`, device_id: deviceId, state, refresh_token: refreshToken, service_token: serviceToken });
+  const res = await req(VK_TOKEN, { method: "POST", headers: { "content-type": "application/x-www-form-urlencoded" }, body: form }, "VK ID");
   const j = await tokenJson(res, "VK ID refresh");
   if (String(j.state || "") !== state) throw new PublishError("oauth", "VK ID: не совпал state при обновлении токена");
   return { accessToken: j.access_token, refreshToken: j.refresh_token || refreshToken, expiresAt: expiresAt(j.expires_in) };

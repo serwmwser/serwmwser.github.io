@@ -2850,3 +2850,10 @@ input:not([type=checkbox]):not([type=radio]),select,textarea{max-width:100%;min-
   .diary-page .diary-entry-card { flex-direction: row; }
 }
 .diary-page .diary-calendar-entry { display: block; width: 100%; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+/* Еженедельник публикаций: в горизонтальной ориентации телефона сетка 7 дней помещается без прокрутки. */
+@media (orientation: landscape) and (max-height: 540px) {
+  .sched-scroll { margin-left: 0 !important; margin-right: 0 !important; padding-left: 0 !important; padding-right: 0 !important; overflow-x: visible !important; }
+  .sched-grid { min-width: 0 !important; grid-template-columns: 44px repeat(7, minmax(0, 1fr)) !important; }
+}
+.sched-rot .sched-grid { min-width: 0 !important; grid-template-columns: 44px repeat(7, minmax(0, 1fr)) !important; }

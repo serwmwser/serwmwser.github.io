@@ -43,7 +43,8 @@ echo "локальные правки на VPS:"; git -C "$TOP" status --porcela
 if ! printf '%s' "$REMOTE" | grep -q 'serwmwser.github.io'; then
   echo "ВНИМАНИЕ: origin на VPS не serwmwser/serwmwser.github.io."
   echo "Скорее всего, VPS клонирован из старого репозитория. Обновление из main этого репозитория"
-  echo "нельзя применить автоматически: сначала нужно сообщить об этом и поменять origin вручную."
+  echo "нельзя применить автоматически: сначала нужно поменять origin вручную:"
+  echo "  git -C '$TOP' remote set-url origin https://github.com/serwmwser/serwmwser.github.io.git"
   [ "$FORCE_REMOTE" = yes ] || { echo "Остановлено. Ничего не изменено."; exit 2; }
 fi
 
@@ -67,9 +68,9 @@ fi
 
 [ -z "$(git -C "$TOP" status --porcelain)" ] || { echo "ОШИБКА: на VPS есть незакоммиченные изменения — остановлено, чтобы их не потерять."; exit 1; }
 
-umask 077
 BK="/root/himeet-backups/$(date -u +%Y%m%d-%H%M%S)"
 mkdir -p "$BK"
+chmod 700 "$BK"
 echo "=== бэкап в $BK ==="
 if command -v sqlite3 >/dev/null 2>&1 && sqlite3 "file:$DB?mode=ro" ".backup '$BK/social.db'" 2>/dev/null; then
   echo "social.db: согласованная копия через sqlite3 .backup"
@@ -83,7 +84,7 @@ printf '%s\n' "$CUR" > "$BK/prev-commit.txt"
 printf '%s\n' "$DB" > "$BK/db-path.txt"
 printf '%s\n' "$ENVF" > "$BK/env-path.txt"
 ( cd "$BK" && sha256sum social.db "$(basename "$ENVF")" > SHA256SUMS )
-chmod 700 "$BK"
+chmod -R go-rwx "$BK"
 ls -la "$BK"
 
 restore_hint() {
@@ -99,6 +100,8 @@ echo "=== обновление кода ==="
 git -C "$TOP" checkout main
 git -C "$TOP" merge --ff-only origin/main
 git -C "$TOP" log -1 --format='HEAD теперь: %H %ci %s'
+# файлы, обновлённые git от root, должны быть читаемы пользователю службы
+[ -d "$TOP/chess-bet/server/src" ] && chmod -R u+rwX,go+rX "$TOP/chess-bet/server/src"
 
 echo "=== зависимости сервера (только если изменились package.json/package-lock.json) ==="
 if git -C "$TOP" diff --name-only "$CUR" "$NEW" -- 'chess-bet/server/package.json' 'chess-bet/server/package-lock.json' 'server/package.json' 'server/package-lock.json' | grep -q .; then

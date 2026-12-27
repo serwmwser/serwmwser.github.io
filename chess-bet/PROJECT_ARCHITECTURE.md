@@ -2923,3 +2923,15 @@ VK_CLIENT_SECRET=...
 - Переключатель «Режим приложения»: «HiMeet» → рамка снята, меню HiMeet (15 пунктов, первым «🌍HiMeet Мир» → `/`, «📔Ежедневник» → `/diary/`, «Главной» нет); «Ежедневник» → рамка снова, остаётся на `/feed/`; `consoleErrors: []`.
 - Не проверено: реальный звонок между двумя устройствами при переходах по новой рамке (см. §13.107) — проверить на живом сайте после деплоя.
 
+
+### 13.110. Синхронизация backend на VPS (8e2f80b) и исправление прав в скрипте деплоя — 27.12.2026
+
+**Что было.** Аудит `HiMeet-AUDIT-2026-12-26.md` и `HiMeet-PROVERKA-2026-12-27.md` назвали первым неотложным пунктом обновление backend на VPS (`root@84.200.80.66`, `/opt/chessbet`, `chessbet.service`). Фактический `HEAD` на VPS оказался `976e9a3` (26.12 14:33), а не `0d3469a`: до `main` 34 коммита, из них серверных 4 (`publish.ts`, `publishcore.ts`, `publishproviders.ts`, `social.ts`). `origin` на VPS смотрел на старый адрес `github.com/serwmwser/chessBet` (тот же репозиторий после переименования); заменён на `https://github.com/serwmwser/serwmwser.github.io.git`.
+
+**Что сделано.** Локальные правки VPS (`publish*.ts`) убраны в `git stash` (`vps-local-2026-12-27`), `diary-release/` — в `/root/vps-local-backup/`; в `main` не применялись (старая версия VK-фиксов, уже вошедших в PR #118, #120). Деплой `himeet-vps-deploy-main.sh --apply` сделал бэкап `/root/himeet-backups/20261227-144809` (`social.db`, `/etc/chessbet.env`, юнит), fast-forward `976e9a3..8e2f80b`, перезапуск. После перезапуска служба падала: `EACCES: permission denied, open '/opt/chessbet/chess-bet/server/src/social.ts'` — из-за `umask 077` в скрипте `git` создал 4 обновлённых файла `root:root 600`, а служба работает от `User=chess`. Исправлено на VPS: `chmod -R u+rwX,go+rX chess-bet/server/src` (владелец `root:root` — как у остальных файлов `src`), `systemctl restart chessbet`. Служба `active (running)` с 14:50:36 UTC; `/api/publish/status` → `{"ok":true,...}`, `/api/user?name=bankir` → профиль.
+
+**Исправление в репозитории.** `chess-bet/server/deploy/himeet-vps-deploy-main.sh`: убран глобальный `umask 077` (бэкап-папка `chmod 700`, файлы внутри — `chmod -R go-rwx`), после fast-forward — `chmod -R u+rwX,go+rX` на `chess-bet/server/src`; в предупреждении о старом `origin` добавлена точная команда `git remote set-url`.
+
+**Осталось по аудиту.** Ключи OAuth площадок в `/etc/chessbet.env`: уже есть `VK_CLIENT_ID/SECRET`, `PUBLISH_PUBLIC_URL`, `PUBLISH_TG_BOT_TOKEN`; нет `YT_*`, `TIKTOK_*`, `IG_*`, `X_*`, `PINTEREST_*`, `PUBLISH_MAX_BOT_TOKEN` — добавить владельцу и перезапустить службу, затем реальный OAuth round-trip. Проверка §13.88 под логином и серверное хранилище блогера — не срочно (см. `HiMeet-AUDIT-2026-12-26.md`, P1).
+
+**Проверки.** `bash -n chess-bet/server/deploy/himeet-vps-deploy-main.sh` — OK. VPS: `HEAD` = `8e2f80b`, `systemctl is-active chessbet` → `active`, старт в журнале без ошибок, публичные API отвечают 200/`ok:true`. Не проверено: сохранение соцсетей в профиле под логином (нужен вход владельца), OAuth-публикация.

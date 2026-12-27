@@ -261,11 +261,6 @@ export default function WorldPortalHome() {
             ? "HiMeet — публичная международная социальная платформа, где люди общаются на разных языках, заводят друзей и сообщества, ведут личный ежедневник, играют, пользуются биржей услуг и инструментами для авторов. Вход нужен только для личных действий; описание приложения доступно без регистрации."
             : "HiMeet is a public international social platform where people communicate across languages, make friends and communities, keep a private diary, play games, use a services marketplace and creator tools. Sign-in is only needed for personal actions; this app overview is available without an account."}
         </p>
-        <p className="mt-3 max-w-4xl rounded-xl border border-rose-200 bg-rose-50 p-3 text-sm leading-6 text-rose-900 dark:border-rose-400/30 dark:bg-rose-950/40 dark:text-rose-100">
-          {ru
-            ? "HiMeet не создаёт и не распространяет сгенерированные ИИ изображения интимного характера без согласия человека (AI NCII), не использует Google API для таких целей и запрещает подобный контент."
-            : "HiMeet does not create or distribute AI-generated non-consensual intimate imagery (AI NCII), does not use Google APIs for such purposes and prohibits such content."}
-        </p>
         <div className="mt-4 grid gap-3 md:grid-cols-3">
           <div className="rounded-xl bg-slate-50 p-4 dark:bg-white/5">
             <h3 className="text-sm font-extrabold text-slate-900 dark:text-white">{ru ? "Общение и сообщества" : "Communication and communities"}</h3>

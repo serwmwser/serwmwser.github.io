@@ -72,7 +72,7 @@ export const metadata: Metadata = {
   twitter: { card: "summary_large_image", title: TITLE, description: DESC, images: ["/og.png"] },
   formatDetection: { telephone: false },
 };
-export const viewport: Viewport = { themeColor: "#fff4f8", width: "device-width", initialScale: 1 };
+export const viewport: Viewport = { themeColor: "#04122c", width: "device-width", initialScale: 1 };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
@@ -81,8 +81,10 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         <meta name="p:domain_verify" content="b1e803f65b4dc0d395f213b8020cf18d" />
         <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON_LD }} />
         <link rel="manifest" href={`${BASE}/manifest.json`} />
-        <link rel="icon" href={`${BASE}/icon-192.png`} />
-        <link rel="apple-touch-icon" href={`${BASE}/icon-192.png`} />
+        <link rel="icon" href={`${BASE}/favicon.ico`} sizes="any" />
+        <link rel="icon" type="image/png" sizes="32x32" href={`${BASE}/favicon-32.png`} />
+        <link rel="icon" type="image/png" sizes="192x192" href={`${BASE}/icon-192.png`} />
+        <link rel="apple-touch-icon" sizes="180x180" href={`${BASE}/apple-touch-icon.png`} />
       </head>
       <body className="font-sans">
         <Providers><LocationSync /><ShellModeSwitch /><DiaryFrame><GlobalPageTranslate>{children}</GlobalPageTranslate></DiaryFrame><AutoLogin /><WelcomeInvite /><CallWindow /><SoftNav /><Analytics /><YandexAds /></Providers>

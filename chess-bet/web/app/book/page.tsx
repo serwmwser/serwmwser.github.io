@@ -2,6 +2,7 @@
 // Страница продажи цифровой книги «Вкусно и сытно. Похудей за 30 дней» (RU) / «The Magic of Healthy Eating» (EN).
 // Русская версия платит рублями через ЮKassa, английская USDC в сети Polygon. После оплаты выдаётся одноразовая ссылка на скачивание.
 import Link from "next/link";
+import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { useApp } from "@/lib/ctx";
 import { useSocial } from "@/lib/social";
@@ -54,7 +55,7 @@ const T = {
     mineH: "My purchases", partnerLink: "Your partner link", left: "downloads left", checking: "Checking your payment…", cancel: "Close",
   },
   es: {
-    h1: "Sabroso y saciante. Adelgaza en 30 días", sub: "Libro digital: tu camino de 30 días para adelgazar sin pasar hambre. 5 menús, 120 recetas con valores nutricionales y listas de compra semanales.",
+    h1: "Sabroso y saciante: 5 menús para 30 días y 120 recetas", sub: "Guía digital de alimentación saludable con 5 menús listos de 30 días, 120 recetas con calorías y valores nutricionales, instrucciones paso a paso y listas de compra semanales. Elige el menú que encaja con tu rutina y organiza desayunos, comidas, cenas y snacks sin dietas extremas.",
     badges: ["Libro PDF", "120 recetas", "5 menús de 30 días", "Listas de compra"],
     howH: "Cómo funciona el libro", how: "Junto a cada plato del menú hay un número de receta, por ejemplo Nº102. Toca el número y el libro te lleva directamente a esa receta: ingredientes, preparación paso a paso, un consejo y los valores nutricionales por porción. El botón «Volver al índice» te devuelve al menú. El libro también tiene un contenido con enlaces y marcadores. Es un libro digital: no hay copia impresa, y el archivo se lee en el móvil, la tableta o el ordenador.",
     insideH: "Qué incluye", inside: ["5 menús de 30 días: keto, low carb, mediterráneo, ayuno intermitente 16/8 y clásico equilibrado", "120 recetas: desayuno, comida, snack, cena y postre, con proteínas, grasas, carbohidratos y calorías por porción", "Listas de compra semanales para cada menú", "Consejos sobre el tamaño de las porciones y la estructura del día", "Un diseño festivo de Año Nuevo, en ruso, inglés y español"],
@@ -86,7 +87,9 @@ const IMG = ["cover", "menu", "list", "recipe"];
 export default function BookPage() {
   const { lang, toast } = useApp();
   const { token, addr, signIn, busy: authBusy } = useSocial();
-  const [pl, setPl] = useState<"ru" | "en" | "es" | null>(null);
+  const pathname = usePathname();
+  const pathLang = pathname?.startsWith("/book/ru") ? "ru" : pathname?.startsWith("/book/es") ? "es" : null;
+  const [pl, setPl] = useState<"ru" | "en" | "es" | null>(pathLang);
   const [curSel, setCurSel] = useState<"RUB" | "USDC" | null>(null);
   const ru = (pl ?? lang) === "ru";
   const rubMode = curSel ? curSel === "RUB" : ru;
@@ -328,13 +331,13 @@ export default function BookPage() {
               {prices && <s className="mr-2 text-lg font-semibold opacity-50">{prices.list}</s>}{prices ? prices.partner : "…"}
             </p>
             <p className="text-sm opacity-80">{t.partnerD}</p>
-            <button className="btn btn-primary w-full justify-center" disabled={!enabled || busy} onClick={() => buy("partner")}>{enabled ? t.buyPartner : t.soon}</button>
+            <button className="btn btn-primary w-full justify-center" disabled={!enabled || busy} onClick={() => buy("partner")}>{enabled || !cfg ? t.buyPartner : t.soon}</button>
           </div>
           <div className="space-y-2 rounded-2xl border border-black/15 p-4 dark:border-white/20">
             <h3 className="font-bold">{t.regularT}</h3>
             <p className="text-3xl font-extrabold">{prices ? prices.list : "…"}</p>
             <p className="text-sm opacity-80">{t.regularD}</p>
-            <button className="btn btn-ghost w-full justify-center" disabled={!enabled || busy} onClick={() => buy("full")}>{enabled ? t.buyRegular : t.soon}</button>
+            <button className="btn btn-ghost w-full justify-center" disabled={!enabled || busy} onClick={() => buy("full")}>{enabled || !cfg ? t.buyRegular : t.soon}</button>
           </div>
         </div>
         {!token && (
@@ -409,6 +412,9 @@ export default function BookPage() {
             <img key={n} src={`/book/${L}-${n}.jpg`} alt={`${t.h1}: ${n}`} loading="lazy" className="w-full rounded-lg border border-black/10 dark:border-white/15" />
           ))}
         </div>
+        <p className="text-xs opacity-70">
+          <Link href="/book/ru/" hrefLang="ru">Русский</Link> · <Link href="/book/" hrefLang="en">English</Link> · <Link href="/book/es/" hrefLang="es">Español</Link>
+        </p>
       </section>
 
       <section className="card space-y-3">

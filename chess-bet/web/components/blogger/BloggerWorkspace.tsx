@@ -132,9 +132,26 @@ function SettingsView() {
   );
 }
 
-type Platform = "HiMeet" | "YouTube" | "TikTok" | "Instagram" | "ВКонтакте";
+type Platform = "HiMeet" | "YouTube" | "TikTok" | "Instagram" | "ВКонтакте" | "Telegram" | "MAX" | "X (Twitter)" | "Pinterest" | "Twitch" | "StarMaker";
 type Account = { platform: Platform; url: string };
-const ACCOUNT_PLATFORMS: Platform[] = ["HiMeet", "YouTube", "TikTok", "Instagram", "ВКонтакте"];
+// Те же площадки, что во вкладке «Аккаунты» (server/src/publishcore.ts ACCOUNT_PLATFORMS), плюс HiMeet.
+const ACCOUNT_PLATFORMS: Platform[] = [
+  "HiMeet", "YouTube", "TikTok", "Instagram", "ВКонтакте", "Telegram", "MAX", "X (Twitter)", "Pinterest", "Twitch", "StarMaker",
+];
+// Домены публичных ссылок площадки; пустой список — принимаем любую HTTPS-ссылку (у StarMaker нет сайта-профиля).
+const ACCOUNT_DOMAINS: Record<Platform, string[]> = {
+  HiMeet: ["himeet.online"],
+  YouTube: ["youtube.com", "youtu.be"],
+  TikTok: ["tiktok.com"],
+  Instagram: ["instagram.com"],
+  "ВКонтакте": ["vk.com", "vkontakte.ru"],
+  Telegram: ["t.me", "telegram.me"],
+  MAX: ["max.ru"],
+  "X (Twitter)": ["x.com", "twitter.com"],
+  Pinterest: ["pinterest.com", "pin.it"],
+  Twitch: ["twitch.tv"],
+  StarMaker: [],
+};
 const ACCOUNTS_KEY = "hm-blogger-workspace-v1";
 
 function AccountsView() {
@@ -163,11 +180,8 @@ function AccountsView() {
     let parsed: URL;
     try { parsed = new URL(accountUrl.trim()); } catch { setNotice(ru ? "Введите корректную ссылку HTTPS." : "Enter a valid HTTPS link."); return; }
     const host = parsed.hostname.toLowerCase().replace(/^www\./, "");
-    const allowed: Record<Platform, string[]> = {
-      HiMeet: ["himeet.online"], YouTube: ["youtube.com", "youtu.be"], TikTok: ["tiktok.com"],
-      Instagram: ["instagram.com"], "ВКонтакте": ["vk.com", "vkontakte.ru"],
-    };
-    if (parsed.protocol !== "https:" || !allowed[accountPlatform].some((domain) => host === domain || host.endsWith("." + domain))) {
+    const domains = ACCOUNT_DOMAINS[accountPlatform];
+    if (parsed.protocol !== "https:" || (domains.length > 0 && !domains.some((domain) => host === domain || host.endsWith("." + domain)))) {
       setNotice(ru ? "Ссылка не соответствует выбранной платформе." : "The link does not match the selected platform.");
       return;
     }

@@ -8,6 +8,7 @@ import Avatar from "./Avatar";
 import CallButton from "./CallButton";
 import { useSocial } from "@/lib/social";
 import VoiceBubble from "./VoiceBubble";
+import { messageStamp } from "@/lib/msgTime";
 import VoiceRecorder from "./VoiceRecorder";
 import AttachButton from "./AttachButton";
 import FileBubble from "./FileBubble";
@@ -123,7 +124,7 @@ export default function DmThread({ name, token, onBack, onChanged, draft }: { na
   if (missing) return <section className="card text-center">{ru ? "Такого игрока нет." : "This player does not exist."}</section>;
   if (!info) return <section className="card text-center opacity-70">…</section>;
 
-  const time = (t: number) => new Date(t).toLocaleTimeString(ru ? "ru-RU" : "en-US", { hour: "2-digit", minute: "2-digit" });
+  const time = (t: number) => messageStamp(t, ru);
   return (
     <section className="card hm-messenger-thread !p-0 overflow-hidden flex flex-col" style={{ minHeight: "60vh" }}>
       <header className="hm-messenger-thread-head flex items-center gap-2 px-3 py-2 border-b border-black/10 dark:border-white/10">

@@ -190,25 +190,39 @@ const langsOf = (s: string | undefined) => String(s ?? "").split(",").filter((x)
 const INTEREST_CODES = new Set(["travel", "music", "movies", "books", "sport", "games", "chess", "food", "art", "tech", "photo", "nature"]);
 const intsOf = (s: string | undefined) => String(s ?? "").split(",").filter((x) => INTEREST_CODES.has(x));
 
-// Визитка: ссылки на Telegram (профиль или бот), VK, X и Instagram. Принимаем @имя, домен/имя или полную ссылку, храним только проверенный https-адрес.
-const SOC_KINDS = ["tg", "vk", "x", "ig"] as const;
+// Визитка: Telegram (профиль или бот), VK, X, Instagram, YouTube, TikTok, MAX, Pinterest, Twitch, StarMaker, HiMeet — те же площадки, что в панели блогера.
+// Принимаем @имя, домен/имя или полную ссылку, храним только проверенный https-адрес. url: true — ссылка с любым путём на этом домене (каналы YouTube, короткие ссылки pin.it).
+const SOC_KINDS = ["hm", "yt", "tt", "ig", "vk", "tg", "max", "x", "pin", "tw", "sm"] as const;
 type SocKind = (typeof SOC_KINDS)[number];
-const SOC_RULES: Record<SocKind, { hosts: RegExp; name: RegExp; base: string }> = {
-  tg: { hosts: /^(t\.me|telegram\.me|telegram\.dog)$/i, name: /^[A-Za-z][A-Za-z0-9_]{4,31}$/, base: "https://t.me/" },
-  vk: { hosts: /^(m\.)?vk\.(com|ru)$/i, name: /^[A-Za-z0-9_.]{2,40}$/, base: "https://vk.com/" },
-  x: { hosts: /^(x|twitter)\.com$/i, name: /^[A-Za-z0-9_]{1,15}$/, base: "https://x.com/" },
+const SOC_RULES: Record<SocKind, { hosts: RegExp; name?: RegExp; base?: string; url?: boolean }> = {
+  hm: { hosts: /^himeet\.online$/i, name: /^[A-Za-z0-9_.-]{2,64}$/, base: "https://himeet.online/u/", url: true },
+  yt: { hosts: /^(m\.)?(youtube\.com|youtu\.be)$/i, name: /^[A-Za-z0-9_.-]{3,30}$/, base: "https://youtube.com/@", url: true },
+  tt: { hosts: /^tiktok\.com$/i, name: /^[A-Za-z0-9_.]{2,24}$/, base: "https://tiktok.com/@", url: true },
   ig: { hosts: /^(instagram\.com|instagr\.am)$/i, name: /^[A-Za-z0-9._]{1,30}$/, base: "https://instagram.com/" },
+  vk: { hosts: /^(m\.)?vk\.(com|ru)$/i, name: /^[A-Za-z0-9_.]{2,40}$/, base: "https://vk.com/" },
+  tg: { hosts: /^(t\.me|telegram\.me|telegram\.dog)$/i, name: /^[A-Za-z][A-Za-z0-9_]{4,31}$/, base: "https://t.me/" },
+  max: { hosts: /^max\.ru$/i, name: /^[A-Za-z0-9_.-]{2,64}$/, base: "https://max.ru/", url: true },
+  x: { hosts: /^(x|twitter)\.com$/i, name: /^[A-Za-z0-9_]{1,15}$/, base: "https://x.com/" },
+  pin: { hosts: /^(pinterest\.[a-z.]+|pin\.it)$/i, name: /^[A-Za-z0-9_]{2,30}$/, base: "https://pinterest.com/", url: true },
+  tw: { hosts: /^twitch\.tv$/i, name: /^[A-Za-z0-9_]{3,25}$/, base: "https://twitch.tv/", url: true },
+  // У StarMaker нет сайта-профиля: принимаем любую https-ссылку с путём.
+  sm: { hosts: /^([a-z0-9-]+\.)+[a-z]{2,}$/i, url: true },
 };
 function normSocial(kind: SocKind, raw: string): string | null {
   const r = SOC_RULES[kind];
   const v = raw.trim().replace(/^https?:\/\//i, "").replace(/^www\./i, "");
-  let name = v;
   if (v.includes("/")) {
     const [host, ...rest] = v.split("/");
     if (!r.hosts.test(host)) return null;
-    name = (rest[0] || "").split(/[?#]/)[0];
-  } else if (r.hosts.test(v)) return null; // только домен без имени
-  name = name.replace(/^@/, "");
+    if (r.url) {
+      const path = "/" + rest.join("/").split(/[?#]/)[0].replace(/\/+$/, "");
+      return path === "/" ? null : "https://" + host.toLowerCase() + path;
+    }
+    const name = (rest[0] || "").split(/[?#]/)[0].replace(/^@/, "");
+    return r.name && r.base && r.name.test(name) ? r.base + name : null;
+  }
+  if (r.hosts.test(v) || !r.name || !r.base) return null; // только домен без имени или площадка без короткого имени
+  const name = v.replace(/^@/, "");
   return r.name.test(name) ? r.base + name : null;
 }
 function socialsOf(s: string | undefined): Record<string, string> {

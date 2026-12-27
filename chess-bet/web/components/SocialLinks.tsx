@@ -1,24 +1,18 @@
 "use client";
 import { useState } from "react";
 import { useApp } from "@/lib/ctx";
-
-const KINDS: [string, string, string][] = [
-  ["tg", "Telegram", "✈"],
-  ["vk", "VK", "В"],
-  ["x", "X", "𝕏"],
-  ["ig", "Instagram", "◎"],
-];
+import { SOCIAL_PLATFORMS } from "@/lib/socialPlatforms";
 
 /** Иконки-ссылки на соцсети автора (визитка). */
 export function SocialLinks({ socials }: { socials?: Record<string, string> }) {
-  const list = KINDS.filter(([k]) => socials?.[k]);
+  const list = SOCIAL_PLATFORMS.filter((p) => socials?.[p.key]);
   if (!list.length) return null;
   return (
     <div className="mt-2 flex flex-wrap gap-2">
-      {list.map(([k, name, ic]) => (
-        <a key={k} href={socials![k]} target="_blank" rel="noopener noreferrer nofollow ugc" title={name}
+      {list.map((p) => (
+        <a key={p.key} href={socials![p.key]} target="_blank" rel="noopener noreferrer nofollow ugc" title={p.label}
           className="inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-semibold hover:opacity-80">
-          <span aria-hidden>{ic}</span>{name}
+          <span aria-hidden>{p.icon}</span>{p.label}
         </a>
       ))}
     </div>

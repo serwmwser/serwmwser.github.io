@@ -25,6 +25,7 @@ import { shortAddr, API_URL } from "@/lib/config";
 import { absoluteUrl, profileUrl, ROUTES } from "@/lib/urls";
 import LinkLogin from "@/components/LinkLogin";
 import { ShareLink, SocialLinks } from "@/components/SocialLinks";
+import { SOCIAL_PLATFORMS } from "@/lib/socialPlatforms";
 import QrButton from "@/components/QrCode";
 import { modMe } from "@/lib/mod";
 import { myBook, bookDownloadUrl, type BookOrder } from "@/lib/book";
@@ -95,7 +96,7 @@ function Profile() {
   const [edit, setEdit] = useState(false);
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState("");
-  const [f, setF] = useState({ name: "", bio: "", country: "", link: "", avatar: "", banner: "", langs: [] as string[], interests: [] as string[], socials: { tg: "", vk: "", x: "", ig: "" } as Record<string, string> }); // HiMeet langs
+  const [f, setF] = useState({ name: "", bio: "", country: "", link: "", avatar: "", banner: "", langs: [] as string[], interests: [] as string[], socials: {} as Record<string, string> }); // HiMeet langs
 
   useEffect(() => {
     setMissing(false);
@@ -161,7 +162,7 @@ function Profile() {
     if (!u) return;
     try { const t = s.token || (await s.signIn()); setU(await follow(t, u.name, !u.follows)); } catch (e) { toast(errText(e, ru), "err"); }
   };
-  const startEdit = () => { if (!u) return; setF({ name: u.name, bio: u.bio, country: u.country, link: u.link, avatar: u.avatar, banner: u.banner, langs: u.langs ?? [], interests: u.interests ?? [], socials: { tg: "", vk: "", x: "", ig: "", ...(u.socials ?? {}) } }); setEdit(true); };
+  const startEdit = () => { if (!u) return; setF({ name: u.name, bio: u.bio, country: u.country, link: u.link, avatar: u.avatar, banner: u.banner, langs: u.langs ?? [], interests: u.interests ?? [], socials: { ...(u.socials ?? {}) } }); setEdit(true); };
   const autoEdit = useRef(false); // ссылка /u/?edit=1 из кабинета сразу открывает редактор
   useEffect(() => { if (u?.me && sp.get("edit") === "1" && !autoEdit.current) { autoEdit.current = true; startEdit(); } }, [u]); // eslint-disable-line react-hooks/exhaustive-deps
   const upImg = async (k: "avatar" | "banner", file?: File) => {
@@ -278,9 +279,9 @@ function Profile() {
           </div>
           <div className="space-y-2 text-sm">
             <div>{ru ? "Соцсети и контакты (визитка)" : "Socials & contacts (business card)"}</div>
-            {([["tg", "Telegram", ru ? "@имя или @имя_bot" : "@name or @name_bot"], ["vk", "VK", "vk.com/имя"], ["x", "X", "@name"], ["ig", "Instagram", "@name"]] as const).map(([k, label, ph]) => (
-              <input key={k} className="w-full rounded-lg border px-3 py-2 bg-transparent" placeholder={label + ": " + ph} maxLength={120}
-                value={f.socials[k] ?? ""} onChange={(e) => setF({ ...f, socials: { ...f.socials, [k]: e.target.value } })} />
+            {SOCIAL_PLATFORMS.map((p) => (
+              <input key={p.key} className="w-full rounded-lg border px-3 py-2 bg-transparent" placeholder={p.label + ": " + p.example} maxLength={120}
+                value={f.socials[p.key] ?? ""} onChange={(e) => setF({ ...f, socials: { ...f.socials, [p.key]: e.target.value } })} />
             ))}
             <p className="text-xs opacity-60">{ru ? "Можно вставить своего Telegram-бота. Instagram (Meta) в России признан экстремистским и запрещён — указывайте на свой риск." : "You can add your Telegram bot. Instagram is banned in Russia (Meta is designated extremist) — add at your own risk."}</p>
           </div>

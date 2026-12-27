@@ -8,6 +8,7 @@ import Link from "next/link";
 import { useApp } from "@/lib/ctx";
 import { useSocial } from "@/lib/social";
 import { hrefForAppRoute } from "@/lib/routeRegistry";
+import { SOCIAL_PLATFORMS, type SocialPlatformLabel } from "@/lib/socialPlatforms";
 import Studio from "./studio/Studio";
 import { DashProvider, useDash } from "./dash/store";
 import DashboardLayout, { type DashSection } from "./dash/DashboardLayout";
@@ -132,26 +133,14 @@ function SettingsView() {
   );
 }
 
-type Platform = "HiMeet" | "YouTube" | "TikTok" | "Instagram" | "ВКонтакте" | "Telegram" | "MAX" | "X (Twitter)" | "Pinterest" | "Twitch" | "StarMaker";
+type Platform = SocialPlatformLabel;
 type Account = { platform: Platform; url: string };
-// Те же площадки, что во вкладке «Аккаунты» (server/src/publishcore.ts ACCOUNT_PLATFORMS), плюс HiMeet.
-const ACCOUNT_PLATFORMS: Platform[] = [
-  "HiMeet", "YouTube", "TikTok", "Instagram", "ВКонтакте", "Telegram", "MAX", "X (Twitter)", "Pinterest", "Twitch", "StarMaker",
-];
+// Те же площадки, что во вкладке «Аккаунты» (server/src/publishcore.ts ACCOUNT_PLATFORMS), плюс HiMeet; общий список — lib/socialPlatforms.ts.
+const ACCOUNT_PLATFORMS: Platform[] = SOCIAL_PLATFORMS.map((p) => p.label);
 // Домены публичных ссылок площадки; пустой список — принимаем любую HTTPS-ссылку (у StarMaker нет сайта-профиля).
-const ACCOUNT_DOMAINS: Record<Platform, string[]> = {
-  HiMeet: ["himeet.online"],
-  YouTube: ["youtube.com", "youtu.be"],
-  TikTok: ["tiktok.com"],
-  Instagram: ["instagram.com"],
-  "ВКонтакте": ["vk.com", "vkontakte.ru"],
-  Telegram: ["t.me", "telegram.me"],
-  MAX: ["max.ru"],
-  "X (Twitter)": ["x.com", "twitter.com"],
-  Pinterest: ["pinterest.com", "pin.it"],
-  Twitch: ["twitch.tv"],
-  StarMaker: [],
-};
+const ACCOUNT_DOMAINS: Record<Platform, string[]> = Object.fromEntries(
+  SOCIAL_PLATFORMS.map((p) => [p.label, [...p.domains]]),
+) as Record<Platform, string[]>;
 const ACCOUNTS_KEY = "hm-blogger-workspace-v1";
 
 function AccountsView() {

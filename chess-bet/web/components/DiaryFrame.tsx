@@ -13,7 +13,7 @@ const diaryEnabled = process.env.NEXT_PUBLIC_FEATURE_DIARY === "true";
 
 /**
  * Рамка Ежедневника вокруг всего сайта, пока включён режим «Ежедневник»:
- * заголовок, подпись и сразу под ними все девять разделов HiMeet.
+ * заголовок, подпись и сразу под ними разделы HiMeet (HiMeet Мир первым, без Главной и без Ежедневника).
  * Живёт в корневом layout и переживает любые переходы (client-side), поэтому разделы не исчезают из Ежедневника.
  */
 export default function DiaryFrame({ children }: { children: React.ReactNode }) {
@@ -46,12 +46,14 @@ export default function DiaryFrame({ children }: { children: React.ReactNode }) 
             <p className="text-xs font-semibold uppercase tracking-[.16em] text-violet-600">
               {isRu ? "Разделы HiMeet" : "HiMeet sections"}
             </p>
-            <ul className="hm-diary-sections mt-2 grid grid-cols-3 gap-2 sm:grid-cols-5 lg:grid-cols-9">
-              {sections.map((group) => {
+            <ul className="hm-diary-sections mt-2 grid grid-cols-3 gap-2 sm:grid-cols-4 lg:grid-cols-7">
+              {sections.map((group, i) => {
                 const target = normPath(group.href);
                 const on = target === "/" ? path === "/" : path === target || path.startsWith(target);
+                // Семь разделов: на узком экране последняя плитка добивает ряд (3+3+1, на sm — 4+3)
+                const fill = i === sections.length - 1 ? "col-span-3 sm:col-span-2 lg:col-span-1" : "";
                 return (
-                  <li key={group.id} className="min-w-0">
+                  <li key={group.id} className={`min-w-0 ${fill}`}>
                     <Link
                       href={group.href}
                       prefetch={false}

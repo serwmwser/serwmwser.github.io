@@ -14,10 +14,11 @@ import { useDashOrientation } from "../DashOrientation";
 export type DashSection = "dashboard" | "content" | "communities" | "analytics" | "publish" | "accounts" | "settings";
 
 const TABS: { id: DashSection; ru: string; en: string; icon: string }[] = [
-  { id: "dashboard", ru: "Еженедельник", en: "Week", icon: "🗓" },
+  { id: "dashboard", ru: "Ежедневник", en: "Diary", icon: "📔" },
   { id: "content", ru: "Моя Студия", en: "My Studio", icon: "🎬" },
   { id: "communities", ru: "Сообщества HiMeet", en: "HiMeet Communities", icon: "👥" },
   { id: "analytics", ru: "Аналитика", en: "Analytics", icon: "📈" },
+  { id: "publish", ru: "Публикации", en: "Publishing", icon: "📤" },
 ];
 
 const EXTRA: { id: DashSection; ru: string; en: string; icon: string }[] = [
@@ -46,9 +47,9 @@ export default function DashboardLayout({ section, children }: { section: DashSe
   const { token, me } = useSocial();
   const addr = account?.address || "";
   const shortAddr = addr ? `${addr.slice(0, 6)}…${addr.slice(-4)}` : "";
-  const active: DashSection = section === "publish" ? "dashboard" : section;
+  const active: DashSection = section;
   const badges: Partial<Record<DashSection, number>> = {
-    dashboard: posts.filter((p) => p.status === "scheduled").length,
+    publish: posts.filter((p) => p.status === "scheduled").length,
     content: assets.length,
   };
 

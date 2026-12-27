@@ -5,7 +5,7 @@ import type { Lang } from "./i18n";
 const K = ["waitTitle", "waitSub", "startTitle", "startWhite", "startBlack", "winTitle", "winSub", "loseTitle", "loseSub", "howTitle", "how1", "how2", "how3", "how4", "how5", "how6"] as const;
 export type TxKey = (typeof K)[number];
 
-const D: Record<Lang, Record<TxKey, string>> = {
+const D: Partial<Record<Lang, Record<TxKey, string>>> & { en: Record<TxKey, string> } = {
   ru: {
     waitTitle: "Ждём соперника", waitSub: "Игра создана. Как только соперник присоединится, партия начнётся сама. Можно закрыть страницу и вернуться позже.",
     startTitle: "Партия началась!", startWhite: "Вы играете белыми. Ваш ход!", startBlack: "Вы играете чёрными. Ждите ход соперника.",

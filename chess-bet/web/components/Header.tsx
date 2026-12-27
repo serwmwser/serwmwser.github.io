@@ -27,7 +27,7 @@ export default function Header() {
     <header className="hm-header sticky top-0 z-40">
       <div className="hm-header-inner mx-auto flex w-full max-w-6xl items-center gap-2 px-3 py-3 sm:gap-4 sm:px-5">
         <a href="/" className="hm-brand me-auto flex min-w-0 items-center gap-3" aria-label="HiMeet home">
-          <span className="hm-brand-mark" aria-hidden="true">H</span>
+          <span className="hm-brand-mark" aria-hidden="true"><img src="/himeet-logo.svg" alt="" width={42} height={42} /></span>
           <span className="min-w-0">
             <span className="block text-lg font-black leading-tight tracking-tight">HiMeet</span>
             <span className="hidden max-w-[18rem] truncate text-[11px] font-medium sm:block">

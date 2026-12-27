@@ -1,6 +1,17 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
-<rect width="64" height="64" rx="14" fill="#0c0a14"/>
-<path d="M18 46h28v6H18z" fill="#8b5cff"/>
-<path d="M22 42c0-10 5-15 12-18l-3-6 8-4 5 9c6 3 9 9 9 19v4H22z" fill="#22d3ee"/>
-<circle cx="38" cy="24" r="2.6" fill="#0c0a14"/>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <defs>
+    <radialGradient id="bg" cx="50%" cy="45%" r="75%">
+      <stop offset="0" stop-color="#0B2757"/><stop offset="1" stop-color="#04122C"/>
+    </radialGradient>
+  </defs>
+  <rect width="512" height="512" fill="url(#bg)"/>
+  <g transform="translate(256 256) rotate(90) scale(1.12) translate(-256 -256)" fill="none" stroke-linecap="round" stroke-linejoin="round">
+    <g transform="translate(256 256) scale(1.15) translate(-256 -256) rotate(90 256 256)">
+      <path d="M136 382 V138 L256 306 L376 138 V382" stroke="#FFA05C" stroke-width="64"/>
+    </g>
+    <g transform="translate(256 256) scale(.86) translate(-256 -256) rotate(90 256 256)">
+      <path d="M176 132 V380 M336 132 V380 M176 256 H336" stroke="#071A3A" stroke-width="106"/>
+      <path d="M176 132 V380 M336 132 V380 M176 256 H336" stroke="#FFA05C" stroke-width="66"/>
+    </g>
+  </g>
 </svg>

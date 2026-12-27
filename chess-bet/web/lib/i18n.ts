@@ -19,10 +19,12 @@ export type Key = (typeof KEYS)[number] | ExtraKey;
 export const LANGS = {
   en: "English", ro: "Română (Moldova)", uz: "Oʻzbekcha (Uzbek)", de: "Deutsch", fr: "Français", es: "Español", pt: "Português",
   zh: "中文", ja: "日本語", ko: "한국어", hi: "हिन्दी", ar: "العربية", tr: "Türkçe", ru: "Русский",
+  it: "Italiano", pl: "Polski", uk: "Українська", id: "Bahasa Indonesia", vi: "Tiếng Việt", nl: "Nederlands",
+  cs: "Čeština", bg: "Български", el: "Ελληνικά", he: "עברית", th: "ไทย", sv: "Svenska", hu: "Magyar", kk: "Қазақша",
 } as const;
 export type Lang = keyof typeof LANGS;
 
-const RAW: Record<Exclude<Lang, "ro" | "uz">, string[]> = {
+const RAW: Partial<Record<Lang, string[]>> = {
   ru: ["Лобби", "Игра", "С ботом", "Профиль", "Создать игру", "Ставка", "Время на игрока", "Банк", "Комиссия", "Победитель получает",
     "Создать", "Принять", "Отменить", "Пока нет открытых игр — создайте первую", "Ваш ход", "Ход соперника", "Сдаться", "Предложить ничью", "Принять ничью", "Вы победили",
     "Вы проиграли", "Ничья — ставки возвращены", "Ожидание соперника…", "Новая игра", "Уровень", "Цвет", "Белые", "Чёрные", "Случайно", "Статистика",
@@ -83,7 +85,7 @@ const RAW: Record<Exclude<Lang, "ro" | "uz">, string[]> = {
 };
 
 // Тексты функций приглашений, Мои игры, claim (по именам ключей — перепутать порядок нельзя)
-const EXTRA: Record<Exclude<Lang, "ro" | "uz">, Record<ExtraKey, string>> = {
+const EXTRA: Partial<Record<Lang, Record<ExtraKey, string>>> = {
   ru: { congrats: "Поздравляем!", claim: "Забрать", claimed: "Получено ✓", payoutWait: "Результат подтверждается в блокчейне…", share: "Поделиться", copyLink: "Копировать ссылку", linkCopied: "Ссылка скопирована", privateGame: "Приватная игра (только по ссылке)", priv: "Приватная", myGames: "Мои игры",
     inviteTitle: "Вас пригласили в игру", inviteBad: "Игра не найдена или уже началась", inviteText: "Сыграй со мной в шахматы в HiMeet", refund: "Вернуть ставки", refundHint: "Если партия так и не завершилась, ставки можно вернуть через 2 × лимит времени + 3 дня. Введите номер игры.", gameId: "Номер игры", unclaimed: "Невостребованные выплаты", live: "Сейчас", claimNote: "Выигрыш отправляется на ваш кошелёк после нажатия «Забрать».", noMyGames: "У вас нет открытых игр", resume: "Продолжить",
     rTimeDraw: "Время вышло, но у соперника недостаточно материала для мата — ничья", rAbort: "Первый ход не был сделан — игра отменена, ставки возвращены",
@@ -125,22 +127,25 @@ const EXTRA: Record<Exclude<Lang, "ro" | "uz">, Record<ExtraKey, string>> = {
     inviteFriend: "دعوة صديق", inviteFriendText: "العب الشطرنج معي على USDC في HiMeet", inviteHint: "أرسل رابط الموقع عبر تطبيق مراسلة — يمكن لصديقك التسجيل واللعب معك.", editProfile: "تعديل الملف الشخصي", profileSettings: "إعدادات الملف الشخصي", login: "اسم المستخدم", loginHint: "3–20 حرفًا: أحرف وأرقام _ . -", aboutMe: "نبذة عني", linkLabel: "الرابط", avatarChange: "رفع صورة", avatarRemove: "إزالة", save: "حفظ", saved: "تم حفظ الملف", nameTaken: "اسم المستخدم مستخدم", badName: "اسم المستخدم غير صالح", badLink: "رابط غير صالح", badImage: "تعذر تحميل الصورة", saveFailed: "تعذر حفظ الملف", player: "لاعب", stuckNote: "لم تكتمل هذه اللعبة — يمكن استرداد الرهانات", testTokens: "رموز الاختبار", testTokensHint: "شبكة اختبار: احصل على عملات مجانية للرسوم وUSDC تجريبي للرهانات.", testTokensGet: "احصل على رموز الاختبار", testTokensDone: "تم إرسال الرموز", testTokensFail: "تعذر الحصول على الرموز، حاول بعد دقيقة" },
 };
 
-const RAW_ALL: Record<Lang, string[]> = {
+const RAW_ALL: Partial<Record<Lang, string[]>> = {
   ...RAW,
   ro: ["Lobby", "Joc", "Contra botului", "Profil", "Creează un joc", "Miză", "Timp per jucător", "Pot", "Comision", "Câștigătorul primește", "Creează", "Alătură-te", "Anulează", "Nu există jocuri deschise — creează primul", "Rândul tău", "Rândul adversarului", "Abandonează", "Propune remiză", "Acceptă remiza", "Ai câștigat", "Ai pierdut", "Remiză — mizele au fost returnate", "Se așteaptă adversarul…", "Joc nou", "Nivel", "Culoare", "Albe", "Negre", "Aleatoriu", "Statistici", "Istoric jocuri", "Sold", "Am peste 18 ani și înțeleg că pot pierde miza", "Tema tablei", "Înapoi la lobby", "Conectează un portofel pentru a juca cu USDC pe Polygon.", "Ai nevoie de puțin POL pentru comisioanele rețelei", "Se aprobă USDC…", "Se confirmă tranzacția…", "Șah mat", "Timp expirat", "Abandon", "Remiză", "Victorii", "Înfrângeri", "Remize", "Rezultat net", "Botul se gândește…", "Oricare", "min", "h", "Niciun joc activ"],
   uz: ["Lobbi", "Oʻyin", "Botga qarshi", "Profil", "Oʻyin yaratish", "Tikish", "Har bir oʻyinchi uchun vaqt", "Bank", "Komissiya", "Gʻolib oladi", "Yaratish", "Qoʻshilish", "Bekor qilish", "Hozircha ochiq oʻyinlar yoʻq — birinchisini yarating", "Sizning navbatingiz", "Raqib navbati", "Taslim boʻlish", "Durang taklif qilish", "Durangni qabul qilish", "Siz yutdingiz", "Siz yutqazdingiz", "Durang — tikishlar qaytarildi", "Raqib kutilmoqda…", "Yangi oʻyin", "Daraja", "Rang", "Oqlar", "Qoralar", "Tasodifiy", "Statistika", "Oʻyinlar tarixi", "Balans", "Men 18 yoshdan kattaman va tikishni yoʻqotishim mumkinligini tushunaman", "Doska mavzusi", "Lobbiga qaytish", "Polygon tarmogʻida USDC bilan oʻynash uchun hamyonni ulang.", "Tarmoq toʻlovi uchun ozgina POL kerak", "USDC tasdiqlanmoqda…", "Tranzaksiya tasdiqlanmoqda…", "Mot", "Vaqt tugadi", "Taslim boʻlish", "Durang", "Gʻalabalar", "Magʻlubiyatlar", "Duranglar", "Sof natija", "Bot oʻylamoqda…", "Istalgan", "daq", "soat", "Faol oʻyin yoʻq"],
 };
-const EXTRA_ALL: Record<Lang, Record<ExtraKey, string>> = {
+const EXTRA_ALL: Partial<Record<Lang, Record<ExtraKey, string>>> = {
   ...EXTRA,
   ro: EXTRA.en,
   uz: EXTRA.en,
 };
+const RAW_EN = RAW.en ?? [];
+const EXTRA_EN = EXTRA.en ?? {};
 
 export const DICT = Object.fromEntries(
-  (Object.keys(LANGS) as Lang[]).map((l) => [
-    l,
-    { ...Object.fromEntries(KEYS.map((k, i) => [k, RAW_ALL[l][i]])), ...EXTRA_ALL[l] },
-  ])
+  (Object.keys(LANGS) as Lang[]).map((l) => {
+    const raw = RAW_ALL[l] ?? RAW_EN;
+    const extra = EXTRA_ALL[l] ?? EXTRA_EN;
+    return [l, { ...Object.fromEntries(KEYS.map((k, i) => [k, raw[i] ?? k])), ...extra }];
+  })
 ) as Record<Lang, Record<Key, string>>;
 
 export const detectLang = (): Lang => {
@@ -148,4 +153,4 @@ export const detectLang = (): Lang => {
   const c = navigator.language.slice(0, 2).toLowerCase();
   return (c in LANGS ? c : "en") as Lang;
 };
-export const isRtl = (l: Lang) => l === "ar";
+export const isRtl = (l: Lang) => l === "ar" || l === "he";

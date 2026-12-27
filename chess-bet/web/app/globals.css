@@ -2852,15 +2852,50 @@ input:not([type=checkbox]):not([type=radio]),select,textarea{max-width:100%;min-
 .diary-page .diary-calendar-entry { display: block; width: 100%; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 
 /* «Панель управления блогера» на телефоне.
-   Вертикально телефон — страница обычная, как на компьютере: вкладки лентой, недельная сетка листается вбок.
-   Телефон повернули боком — на body класс hm-dash-land (ставит DashOrientation): меню разделов сайта
-   и переключатель оболочки скрываются, шапка не липнет, а недельная сетка помещается по ширине целиком. */
+   Вертикально телефон — вся страница вертикальная, как на компьютере: вкладки переносятся строками,
+   «Еженедельник публикаций» — список по дням (ни одного широкого блока с прокруткой вбок).
+   Телефон повернули боком или нажали кнопку «Горизонтально» — на body класс hm-dash-land (ставит DashOrientation):
+   меню сайта и переключатель оболочки скрываются, шапка не липнет, вкладки — левая колонка,
+   блоки публикации и медиатеки — рядом, недельная сетка помещается по ширине целиком. */
+.sched-days { display: none; }
+@media (max-width: 1023.98px) and (orientation: portrait) {
+  .sched-wide { display: none !important; }
+  .sched-days { display: block; }
+}
+
 body.hm-dash-land .hm-shell-switch,
 body.hm-dash-land .hm-site-nav { display: none; }
 body.hm-dash-land .hm-header { position: static; }
+body.hm-dash-land .dash-main { max-width: none; padding: 10px 14px 24px; }
+body.hm-dash-land .dash-head { margin-bottom: 10px; }
+body.hm-dash-land .dash-head h1 { font-size: 22px; line-height: 1.2; }
+body.hm-dash-land .dash-layout { grid-template-columns: 176px minmax(0, 1fr); gap: 12px; align-items: start; }
+body.hm-dash-land .dash-tabs {
+  position: sticky; top: 6px; flex-direction: column; flex-wrap: nowrap; gap: 4px;
+  margin: 0; padding: 4px; overflow: visible; border-radius: 16px; border: 1px solid rgb(148 163 184 / .3);
+  background: #fff;
+}
+.dark body.hm-dash-land .dash-tabs { background: #020617; }
+body.hm-dash-land .dash-tabs > a { width: 100%; padding-top: 7px; padding-bottom: 7px; font-size: 12px; }
+body.hm-dash-land .dash-layout > div { gap: 12px; }
+body.hm-dash-land .dash-week-top { grid-template-columns: minmax(0, 1.05fr) minmax(0, .95fr); align-items: start; gap: 12px; }
+body.hm-dash-land .dash-main section[aria-labelledby="scheduler-title"] { padding: 12px; }
+body.hm-dash-land .sched-wide { display: block !important; }
+body.hm-dash-land .sched-days { display: none !important; }
 body.hm-dash-land .sched-scroll { margin-left: 0 !important; margin-right: 0 !important; padding-left: 0 !important; padding-right: 0 !important; overflow-x: visible !important; }
 body.hm-dash-land .sched-grid { min-width: 0 !important; grid-template-columns: 44px repeat(7, minmax(0, 1fr)) !important; }
+body.hm-dash-land .sched-grid [role="gridcell"] { min-height: 74px; }
 
+/* Телефон не умеет повернуть экран сам (iPhone): кнопка «Горизонтально» поворачивает страницу целиком на 90°.
+   Поворачиваем body, а не обёртку, чтобы вместе со страницей повернулось всё: окно звонка, подсказки, тосты. */
+html.hm-dash-rot-root { overflow: hidden; height: 100%; background: #f7f6fc; }
+html.dark.hm-dash-rot-root { background: #100d1c; }
+body.hm-dash-rot {
+  position: fixed; left: 0; top: 0; margin: 0; overflow-x: hidden; overflow-y: auto;
+  width: 100vh; height: 100vw; width: 100dvh; height: 100dvw;
+  transform-origin: top left; transform: rotate(90deg) translateY(-100%);
+  -webkit-overflow-scrolling: touch; overscroll-behavior: contain;
+}
 /* Экран звонка на телефоне, повёрнутом боком (низкий экран): ужимаем аватар и кнопки,
    чтобы панель громкости и все кнопки помещались без прокрутки. */
 @media (max-height: 520px) {

@@ -82,6 +82,77 @@ export default function PublishScheduler() {
     return `${f(a, true)} – ${f(b, true)} ${b.getFullYear()}`;
   };
 
+  const cell = (d: Date, hour: number, label: string, compact: boolean) => {
+      const dayK = dayKey(d);
+      const cellKey = `${dayK}|${hour}`;
+      const target = slotAt(d, hour);
+      const list = cells.get(cellKey) || [];
+      const past = target < Date.now() - 60_000;
+      const over = overKey === cellKey;
+      const pickable = !!pickedId;
+      return (
+        <div
+          key={cellKey}
+          role="gridcell"
+          tabIndex={0}
+          aria-label={`${(ru ? DAYS_RU : DAYS_EN)[days.indexOf(d)]}, ${label}`}
+          aria-selected={over}
+          onClick={() => onCellClick(target)}
+          onKeyDown={(e) => onCellKey(e, target)}
+          onDragOver={(e) => { if (dragId) { e.preventDefault(); e.dataTransfer.dropEffect = "move"; if (overKey !== cellKey) setOverKey(cellKey); } }}
+          onDragLeave={() => { if (overKey === cellKey) setOverKey(null); }}
+          onDrop={(e) => onDrop(e, target)}
+          className={
+            (compact ? "min-h-[64px] " : "min-h-[92px] ") + "rounded-xl border p-1 transition outline-none focus-visible:ring-2 focus-visible:ring-violet-500 " +
+            (over ? "border-violet-500 bg-violet-500/15" : "border-dashed " + (past ? "border-current/10 opacity-60" : "border-current/20")) +
+            (pickable && !past ? " cursor-pointer hover:border-violet-500 hover:bg-violet-500/[.07]" : "")
+          }
+        >
+          {list.length === 0 ? (
+            <span className="grid h-full min-h-[80px] place-items-center text-center text-[10px] leading-tight opacity-45">
+              {pickable ? (ru ? "Перенести сюда" : "Move here") : past ? "—" : (ru ? "+ слот свободен" : "+ free slot")}
+            </span>
+          ) : (
+            <ul className="space-y-1">
+              {list.map((p) => {
+                const picked = pickedId === p.id;
+                const draggable = p.status === "scheduled" || p.status === "draft";
+                return (
+                  <li key={p.id}>
+                    <div
+                      draggable={draggable}
+                      onDragStart={(e) => { setDragId(p.id); setPickedId(null); e.dataTransfer.setData("text/plain", p.id); e.dataTransfer.effectAllowed = "move"; }}
+                      onDragEnd={() => { setDragId(null); setOverKey(null); }}
+                      onClick={(e) => {
+                        if (!draggable) return;
+                        e.stopPropagation();
+                        setPickedId(picked ? null : p.id);
+                      }}
+                      title={`${p.title} — ${fmtWhen(p.at, ru)}`}
+                      className={
+                        "rounded-lg border px-1.5 py-1 text-[11px] leading-tight transition " +
+                        (p.status === "published" ? "border-emerald-500/30 bg-emerald-500/10" : "cursor-grab border-violet-500/40 bg-violet-500/10 active:cursor-grabbing") +
+                        (picked ? " ring-2 ring-violet-500" : "") + (dragId === p.id ? " opacity-50" : "")
+                      }
+                    >
+                      <p className="line-clamp-2 font-bold">
+                        {p.status === "published" ? "✓ " : ""}{p.title}
+                      </p>
+                      <span className="mt-0.5 flex items-center justify-between gap-1">
+                        <PlatformDots ids={p.platforms} max={3} />
+                        <span className="text-[10px] tabular-nums opacity-60">{p.at ? new Date(p.at).toLocaleTimeString(ru ? "ru-RU" : "en-US", { hour: "2-digit", minute: "2-digit" }) : ""}</span>
+                      </span>
+                    </div>
+                  </li>
+                );
+              })}
+            </ul>
+          )}
+        </div>
+      );
+
+  };
+
   return (
     <section className="rounded-2xl border bg-white p-4 shadow-sm sm:p-5 dark:bg-slate-950" aria-labelledby="scheduler-title">
       <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
@@ -102,8 +173,8 @@ export default function PublishScheduler() {
           : "Drag a scheduled post or draft into a day and time. On a phone: tap the post, then tap the slot."}
       </p>
 
-      {/* На узком экране сетка прокручивается по горизонтали, чтобы ячейки оставались читаемыми. */}
-      <div className="sched-scroll -mx-4 overflow-x-auto px-4 pb-1 sm:mx-0 sm:px-0">
+      {/* На компьютере и в горизонтальном режиме телефона — недельная сетка; на телефоне вертикально — список по дням. */}
+      <div className="sched-wide sched-scroll -mx-4 overflow-x-auto px-4 pb-1 sm:mx-0 sm:px-0">
         <div className="sched-grid grid min-w-[760px] grid-cols-[52px_repeat(7,minmax(0,1fr))] gap-1.5" role="grid" aria-label={ru ? "Сетка публикаций на неделю" : "Weekly publishing grid"}>
           <div role="columnheader" aria-hidden="true" />
           {days.map((d, i) => {
@@ -122,79 +193,36 @@ export default function PublishScheduler() {
             return (
               <div key={label} role="row" className="contents">
                 <div role="rowheader" className="flex items-start justify-end pr-1 pt-2 text-[11px] font-bold tabular-nums opacity-60">{label}</div>
-                {days.map((d) => {
-                  const dayK = dayKey(d);
-                  const cellKey = `${dayK}|${hour}`;
-                  const target = slotAt(d, hour);
-                  const list = cells.get(cellKey) || [];
-                  const past = target < Date.now() - 60_000;
-                  const over = overKey === cellKey;
-                  const pickable = !!pickedId;
-                  return (
-                    <div
-                      key={cellKey}
-                      role="gridcell"
-                      tabIndex={0}
-                      aria-label={`${(ru ? DAYS_RU : DAYS_EN)[days.indexOf(d)]}, ${label}`}
-                      aria-selected={over}
-                      onClick={() => onCellClick(target)}
-                      onKeyDown={(e) => onCellKey(e, target)}
-                      onDragOver={(e) => { if (dragId) { e.preventDefault(); e.dataTransfer.dropEffect = "move"; if (overKey !== cellKey) setOverKey(cellKey); } }}
-                      onDragLeave={() => { if (overKey === cellKey) setOverKey(null); }}
-                      onDrop={(e) => onDrop(e, target)}
-                      className={
-                        "min-h-[92px] rounded-xl border p-1 transition outline-none focus-visible:ring-2 focus-visible:ring-violet-500 " +
-                        (over ? "border-violet-500 bg-violet-500/15" : "border-dashed " + (past ? "border-current/10 opacity-60" : "border-current/20")) +
-                        (pickable && !past ? " cursor-pointer hover:border-violet-500 hover:bg-violet-500/[.07]" : "")
-                      }
-                    >
-                      {list.length === 0 ? (
-                        <span className="grid h-full min-h-[80px] place-items-center text-center text-[10px] leading-tight opacity-45">
-                          {pickable ? (ru ? "Перенести сюда" : "Move here") : past ? "—" : (ru ? "+ слот свободен" : "+ free slot")}
-                        </span>
-                      ) : (
-                        <ul className="space-y-1">
-                          {list.map((p) => {
-                            const picked = pickedId === p.id;
-                            const draggable = p.status === "scheduled" || p.status === "draft";
-                            return (
-                              <li key={p.id}>
-                                <div
-                                  draggable={draggable}
-                                  onDragStart={(e) => { setDragId(p.id); setPickedId(null); e.dataTransfer.setData("text/plain", p.id); e.dataTransfer.effectAllowed = "move"; }}
-                                  onDragEnd={() => { setDragId(null); setOverKey(null); }}
-                                  onClick={(e) => {
-                                    if (!draggable) return;
-                                    e.stopPropagation();
-                                    setPickedId(picked ? null : p.id);
-                                  }}
-                                  title={`${p.title} — ${fmtWhen(p.at, ru)}`}
-                                  className={
-                                    "rounded-lg border px-1.5 py-1 text-[11px] leading-tight transition " +
-                                    (p.status === "published" ? "border-emerald-500/30 bg-emerald-500/10" : "cursor-grab border-violet-500/40 bg-violet-500/10 active:cursor-grabbing") +
-                                    (picked ? " ring-2 ring-violet-500" : "") + (dragId === p.id ? " opacity-50" : "")
-                                  }
-                                >
-                                  <p className="line-clamp-2 font-bold">
-                                    {p.status === "published" ? "✓ " : ""}{p.title}
-                                  </p>
-                                  <span className="mt-0.5 flex items-center justify-between gap-1">
-                                    <PlatformDots ids={p.platforms} max={3} />
-                                    <span className="text-[10px] tabular-nums opacity-60">{p.at ? new Date(p.at).toLocaleTimeString(ru ? "ru-RU" : "en-US", { hour: "2-digit", minute: "2-digit" }) : ""}</span>
-                                  </span>
-                                </div>
-                              </li>
-                            );
-                          })}
-                        </ul>
-                      )}
-                    </div>
-                  );
-                })}
+                {days.map((d) => cell(d, hour, label, false))}
               </div>
             );
           })}
         </div>
+      </div>
+
+      <div className="sched-days space-y-2" role="list" aria-label={ru ? "Публикации по дням недели" : "Publishing by day"}>
+        {days.map((d, i) => {
+          const key = dayKey(d);
+          const today = key === todayKey;
+          return (
+            <div key={key} role="listitem" className="rounded-xl border border-current/15 p-2">
+              <p className={"mb-1.5 inline-flex items-center rounded-lg px-2 py-1 text-xs font-extrabold " + (today ? "bg-violet-700 text-white" : "bg-violet-500/[.08]")}>
+                {(ru ? DAYS_RU : DAYS_EN)[i]} · {d.getDate()} {d.toLocaleDateString(ru ? "ru-RU" : "en-US", { month: "short" }).replace(".", "")}
+              </p>
+              <div className="space-y-1.5">
+                {SLOT_LABEL.map((label) => {
+                  const hour = Number(label.slice(0, 2));
+                  return (
+                    <div key={label} className="grid grid-cols-[44px_minmax(0,1fr)] items-stretch gap-1.5">
+                      <span className="pt-2 text-right text-[11px] font-bold tabular-nums opacity-60">{label}</span>
+                      {cell(d, hour, label, true)}
+                    </div>
+                  );
+                })}
+              </div>
+            </div>
+          );
+        })}
       </div>
 
       <div className="mt-4 rounded-2xl border border-dashed p-3">

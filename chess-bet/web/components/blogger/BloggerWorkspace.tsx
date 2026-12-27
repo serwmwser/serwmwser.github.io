@@ -45,7 +45,7 @@ function WeekView() {
   const openPlanner = () => document.getElementById("dash-week")?.scrollIntoView({ behavior: "smooth", block: "start" });
   return (
     <div className="space-y-5">
-      <section className="grid gap-4 xl:grid-cols-[minmax(0,1.1fr)_minmax(0,.9fr)] xl:items-start">
+      <section className="dash-week-top grid gap-4 xl:grid-cols-[minmax(0,1.1fr)_minmax(0,.9fr)] xl:items-start">
         <PublishPanel onOpenPlanner={openPlanner} />
         <MediaUploader />
       </section>

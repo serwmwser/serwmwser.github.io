@@ -15,6 +15,7 @@ import WelcomeInvite from "@/components/WelcomeInvite";
 import GlobalPageTranslate from "@/components/GlobalPageTranslate";
 import { LocationSync } from "@/components/LocationManager";
 import ShellModeSwitch from "@/components/ShellModeSwitch";
+import DiaryFrame from "@/components/DiaryFrame";
 
 const inter = Inter({ subsets: ["latin", "cyrillic"], variable: "--font-inter" });
 const BASE = process.env.NEXT_PUBLIC_BASE_PATH || "";
@@ -84,7 +85,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         <link rel="apple-touch-icon" href={`${BASE}/icon-192.png`} />
       </head>
       <body className="font-sans">
-        <Providers><LocationSync /><ShellModeSwitch /><GlobalPageTranslate>{children}</GlobalPageTranslate><AutoLogin /><WelcomeInvite /><CallWindow /><SoftNav /><Analytics /><YandexAds /></Providers>
+        <Providers><LocationSync /><ShellModeSwitch /><DiaryFrame><GlobalPageTranslate>{children}</GlobalPageTranslate></DiaryFrame><AutoLogin /><WelcomeInvite /><CallWindow /><SoftNav /><Analytics /><YandexAds /></Providers>
         <YandexMetrika />
         <OpenSplash />
         <Snow />

@@ -5,26 +5,23 @@ import { usePathname, useRouter } from "next/navigation";
 import { useApp } from "@/lib/ctx";
 import { ROUTES } from "@/lib/urls";
 import { findAppRoute, isRouteAvailableInShell } from "@/lib/routeRegistry";
+import { isDiaryRoute, normPath, setShellMode, useShellMode, type ShellMode } from "@/lib/shellMode";
 import { SESSION_EVENT, tokenFor } from "@/lib/social";
 
-const norm = (value: string) => {
-  const clean = value.split(/[?#]/, 1)[0] || "/";
-  return clean.endsWith("/") ? clean : clean + "/";
-};
-
-type ShellMode = "himeet" | "diary";
+// Ежедневник открывает и сохранённый раздел внутри рамки Ежедневника (любой зарегистрированный маршрут), и сам /diary/
+const canRestoreInDiary = (value: string) => isDiaryRoute(value) || Boolean(findAppRoute(value));
 
 export default function ShellModeSwitch() {
   const { lang } = useApp();
   const ru = lang === "ru";
   const pathname = usePathname() || "/";
-  const path = norm(pathname);
+  const path = normPath(pathname);
   const router = useRouter();
   const diaryEnabled = process.env.NEXT_PUBLIC_FEATURE_DIARY === "true";
-  const activeRoute = findAppRoute(path);
-  const activeMode: ShellMode = path.startsWith(norm(ROUTES.diary)) || activeRoute?.group === "diary" ? "diary" : "himeet";
+  const activeMode: ShellMode = useShellMode();
   const [startMode, setStartMode] = useState<ShellMode>("himeet");
   const [ready, setReady] = useState(false);
+  const checkedStart = useRef(false);
 
   useEffect(() => {
     try {
@@ -37,9 +34,14 @@ export default function ShellModeSwitch() {
   useEffect(() => {
     if (!ready) return;
     if (path === "/") {
-      if (startMode === "diary" && diaryEnabled) router.replace(ROUTES.diary);
+      // Стартовая страница после входа — Ежедневник, но только при самом открытии «/»: переход по «HiMeet Мир» не должен возвращать в Ежедневник
+      if (startMode === "diary" && diaryEnabled && !checkedStart.current) {
+        checkedStart.current = true;
+        router.replace(ROUTES.diary);
+      }
       return;
     }
+    checkedStart.current = true;
     try {
       window.localStorage.setItem(
         `hm-shell-last-${activeMode}`,
@@ -57,8 +59,8 @@ export default function ShellModeSwitch() {
       const justSignedIn = now && !hadToken.current;
       hadToken.current = now;
       if (!justSignedIn || !diaryEnabled) return;
-      if (norm(window.location.pathname) !== "/") return;
-      window.setTimeout(() => { if (norm(window.location.pathname) === "/") router.replace(ROUTES.diary); }, 300);
+      if (normPath(window.location.pathname) !== "/") return;
+      window.setTimeout(() => { if (normPath(window.location.pathname) === "/") router.replace(ROUTES.diary); }, 300);
     };
     window.addEventListener(SESSION_EVENT, onSession);
     return () => window.removeEventListener(SESSION_EVENT, onSession);
@@ -77,8 +79,11 @@ export default function ShellModeSwitch() {
     let target: string = mode === "diary" ? ROUTES.diary : ROUTES.feed;
     try {
       const saved = window.localStorage.getItem(`hm-shell-last-${mode}`);
-      if (saved && saved.startsWith("/") && !saved.startsWith("//") && isRouteAvailableInShell(saved, mode)) target = saved;
+      if (saved && saved.startsWith("/") && !saved.startsWith("//")) {
+        if (mode === "diary" ? canRestoreInDiary(saved) : isRouteAvailableInShell(saved, "himeet")) target = saved;
+      }
     } catch { /* storage may be unavailable */ }
+    setShellMode(mode);
     router.push(target);
   }
 

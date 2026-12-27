@@ -2784,6 +2784,8 @@ input:not([type=checkbox]):not([type=radio]),select,textarea{max-width:100%;min-
 .dark .diary-page { color: #f5f0ff; }
 .diary-page .diary-panel { border-color: rgba(139,92,246,.18); border-radius: 24px; background: linear-gradient(145deg,rgba(255,255,255,.92),rgba(250,247,255,.78)); box-shadow: 0 12px 32px rgba(58,35,100,.07), inset 0 1px 0 rgba(255,255,255,.85); backdrop-filter: blur(18px); }
 .dark .diary-page .diary-panel { border-color: rgba(196,181,253,.16); background: linear-gradient(145deg,rgba(31,23,48,.88),rgba(20,16,34,.82)); box-shadow: 0 14px 36px rgba(0,0,0,.18), inset 0 1px 0 rgba(255,255,255,.04); }
+.hm-diary-frame .diary-panel { border-color: rgba(139,92,246,.18); border-radius: 24px; background: linear-gradient(145deg,rgba(255,255,255,.92),rgba(250,247,255,.78)); box-shadow: 0 12px 32px rgba(58,35,100,.07), inset 0 1px 0 rgba(255,255,255,.85); backdrop-filter: blur(18px); }
+.dark .hm-diary-frame .diary-panel { border-color: rgba(196,181,253,.16); background: linear-gradient(145deg,rgba(31,23,48,.88),rgba(20,16,34,.82)); box-shadow: 0 14px 36px rgba(0,0,0,.18), inset 0 1px 0 rgba(255,255,255,.04); }
 .diary-page .diary-period-title { color: #5b21b6; text-transform: capitalize; letter-spacing: -.035em; }
 .dark .diary-page .diary-period-title { color: #ddd0ff; }
 .diary-page .diary-calendar-day { border-color: rgba(139,92,246,.12); background: linear-gradient(145deg,rgba(255,255,255,.96),rgba(244,239,255,.78)); box-shadow: 0 3px 0 rgba(124,58,237,.07), 0 8px 18px rgba(58,35,100,.035); transition: transform .16s ease,border-color .16s ease,box-shadow .16s ease,background .16s ease; }

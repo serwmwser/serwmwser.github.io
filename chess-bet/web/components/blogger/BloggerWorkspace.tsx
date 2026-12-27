@@ -1,6 +1,6 @@
 "use client";
 // «Панель управления блогера»: оболочка (DashProvider + DashboardLayout) и содержимое вкладок.
-// Еженедельник — медиатека, редактор публикации, недельная сетка и последние публикации;
+// Ежедневник — тот же DiaryClient, что и на /diary/; Публикации — медиатека, редактор, недельная сетка и последние публикации;
 // Моя Студия — конструктор роликов; Сообщества HiMeet — живая лента; Аналитика — сводка.
 
 import { useEffect, useState } from "react";
@@ -20,6 +20,7 @@ import AnalyticsCards from "./dash/AnalyticsCards";
 import RecentPosts from "./dash/RecentPosts";
 import CommunitiesPanel from "./dash/CommunitiesPanel";
 import PlatformAccounts from "./dash/PlatformAccounts";
+import DiaryClient from "@/app/diary/DiaryClient";
 
 export type BloggerSection = DashSection;
 
@@ -243,7 +244,8 @@ export default function BloggerWorkspace({ section }: { section: BloggerSection 
   return (
     <DashProvider>
       <DashboardLayout section={section}>
-        {(section === "dashboard" || section === "publish") && <WeekView />}
+        {section === "dashboard" && <DiaryClient embedded />}
+        {section === "publish" && <WeekView />}
         {section === "content" && <StudioView />}
         {section === "communities" && <CommunitiesPanel />}
         {section === "analytics" && <AnalyticsView />}

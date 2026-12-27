@@ -8,6 +8,8 @@ import { emailWallets } from "@/components/Header";
 import { useApp } from "@/lib/ctx";
 import { useSocial } from "@/lib/social";
 import { hrefForAppRoute } from "@/lib/routeRegistry";
+import StickerPicker from "@/components/diary/StickerPicker";
+import { ENTRY_STICKERS_KEY, SPHERE_STICKERS_KEY, loadStickerMap, saveStickerMap } from "@/lib/diary/stickers";
 import ru from "@/lib/diary/i18n/ru.json";
 import en from "@/lib/diary/i18n/en.json";
 
@@ -121,7 +123,7 @@ const diaryTemplates: DiaryTemplate[] = [
   { id: "birthday", label: "templateBirthday", category: "holidays", type: "event", titleKey: "templateBirthdayTitle", bodyKey: "templateBirthdayBody" },
 ];
 
-export default function DiaryClient() {
+export default function DiaryClient({ embedded = false }: { embedded?: boolean } = {}) {
   const { lang } = useApp();
   const { addr, token, signIn, signedIn, busy: authBusy } = useSocial();
   const isRu = lang === "ru";
@@ -212,6 +214,15 @@ export default function DiaryClient() {
   const recorderRef = useRef<MediaRecorder | null>(null);
   const streamRef = useRef<MediaStream | null>(null);
   const chunksRef = useRef<Blob[]>([]);
+  const [entryStickers, setEntryStickers] = useState<Record<string, string>>({});
+  const [sphereStickers, setSphereStickers] = useState<Record<string, string>>({});
+  const [stickerDraft, setStickerDraft] = useState("");
+  const [spherePickerOpen, setSpherePickerOpen] = useState(false);
+
+  useEffect(() => {
+    setEntryStickers(loadStickerMap(ENTRY_STICKERS_KEY));
+    setSphereStickers(loadStickerMap(SPHERE_STICKERS_KEY));
+  }, []);
 
   useEffect(() => {
     const hasUnsavedWork = () => Boolean(
@@ -523,15 +534,31 @@ export default function DiaryClient() {
     setEditing("");
     setTitle(t[template.titleKey as keyof Dictionary] as string);
     setBody(t[template.bodyKey as keyof Dictionary] as string);
-    setCategory(template.category); setKind(template.type); setDate(""); setTagIds([]);
+    setCategory(template.category); setKind(template.type); setDate(""); setTagIds([]); setStickerDraft("");
     setShowTemplates(false); setMessage("");
   }
+  function updateEntrySticker(entryId: string, sticker: string) {
+    setEntryStickers(current => {
+      const next = { ...current };
+      if (sticker) next[entryId] = sticker; else delete next[entryId];
+      saveStickerMap(ENTRY_STICKERS_KEY, next);
+      return next;
+    });
+  }
+  function updateSphereSticker(categoryKey: string, sticker: string) {
+    setSphereStickers(current => {
+      const next = { ...current };
+      if (sticker) next[categoryKey] = sticker; else delete next[categoryKey];
+      saveStickerMap(SPHERE_STICKERS_KEY, next);
+      return next;
+    });
+  }
   function clearEditor() {
-    setEditing(""); setTitle(""); setBody(""); setKind("note"); setCategory("misc"); setDate(""); setTagIds([]); setPendingFiles([]); setSavedAttachments([]); setSaveVoiceAudio(true); setSaveVoiceTranscript(true);
+    setEditing(""); setTitle(""); setBody(""); setKind("note"); setCategory("misc"); setDate(""); setTagIds([]); setPendingFiles([]); setSavedAttachments([]); setSaveVoiceAudio(true); setSaveVoiceTranscript(true); setStickerDraft("");
   }
   async function editEntry(entry: Entry) {
     setActiveTab("notes");
-    setEditing(entry.id); setTitle(entry.title || ""); setBody(entry.body_md || "");
+    setEditing(entry.id); setTitle(entry.title || ""); setBody(entry.body_md || ""); setStickerDraft(entryStickers[entry.id] || "");
     setKind(entry.type); setCategory(entry.category_key); setDate(inputDate(entry.start_at || entry.due_at));
     setTagIds((entry.tags || []).map(tag => tag.id));
     setSavedAttachments(entry.attachments || []);
@@ -675,6 +702,7 @@ export default function DiaryClient() {
       const entryId = editing || String(result.id || "");
       if (!entryId) throw new Error("entry_id_missing");
       if (!editing) setEditing(entryId);
+      updateEntrySticker(entryId, stickerDraft);
       for (const file of pendingFiles) {
         await uploadAttachment(entryId, file);
         setPendingFiles(current => current.filter(item => item !== file));
@@ -1326,20 +1354,23 @@ export default function DiaryClient() {
     </main>
   );
 
+  const Root = embedded ? "div" : "main";
   return (
-    <main className="diary-page mx-auto w-full max-w-7xl px-3 pt-5 pb-24 sm:px-6 sm:pt-6 md:pb-8">
-      <nav aria-label={t.diaryNavigation} className="fixed inset-x-0 bottom-0 z-50 flex justify-around gap-1 border-t bg-white/95 px-1 pb-[env(safe-area-inset-bottom)] pt-2 shadow-lg backdrop-blur dark:bg-slate-950/95 md:static md:mb-5 md:justify-start md:rounded-2xl md:border md:bg-transparent md:p-2 md:shadow-none md:dark:bg-transparent">
+    <Root className={"diary-page w-full " + (embedded ? "" : "mx-auto max-w-7xl px-3 pt-5 pb-24 sm:px-6 sm:pt-6 md:pb-8")}>
+      <nav aria-label={t.diaryNavigation} className={embedded
+        ? "mb-5 flex gap-1 overflow-x-auto rounded-2xl border bg-transparent p-2"
+        : "fixed inset-x-0 bottom-0 z-50 flex justify-around gap-1 border-t bg-white/95 px-1 pb-[env(safe-area-inset-bottom)] pt-2 shadow-lg backdrop-blur dark:bg-slate-950/95 md:static md:mb-5 md:justify-start md:rounded-2xl md:border md:bg-transparent md:p-2 md:shadow-none md:dark:bg-transparent"}>
         {(["today","notes","calendar","voice","clock","settings"] as DiaryTab[]).map(tab => <button key={tab} type="button" onClick={() => setActiveTab(tab)} aria-current={activeTab === tab ? "page" : undefined}
           className={"flex min-w-0 flex-1 flex-col items-center gap-1 rounded-xl px-1 py-2 text-[10px] font-semibold sm:text-xs md:flex-row md:flex-none md:gap-2 md:px-4 " + (activeTab === tab ? "bg-violet-600 text-white" : "opacity-70 hover:bg-violet-500/10")}>
           <span aria-hidden="true">{({today:"☀️",notes:"📝",calendar:"📅",voice:"🎙️",clock:"⏱️",settings:"⚙️"} as Record<DiaryTab,string>)[tab]}</span>
           <span className="truncate">{t.nav[tab]}</span>
         </button>)}
       </nav>
-      <div className="mb-5">
+      {!embedded && <div className="mb-5">
         <a href={hrefForAppRoute("blogger-dashboard")} className="inline-flex min-h-11 items-center gap-2 rounded-xl border border-violet-500/30 bg-violet-500/5 px-4 py-2 text-sm font-semibold text-violet-700 hover:bg-violet-500/10 dark:text-violet-200">
           <span aria-hidden="true">✍️</span>{isRu ? "Для блогеров" : "Blogger workspace"}<span aria-hidden="true">→</span>
         </a>
-      </div>
+      </div>}
 
       {toolAlert && <div role="alert" className="mb-4 flex items-center justify-between gap-3 rounded-xl border border-violet-500/40 bg-violet-500/10 p-3 text-sm font-semibold"><span>{toolAlert}</span><button type="button" onClick={() => setToolAlert("")} className="rounded-lg border px-2 py-1 text-xs">{t.close}</button></div>}
       <section className={"diary-panel mb-5 rounded-2xl border p-4 sm:p-5 " + (activeTab === "today" ? "" : "hidden")}>
@@ -1356,7 +1387,8 @@ export default function DiaryClient() {
           <Metric value={todayEntries.filter(entry => entry.type === "event").length} label={t.todayEvents} />
         </div>
         {todayEntries.length > 0 && <div className="mt-3 flex flex-wrap gap-2">
-          {todayEntries.slice(0, 4).map(entry => <button key={entry.id} type="button" onClick={() => editEntry(entry)} className="max-w-full truncate rounded-full border px-3 py-1.5 text-xs">
+          {todayEntries.slice(0, 4).map(entry => <button key={entry.id} type="button" onClick={() => editEntry(entry)} className="inline-flex min-h-11 max-w-full items-center gap-1.5 truncate rounded-full border px-3 py-1.5 text-xs" style={{ borderColor: (categories.find(c => c.key === entry.category_key)?.color || "#94A3B8") + "70", backgroundColor: (categories.find(c => c.key === entry.category_key)?.color || "#94A3B8") + "18" }}>
+            {entryStickers[entry.id] && <span className="text-base leading-none" aria-hidden="true">{entryStickers[entry.id]}</span>}
             {when(entry) ? new Date(when(entry)!).toLocaleTimeString(isRu ? "ru-RU" : "en-US", { hour: "2-digit", minute: "2-digit", hour12: settings.clock_format === "12h", timeZone: settings.tz }) + " · " : ""}{entry.title || t.untitled}
           </button>)}
         </div>}
@@ -1388,12 +1420,16 @@ export default function DiaryClient() {
               </label>
               <label className="text-sm"><span className="mb-1 block opacity-70">{t.sphere}</span>
                 <select value={category} onChange={e => setCategory(e.target.value)} className="w-full rounded-xl border bg-transparent px-3 py-3">
-                  {selectableCategories.map(c => <option key={c.key} value={c.key}>{emoji[c.key] || "📌"} {t.spheres[c.key as keyof typeof t.spheres] || c.title}</option>)}
+                  {selectableCategories.map(c => <option key={c.key} value={c.key}>{sphereStickers[c.key] || emoji[c.key] || "📌"} {t.spheres[c.key as keyof typeof t.spheres] || c.title}</option>)}
                 </select>
               </label>
             </div>
             <input value={title} onChange={e => setTitle(e.target.value)} maxLength={240} placeholder={t.entryTitle} className="mt-3 w-full rounded-xl border bg-transparent px-3 py-3" />
             <textarea value={body} onChange={e => setBody(e.target.value)} maxLength={40000} rows={4} placeholder={t.entryBody} className="mt-3 w-full resize-y rounded-xl border bg-transparent px-3 py-3" />
+            <div className="mt-3 rounded-2xl border border-violet-500/20 bg-violet-500/[.03] p-3">
+              <p className="mb-2 text-sm font-medium">{isRu ? "Наклейка" : "Sticker"}</p>
+              <StickerPicker value={stickerDraft} onChange={setStickerDraft} />
+            </div>
             <div className="diary-attachments mt-3 rounded-2xl border p-3 sm:p-4">
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <p className="text-sm font-semibold">{t.attachments}</p>
@@ -1446,7 +1482,7 @@ export default function DiaryClient() {
                 <option value="">{t.allTags}</option>{tags.map(tag => <option key={tag.id} value={tag.id}>{tag.name}</option>)}
               </select>
             </div>
-            <div className="space-y-2">{notesFiltered.length ? notesFiltered.map(entry => <EntryRow key={entry.id} entry={entry} categories={categories} t={t} headers={headers} onEdit={editEntry} onDelete={deleteEntry} onHistory={openHistory}
+            <div className="space-y-2">{notesFiltered.length ? notesFiltered.map(entry => <EntryRow key={entry.id} entry={entry} sticker={entryStickers[entry.id]} categories={categories} t={t} headers={headers} onEdit={editEntry} onDelete={deleteEntry} onHistory={openHistory}
               onToggle={done => updateEntry(entry, { status: done ? "done" : "open" })} onArchive={item => updateEntry(item, { archived: item.archived ? 0 : 1 })} />) : <p className="rounded-xl border p-5 text-sm opacity-60">{t.noEntries}</p>}</div>
           </section>
 
@@ -1513,7 +1549,7 @@ export default function DiaryClient() {
                 return <div key={hour} className="grid grid-cols-[58px_minmax(0,1fr)] gap-2 rounded-xl border p-2 sm:grid-cols-[72px_minmax(0,1fr)] sm:p-3">
                   <div className="pt-2 text-sm font-bold tabular-nums text-violet-600">{String(hour).padStart(2, "0")}:00</div>
                   <div className="min-w-0 space-y-2">
-                    {hourEntries.length ? hourEntries.map(entry => <EntryRow key={entry.id} entry={entry} categories={categories} t={t} headers={headers} onEdit={editEntry} onDelete={deleteEntry} onHistory={openHistory}
+                    {hourEntries.length ? hourEntries.map(entry => <EntryRow key={entry.id} entry={entry} sticker={entryStickers[entry.id]} categories={categories} t={t} headers={headers} onEdit={editEntry} onDelete={deleteEntry} onHistory={openHistory}
                       onToggle={done => updateEntry(entry, { status: done ? "done" : "open" })} onArchive={item => updateEntry(item, { archived: item.archived ? 0 : 1 })} />)
                       : <p className="py-2 text-xs opacity-40">{t.emptyHour}</p>}
                     <button type="button" onClick={() => startDayNote(hour)} className="rounded-lg border border-dashed border-violet-400/40 px-2.5 py-1.5 text-xs font-semibold text-violet-600 hover:bg-violet-500/5">+ {t.addDayNote}</button>
@@ -1539,7 +1575,7 @@ export default function DiaryClient() {
                     <span className="text-xs font-medium">{day.getDate()}</span>
                     <span className="mt-1 flex flex-col gap-1">{dayEntries.slice(0, 2).map(entry =>
                       <span key={entry.id} className="diary-calendar-entry block w-full min-w-0 truncate rounded px-1 py-0.5 text-left text-[10px]" style={{ backgroundColor: (categories.find(c => c.key === entry.category_key)?.color || "#94A3B8") + "25" }}>
-                        {when(entry) ? new Date(when(entry)!).toLocaleTimeString(isRu ? "ru-RU" : "en-US", { hour: "2-digit", minute: "2-digit", hour12: settings.clock_format === "12h", timeZone: settings.tz }) + " " : ""}{entry.type === "task" ? "☑ " : entry.type === "event" ? "◷ " : "• "}{entry.title || t.untitled}
+                        {entryStickers[entry.id] ? entryStickers[entry.id] + " " : ""}{when(entry) ? new Date(when(entry)!).toLocaleTimeString(isRu ? "ru-RU" : "en-US", { hour: "2-digit", minute: "2-digit", hour12: settings.clock_format === "12h", timeZone: settings.tz }) + " " : ""}{entry.type === "task" ? "☑ " : entry.type === "event" ? "◷ " : "• "}{entry.title || t.untitled}
                       </span>)}
                       {dayEntries.length > 2 && <span className="text-[10px] opacity-60">+{dayEntries.length - 2}</span>}</span>
                   </button>;
@@ -1548,7 +1584,7 @@ export default function DiaryClient() {
               </div>
 
             </> : <div className="space-y-2">{filtered.length ? filtered.map(entry =>
-              <EntryRow key={entry.id} entry={entry} categories={categories} t={t} headers={headers} onEdit={editEntry} onDelete={deleteEntry} onHistory={openHistory}
+              <EntryRow key={entry.id} entry={entry} sticker={entryStickers[entry.id]} categories={categories} t={t} headers={headers} onEdit={editEntry} onDelete={deleteEntry} onHistory={openHistory}
                 onToggle={done => updateEntry(entry, { status: done ? "done" : "open" })} onArchive={item => updateEntry(item, { archived: item.archived ? 0 : 1 })} />)
               : <p className="rounded-xl border p-5 text-sm opacity-60">{t.noEntries}</p>}</div>}
             {loading && <p className="mt-3 text-xs opacity-60">{t.loading}</p>}
@@ -1560,14 +1596,24 @@ export default function DiaryClient() {
             <button type="button" onClick={() => setShowSphereSettings(value => !value)} aria-expanded={showSphereSettings} className="text-xs underline opacity-70">{t.manageSpheres}</button></div>
             <div className="grid grid-cols-2 gap-2">{enabledCategories.map(c =>
               <button key={c.key} onClick={() => { setCategory(c.key); setFilter(c.key); }}
-                className={"flex min-w-0 items-center gap-2 rounded-xl border p-2 text-left text-sm " + (category === c.key ? "border-violet-500 bg-violet-500/10" : "")}>
-                <span>{emoji[c.key] || "📌"}</span><span className="truncate">{t.spheres[c.key as keyof typeof t.spheres] || c.title}</span>
+                style={category === c.key ? { borderColor: c.color, backgroundColor: c.color + "20" } : { borderColor: c.color + "45" }}
+                className="flex min-h-11 min-w-0 items-center gap-2 rounded-xl border p-2 text-left text-sm transition hover:brightness-105">
+                <span className="text-lg leading-none" aria-hidden="true">{sphereStickers[c.key] || emoji[c.key] || "📌"}</span><span className="truncate">{t.spheres[c.key as keyof typeof t.spheres] || c.title}</span>
               </button>)}</div>
-            <button onClick={() => setFilter("all")} className="mt-3 text-xs underline opacity-70">{t.showAll}</button>
+            <div className="mt-3 flex flex-wrap gap-3">
+              <button onClick={() => setFilter("all")} className="text-xs underline opacity-70">{t.showAll}</button>
+              <button type="button" onClick={() => setSpherePickerOpen(value => !value)} aria-expanded={spherePickerOpen} className="text-xs font-semibold text-violet-700 underline dark:text-violet-200">{isRu ? "Наклейки для сфер" : "Sphere stickers"}</button>
+            </div>
+            {spherePickerOpen && <div className="mt-3 space-y-3 border-t pt-3">
+              {enabledCategories.map(c => <div key={c.key} className="rounded-xl border border-violet-500/15 p-2">
+                <p className="mb-2 flex items-center gap-2 text-sm font-medium"><span aria-hidden="true">{sphereStickers[c.key] || emoji[c.key] || "📌"}</span><span className="truncate">{t.spheres[c.key as keyof typeof t.spheres] || c.title}</span></p>
+                <StickerPicker value={sphereStickers[c.key] || ""} onChange={sticker => updateSphereSticker(c.key, sticker)} />
+              </div>)}
+            </div>}
             {showSphereSettings && <div className="mt-4 space-y-2 border-t pt-3">
               <p className="text-xs opacity-60">{t.sphereSettingsHint}</p>
               {categories.map(c => <label key={c.key} className="flex items-center justify-between gap-3 rounded-lg px-1 py-1.5 text-sm">
-                <span className="flex min-w-0 items-center gap-2"><span>{emoji[c.key] || "📌"}</span><span className="truncate">{t.spheres[c.key as keyof typeof t.spheres] || c.title}</span></span>
+                <span className="flex min-w-0 items-center gap-2"><span>{sphereStickers[c.key] || emoji[c.key] || "📌"}</span><span className="truncate">{t.spheres[c.key as keyof typeof t.spheres] || c.title}</span></span>
                 <input type="checkbox" checked={Boolean(c.enabled)} onChange={() => void toggleSphere(c)} aria-label={(t.spheres[c.key as keyof typeof t.spheres] || c.title) + ": " + t.enabled} className="h-4 w-4 shrink-0 accent-violet-600" />
               </label>)}
             </div>}
@@ -1762,6 +1808,10 @@ export default function DiaryClient() {
             </label>
             <input value={title} onChange={event => setTitle(event.target.value)} maxLength={240} placeholder={t.entryTitle} className="mb-2 w-full rounded-xl border bg-transparent px-3 py-3" />
             <textarea value={body} onChange={event => setBody(event.target.value)} maxLength={40000} rows={3} placeholder={t.entryBody} className="w-full resize-y rounded-xl border bg-transparent px-3 py-3" />
+            <div className="mt-3 rounded-2xl border border-violet-500/20 bg-violet-500/[.03] p-3">
+              <p className="mb-2 text-sm font-medium">{isRu ? "Наклейка" : "Sticker"}</p>
+              <StickerPicker value={stickerDraft} onChange={setStickerDraft} />
+            </div>
             <div className="mt-3 flex flex-wrap gap-2">
               <label className="cursor-pointer rounded-full border px-3 py-2 text-xs font-semibold">{t.addFiles}<input type="file" multiple className="sr-only" accept="image/*,application/pdf,text/plain,text/csv,application/msword,application/vnd.openxmlformats-officedocument.wordprocessingml.document,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,application/vnd.openxmlformats-officedocument.presentationml.presentation,audio/*" onChange={event => { const chosen = Array.from(event.target.files || []); const valid = chosen.filter(file => file.size <= 4 * 1024 * 1024); if (valid.length !== chosen.length) setError(t.fileTooLarge); setPendingFiles(current => [...current, ...valid]); event.currentTarget.value = ""; }} /></label>
               <button type="button" onClick={() => void toggleRecording()} disabled={!recording && !saveVoiceAudio && !saveVoiceTranscript} className={"rounded-full px-3 py-2 text-xs font-semibold text-white disabled:opacity-40 " + (recording ? "bg-rose-600" : "bg-violet-600")}>{recording ? t.stopRecording : t.recordVoice}</button>
@@ -1786,7 +1836,7 @@ export default function DiaryClient() {
               return <div key={hour} className="grid grid-cols-[58px_minmax(0,1fr)] gap-2 rounded-xl border p-2 sm:grid-cols-[72px_minmax(0,1fr)] sm:p-3">
                 <div className="pt-2 text-sm font-bold tabular-nums text-violet-600">{String(hour).padStart(2, "0")}:00</div>
                 <div className="min-w-0 space-y-2">
-                  {hourEntries.length ? hourEntries.map(entry => <EntryRow key={entry.id} entry={entry} categories={categories} t={t} headers={headers} onEdit={item => { setDayOpen(false); editEntry(item); }} onDelete={deleteEntry} onHistory={openHistory}
+                  {hourEntries.length ? hourEntries.map(entry => <EntryRow key={entry.id} entry={entry} sticker={entryStickers[entry.id]} categories={categories} t={t} headers={headers} onEdit={item => { setDayOpen(false); editEntry(item); }} onDelete={deleteEntry} onHistory={openHistory}
                     onToggle={done => updateEntry(entry, { status: done ? "done" : "open" })} onArchive={item => updateEntry(item, { archived: item.archived ? 0 : 1 })} />)
                     : <p className="py-2 text-xs opacity-40">{t.emptyHour}</p>}
                   <button type="button" onClick={() => startDayNote(hour)} className="rounded-lg border border-dashed border-violet-400/40 px-2.5 py-1.5 text-xs font-semibold text-violet-600 hover:bg-violet-500/5">+ {t.addDayNote}</button>
@@ -1798,7 +1848,7 @@ export default function DiaryClient() {
       </div>}
       {error && <p role="alert" className="mt-5 rounded-xl border border-red-500/40 p-3 text-sm text-red-600">{t.error}: {error}</p>}
       {message && <p role="status" className="mt-5 rounded-xl border border-violet-500/40 p-3 text-sm text-violet-700">{message}</p>}
-    </main>
+    </Root>
   );
 }
 
@@ -1840,8 +1890,8 @@ function PrivateAttachment({ attachment, headers, t }: { attachment: Attachment;
     : <button type="button" onClick={() => void loadAttachment()} disabled={loading} className="rounded-full border border-violet-300/50 bg-violet-500/5 px-3 py-2 text-xs font-semibold text-violet-700 disabled:opacity-50 dark:text-violet-200">{loading ? t.loading : attachment.file_name + " · " + (attachment.size_bytes / 1024).toFixed(0) + " KB"}</button>;
 }
 
-function EntryRow({ entry, categories, t, headers, onEdit, onDelete, onToggle, onHistory, onArchive }: {
-  entry: Entry; categories: Category[]; t: Dictionary; headers: HeadersInit; onEdit: (entry: Entry) => void;
+function EntryRow({ entry, sticker, categories, t, headers, onEdit, onDelete, onToggle, onHistory, onArchive }: {
+  entry: Entry; sticker?: string; categories: Category[]; t: Dictionary; headers: HeadersInit; onEdit: (entry: Entry) => void;
   onDelete: (entry: Entry) => void; onToggle: (done: boolean) => void; onHistory: (entry: Entry) => void;
   onArchive: (entry: Entry) => void;
 }) {
@@ -1857,7 +1907,9 @@ function EntryRow({ entry, categories, t, headers, onEdit, onDelete, onToggle, o
           <span>·</span><span>{entry.type === "task" ? t.task : entry.type === "event" ? t.event : t.note}</span>
           {at && <><span>·</span><time dateTime={new Date(at).toISOString()}>{new Date(at).toLocaleString()}</time></>}
         </div>
-        <h3 className={"diary-entry-title block w-full text-left break-words font-semibold " + (entry.status === "done" ? "line-through opacity-55" : "")}>{entry.title || t.untitled}</h3>
+        <h3 className={"diary-entry-title block w-full text-left break-words font-semibold " + (entry.status === "done" ? "line-through opacity-55" : "")}>
+          {sticker && <span className="mr-1.5 text-xl leading-none" aria-hidden="true">{sticker}</span>}{entry.title || t.untitled}
+        </h3>
         {entry.body_md && <p className="diary-entry-body mt-1 block w-full whitespace-pre-wrap text-left break-words text-sm opacity-75">{entry.body_md}</p>}
         {!!entry.tags?.length && <div className="mt-2 flex flex-wrap gap-1.5">{entry.tags.map(tag => <span key={tag.id} className="rounded-full border px-2 py-0.5 text-[11px]" style={{ borderColor: tag.color, color: tag.color }}>{tag.name}</span>)}</div>}
         {!!entry.attachments?.length && <div className="mt-3 flex flex-wrap items-center gap-2">{entry.attachments.map(attachment => <PrivateAttachment key={attachment.id} attachment={attachment} headers={headers} t={t} />)}</div>}

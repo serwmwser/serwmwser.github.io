@@ -9,6 +9,7 @@ import VoiceRecorder from "./VoiceRecorder";
 import FileBubble from "./FileBubble";
 import LinkedText from "./LinkedText";
 import AttachButton from "./AttachButton";
+import { messageStamp } from "@/lib/msgTime";
 import { guestBlock, guestError, guestFlag, guestInbox, guestMessages, guestRemove, guestReply, type GuestItem, type GuestThreadInfo } from "@/lib/guest-api";
 
 const REFRESH_MS = 10000;
@@ -102,7 +103,7 @@ export default function GuestInbox({ token }: { token: string }) {
   };
 
   const back = () => { setOpen(null); setMsgs([]); setList(null); setBlocked(false); };
-  const time = (t: number) => new Date(t).toLocaleTimeString(ru ? "ru-RU" : "en-US", { hour: "2-digit", minute: "2-digit" });
+  const time = (t: number) => messageStamp(t, ru);
 
   if (!token) return null;
 

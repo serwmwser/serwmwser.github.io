@@ -2964,3 +2964,119 @@ VK_CLIENT_SECRET=...
 **Проверки.** `npx tsc --noEmit` в `chess-bet/web` — без ошибок. Локальная сборка `next build` в рабочей области ограничена 4 ГБ памяти (ранее падала по OOM) — сборка и публикация проверяются в CI (`pages.yml`). Живые `/`, `/privacy/`, `/terms/` после деплоя — проверить публично. Повторная верификация в Google Auth Platform / Verification Center — действие владельца.
 
 **Дополнение (27.12.2026).** Google повторил замечание по Google APIs ToS с уточнением про AI NCII. На главной (секция «About the app»), в Privacy Policy (раздел 4) и Terms (раздел 4) добавлено явное заявление: HiMeet не создаёт и не распространяет AI NCII и не использует Google/YouTube API для таких целей. `npx tsc --noEmit` — без ошибок.
+
+### 13.113. SEO лендингов HiMeet: рабочий стандарт, карта страниц, запросы всех языков, продвижение объявлений и услуг — 27.12.2026
+
+**Ответ на запрос пользователя (задача TASK-36, EVENT 71).** Отдельного актуального раздела про SEO лендингов в техкарте до этой записи не было: были только общие правила §13.17 и §13.22, запись §13.74 о metadata трёх страниц и §13.99–13.100 об установке статического `/landing/`. Файл `docs/seo-semantic-core.md` устарел: он описывал Chess Bet / Rook Club и старые шахматные кластеры. Ниже зафиксирован рабочий стандарт, по которому создаются, переводятся, перелинковываются и измеряются все публичные лендинги HiMeet; документ-компаньон — `docs/seo-semantic-core.md` (обновлён до HiMeet).
+
+#### 13.113.1. Главный принцип
+
+Одно поисковое намерение = одна каноническая публичная страница. Лендинг создаётся не «под ключевое слово», а под задачу пользователя: открыть мессенджер, найти человека по языку, подать объявление, найти исполнителя, сыграть в шахматы, записать заметку. Каждое слово и фраза из таблицы ниже должны вести на страницу, которая отвечает на это намерение и даёт рабочее действие (регистрация, создание объявления/услуги, сообщение, звонок, партия, заметка). Если страницы ещё нет — фраза попадает в backlog, а не на нерелевантную главную.
+
+Запрещено: doorway-страницы, keyword stuffing, почти одинаковые страницы городов/категорий без реальных данных, обещания гарантированных позиций и дохода, фиктивные отзывы и накрутка. Массовая генерация страниц без перевода и уникального содержимого не допускается.
+
+#### 13.113.2. Карта лендингов (что уже есть и что усиливать)
+
+| Кластер / намерение | Канонические URL | Целевое действие |
+|---|---|---|
+| Бренд и вход | `/`, `/join/`, `/about/`, `/faq/`, `/android/` | регистрация, знакомство с продуктом |
+| Мессенджер и перевод | `/messenger/`, `/chat-with-translation/`, `/language-exchange/`, `/find-friends/`, `/social-feed/`, `/profiles/` | создать профиль, написать сообщение, начать звонок |
+| Сообщества и авторы | `/communities/`, `/paid-communities/`, `/creator-guide/`, `/sell-digital-goods/`, `/book/`, `/landing/` | вступить, создать сообщество/товар/объявление |
+| Объявления | `/ads/`, `/free-classifieds/`; будущие `/ads/<country>/<city>/` только при реальных объявлениях | подать объявление, найти объявление |
+| Услуги и задания | `/services/`; будущие `/services/<category>/` только при реальном предложении | опубликовать услугу/задание, заказать |
+| Знакомства | `/dating/` | создать анкету, перейти в чат |
+| Шахматы и игры | `/chess/`, `/puzzles/`, `/tournaments/`, `/cartoon/`, `/cartoon-3d/`, `/correspondence-chess/` | начать бесплатную партию или задачу |
+| Ежедневник | `/diary/` — приватное приложение, `noindex`; публичный SEO-лендинг Diary ещё нужно вынести в отдельную индексируемую страницу (например, отдельный маршрут или `/landing/variant-diary.html` после согласования) | создать заметку/план |
+| Навигатор мест | `/navigator/` и `/navigator/<category>/`; страновые/городские только при уникальных данных | открыть категорию, найти место |
+| Языковые версии | `/en/`, `/ru/`, `/de/`, `/fr/`, `/es/`, `/pt/` (только реально переведённые) | выбрать язык и перейти к продукту |
+| Крипто/NFT/токен | `/crypto/`, `/token/`, `/nft/`, `/earn-crypto-without-trading/` | только вспомогательный кластер; не делать ставки/USDC главным обещанием для Google OAuth и новых пользователей |
+
+**Важное расхождение для исправления:** §13.99 требует оставлять альтернативные `/landing/variant-chess.html` и `/landing/variant-diary.html` в `noindex, follow`, но в текущем HTML у них стоит `index, follow` и собственный canonical. До решения владельца привести к одному правилу: либо `noindex, follow` (основной индексируемый лендинг — `/landing/`), либо сделать варианты полноценными самостоятельными лендингами с уникальным содержимым, своими CTA и без конкуренции с `/chess/` и будущим SEO-лендингом Diary. Это действие не выполнено в данной записи.
+
+#### 13.113.3. Мультиязычный набор запросов
+
+Это рабочие фразы для контента и проверки спроса, а не заявленные частотности. Каждую неделю фразы сверяются с реальными запросами Search Console/Яндекс Вебмастер/Bing Webmaster; приоритет — язык интерфейса и страны, где есть пользователи и наполнение (объявления, услуги, сообщества). Новые языки добавляются только после нормативного перевода страницы, проверки носителем и добавления корректного `hreflang`; для остальных языков фразы используются для будущих переводов и англоязычного fallback, но страницы-дубли не создаются.
+
+| Язык (локаль) | Мессенджер, перевод, звонки, друзья | Объявления и услуги | Знакомства, шахматы, ежедневник |
+|---|---|---|---|
+| RU | бесплатный мессенджер с переводом; чат с переводом; бесплатные звонки онлайн; языковой обмен; найти друзей онлайн | доска объявлений; бесплатные объявления; подать объявление; купить и продать; услуги и исполнители; найти мастера; разместить услугу | сайт знакомств; знакомства онлайн; шахматы онлайн; шахматы с ботом; шахматные задачи; онлайн ежедневник; планировщик задач; 12 сфер жизни |
+| EN | free messenger with translation; chat translation; free online calls; language exchange; find friends online | classifieds; free classifieds; post an ad; buy and sell; services marketplace; hire a freelancer; offer services | online dating; chess online; chess vs bot; chess puzzles; online diary; daily planner; habit tracker |
+| ES | mensajería gratis con traducción; chat con traducción; llamadas gratis online; intercambio de idiomas; hacer amigos online | anuncios clasificados; anuncios gratis; publicar anuncio; comprar y vender; servicios; contratar profesional; ofrecer servicios | citas online; ajedrez online; ajedrez contra bot; puzzles de ajedrez; diario online; planificador diario |
+| PT | mensageiro grátis com tradução; chat com tradução; chamadas grátis online; intercâmbio de idiomas; fazer amigos online | classificados; anúncios grátis; publicar anúncio; comprar e vender; serviços; contratar profissional; oferecer serviços | namoro online; xadrez online; xadrez contra bot; quebra-cabeças de xadrez; diário online; planejador diário |
+| DE | kostenloser Messenger mit Übersetzung; Chat übersetzen; kostenlose Online-Anrufe; Sprachaustausch; Freunde online finden | Kleinanzeigen; kostenlose Kleinanzeigen; Anzeige aufgeben; kaufen und verkaufen; Dienstleistungen; Handwerker finden; Services anbieten | Online-Dating; Schach online; Schach gegen Bot; Schachrätsel; Online-Tagebuch; Tagesplaner |
+| FR | messagerie gratuite avec traduction; chat traduit; appels gratuits en ligne; échange linguistique; rencontrer des amis en ligne | petites annonces; annonces gratuites; publier une annonce; acheter et vendre; services; trouver un artisan; proposer des services | rencontres en ligne; échecs en ligne; échecs contre bot; énigmes d'échecs; journal en ligne; planificateur quotidien |
+| IT | messaggistica gratuita con traduzione; chat tradotta; chiamate gratuite online; scambio linguistico; trovare amici online | annunci; annunci gratuiti; pubblicare annuncio; comprare e vendere; servizi; trovare professionista; offrire servizi | incontri online; scacchi online; scacchi contro bot; enigmi di scacchi; diario online; pianificatore giornaliero |
+| PL | darmowy komunikator z tłumaczeniem; czat z tłumaczeniem; darmowe rozmowy online; wymiana językowa; znajdź przyjaciół online | ogłoszenia; darmowe ogłoszenia; dodaj ogłoszenie; kup i sprzedaj; usługi; znajdź fachowca; zaoferuj usługi | randki online; szachy online; szachy z botem; zagadki szachowe; dziennik online; planer dzienny |
+| UK | безкоштовний месенджер з перекладом; чат з перекладом; безкоштовні дзвінки онлайн; мовний обмін; знайти друзів онлайн | дошка оголошень; безкоштовні оголошення; подати оголошення; купити і продати; послуги; знайти фахівця; запропонувати послуги | знайомства онлайн; шахи онлайн; шахи проти бота; шахові задачі; онлайн щоденник; планувальник задач |
+| RO | mesagerie gratuită cu traducere; chat cu traducere; apeluri gratuite online; schimb de limbi; găsește prieteni online | anunțuri; anunțuri gratuite; publică anunț; cumpără și vinde; servicii; găsește un specialist; oferă servicii | întâlniri online; șah online; șah cu bot; puzzle șah; jurnal online; planificator zilnic |
+| NL | gratis messenger met vertaling; chat vertalen; gratis online bellen; taaluitwisseling; vrienden online vinden | advertenties; gratis advertenties; advertentie plaatsen; kopen en verkopen; diensten; vakman vinden; diensten aanbieden | online daten; schaken online; schaken tegen bot; schaakpuzzels; online dagboek; dagplanner |
+| SV | gratis meddelandeapp med översättning; chatt översättning; gratis samtal online; språkutbyte; hitta vänner online | annonser; gratis annonser; lägg in annons; köpa och sälja; tjänster; hitta hantverkare; erbjud tjänster | dejtingsajt; schack online; schack mot bot; schackpussel; online dagbok; dagsplanerare |
+| CS | bezplatný messenger s překladem; chat s překladem; bezplatné online hovory; jazyková výměna; najít přátele online | inzeráty; bezplatné inzeráty; přidat inzerát; koupit a prodat; služby; najít řemeslníka; nabídnout služby | online seznamka; šachy online; šachy proti botovi; šachové hádanky; online deník; denní plánovač |
+| BG | безплатен месинджър с превод; чат с превод; безплатни онлайн разговори; езиков обмен; намери приятели онлайн | обяви; безплатни обяви; публикувай обява; купи и продай; услуги; намери майстор; предложи услуги | онлайн запознанства; шах онлайн; шах с бот; шахматни задачи; онлайн дневник; дневен планировчик |
+| EL | δωρεάν messenger με μετάφραση; συνομιλία με μετάφραση; δωρεάν διαδικτυακές κλήσεις; γλωσσική ανταλλαγή; βρες φίλους online | αγγελίες; δωρεάν αγγελίες; δημοσίευση αγγελίας; αγορά και πώληση; υπηρεσίες; βρες τεχνίτη; πρόσφερε υπηρεσίες | γνωριμίες online; σκάκι online; σκάκι με bot; γρίφοι σκακιού; online ημερολόγιο; καθημερινός προγραμματιστής |
+| TR | ücretsiz çeviri özellikli mesajlaşma; çevirili sohbet; ücretsiz online arama; dil değişimi; online arkadaş bul | ilanlar; ücretsiz ilanlar; ilan ver; al ve sat; hizmetler; usta bul; hizmet sun | online tanışma; online satranç; bota karşı satranç; satranç bulmacaları; online günlük; günlük planlayıcı |
+| AR | تطبيق مراسلة مجاني مع الترجمة; دردشة مترجمة; مكالمات مجانية عبر الإنترنت; تبادل اللغات; تعرف على أصدقاء عبر الإنترنت | إعلانات مبوبة; إعلانات مجانية; انشر إعلان; بيع وشراء; خدمات; ابحث عن محترف; قدم خدمات | تعارف عبر الإنترنت; شطرنج اونلاين; شطرنج ضد الروبوت; ألغاز الشطرنج; مفكرة يومية; منظم مهام |
+| HE | מסנג'ר חינמי עם תרגום; צ'אט מתורגם; שיחות חינם באינטרנט; החלפת שפות; למצוא חברים באינטרנט | לוח מודעות; מודעות חינם; לפרסם מודעה; לקנות ולמכור; שירותים; למצוא בעל מקצוע; להציע שירותים | היכרויות באינטרנט; שחמט אונליין; שחמט נגד בוט; חידות שחמט; יומן אונליין; מתכנן יומי |
+| HI | मुफ्त अनुवाद वाला मैसेंजर; अनुवाद के साथ चैट; मुफ्त ऑनलाइन कॉल; भाषा एक्सचेंज; ऑनलाइन दोस्त खोजें | क्लासिफाइड विज्ञापन; मुफ्त विज्ञापन; विज्ञापन डालें; खरीदें और बेचें; सेवाएं; कारीगर खोजें; सेवाएं दें | ऑनलाइन डेटिंग; ऑनलाइन शतरंज; बॉट के खिलाफ शतरंज; शतरंज की पहेलियां; ऑनलाइन डायरी; दैनिक प्लानर |
+| ID | messenger gratis dengan terjemahan; chat dengan terjemahan; panggilan online gratis; pertukaran bahasa; cari teman online | iklan baris; iklan gratis; pasang iklan; jual beli; layanan; cari tukang; tawarkan jasa | kencan online; catur online; catur lawan bot; teka-teki catur; buku harian online; perencana harian |
+| VI | ứng dụng nhắn tin miễn phí có dịch; trò chuyện có dịch; gọi điện miễn phí trực tuyến; trao đổi ngôn ngữ; tìm bạn online | rao vặt; đăng tin miễn phí; đăng tin; mua bán; dịch vụ; tìm thợ; cung cấp dịch vụ | hẹn hò trực tuyến; cờ vua online; cờ vua với bot; câu đố cờ vua; nhật ký online; kế hoạch hằng ngày |
+| TH | แอปแชทฟรีพร้อมแปล; แชทแปลภาษา; โทรฟรีออนไลน์; แลกเปลี่ยนภาษา; หาเพื่อนออนไลน์ | ประกาศขาย; ลงประกาศฟรี; ลงประกาศ; ซื้อขาย; บริการ; หาช่าง; รับทำบริการ | หาคู่ออนไลน์; หมากรุกออนไลน์; หมากรุกกับบอท; ปริศนาหมากรุก; ไดอารี่ออนไลน์; วางแผนรายวัน |
+| ZH | 免费翻译聊天软件; 聊天翻译; 免费在线通话; 语言交换; 在线交友 | 分类广告; 免费发布广告; 发布信息; 买卖; 服务市场; 找师傅; 提供服务 | 在线约会; 在线国际象棋; 人机国际象棋; 国际象棋谜题; 在线日记; 每日计划 |
+| JA | 無料翻訳メッセンジャー; チャット翻訳; 無料オンライン通話; 言語交換; オンラインで友達を探す | クラシファイド; 無料広告; 広告を投稿; 売買; サービス; 業者を探す; サービスを提供 | オンラインデート; オンラインチェス; ボット対戦チェス; チェスパズル; オンライン日記; 毎日の計画 |
+| KO | 무료 번역 메신저; 번역 채팅; 무료 온라인 통화; 언어 교환; 온라인 친구 찾기 | 중고 거래; 무료 광고; 광고 올리기; 사고 팔기; 서비스; 전문가 찾기; 서비스 제공 | 온라인 데이팅; 온라인 체스; 봇 대전 체스; 체스 퍼즐; 온라인 일기; 일일 플래너 |
+| KK | тегін аудармасы бар мессенджер; аудармамен чат; тегін онлайн қоңырау; тіл алмасу; онлайн дос табу | тегін хабарландыру; хабарландыру беру; сату-сатып алу; қызметтер; шебер табу; қызмет ұсыну | онлайн танысу; онлайн шахмат; ботқа қарсы шахмат; шахмат жұмбақтары; онлайн күнделік; күнделікті жоспар |
+| UZ | bepul tarjimali messenjer; tarjima bilan chat; bepul onlayn qo'ng'iroq; til almashinuvi; onlayn do'st topish | bepul e'lonlar; e'lon joylash; sotish va sotib olish; xizmatlar; usta topish; xizmat taklif qilish | onlayn tanishuv; onlayn shaxmat; botga qarshi shaxmat; shaxmat boshqotirmalari; onlayn kundalik; kunlik rejalashtiruvchi |
+| HU | ingyenes fordítós üzenetküldő; fordított chat; ingyenes online hívás; nyelvcsere; barátok online | apróhirdetések; ingyenes hirdetések; hirdetés feladása; adásvétel; szolgáltatások; szakember keresése; szolgáltatás felajánlása | online társkeresés; online sakk; sakk bottal; sakkfeladványok; online napló; napi tervező |
+
+**Следующая волна языков (добавлять только вместе с переводом и проверкой):** FA (فارسی), MS (Bahasa Melayu), BN (বাংলা), UR (اردو), SW (Kiswahili), TA (தமிழ்), TE (తెలుగు), MR (मराठी), TL/FIL (Filipino), MY (မြန်မာ), KM (ខ្មែរ), LO (ລາວ), MN (Монгол), KA (ქართული), HY (Հայերեն), AZ (Azərbaycanca), SR (Српски), HR (Hrvatski), SK (Slovenčina), LT, LV, ET, FI, DA, NO, IS, AF, AM, HA, YO, IG, ZU. Буквально «все языки мира» не означают автоматическое создание страниц: без перевода, спроса и уникального содержимого это тонкие дубли и риск санкций поисковиков.
+
+#### 13.113.4. Как работать с каждым лендингом
+
+1. **Перед созданием:** определить одно намерение, проверить, нет ли уже страницы под него, посмотреть выдачу и Search Console; если страница уже есть — улучшать её, а не плодить новую.
+2. **Структура:** один H1 с главным запросом; title до 60 знаков; description до 160; первый экран с понятным обещанием и CTA; 3–5 реальных преимуществ; как это работает; примеры/скриншоты; FAQ по реальным вопросам; блок безопасности/приватности; внутренние ссылки на смежные кластеры; мобильная версия без горизонтальной прокрутки; без английских подписей на русских страницах.
+3. **Технически:** canonical на `https://himeet.online/...`, `hreflang` только для существующих переводов, OG/Twitter, JSON-LD по фактическому типу (`WebApplication`, `FAQPage`, `CollectionPage`, `BreadcrumbList`; не выдумывать отзывы и рейтинги), включение в sitemap только после проверки сгенерированного HTML, `noindex` для приватных и служебных страниц. Для AI-поиска поддерживать актуальный `/llms.txt`, публичные факты и единое название HiMeet.
+4. **Переводы:** локализованная версия считается готовой только при переводе всего видимого содержимого, метаданных, FAQ, alt-текстов и CTA; машинный перевод без редактуры не индексируется как отдельный лендинг. Языки без страницы не получают hreflang и не попадают в sitemap.
+5. **После публикации:** проверить live URL, canonical, robots, sitemap, мобильную ширину, скорость, отсутствие ошибок консоли; запросить индексацию в Search Console; через 7/28 дней сверить impressions/clicks/queries и заменить слабый заголовок или первый экран, а не переписывать всё вслепую.
+
+#### 13.113.5. Продвижение объявлений и услуг (обязательное направление)
+
+Цель — чтобы по запросам «доска объявлений», «бесплатные объявления», «подать объявление», «услуги», «найти мастера», «разместить услугу» и их аналогам на всех языках пользователь попадал на живые страницы с реальными предложениями, а не на пустой каталог.
+
+- Базовые страницы: `/ads/` и `/services/` должны иметь уникальные title/description/H1, объяснение правил, категории, примеры, FAQ, CTA «Подать объявление» / «Опубликовать услугу».
+- Категорийные и географические страницы (`/ads/<category>/`, `/ads/<country>/<city>/`, `/services/<category>/`) создавать только когда в категории/городе есть реальные активные объявления или услуги; пустые страницы не индексировать и не добавлять в sitemap.
+- Для каждой такой страницы: уникальный текст о категории/городе, реальные карточки, фильтры, внутренние ссылки на соседние категории, корректные canonical (без дублей из параметров фильтра), при наличии вакансий — `JobPosting`, для товаров/услуг — только достоверная разметка.
+- Перелинковка: из главной, `/join/`, `/navigator/`, релевантных сообществ и статей вести на `/ads/` и `/services/`; из карточек — на профиль автора и правила безопасности; не закрывать эти страницы от индексации.
+- Продвижение без спама: отвечать на реальные запросы в тематических сообществах по правилам площадок, публиковать полезные подборки (как безопасно купить/продать, как выбрать исполнителя, как составить объявление), использовать UTM-метки и отслеживать переходы «просмотр → публикация объявления/услуги», а не только трафик.
+- Модерация и доверие — часть SEO: удалённые/просроченные объявления не должны оставаться в индексе как активные; страница объявления после снятия получает корректный статус/редирект, а не мягкий дубль.
+
+#### 13.113.6. Измерение и еженедельный цикл
+
+- Источники: Google Search Console (`https://himeet.online/`), Яндекс Вебмастер и Bing Webmaster для подтверждённых регионов, внутренняя аналитика и серверные события.
+- Минимальная воронка по каждому лендингу: impressions → clicks → CTR → переход к действию → регистрация/создание объявления/услуги/сообщества/сообщения/партии/заметки. Для объявлений и услуг отдельно считать публикации и контакты, а не только визиты.
+- Еженедельно: выгрузить реальные запросы с показами, сопоставить с таблицей 13.113.3 и картой 13.113.2; запросы без страницы — в backlog; страницы с показами и низким CTR — переписать title/description/первый экран; страницы без действия — упростить CTA.
+- Ежемесячно: проверить индексацию, дубли, canonical, sitemap, hreflang, скорость и мобильную версию; обновить таблицу запросов по фактическим данным, а не по догадкам. Отчёт хранить в техкарте или отдельном документе со ссылкой.
+
+#### 13.113.7. Ближайшие действия по SEO-лендингам
+
+1. Исправить индексацию `/landing/variant-chess.html` и `/landing/variant-diary.html` по выбранному правилу (см. 13.113.2) и проверить, нет ли конкуренции с `/chess/` и будущим SEO-лендингом Diary.
+2. Вынести публичный SEO-лендинг Ежедневника из приватного `/diary/` (который остаётся `noindex`), с уникальными title/description/H1, FAQ, скриншотами и CTA; не индексировать личные заметки.
+3. Усилить `/ads/` и `/services/` под кластеры объявлений и услуг: проверить текущие title/description/H1, добавить FAQ и внутренние ссылки, затем создать первые страницы категорий/городов только при наличии реальных карточек.
+4. Обновить `docs/seo-semantic-core.md` под HiMeet (сделано в этой же задаче) и вести в нём реальные запросы из Search Console.
+5. Настроить еженедельный отчёт impressions/clicks/действия и проверить мобильную выдачу после публикации.
+
+**Статус:** стратегия и таблица запросов зафиксированы в техкарте 27.12.2026; код, sitemap, robots и HTML лендингов в этой задаче не изменялись. Пункты 13.113.7 — план следующих изменений, а не заявление о выполненном.
+
+### 13.114. Рамка Ежедневника постоянная: разделы HiMeet не исчезают; звонок переживает переходы — 27.12.2026
+
+**Уточнение пользователя (заменяет правило §13.108 о выключении рамки кнопкой «HiMeet»):** разделы HiMeet всегда находятся под надписью «Личное пространство для планов, заметок и управления 12 сферами жизни» и никогда не пропадают из Ежедневника. Сам HiMeet должен открываться **внутри** Ежедневника. Переход в любой раздел не должен ни убирать разделы, ни обрывать идущий звонок при переходе в Ежедневник.
+
+**Причина бага:** после PR #148 рамка DiaryFrame рисовалась только при сохранённом режиме `hm-shell-mode = "diary"`. У пользователей, ранее нажавших «HiMeet» (или со старым сохранённым режимом `himeet`), рамка на страницах разделов не рисовалась, а верхнее меню SiteNav — рисовалось; субъективно это выглядело как «раздел ушёл из Ежедневника». При этом переход выполнялся client-side, сам документ не перезагружался.
+
+**Исправление (ветка `lemon/diary-frame-always`):**
+- `web/components/DiaryFrame.tsx`: рамка больше не зависит от `useShellMode()` — рисуется на **каждой** странице при `NEXT_PUBLIC_FEATURE_DIARY=true` (7 разделов `MAIN_SECTIONS`, «HiMeet Мир» первым, без «Главной» и без «Ежедневника»); в рамке HiMeet открывается внутри Ежедневника. Заголовок `h1` — только на `/diary/`, на остальных страницах `p`.
+- `web/components/SiteNav.tsx`: при включённом Ежедневнике верхнее меню не рисуется никогда (`if (diaryOn) return null`) — разделы даёт только рамка, дублирования нет.
+- `web/components/ShellModeSwitch.tsx`: переключатель сохранён, но стал навигационным: активная кнопка определяется текущей страницей (`/diary/` → «Ежедневник», остальное → «HiMeet»); «Ежедневник» открывает `/diary/`, «HiMeet» — последний открытый маршрут HiMeet (или `/feed/`); «Сделать стартовым» и стартовый редирект `/` → `/diary/` сохранены. `setShellMode()` по-прежнему пишет `hm-shell-mode`, но рамка от него больше не зависит.
+- `web/components/CallWindow.tsx`: окно идущего звонка больше не размонтируется при временно пустом токене (`if (!token && !callsInProgress()) return null`) — звонок и его панель не пропадают при переходах и перепроверке сессии.
+- Переходы по-прежнему client-side (`next/link` / `router.push`), `SoftNav` при активном звонке ведёт внутренние ссылки через `router.push`, `YandexAds` не перезагружает страницу при `callsInProgress()`.
+
+**Проверки:** `npm run typecheck` в `chess-bet/web` — без ошибок; живой Chromium 390×844 на `himeet.online` после деплоя — см. статус ниже. Реальный звонок между двумя устройствами с переходом в Ежедневник остаётся к проверке пользователем (в облачном workspace нет второго устройства и микрофона).

@@ -6,7 +6,6 @@ import { useActiveAccount } from "thirdweb/react";
 import { useApp } from "@/lib/ctx";
 import { ROUTES } from "@/lib/urls";
 import { NAVIGATION_GROUPS, getVisibleNavigation } from "@/lib/navigation";
-import { useShellMode } from "@/lib/shellMode";
 import { SESSION_EVENT, tokenFor } from "@/lib/social";
 import { useUnread } from "@/lib/dm";
 import { useAdminInfo } from "./AdminPanel";
@@ -25,8 +24,7 @@ export default function SiteNav() {
   const account = useActiveAccount();
   const [token, setToken] = useState("");
   const diaryOn = process.env.NEXT_PUBLIC_FEATURE_DIARY === "true";
-  // В режиме Ежедневника разделы показывает DiaryFrame (под заголовком), поэтому отдельное верхнее меню не нужно
-  const diaryMode = useShellMode() === "diary";
+  // Разделы всегда показывает постоянная рамка DiaryFrame (под заголовком Ежедневника), поэтому отдельное верхнее меню не нужно
 
   useEffect(() => {
     const refresh = () => setToken(tokenFor(account?.address));
@@ -60,7 +58,7 @@ export default function SiteNav() {
 
   const selected = groups.find((group) => group.id === activeGroup);
 
-  if (diaryMode) return null;
+  if (diaryOn) return null;
 
   return (
     <nav

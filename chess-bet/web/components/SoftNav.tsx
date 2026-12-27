@@ -40,7 +40,11 @@ export default function SoftNav() {
       let u: URL;
       try { u = new URL(a.href, window.location.href); } catch { return; }
       if (u.origin !== window.location.origin) return;
-      if (u.pathname === window.location.pathname && u.search === window.location.search) return; // якорь на этой же странице
+      if (u.pathname === window.location.pathname && u.search === window.location.search) {
+        // переход на ту же страницу: якорь не перезагружает страницу, а обычная ссылка перезагрузила бы её и оборвала звонок
+        if (!u.hash || u.hash === window.location.hash) e.preventDefault();
+        return;
+      }
       if (/\.[a-z0-9]{2,5}$/i.test(u.pathname)) return; // файлы (apk, pdf…) открываем как обычно
       e.preventDefault();
       router.push(routerPath(u));

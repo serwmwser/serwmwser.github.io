@@ -54,6 +54,7 @@ let speakerOn = true;
 let ringTimer: ReturnType<typeof setInterval> | null = null;
 let actx: AudioContext | null = null;
 let iAmCaller = false;
+let resuming = false; // после перезагрузки страницы сами предложили собеседнику новое соединение и ждём его ответ
 let vTx: RTCRtpTransceiver | null = null;      // видеоканал, создаётся сразу с соединением; камера включается подменой дорожки
 let camTrack: MediaStreamTrack | null = null; // моя включённая камера
 let invitePending = false;
@@ -192,6 +193,7 @@ function cleanup() {
   if (iceRestartTimer) { clearTimeout(iceRestartTimer); iceRestartTimer = null; }
   iceRestartAttempts = 0;
   iceRestartInProgress = false;
+  resuming = false;
   if (pc) { pc.ontrack = null; pc.onicecandidate = null; pc.onconnectionstatechange = null; try { pc.close(); } catch { /* уже закрыто */ } pc = null; }
   if (local) { local.getTracks().forEach((t) => t.stop()); local = null; }
   if (audio) { audio.srcObject = null; audio = null; }
@@ -219,7 +221,7 @@ const CAM: MediaTrackConstraints = { width: { ideal: 640 }, height: { ideal: 480
 // Сигнал проходит через существующий relay; аудио-, видео- и call-state логика не меняются.
 async function requestIceRestart(id: string) {
   const current = pc;
-  if (!current || id !== state.id || !iAmCaller || iceRestartInProgress || iceRestartAttempts >= 3) return;
+  if (!current || id !== state.id || !iAmCaller || iceRestartInProgress || resuming || iceRestartAttempts >= 3) return;
   iceRestartInProgress = true;
   iceRestartAttempts += 1;
   try {
@@ -383,6 +385,7 @@ function makePc(id: string) {
       if (iceRestartTimer) { clearTimeout(iceRestartTimer); iceRestartTimer = null; }
       set({ status: "active" });
       iceRestartAttempts = 0;
+      resuming = false;
       if (discTimer) { clearTimeout(discTimer); discTimer = null; }
       startQuality();
       void attachStartCam();
@@ -473,22 +476,39 @@ function connect() {
         ice = (m.ice as RTCIceServer[]) || ice;
         if (state.status === "off") set({ status: "idle" });
         break;
-      case "resumed":
+      case "resumed": {
+        const rid = String(m.id);
         if (!pc) {
-          send({ t: "hangup", id: String(m.id) });
+          // Страница перезагрузилась или открылась заново, а разговор ещё идёт (сервер держит его IDLE_MS):
+          // заново берём микрофон, создаём соединение и шлём собеседнику новое предложение — звонок продолжается
+          set({ id: rid, peer: m.peer as Peer, status: "connecting", videoCall: !!m.video, secs: Number(m.secs) || 0, error: "" });
+          void (async () => {
+            const video = !!m.video;
+            if (!(await mic(video))) { send({ t: "hangup", id: rid }); return; }
+            if (!wantOn || state.id !== rid || pc) return;
+            iAmCaller = true;
+            resuming = true;
+            makePc(rid);
+            try {
+              const off = await pc!.createOffer();
+              await pc!.setLocalDescription(off);
+              send({ t: "signal", id: rid, data: { type: "offer", sdp: off.sdp } });
+            } catch { resuming = false; set({ error: "network" }); hangup(); }
+          })();
           break;
         }
         set({
-          id: String(m.id),
+          id: rid,
           peer: m.peer as Peer,
           status: pc.connectionState === "connected" ? "active" : "connecting",
           videoCall: !!m.video,
           secs: Number(m.secs) || 0
         });
         if (pc.connectionState === "connected" && !pingTimer) {
-          pingTimer = setInterval(() => send({ t: "ping", id: String(m.id) }), 5000);
+          pingTimer = setInterval(() => send({ t: "ping", id: rid }), 5000);
         }
         break;
+      }
       case "ringing": clearInvitePending(); set({ status: "calling", id: String(m.id), peer: m.peer as Peer, videoCall: !!m.video, reach: String(m.reach || ""), error: "" }); startRingback(); break;
       case "incoming": set({ status: "incoming", id: String(m.id), peer: m.from as Peer, videoCall: !!m.video, error: "" }); startRing(); break;
       case "accepted":

@@ -4,8 +4,8 @@ import { EN } from "./content";
 const SITE = "https://himeet.online";
 const PATH = "/find-friends/";
 
-const SEO_TITLE = "Find Friends Online | HiMeet";
-const SEO_DESC = "Meet people worldwide on HiMeet. Find friends by interests, build your profile and chat with automatic translation and free voice calls.";
+const SEO_TITLE = "Find Friends Online Free — Meet People by Interests | HiMeet";
+const SEO_DESC = "Looking for friends online? Find a friend by interests and language on HiMeet. Chat with automatic translation and make free voice calls.";
 
 export const metadata: Metadata = {
   title: { absolute: SEO_TITLE },

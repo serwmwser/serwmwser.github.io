@@ -6,16 +6,22 @@ const locales = ["en", "ru", "de", "fr", "es", "pt"] as const;
 type Locale = (typeof locales)[number];
 
 const copy: Record<Locale, {
-  title: string; description: string; intro: string; featuresTitle: string;
+  title: string; description: string; intro: string; guideTitle: string; guide: string[]; featuresTitle: string;
   features: [string, string, string][];
   communityTitle: string; communityText: string; faqTitle: string;
   faq: [string, string][];
   cta: string; join: string;
 }> = {
   en: {
-    title: "HiMeet: Social Network, Chat & Communities",
-    description: "HiMeet brings together social profiles, translated chat and calls, communities, classifieds, dating, games and NFT creation on Polygon.",
+    title: "HiMeet: Find Friends Online, Chat with Translation & Calls",
+    description: "Meet people worldwide on HiMeet: find friends online by interests and language, chat with automatic translation, make free voice calls and join communities.",
     intro: "Meet people around the world, share posts, chat across languages, build communities, discover classifieds and play games. HiMeet brings social networking, communication and Web3 experiences together.",
+    guideTitle: "How to find friends online",
+    guide: [
+      "Create a profile with a photo, a short bio, your interests and the languages you speak. Clear profiles get more replies and make it easier to find friends online.",
+      "Open the People section, filter by language or type the start of a nickname, then send a short message about what you have in common. To make friends online free, no crypto wallet or paid subscription is needed: sign-up, chat and calls are free.",
+      "Use translated chat to talk to people in other countries, join communities around your hobbies, and move to a voice call when you feel comfortable.",
+    ],
     featuresTitle: "Explore the HiMeet platform",
     features: [
       ["/find-friends/", "Find friends worldwide", "Discover people and make international connections."],
@@ -33,14 +39,23 @@ const copy: Record<Locale, {
     faq: [
       ["What is HiMeet?", "HiMeet is an international social platform that brings together profiles, posts, chat, calls, communities, classifieds, games, crypto topics and NFT creation."],
       ["Can I use HiMeet without cryptocurrency?", "Yes. Social features and free chess practice do not require a crypto wallet or a stake. Blockchain features are optional."],
-      ["Does HiMeet support different languages?", "The platform interface supports multiple languages, and the messenger includes message translation features."]
+      ["Does HiMeet support different languages?", "The platform interface supports multiple languages, and the messenger includes message translation features."],
+      ["How do I find friends online?", "Complete your profile with interests and languages, open the People section, choose a language and message someone with similar hobbies."],
+      ["Can I find friends abroad?", "Yes. Filter people by the language you want to practise and use translated chat to write in your own language."],
+      ["Is it free to make friends online on HiMeet?", "Yes. Registration, private messages and voice calls are free; you do not need crypto to use the social features."],
     ],
     cta: "Join HiMeet", join: "Create an account or open the platform"
   },
   ru: {
-    title: "HiMeet: соцсеть, чат и сообщества",
-    description: "HiMeet объединяет профили, чат и звонки с переводом, сообщества, объявления, знакомства, игры и NFT Studio на Polygon.",
+    title: "HiMeet: найти друзей онлайн, чат с переводом и звонки",
+    description: "Ищите друзей по интересам и языку, общайтесь в чате с переводом, звоните бесплатно, создавайте сообщества и играйте в шахматы онлайн на HiMeet.",
     intro: "Находите друзей по всему миру, публикуйте посты, общайтесь на разных языках, создавайте сообщества, размещайте объявления и играйте. HiMeet объединяет социальную сеть, общение и Web3-возможности.",
+    guideTitle: "Как найти друзей в интернете",
+    guide: [
+      "Заполните профиль: фото, короткий рассказ о себе, интересы и языки. Понятный профиль помогает быстрее найти друзей онлайн и получить ответ на первое сообщение.",
+      "Откройте раздел «Люди», выберите язык или введите начало ника и напишите человеку о том, что вас объединяет. Чтобы найти друзей онлайн бесплатно, не нужны криптокошелёк или платная подписка: регистрация, чат и звонки бесплатны.",
+      "Если вы хотите найти друзей за границей, выберите язык страны или используйте перевод в чате — писать можно на своём языке. Загляните в сообщества по интересам и предложите языковой обмен.",
+    ],
     featuresTitle: "Разделы платформы HiMeet",
     features: [
       ["/find-friends/", "Поиск друзей", "Знакомьтесь и находите собеседников из разных стран."],
@@ -58,14 +73,23 @@ const copy: Record<Locale, {
     faq: [
       ["Что такое HiMeet?", "HiMeet — международная социальная платформа с профилями, постами, чатом, звонками, сообществами, объявлениями, играми, крипторазделом и созданием NFT."],
       ["Можно ли пользоваться HiMeet без криптовалюты?", "Да. Для социальных функций и бесплатной игры в шахматы криптокошелёк и ставка не нужны. Блокчейн-функции необязательны."],
-      ["Поддерживает ли HiMeet разные языки?", "Интерфейс платформы поддерживает несколько языков, а в мессенджере предусмотрен перевод сообщений."]
+      ["Поддерживает ли HiMeet разные языки?", "Интерфейс платформы поддерживает несколько языков, а в мессенджере предусмотрен перевод сообщений."],
+      ["Как найти друзей в интернете?", "Заполните профиль, укажите интересы и языки, откройте раздел «Люди», выберите язык и напишите человеку с похожими увлечениями."],
+      ["Как найти друзей за границей?", "Выберите нужный язык в разделе «Люди» и пользуйтесь чатом с переводом: писать можно на своём языке."],
+      ["Можно ли найти друзей онлайн бесплатно?", "Да. Регистрация, личные сообщения и голосовые звонки бесплатны; криптовалюта для социальных функций не нужна."],
     ],
     cta: "Присоединиться к HiMeet", join: "Создайте аккаунт или откройте платформу"
   },
   de: {
-    title: "HiMeet: Netzwerk, Chat & Communities",
-    description: "HiMeet vereint Profile, übersetzten Chat und Anrufe, Communities, Kleinanzeigen, Dating, Spiele und NFT Studio auf Polygon.",
+    title: "HiMeet: Freunde online finden, Chat mit Übersetzung & Anrufe",
+    description: "Finde Freunde online nach Interessen und Sprache, chatte mit automatischer Übersetzung, telefoniere kostenlos und entdecke Communities und Schach auf HiMeet.",
     intro: "Finde Menschen weltweit, teile Beiträge, chatte über Sprachgrenzen hinweg, baue Communities auf, entdecke Kleinanzeigen und spiele. HiMeet verbindet soziales Netzwerken, Kommunikation und Web3.",
+    guideTitle: "Freunde online finden",
+    guide: [
+      "Erstelle ein Profil mit Foto, kurzer Beschreibung, Interessen und Sprachen. Ein klares Profil hilft, schneller Freunde online zu finden.",
+      "Öffne den Bereich „Leute“, filtere nach Sprache oder gib den Anfang eines Nicknames ein und schreibe eine kurze Nachricht. Für soziale Funktionen brauchst du keine Krypto-Wallet und kein Abo.",
+      "Wenn du Freunde im Ausland suchst oder eine Sprache lernst, wähle die Sprache im Filter und nutze den Chat mit Übersetzung – du kannst in deiner eigenen Sprache schreiben.",
+    ],
     featuresTitle: "Entdecke die HiMeet-Plattform",
     features: [
       ["/find-friends/", "Freunde weltweit finden", "Lerne Menschen aus verschiedenen Ländern kennen."],
@@ -83,14 +107,23 @@ const copy: Record<Locale, {
     faq: [
       ["Was ist HiMeet?", "HiMeet ist eine internationale soziale Plattform mit Profilen, Beiträgen, Chat, Anrufen, Communities, Kleinanzeigen, Spielen, Krypto-Themen und NFT-Erstellung."],
       ["Kann ich HiMeet ohne Kryptowährung nutzen?", "Ja. Für soziale Funktionen und kostenloses Schachtraining brauchst du weder eine Krypto-Wallet noch einen Einsatz."],
-      ["Unterstützt HiMeet mehrere Sprachen?", "Die Plattformoberfläche unterstützt mehrere Sprachen; der Messenger bietet Nachrichtenübersetzung."]
+      ["Unterstützt HiMeet mehrere Sprachen?", "Die Plattformoberfläche unterstützt mehrere Sprachen; der Messenger bietet Nachrichtenübersetzung."],
+      ["Wie finde ich Freunde online?", "Fülle dein Profil mit Interessen und Sprachen aus, öffne den Bereich „Leute“, wähle eine Sprache und schreibe jemandem mit ähnlichen Hobbys."],
+      ["Ich suche Freunde im Ausland – wie geht das?", "Filtere im Bereich „Leute“ nach Sprache und nutze den übersetzten Chat, um in deiner Sprache zu schreiben."],
+      ["Ist HiMeet zum Freunde finden kostenlos?", "Ja. Registrierung, private Nachrichten und Sprachanrufe sind kostenlos; für soziale Funktionen ist keine Kryptowährung nötig."],
     ],
     cta: "HiMeet beitreten", join: "Erstelle ein Konto oder öffne die Plattform"
   },
   fr: {
-    title: "HiMeet : réseau social, chat et communautés",
-    description: "HiMeet réunit profils, chat traduit, appels, communautés, petites annonces, rencontres, jeux et création de NFT sur Polygon.",
+    title: "HiMeet : trouver des amis en ligne, chat traduit et appels",
+    description: "Trouvez des amis en ligne selon vos intérêts et vos langues, discutez avec traduction automatique, passez des appels gratuits et rejoignez des communautés sur HiMeet.",
     intro: "Rencontrez des personnes dans le monde entier, partagez des publications, discutez entre langues, créez des communautés, découvrez des annonces et jouez. HiMeet réunit réseau social, communication et Web3.",
+    guideTitle: "Trouver des amis en ligne",
+    guide: [
+      "Créez un profil avec une photo, une courte présentation, vos centres d'intérêt et vos langues. Un profil clair aide à trouver des amis en ligne plus vite.",
+      "Ouvrez la section « Personnes », filtrez par langue ou saisissez le début d'un pseudo, puis envoyez un message court. Pour se faire des amis en ligne gratuitement, aucun portefeuille crypto ni abonnement n'est requis : l'inscription, le chat et les appels sont gratuits.",
+      "Pour rencontrer des amis à l'étranger ou pratiquer une langue, choisissez la langue dans le filtre et utilisez le chat traduit : vous pouvez écrire dans votre langue.",
+    ],
     featuresTitle: "Découvrez la plateforme HiMeet",
     features: [
       ["/find-friends/", "Trouver des amis partout", "Rencontrez des personnes de différents pays."],
@@ -108,14 +141,23 @@ const copy: Record<Locale, {
     faq: [
       ["Qu'est-ce que HiMeet ?", "HiMeet est une plateforme sociale internationale réunissant profils, publications, chat, appels, communautés, annonces, jeux, sujets crypto et création de NFT."],
       ["Puis-je utiliser HiMeet sans cryptomonnaie ?", "Oui. Les fonctions sociales et les échecs gratuits ne nécessitent ni portefeuille crypto ni mise."],
-      ["HiMeet prend-il en charge plusieurs langues ?", "L'interface prend en charge plusieurs langues et la messagerie propose la traduction des messages."]
+      ["HiMeet prend-il en charge plusieurs langues ?", "L'interface prend en charge plusieurs langues et la messagerie propose la traduction des messages."],
+      ["Comment trouver des amis en ligne ?", "Complétez votre profil avec vos centres d'intérêt et vos langues, ouvrez la section « Personnes », choisissez une langue et écrivez à quelqu'un qui partage vos passions."],
+      ["Peut-on se faire des amis à l'étranger ?", "Oui. Filtrez par langue dans « Personnes » et utilisez le chat traduit pour écrire dans votre langue."],
+      ["Est-ce gratuit de se faire des amis en ligne sur HiMeet ?", "Oui. L'inscription, les messages privés et les appels vocaux sont gratuits, sans cryptomonnaie pour les fonctions sociales."],
     ],
     cta: "Rejoindre HiMeet", join: "Créez un compte ou ouvrez la plateforme"
   },
   es: {
-    title: "HiMeet: red social, chat y comunidades",
-    description: "HiMeet reúne perfiles, chat traducido, llamadas, comunidades, anuncios, citas, juegos y creación de NFT en Polygon.",
+    title: "HiMeet: hacer amigos por internet, chat traducido y llamadas",
+    description: "Haz amigos por internet según tus intereses e idiomas, chatea con traducción automática, haz llamadas gratis y únete a comunidades y partidas de ajedrez en HiMeet.",
     intro: "Conoce personas de todo el mundo, comparte publicaciones, chatea entre idiomas, crea comunidades, descubre anuncios y juega. HiMeet reúne redes sociales, comunicación y experiencias Web3.",
+    guideTitle: "Cómo hacer amigos por internet",
+    guide: [
+      "Crea un perfil con foto, una breve descripción, tus intereses y tus idiomas. Un perfil claro ayuda a conseguir amigos y recibir respuesta al primer mensaje.",
+      "Abre la sección «Personas», filtra por idioma o escribe el inicio de un apodo y envía un mensaje corto. Para hacer amigos por internet gratis no necesitas cartera cripto ni suscripción: el registro, el chat y las llamadas son gratis.",
+      "Si quieres hacer amigos en todo el mundo o practicar un idioma, elige el idioma en el filtro y usa el chat con traducción: puedes escribir en tu propio idioma.",
+    ],
     featuresTitle: "Explora la plataforma HiMeet",
     features: [
       ["/find-friends/", "Encontrar amigos en todo el mundo", "Conoce personas de distintos países."],
@@ -133,14 +175,23 @@ const copy: Record<Locale, {
     faq: [
       ["¿Qué es HiMeet?", "HiMeet es una plataforma social internacional con perfiles, publicaciones, chat, llamadas, comunidades, anuncios, juegos, temas cripto y creación de NFT."],
       ["¿Puedo usar HiMeet sin criptomonedas?", "Sí. Las funciones sociales y el ajedrez gratuito no requieren una cartera cripto ni una apuesta."],
-      ["¿HiMeet admite varios idiomas?", "La interfaz admite varios idiomas y el mensajero incluye traducción de mensajes."]
+      ["¿HiMeet admite varios idiomas?", "La interfaz admite varios idiomas y el mensajero incluye traducción de mensajes."],
+      ["¿Cómo encontrar amigos por internet?", "Completa tu perfil con intereses e idiomas, abre la sección «Personas», elige un idioma y escribe a alguien con aficiones parecidas."],
+      ["¿Se pueden hacer amigos en todo el mundo?", "Sí. Filtra por idioma en «Personas» y usa el chat traducido para escribir en tu idioma."],
+      ["¿Es gratis hacer amigos online en HiMeet?", "Sí. El registro, los mensajes privados y las llamadas de voz son gratis; no necesitas criptomonedas para las funciones sociales."],
     ],
     cta: "Unirme a HiMeet", join: "Crea una cuenta o abre la plataforma"
   },
   pt: {
-    title: "HiMeet: rede social, chat e comunidades",
-    description: "HiMeet reúne perfis, chat traduzido, chamadas, comunidades, classificados, encontros, jogos e criação de NFTs na Polygon.",
+    title: "HiMeet: fazer amizades online, chat traduzido e chamadas",
+    description: "Faça amizades online por interesses e idiomas, converse com tradução automática, faça chamadas grátis e participe de comunidades e jogos de xadrez no HiMeet.",
     intro: "Conheça pessoas no mundo todo, compartilhe publicações, converse entre idiomas, crie comunidades, descubra anúncios e jogue. O HiMeet reúne rede social, comunicação e experiências Web3.",
+    guideTitle: "Como fazer amizades online",
+    guide: [
+      "Crie um perfil com foto, uma descrição curta, seus interesses e idiomas. Um perfil claro ajuda a fazer amizades online mais rápido.",
+      "Abra a seção «Pessoas», filtre por idioma ou digite o início de um apelido e envie uma mensagem curta. Para fazer amigos online grátis, não precisa de carteira cripto nem assinatura: o cadastro, o chat e as chamadas são grátis.",
+      "Se quiser fazer amigos no exterior ou praticar um idioma, escolha o idioma no filtro e use o chat com tradução: você pode escrever no seu idioma.",
+    ],
     featuresTitle: "Explore a plataforma HiMeet",
     features: [
       ["/find-friends/", "Encontre amigos no mundo todo", "Conheça pessoas de diferentes países."],
@@ -158,7 +209,10 @@ const copy: Record<Locale, {
     faq: [
       ["O que é o HiMeet?", "HiMeet é uma plataforma social internacional com perfis, publicações, chat, chamadas, comunidades, classificados, jogos, temas cripto e criação de NFTs."],
       ["Posso usar o HiMeet sem criptomoedas?", "Sim. Os recursos sociais e o xadrez gratuito não exigem carteira cripto nem aposta."],
-      ["O HiMeet oferece vários idiomas?", "A interface oferece vários idiomas e o mensageiro inclui tradução de mensagens."]
+      ["O HiMeet oferece vários idiomas?", "A interface oferece vários idiomas e o mensageiro inclui tradução de mensagens."],
+      ["Como fazer amizades online?", "Complete o perfil com interesses e idiomas, abra a seção «Pessoas», escolha um idioma e escreva para alguém com gostos parecidos."],
+      ["Como encontrar amigos no exterior?", "Filtre por idioma em «Pessoas» e use o chat com tradução para escrever no seu idioma."],
+      ["É grátis fazer amigos online no HiMeet?", "Sim. O cadastro, as mensagens privadas e as chamadas de voz são grátis; não é preciso criptomoeda para os recursos sociais."],
     ],
     cta: "Entrar no HiMeet", join: "Crie uma conta ou abra a plataforma"
   }
@@ -177,7 +231,7 @@ export async function generateMetadata({ params }: { params: { locale: string } 
   return {
     title: c.title,
     description: c.description,
-    keywords: ["HiMeet", "international social network", "messenger", "online communities", "classifieds", "online games", "crypto community", "NFT Studio"],
+    keywords: ["HiMeet", "find friends online", "make friends online", "friend finder", "meet people worldwide", "translated messenger", "chat with translation", "free voice calls", "online communities", "play chess online", "найти друзей", "друзья онлайн", "hacer amigos por internet", "fazer amizades online", "freunde online finden", "trouver des amis en ligne"],
     alternates: { canonical: `/${locale}/`, languages: { ...languages, "x-default": "/en/" } },
     openGraph: { type: "website", url: SITE + `/${locale}/`, siteName: "HiMeet", locale: locale === "en" ? "en_US" : locale, title: c.title, description: c.description, images: ["/og.png"] },
     robots: { index: true, follow: true },
@@ -215,6 +269,10 @@ export default function LocalizedLanding({ params }: { params: { locale: string 
       <section className="card space-y-2">
         <h2 className="text-xl font-bold">{c.communityTitle}</h2>
         <p className="text-sm sm:text-base opacity-85">{c.communityText}</p>
+      </section>
+      <section className="card space-y-2">
+        <h2 className="text-xl font-bold">{c.guideTitle}</h2>
+        {c.guide.map((para) => <p key={para} className="text-sm sm:text-base opacity-85">{para}</p>)}
       </section>
       <section className="space-y-3">
         <h2 className="text-2xl font-bold">{c.faqTitle}</h2>

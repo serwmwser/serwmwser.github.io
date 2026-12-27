@@ -9,6 +9,7 @@ export const metadata: Metadata = {
   description: DESC,
   keywords: ["HiMeet transparency", "ChessEscrow", "Polygon USDC escrow", "chess betting contract", "прозрачность контракта", "ставки в шахматах USDC"],
   alternates: { canonical: "/transparency/" },
+  robots: { index: false, follow: true },
   openGraph: { type: "website", url: SITE + "/transparency/", title: TITLE, description: DESC, images: ["/og.png"] },
   twitter: { card: "summary_large_image", title: TITLE, description: DESC, images: ["/og.png"] },
 };

@@ -54,24 +54,6 @@
     <changefreq>monthly</changefreq>
     <priority>0.8</priority>
   </url>
-  <url>
-    <loc>https://himeet.online/transparency/</loc>
-    <lastmod>2026-11-09</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.6</priority>
-  </url>
-  <url>
-    <loc>https://himeet.online/terms/</loc>
-    <lastmod>2026-10-29</lastmod>
-    <changefreq>monthly</changefreq>
-    <priority>0.4</priority>
-  </url>
-  <url>
-    <loc>https://himeet.online/age/</loc>
-    <lastmod>2026-10-29</lastmod>
-    <changefreq>monthly</changefreq>
-    <priority>0.4</priority>
-  </url>
 <url>
 <loc>https://himeet.online/tournaments/</loc>
 <lastmod>2026-11-30</lastmod>
@@ -211,19 +193,6 @@
   <url><loc>https://himeet.online/fr/token/</loc><lastmod>2026-11-30</lastmod><changefreq>weekly</changefreq><priority>0.6</priority></url>
   <url><loc>https://himeet.online/es/token/</loc><lastmod>2026-11-30</lastmod><changefreq>weekly</changefreq><priority>0.6</priority></url>
   <url><loc>https://himeet.online/pt/token/</loc><lastmod>2026-11-30</lastmod><changefreq>weekly</changefreq><priority>0.6</priority></url>
-
-  <url>
-    <loc>https://himeet.online/privacy/</loc>
-    <lastmod>2026-12-03</lastmod>
-    <changefreq>monthly</changefreq>
-    <priority>0.3</priority>
-  </url>
-  <url>
-    <loc>https://himeet.online/offer/</loc>
-    <lastmod>2026-12-03</lastmod>
-    <changefreq>monthly</changefreq>
-    <priority>0.3</priority>
-  </url>
 <url>
 <loc>https://himeet.online/paid-communities/</loc>
 <lastmod>2026-12-03</lastmod>

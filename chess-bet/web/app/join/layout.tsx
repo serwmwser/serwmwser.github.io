@@ -1,8 +1,8 @@
 import type { Metadata } from "next";
 
 const SITE = "https://himeet.online";
-const TITLE = "Join HiMeet: Free Global Chat & Calls";
-const DESC = "Join HiMeet for free global chat and voice calls with message translation, international communities, classifieds, dating and online games. Create your profile and meet people worldwide.";
+const TITLE = "Join HiMeet Free — Find Friends, Chat with Translation & Call";
+const DESC = "Create a free HiMeet profile to find friends worldwide, chat with automatic translation, make voice calls, join communities and play chess online.";
 
 export const metadata: Metadata = {
   title: { absolute: TITLE },

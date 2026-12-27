@@ -1,8 +1,8 @@
 import type { Metadata } from "next";
 const SITE = "https://himeet.online";
 const PATH = "/messenger/";
-const TITLE = "International Messenger with Message Translation | HiMeet";
-const DESC = "Chat worldwide with translated messages, photos, PDFs, voice notes and calls in the HiMeet international messenger.";
+const TITLE = "HiMeet Messenger — Meet New People & Chat with Translation";
+const DESC = "Meet people worldwide in HiMeet Messenger: private chats with automatic message translation, photos, PDFs, voice notes and free voice calls.";
 export const metadata: Metadata = {
  title: { absolute: TITLE }, description: DESC,
  keywords: ["international messenger","messenger with message translation","chat app with automatic translation","private chat with translation","voice calls and messaging","international chat app","мессенджер с переводом","международный мессенджер","чат с автоматическим переводом","личные сообщения","голосовые звонки"],

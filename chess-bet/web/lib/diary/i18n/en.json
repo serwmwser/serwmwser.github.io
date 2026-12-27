@@ -258,5 +258,8 @@
   "pomodoroBreakStarting": "Break started",
   "pomodoroWorkStarting": "Work started",
   "calendarReminderHint": "You’ll be reminded 5 minutes before the event starts.",
-  "pushPermissionHint": "For background alerts, allow browser notifications using the button above."
+  "pushPermissionHint": "For background alerts, allow browser notifications using the button above.",
+  "melody": "Melody",
+  "playMelody": "Play melody",
+  "melodyHint": "The melody plays while the app is open for alarms, timers and alerts. In the background, the device system sound is used."
 }

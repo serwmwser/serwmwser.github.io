@@ -62,6 +62,49 @@ const defaultDiaryCategories: Category[] = [
   { key: "misc", title: "Miscellaneous", icon: "inbox", color: "#94A3C9", privacy: "normal", enabled: 1 },
 ];
 
+const MELODY_STORAGE_KEY = "himeet-diary-melody";
+const TOOL_MELODY_STORAGE_KEY = "himeet-diary-tool-melodies";
+const MELODY_OPTIONS = [
+  { id: "classic", ru: "Классика", en: "Classic" },
+  { id: "dawn", ru: "Рассвет", en: "Dawn" },
+  { id: "soft", ru: "Мягкая", en: "Soft" },
+  { id: "bell", ru: "Колокольчик", en: "Bell" },
+  { id: "pulse", ru: "Импульс", en: "Pulse" },
+] as const;
+type MelodyId = (typeof MELODY_OPTIONS)[number]["id"];
+const MELODY_PATTERNS: Record<MelodyId, { wave: OscillatorType; gain: number; notes: [number, number, number][] }> = {
+  classic: { wave: "sine", gain: 0.16, notes: [[880, 0, 0.14], [660, 0.19, 0.14], [880, 0.38, 0.14], [660, 0.57, 0.26]] },
+  dawn: { wave: "sine", gain: 0.14, notes: [[523.25, 0, 0.18], [659.25, 0.2, 0.18], [783.99, 0.4, 0.18], [1046.5, 0.6, 0.36], [1318.51, 0.85, 0.4]] },
+  soft: { wave: "triangle", gain: 0.13, notes: [[392, 0, 0.28], [493.88, 0.26, 0.28], [587.33, 0.52, 0.28], [783.99, 0.78, 0.42]] },
+  bell: { wave: "sine", gain: 0.11, notes: [[1046.5, 0, 0.45], [1318.51, 0.22, 0.45], [1567.98, 0.44, 0.55], [1046.5, 0.82, 0.9]] },
+  pulse: { wave: "square", gain: 0.08, notes: [[740, 0, 0.09], [740, 0.16, 0.09], [880, 0.32, 0.09], [988, 0.48, 0.09], [1175, 0.64, 0.24]] },
+};
+function isMelodyId(value: unknown): value is MelodyId {
+  return typeof value === "string" && MELODY_OPTIONS.some(option => option.id === value);
+}
+function melodyLabel(id: MelodyId, isRu: boolean) {
+  const option = MELODY_OPTIONS.find(item => item.id === id) || MELODY_OPTIONS[0];
+  return isRu ? option.ru : option.en;
+}
+function playMelody(context: AudioContext, melodyId: MelodyId) {
+  const pattern = MELODY_PATTERNS[melodyId] || MELODY_PATTERNS.classic;
+  const base = context.currentTime + 0.02;
+  for (const [frequency, offset, duration] of pattern.notes) {
+    const start = base + offset;
+    const oscillator = context.createOscillator();
+    const gain = context.createGain();
+    oscillator.type = pattern.wave;
+    oscillator.frequency.setValueAtTime(frequency, start);
+    gain.gain.setValueAtTime(0.0001, start);
+    gain.gain.exponentialRampToValueAtTime(pattern.gain, start + 0.02);
+    gain.gain.exponentialRampToValueAtTime(0.0001, start + duration);
+    oscillator.connect(gain);
+    gain.connect(context.destination);
+    oscillator.start(start);
+    oscillator.stop(start + duration + 0.03);
+  }
+}
+
 function dateKey(date: Date) {
   return [date.getFullYear(), String(date.getMonth() + 1).padStart(2, "0"), String(date.getDate()).padStart(2, "0")].join("-");
 }
@@ -146,6 +189,12 @@ export default function DiaryClient({ embedded = false }: { embedded?: boolean }
   const [alarmLabel, setAlarmLabel] = useState("");
   const [alarmTime, setAlarmTime] = useState("07:00");
   const [alarmRepeats, setAlarmRepeats] = useState(true);
+  const [selectedMelody, setSelectedMelody] = useState<MelodyId>("classic");
+  const [timerMelody, setTimerMelody] = useState<MelodyId>("classic");
+  const [alarmMelody, setAlarmMelody] = useState<MelodyId>("classic");
+  const [toolMelodies, setToolMelodies] = useState<Record<string, MelodyId>>({});
+  const selectedMelodyRef = useRef<MelodyId>("classic");
+  const toolMelodiesRef = useRef<Record<string, MelodyId>>({});
   const [clockNow, setClockNow] = useState(Date.now());
   const [toolAlert, setToolAlert] = useState("");
   const firedToolsRef = useRef<Record<string, number>>({});
@@ -496,6 +545,26 @@ export default function DiaryClient({ embedded = false }: { embedded?: boolean }
   }, []);
 
   useEffect(() => {
+    try {
+      const stored = window.localStorage.getItem(MELODY_STORAGE_KEY);
+      if (isMelodyId(stored)) {
+        selectedMelodyRef.current = stored;
+        setSelectedMelody(stored);
+        setTimerMelody(stored);
+        setAlarmMelody(stored);
+      }
+      const raw = window.localStorage.getItem(TOOL_MELODY_STORAGE_KEY);
+      if (raw) {
+        const parsed = JSON.parse(raw) as Record<string, unknown>;
+        const next: Record<string, MelodyId> = {};
+        Object.entries(parsed || {}).forEach(([key, value]) => { if (isMelodyId(value)) next[key] = value; });
+        toolMelodiesRef.current = next;
+        setToolMelodies(next);
+      }
+    } catch { /* sound preferences are optional */ }
+  }, []);
+
+  useEffect(() => {
     alarmNextRef.current = {};
   }, [settings.tz]);
 
@@ -512,13 +581,18 @@ export default function DiaryClient({ embedded = false }: { embedded?: boolean }
         firedToolsRef.current[tool.id] = dueAt;
         const title = tool.type === "timer" ? t.timerFinished : t.alarmFired;
         const alertTag = (tool.type === "timer" ? "diary-timer-" : "diary-alarm-") + tool.id + "-" + dueAt;
-        announceDiaryAlert(alertTag, title, tool.label, true);
+        announceDiaryAlert(alertTag, title, tool.label, true, tool.label, toolMelodiesRef.current[tool.id] || selectedMelodyRef.current);
 
         if (tool.type === "alarm" && tool.repeat_daily) {
           alarmNextRef.current[tool.id] = nextAlarmTimestamp(String(tool.time_of_day || "00:00"), tool.tz || settings.tz, now + 60000);
         } else {
           void fetch(API_URL + "/api/diary/tools/" + tool.id, { method: "DELETE", headers }).catch(() => undefined);
           setTools(current => current.filter(item => item.id !== tool.id));
+          if (tool.id in toolMelodiesRef.current) {
+            const nextMelodies = { ...toolMelodiesRef.current };
+            delete nextMelodies[tool.id];
+            updateToolMelodies(nextMelodies);
+          }
           delete alarmNextRef.current[tool.id];
         }
       }
@@ -773,7 +847,9 @@ export default function DiaryClient({ embedded = false }: { embedded?: boolean }
       const response = await fetch(API_URL + "/api/diary/tools", { method: "POST", headers, body: JSON.stringify({ type: "timer", label: timerLabel, duration_seconds: Math.round(minutes * 60) }) });
       const result = await response.json();
       if (!response.ok || !result.ok) throw new Error(result.error || "timer_create_failed");
-      setTools(current => [result.tool, ...current]); setTimerLabel("");
+      setTools(current => [result.tool, ...current]);
+      updateToolMelodies({ ...toolMelodiesRef.current, [result.tool.id]: timerMelody });
+      setTimerLabel("");
     } catch (e) { setError((e as Error).message); }
   }
   async function createAlarm() {
@@ -781,7 +857,9 @@ export default function DiaryClient({ embedded = false }: { embedded?: boolean }
       const response = await fetch(API_URL + "/api/diary/tools", { method: "POST", headers, body: JSON.stringify({ type: "alarm", label: alarmLabel, time_of_day: alarmTime, repeat_daily: alarmRepeats, tz: settings.tz }) });
       const result = await response.json();
       if (!response.ok || !result.ok) throw new Error(result.error || "alarm_create_failed");
-      setTools(current => [result.tool, ...current]); setAlarmLabel("");
+      setTools(current => [result.tool, ...current]);
+      updateToolMelodies({ ...toolMelodiesRef.current, [result.tool.id]: alarmMelody });
+      setAlarmLabel("");
     } catch (e) { setError((e as Error).message); }
   }
   async function deleteTool(tool: DiaryTool) {
@@ -790,6 +868,11 @@ export default function DiaryClient({ embedded = false }: { embedded?: boolean }
       const result = await response.json();
       if (!response.ok || !result.ok) throw new Error(result.error || "tool_delete_failed");
       setTools(current => current.filter(item => item.id !== tool.id));
+      if (tool.id in toolMelodiesRef.current) {
+        const nextMelodies = { ...toolMelodiesRef.current };
+        delete nextMelodies[tool.id];
+        updateToolMelodies(nextMelodies);
+      }
     } catch (e) { setError((e as Error).message); }
   }
 
@@ -856,7 +939,7 @@ export default function DiaryClient({ embedded = false }: { embedded?: boolean }
     } finally { setPushBusy(false); }
   }
 
-  async function enableDiarySound() {
+  async function previewDiaryMelody(melodyId: MelodyId = selectedMelody) {
     try {
       if (!("AudioContext" in window)) {
         setSoundStatus(t.soundUnavailable);
@@ -866,16 +949,7 @@ export default function DiaryClient({ embedded = false }: { embedded?: boolean }
       audioContextRef.current = context;
       if (context.state === "suspended") await context.resume();
       if (context.state !== "running") throw new Error("audio_blocked");
-      const oscillator = context.createOscillator();
-      const gain = context.createGain();
-      oscillator.frequency.value = 880;
-      gain.gain.setValueAtTime(0.0001, context.currentTime);
-      gain.gain.exponentialRampToValueAtTime(0.14, context.currentTime + 0.025);
-      gain.gain.exponentialRampToValueAtTime(0.0001, context.currentTime + 0.22);
-      oscillator.connect(gain);
-      gain.connect(context.destination);
-      oscillator.start();
-      oscillator.stop(context.currentTime + 0.23);
+      playMelody(context, melodyId);
       setSoundEnabled(true);
       setSoundStatus(t.soundEnabled);
     } catch {
@@ -884,30 +958,45 @@ export default function DiaryClient({ embedded = false }: { embedded?: boolean }
     }
   }
 
-  function playDiaryAlertSound() {
+  async function enableDiarySound() {
+    await previewDiaryMelody(selectedMelody);
+  }
+
+  function updateToolMelodies(next: Record<string, MelodyId>) {
+    toolMelodiesRef.current = next;
+    setToolMelodies(next);
+    try { window.localStorage.setItem(TOOL_MELODY_STORAGE_KEY, JSON.stringify(next)); } catch { /* storage may be disabled */ }
+  }
+
+  function changeMelody(melodyId: MelodyId, target: "global" | "timer" | "alarm") {
+    if (target === "global") {
+      selectedMelodyRef.current = melodyId;
+      setSelectedMelody(melodyId);
+      setTimerMelody(melodyId);
+      setAlarmMelody(melodyId);
+      try { window.localStorage.setItem(MELODY_STORAGE_KEY, melodyId); } catch { /* storage may be disabled */ }
+      if (soundEnabled) void previewDiaryMelody(melodyId);
+    } else if (target === "timer") {
+      setTimerMelody(melodyId);
+      if (soundEnabled) void previewDiaryMelody(melodyId);
+    } else {
+      setAlarmMelody(melodyId);
+      if (soundEnabled) void previewDiaryMelody(melodyId);
+    }
+  }
+
+  function playDiaryAlertSound(melodyId: MelodyId = selectedMelodyRef.current) {
     if (isNativeDiaryApp() || !soundEnabled) return;
     const context = audioContextRef.current;
     if (!context || context.state !== "running") return;
-    [880, 660, 880].forEach((frequency, index) => {
-      const start = context.currentTime + index * 0.19;
-      const oscillator = context.createOscillator();
-      const gain = context.createGain();
-      oscillator.frequency.value = frequency;
-      gain.gain.setValueAtTime(0.0001, start);
-      gain.gain.exponentialRampToValueAtTime(0.16, start + 0.025);
-      gain.gain.exponentialRampToValueAtTime(0.0001, start + 0.15);
-      oscillator.connect(gain);
-      gain.connect(context.destination);
-      oscillator.start(start);
-      oscillator.stop(start + 0.16);
-    });
+    playMelody(context, melodyId);
   }
 
-  function announceDiaryAlert(tag: string, title: string, body: string, showSystem = true, systemBody = body) {
+  function announceDiaryAlert(tag: string, title: string, body: string, showSystem = true, systemBody = body, melodyId?: MelodyId) {
     if (alertedTagsRef.current[tag]) return;
     alertedTagsRef.current[tag] = true;
     setToolAlert(title + ": " + body);
-    playDiaryAlertSound();
+    playDiaryAlertSound(melodyId);
     if (!pushEnabled && !isNativeDiaryApp() && "vibrate" in navigator) {
       try { navigator.vibrate([500, 250, 500]); } catch { /* vibration is device-dependent */ }
     }
@@ -1724,10 +1813,15 @@ export default function DiaryClient({ embedded = false }: { embedded?: boolean }
               <input type="number" min="0.1" max="10080" step="0.1" value={timerMinutes} onChange={event => setTimerMinutes(event.target.value)} className="w-full rounded-xl border bg-transparent px-3 py-2.5" />
             </label>
             <div className="mt-2 flex flex-wrap gap-2">{[25,5,15].map(minutes => <button key={minutes} type="button" onClick={() => setTimerMinutes(String(minutes))} className="rounded-full border px-3 py-1.5 text-xs">{minutes} min</button>)}</div>
+            <label className="mt-3 block text-sm"><span className="mb-1 block opacity-70">{t.melody}</span>
+              <select value={timerMelody} onChange={event => changeMelody(event.target.value as MelodyId, "timer")} className="w-full rounded-xl border bg-transparent px-3 py-2.5">
+                {MELODY_OPTIONS.map(option => <option key={option.id} value={option.id}>{melodyLabel(option.id, isRu)}</option>)}
+              </select>
+            </label>
             <button type="button" onClick={() => void createTimer()} className="diary-primary mt-3 rounded-full px-4 py-2.5 text-sm font-semibold text-white">{t.startTimer}</button>
             <h4 className="mt-5 text-sm font-semibold">{t.activeTimers}</h4>
             <div className="mt-2 space-y-2">{tools.filter(tool => tool.type === "timer").map(tool => <div key={tool.id} className="flex items-center justify-between gap-3 rounded-xl border p-3">
-              <div className="min-w-0"><p className="truncate text-sm font-medium">{tool.label}</p><p className="text-lg font-bold tabular-nums">{formatRemaining(Number(tool.fire_at || 0) - clockNow)}</p></div>
+              <div className="min-w-0"><p className="truncate text-sm font-medium">{tool.label}</p><p className="text-lg font-bold tabular-nums">{formatRemaining(Number(tool.fire_at || 0) - clockNow)}</p><p className="text-xs opacity-60">{t.melody}: {melodyLabel(toolMelodies[tool.id] || selectedMelody, isRu)}</p></div>
               <button type="button" onClick={() => void deleteTool(tool)} className="rounded-lg border px-3 py-2 text-xs">{t.stopTimer}</button>
             </div>)}
             {!tools.some(tool => tool.type === "timer") && <p className="text-xs opacity-60">{t.noTimers}</p>}</div>
@@ -1741,13 +1835,18 @@ export default function DiaryClient({ embedded = false }: { embedded?: boolean }
               <input type="time" value={alarmTime} onChange={event => setAlarmTime(event.target.value)} className="w-full rounded-xl border bg-transparent px-3 py-2.5" />
             </label>
             <label className="mt-3 flex items-center gap-2 text-sm"><input type="checkbox" checked={alarmRepeats} onChange={event => setAlarmRepeats(event.target.checked)} className="h-4 w-4 accent-violet-600" />{t.repeatDaily}</label>
+            <label className="mt-3 block text-sm"><span className="mb-1 block opacity-70">{t.melody}</span>
+              <select value={alarmMelody} onChange={event => changeMelody(event.target.value as MelodyId, "alarm")} className="w-full rounded-xl border bg-transparent px-3 py-2.5">
+                {MELODY_OPTIONS.map(option => <option key={option.id} value={option.id}>{melodyLabel(option.id, isRu)}</option>)}
+              </select>
+            </label>
             <button type="button" onClick={() => void createAlarm()} className="diary-primary mt-3 rounded-full px-4 py-2.5 text-sm font-semibold text-white">{t.addAlarm}</button>
             {isNativeDiaryApp() && <button type="button" onClick={() => void enableNativeAlarms()} className="mt-2 rounded-full border px-4 py-2 text-sm font-semibold">
               {isRu ? "Разрешить системный будильник" : "Enable system alarms"}
             </button>}
             <h4 className="mt-5 text-sm font-semibold">{t.activeAlarms}</h4>
             <div className="mt-2 space-y-2">{tools.filter(tool => tool.type === "alarm").map(tool => <div key={tool.id} className="flex items-center justify-between gap-3 rounded-xl border p-3">
-              <div className="min-w-0"><p className="truncate text-sm font-medium">{tool.label}</p><p className="text-lg font-bold tabular-nums">{tool.time_of_day} <span className="text-xs font-normal opacity-60">{tool.repeat_daily ? t.daily : t.once}</span></p></div>
+              <div className="min-w-0"><p className="truncate text-sm font-medium">{tool.label}</p><p className="text-lg font-bold tabular-nums">{tool.time_of_day} <span className="text-xs font-normal opacity-60">{tool.repeat_daily ? t.daily : t.once}</span></p><p className="text-xs opacity-60">{t.melody}: {melodyLabel(toolMelodies[tool.id] || selectedMelody, isRu)}</p></div>
               <button type="button" onClick={() => void deleteTool(tool)} className="rounded-lg border px-3 py-2 text-xs">{t.deleteAlarm}</button>
             </div>)}
             {!tools.some(tool => tool.type === "alarm") && <p className="text-xs opacity-60">{t.noAlarms}</p>}</div>
@@ -1758,7 +1857,14 @@ export default function DiaryClient({ embedded = false }: { embedded?: boolean }
             <button type="button" onClick={() => void enableDiarySound()} className="rounded-full border px-4 py-2 text-sm">{soundEnabled ? t.soundEnabled : t.enableSoundAlerts}</button>
             <button type="button" onClick={() => void (pushEnabled ? disableBackgroundPush() : allowNotifications())} disabled={pushBusy} className="rounded-full border px-4 py-2 text-sm disabled:opacity-50">{pushBusy ? t.saving : pushEnabled ? t.disableBackgroundPush : t.enableBackgroundPush}</button>
           </div>
+          <label className="mt-3 block max-w-xs text-sm"><span className="mb-1 block opacity-70">{t.melody}</span>
+            <select value={selectedMelody} onChange={event => changeMelody(event.target.value as MelodyId, "global")} className="w-full rounded-xl border bg-transparent px-3 py-2.5">
+              {MELODY_OPTIONS.map(option => <option key={option.id} value={option.id}>{melodyLabel(option.id, isRu)}</option>)}
+            </select>
+          </label>
+          <button type="button" onClick={() => void previewDiaryMelody(selectedMelody)} className="mt-2 rounded-full border px-4 py-2 text-sm">{t.playMelody}</button>
           <p className="mt-2 text-xs opacity-60">{soundStatus || (!soundEnabled ? t.soundPermissionHint : t.soundEnabled)}</p>
+          <p className="mt-1 text-xs opacity-60">{t.melodyHint}</p>
           <p className="mt-1 text-xs opacity-60">{pushStatus || t.pushPermissionHint}</p>
           <p className="mt-1 text-xs opacity-60">{t.alarmLimitNotice}</p>
         </div>

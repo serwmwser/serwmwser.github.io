@@ -5,7 +5,7 @@ import { usePathname } from "next/navigation";
 import { useApp } from "@/lib/ctx";
 import { AUTO_OFF, SESSION_EVENT, useSocial } from "@/lib/social";
 import {
-  acceptCall, callError, callUser, clearCallError, declineCall, fmtSecs,
+  acceptCall, callError, callUser, canSwitchCallSpeaker, clearCallError, declineCall, fmtSecs,
   getMissedCalls, markMissedCallSeen, hangup, setCallVolume, setCallSpeaker, startCalls,
   stopCalls, toggleCam, toggleMute, useCallState, getCallState, type MissedCall
 } from "@/lib/calls";
@@ -341,6 +341,9 @@ export default function CallWindow() {
     goTo(`${BASE}/messages/?with=${encodeURIComponent(c.peer.name)}`);
   };
 
+  // кнопку «Громкая связь» показываем только там, где браузер действительно умеет переключать вывод
+  const canSpeaker = active && canSwitchCallSpeaker();
+
   const onSpeaker = async () => {
     const ok = await setCallSpeaker(!c.speaker);
     if (!ok) toast(ru ? "Этот браузер не умеет переключать на разговорный динамик — звук остаётся в громкой связи" : "This browser cannot switch to the earpiece — sound stays on the loudspeaker", "info");
@@ -462,7 +465,7 @@ export default function CallWindow() {
             </div>
           ) : active ? (
             <>
-              <div className="grid grid-cols-3 gap-2 sm:gap-3">
+              <div className={"grid gap-2 sm:gap-3 " + (canSpeaker ? "grid-cols-3" : "grid-cols-2")}>
                 <CtrlButton
                   icon={c.muted ? "🔇" : "🎙️"}
                   pressed={c.muted}
@@ -470,13 +473,15 @@ export default function CallWindow() {
                   label={c.muted ? (ru ? "Без микрофона" : "Muted") : (ru ? "Микрофон" : "Mute")}
                   onClick={toggleMute}
                 />
-                <CtrlButton
-                  icon={c.speaker ? "🔊" : "📱"}
-                  pressed={!c.speaker}
-                  tone={c.speaker ? "dark" : "blue"}
-                  label={c.speaker ? (ru ? "Громкая связь" : "Speaker") : (ru ? "Динамик телефона" : "Earpiece")}
-                  onClick={() => void onSpeaker()}
-                />
+                {canSpeaker && (
+                  <CtrlButton
+                    icon={c.speaker ? "🔊" : "📱"}
+                    pressed={!c.speaker}
+                    tone={c.speaker ? "dark" : "blue"}
+                    label={c.speaker ? (ru ? "Громкая связь" : "Speaker") : (ru ? "Динамик телефона" : "Earpiece")}
+                    onClick={() => void onSpeaker()}
+                  />
+                )}
                 <CtrlButton
                   icon={c.cam ? "📷" : "🚫"}
                   pressed={c.cam}

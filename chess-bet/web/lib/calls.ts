@@ -738,6 +738,21 @@ export function setCallVolume(value: number) {
   applyVolume();
 }
 
+/** Идёт ли сейчас звонок или входящий вызов: перезагрузка страницы оборвёт связь */
+export function callsInProgress(): boolean {
+  return state.status === "calling" || state.status === "incoming" || state.status === "connecting" || state.status === "active";
+}
+
+/** Умеет ли этот браузер переключать звук звонка между громкой связью и разговорным динамиком (телефоны с setSinkId) */
+export function canSwitchCallSpeaker(): boolean {
+  const w = window as unknown as { AudioContext?: typeof AudioContext; webkitAudioContext?: typeof AudioContext };
+  const actxProto = (w.AudioContext || w.webkitAudioContext)?.prototype as unknown as SinkTarget | undefined;
+  const audioProto = typeof HTMLAudioElement !== "undefined" ? (HTMLAudioElement.prototype as unknown as SinkTarget) : undefined;
+  const hasApi = typeof actxProto?.setSinkId === "function" || typeof audioProto?.setSinkId === "function";
+  // на компьютере разговорного динамика нет, поэтому кнопка нужна только на телефонах
+  return hasApi && /Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent || "");
+}
+
 /** Громкая связь (on = true) или разговорный динамик. false — браузер не умеет переключать вывод или переключение не удалось */
 export async function setCallSpeaker(on: boolean): Promise<boolean> {
   if (on === speakerOn) return true;

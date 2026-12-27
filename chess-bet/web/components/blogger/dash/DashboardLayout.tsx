@@ -9,6 +9,7 @@ import { useApp } from "@/lib/ctx";
 import { useSocial } from "@/lib/social";
 import { hrefForAppRoute } from "@/lib/routeRegistry";
 import { useDash } from "./store";
+import { useDashOrientation } from "../DashOrientation";
 
 export type DashSection = "dashboard" | "content" | "communities" | "analytics" | "publish" | "accounts" | "settings";
 
@@ -40,6 +41,7 @@ export default function DashboardLayout({ section, children }: { section: DashSe
   const { lang } = useApp();
   const ru = lang === "ru";
   const { ready, posts, assets, saveError } = useDash();
+  const { canTurn, rotated, toggle } = useDashOrientation();
   const account = useActiveAccount();
   const { token, me } = useSocial();
   const addr = account?.address || "";
@@ -72,14 +74,25 @@ export default function DashboardLayout({ section, children }: { section: DashSe
   );
 
   return (
-    <main className="mx-auto w-full max-w-7xl px-3 pb-24 pt-5 sm:px-6 md:pb-10">
-      <header className="mb-5 flex flex-wrap items-end justify-between gap-3">
+    <main className="dash-main mx-auto w-full max-w-7xl px-3 pb-24 pt-5 sm:px-6 md:pb-10">
+      <header className="dash-head mb-5 flex flex-wrap items-end justify-between gap-3">
         <div>
           <p className="text-xs font-bold uppercase tracking-[.18em] text-violet-600">HiMeet · Diary</p>
           <h1 className="mt-1 text-2xl font-extrabold sm:text-3xl">{ru ? "Панель управления блогера" : "Blogger dashboard"}</h1>
           <p className="mt-1 max-w-2xl text-sm opacity-70">
             {ru ? "Контент-план, медиатека, ИИ-помощник и публикация в сообщества HiMeet — в одном месте." : "Content plan, media library, AI assistant and publishing to HiMeet communities — all in one place."}
           </p>
+          {canTurn && (
+            <button
+              type="button"
+              onClick={toggle}
+              aria-pressed={rotated}
+              className="mt-2 inline-flex min-h-9 items-center gap-1.5 rounded-xl border border-violet-500/40 bg-violet-500/10 px-3 py-1.5 text-xs font-bold text-violet-700 hover:bg-violet-500/20 dark:border-violet-300/30 dark:text-violet-200"
+            >
+              <span aria-hidden="true">{rotated ? "↕" : "↔"}</span>
+              {rotated ? (ru ? "Вертикально" : "Portrait") : (ru ? "Горизонтально" : "Landscape")}
+            </button>
+          )}
         </div>
           <div className="flex flex-wrap items-center gap-2">
             {addr ? (
@@ -102,10 +115,10 @@ export default function DashboardLayout({ section, children }: { section: DashSe
           </div>
         </header>
 
-      <div className="grid gap-5 lg:grid-cols-[216px_minmax(0,1fr)]">
+      <div className="dash-layout grid gap-5 lg:grid-cols-[216px_minmax(0,1fr)]">
         <aside className="min-w-0">
-          {/* На телефоне вкладки — горизонтальная лента с прокруткой, на широком экране — липкая левая панель. */}
-          <nav aria-label={ru ? "Разделы панели блогера" : "Blogger dashboard sections"} className="-mx-3 flex gap-1.5 overflow-x-auto px-3 pb-2 sm:mx-0 sm:px-0 lg:sticky lg:top-4 lg:mx-0 lg:flex-col lg:overflow-visible lg:rounded-2xl lg:border lg:bg-white lg:p-2 dark:lg:bg-slate-950">
+          {/* На телефоне вертикально вкладки переносятся строками, в горизонтальном режиме — липкая левая панель. */}
+          <nav aria-label={ru ? "Разделы панели блогера" : "Blogger dashboard sections"} className="dash-tabs flex flex-wrap gap-1.5 pb-2 lg:sticky lg:top-4 lg:flex-col lg:overflow-visible lg:rounded-2xl lg:border lg:bg-white lg:p-2 dark:lg:bg-slate-950">
             {TABS.map((t) => item(t))}
             <span aria-hidden="true" className="mx-1 w-px shrink-0 bg-current opacity-10 lg:hidden" />
             {EXTRA.map((t) => item(t, true))}

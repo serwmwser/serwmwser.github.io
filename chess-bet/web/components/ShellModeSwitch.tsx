@@ -1,10 +1,11 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { usePathname, useRouter } from "next/navigation";
 import { useApp } from "@/lib/ctx";
 import { ROUTES } from "@/lib/urls";
 import { findAppRoute, isRouteAvailableInShell } from "@/lib/routeRegistry";
+import { SESSION_EVENT, tokenFor } from "@/lib/social";
 
 const norm = (value: string) => {
   const clean = value.split(/[?#]/, 1)[0] || "/";
@@ -46,6 +47,22 @@ export default function ShellModeSwitch() {
       );
     } catch { /* storage may be unavailable */ }
   }, [activeMode, diaryEnabled, path, pathname, ready, router, startMode]);
+
+  // Стартовая страница после входа — Ежедневник: если человек вошёл, находясь на главной, сразу открываем его
+  const hadToken = useRef(false);
+  useEffect(() => {
+    hadToken.current = Boolean(tokenFor());
+    const onSession = () => {
+      const now = Boolean(tokenFor());
+      const justSignedIn = now && !hadToken.current;
+      hadToken.current = now;
+      if (!justSignedIn || !diaryEnabled) return;
+      if (norm(window.location.pathname) !== "/") return;
+      window.setTimeout(() => { if (norm(window.location.pathname) === "/") router.replace(ROUTES.diary); }, 300);
+    };
+    window.addEventListener(SESSION_EVENT, onSession);
+    return () => window.removeEventListener(SESSION_EVENT, onSession);
+  }, [diaryEnabled, router]);
 
   function choose(mode: ShellMode) {
     if (mode === activeMode || (mode === "diary" && !diaryEnabled)) return;

@@ -49,6 +49,14 @@ export const NAVIGATION_GROUPS: readonly NavigationGroup[] = [
   { id: "diary", href: hrefForAppRoute("diary"), ru: "Ежедневник", en: "Diary", icon: "📔", items: [], featureFlag: "NEXT_PUBLIC_FEATURE_DIARY" },
 ] as const;
 
+/** Девять основных разделов в порядке §13.95 — единый список для меню «Все разделы в ежедневнике» */
+const MAIN_SECTION_IDS = ["feed", "messenger", "communities", "ads", "services", "dating", "play", "world", "diary"] as const;
+export const MAIN_SECTIONS: readonly NavigationGroup[] = (() => {
+  const feed: NavigationGroup = { id: "feed", href: hrefForAppRoute("feed"), ru: "Главная", en: "Home", icon: "🏠", items: [] };
+  const all: NavigationGroup[] = [feed, ...NAVIGATION_GROUPS];
+  return MAIN_SECTION_IDS.map((id) => all.find((group) => group.id === id)).filter((group): group is NavigationGroup => Boolean(group));
+})();
+
 export const NAVIGATION_REGISTRY: readonly NavigationSection[] = [
   { id: "feed", href: hrefForAppRoute("feed"), ru: "Лента", en: "Feed", icon: "📰", group: "social", access: "public", surfaces: BOTH },
   { id: "profiles", href: hrefForAppRoute("profiles"), ru: "Люди", en: "People", icon: "👤", group: "social", access: "public", surfaces: BOTH },

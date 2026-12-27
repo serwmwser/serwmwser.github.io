@@ -11,6 +11,33 @@ export const STICKERS = [
   "❤️", "💫", "⭐", "✅", "🔥", "💡",
 ] as const;
 
+// Each life sphere has its own picture-only set. The sets do not share stickers,
+// so a sphere never offers pictures that belong to a different area of life.
+export const SPHERE_STICKERS: Record<string, readonly string[]> = {
+  health: ["❤️", "🍎", "🥦", "🥕", "🥗", "🍊", "🥑", "🍋", "🥛", "💧", "🧘", "😴", "🌿", "☀️", "🫀", "🚶"],
+  sport: ["🏃", "🏋️", "🚴", "🏊", "⚽", "🏀", "🎾", "🏐", "🥊", "🏓", "🏸", "🤸", "🧗", "⛷️", "🛹", "🥇"],
+  medicine: ["💊", "🩺", "🏥", "🚑", "💉", "🩹", "🦷", "🩻", "🧬", "🧪", "🔬", "🩸", "😷", "🌡️", "🧑‍⚕️", "🧴"],
+  travel: ["✈️", "🛫", "🚂", "🚗", "🚌", "🚢", "🚲", "🗺️", "🧳", "🛂", "🎫", "🏨", "🏕️", "⛺", "🏔️", "🌍"],
+  leisure: ["🌴", "🏖️", "🍹", "🎬", "🍿", "🎮", "🎲", "🎳", "🎧", "📖", "🎤", "☕", "🪩", "🎯", "♟️", "🎪"],
+  finance: ["💰", "💵", "💴", "💶", "💷", "💳", "🏦", "🧾", "💸", "🧮", "💲", "🪙"],
+  gifts: ["🎁", "🎀", "💐", "🎈", "💝", "🧸", "🍫", "🍬", "🌹", "🛍️", "🕯️", "🪄"],
+  investments: ["📈", "💹", "📊", "💎", "🏗️", "🏭", "🚀", "🌐", "⛓️", "🌱", "🏛️", "🏙️"],
+  work: ["💼", "💻", "🖥️", "⌨️", "🖨️", "📞", "📠", "📝", "📋", "🗓️", "📎", "🏢"],
+  hobby: ["🎨", "🖌️", "🖼️", "📷", "🎸", "🎹", "🎻", "🎺", "🥁", "🎭", "🧶", "🪴", "✂️", "🪡", "🧩", "🛠️"],
+  holidays: ["🎉", "🎊", "🎂", "🎄", "🎅", "🎆", "🎇", "🥂", "🍾", "🎃", "🐣", "🎏", "🌺", "🍭"],
+  misc: ["📌", "🏠", "🧹", "🛒", "🐶", "🐱", "🐹", "🐦", "🐠", "📦", "🧺", "🔑", "🗂️", "💡"],
+};
+
+export function stickersForSphere(sphereKey: string): readonly string[] {
+  return SPHERE_STICKERS[sphereKey] || STICKERS;
+}
+
+export function normalizeSphereStickers(map: Record<string, string>): Record<string, string> {
+  return Object.fromEntries(
+    Object.entries(map).filter(([sphereKey, sticker]) => Boolean(SPHERE_STICKERS[sphereKey]?.includes(sticker))),
+  );
+}
+
 export const ENTRY_STICKERS_KEY = "hm-diary-entry-stickers-v1";
 export const SPHERE_STICKERS_KEY = "hm-diary-sphere-stickers-v1";
 

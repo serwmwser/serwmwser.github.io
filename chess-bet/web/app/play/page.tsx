@@ -3,6 +3,7 @@ import { useEffect, useRef, useState } from "react";
 import { useActiveAccount } from "thirdweb/react";
 import BotGame from "@/components/BotGame";
 import BottomNav, { Tab } from "@/components/BottomNav";
+import { goTo } from "@/lib/nav";
 import RefBanner from "@/components/RefBanner";
 import FriendCard from "@/components/FriendCard";
 import LobbyLinks from "@/components/LobbyLinks";
@@ -102,7 +103,7 @@ function AppHome() {
   useEffect(() => {
     const p = new URLSearchParams(location.search).get("game");
     if (p && /^\d+$/.test(p)) setInviteId(Number(p));
-    if (new URLSearchParams(location.search).get("tab") === "chat") { location.replace("/messages/"); return; }
+    if (new URLSearchParams(location.search).get("tab") === "chat") { goTo("/messages/", { replace: true }); return; }
     if (new URLSearchParams(location.search).get("tab") === "cartoon") { setCartMode("bot"); setTab("cartoon"); } // ссылка /?tab=cartoon
     if (new URLSearchParams(location.search).get("tab") === "earn") setTab("earn"); // ссылка /?tab=earn открывает «Заработок»
     if (new URLSearchParams(location.search).get("view") === "3d") { // ссылка /?tab=cartoon&view=3d включает 3D-доску

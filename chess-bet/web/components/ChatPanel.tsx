@@ -68,6 +68,15 @@ export default function ChatPanel({ token, addr, busy, signIn, peer, initial }: 
     setNick("");
     setMatches(null);
   };
+  // кнопка «Написать» в окне звонка: переключаем уже открытый чат на нужного собеседника
+  useEffect(() => {
+    const onOpenChat = (e: Event) => {
+      const n = String((e as CustomEvent<string>).detail || "").trim().replace(/^@/, "").toLowerCase();
+      if (n) openConversation(n);
+    };
+    window.addEventListener("hm:open-chat", onOpenChat);
+    return () => window.removeEventListener("hm:open-chat", onOpenChat);
+  }, []);
 
   if (!token) {
     return <LoginPrompt text={ru ? "Чтобы писать сообщения, подключите кошелёк (подпись бесплатна)." : "To send messages, connect your wallet (the signature is free)."} />;

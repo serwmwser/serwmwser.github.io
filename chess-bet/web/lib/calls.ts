@@ -10,12 +10,13 @@ export type CallStatus = "off" | "idle" | "calling" | "incoming" | "connecting" 
 export type Peer = { name: string; avatar: string };
 export type CallState = {
   status: CallStatus; peer: Peer | null; id: string; secs: number; muted: boolean; cam: boolean; peerCam: boolean; videoCall: boolean; reach: string; localVideo: MediaStream | null; remoteVideo: MediaStream | null;
-  volume: number;
+  volume: number;                                  // громкость собеседника 0.05…1
+  speaker: boolean;                                // true — громкая связь, false — разговорный динамик
   error: string;                                   // код последней ошибки (для тоста)
   ended: { reason: string; secs: number; at: number } | null; // как закончился последний звонок
 };
 
-const INIT: CallState = { status: "off", peer: null, id: "", secs: 0, muted: false, cam: false, peerCam: false, videoCall: false, reach: "", localVideo: null, remoteVideo: null, volume: 1, error: "", ended: null };
+const INIT: CallState = { status: "off", peer: null, id: "", secs: 0, muted: false, cam: false, peerCam: false, videoCall: false, reach: "", localVideo: null, remoteVideo: null, volume: 1, speaker: true, error: "", ended: null };
 let state: CallState = INIT;
 const listeners = new Set<() => void>();
 function set(p: Partial<CallState>) { state = { ...state, ...p }; listeners.forEach((l) => l()); }
@@ -46,6 +47,10 @@ let iceRestartAttempts = 0;
 let iceRestartInProgress = false;
 let audio: HTMLAudioElement | null = null;
 let remoteStream: MediaStream | null = null;
+let remoteSrc: MediaStreamAudioSourceNode | null = null;
+let remoteGain: GainNode | null = null;
+let remoteUseWebAudio = false;
+let speakerOn = true;
 let ringTimer: ReturnType<typeof setInterval> | null = null;
 let actx: AudioContext | null = null;
 let iAmCaller = false;
@@ -190,6 +195,10 @@ function cleanup() {
   if (pc) { pc.ontrack = null; pc.onicecandidate = null; pc.onconnectionstatechange = null; try { pc.close(); } catch { /* уже закрыто */ } pc = null; }
   if (local) { local.getTracks().forEach((t) => t.stop()); local = null; }
   if (audio) { audio.srcObject = null; audio = null; }
+  try { remoteSrc?.disconnect(); } catch { /* уже отключено */ }
+  try { remoteGain?.disconnect(); } catch { /* уже отключено */ }
+  remoteSrc = null; remoteGain = null; remoteUseWebAudio = false;
+  speakerOn = true;
   remoteStream = null;
   if (camTrack) { camTrack.stop(); camTrack = null; }
   if (startCam) { startCam.stop(); startCam = null; }
@@ -200,7 +209,7 @@ function finish(reason: string, secs: number) {
   if (hangupGuard) { clearTimeout(hangupGuard); hangupGuard = null; }
   clearInvitePending();
   cleanup();
-  set({ status: ws && ws.readyState === WebSocket.OPEN ? "idle" : wantOn ? "idle" : "off", peer: null, id: "", secs: 0, muted: false, cam: false, peerCam: false, videoCall: false, reach: "", localVideo: null, remoteVideo: null, ended: { reason, secs, at: Date.now() } });
+  set({ status: ws && ws.readyState === WebSocket.OPEN ? "idle" : wantOn ? "idle" : "off", peer: null, id: "", secs: 0, muted: false, cam: false, peerCam: false, videoCall: false, reach: "", localVideo: null, remoteVideo: null, speaker: true, ended: { reason, secs, at: Date.now() } });
 }
 
 // ---------- WebRTC ----------
@@ -244,6 +253,60 @@ async function mic(video = false): Promise<boolean> {
   } catch { set({ error: video ? "cam" : "mic" }); return false; }
 }
 
+// ---------- звук собеседника: громкость и вывод (громкая связь / разговорный динамик) ----------
+/** Кривая громкости: на слух плавнее линейной, максимум — 1 */
+const volumeGain = (v: number) => { const x = Math.max(0.05, Math.min(1, v)); return x * x; };
+function ensureAudioCtx(): AudioContext | null {
+  try {
+    if (!actx) {
+      const C = window.AudioContext || (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
+      if (!C) return null;
+      actx = new C();
+    }
+    if (actx.state !== "running") void actx.resume().catch(() => {});
+    return actx;
+  } catch { return null; }
+}
+type SinkTarget = { setSinkId?: (id: string) => Promise<void> };
+/** Устройство, через которое сейчас звучит голос собеседника */
+function sinkTarget(): SinkTarget | null {
+  if (remoteUseWebAudio) return actx as unknown as SinkTarget | null;
+  return audio as unknown as SinkTarget | null;
+}
+const EARPIECE_RE = /earpiece|receiver|handset|трубк|разговор|телефон/i;
+const SPEAKER_RE = /speaker|loud|громк|динамик/i;
+async function outputDevices(): Promise<MediaDeviceInfo[]> {
+  try {
+    if (!navigator.mediaDevices?.enumerateDevices) return [];
+    return (await navigator.mediaDevices.enumerateDevices()).filter((d) => d.kind === "audiooutput");
+  } catch { return []; }
+}
+/** Переключить вывод на громкую связь (on) или разговорный динамик. false — браузер не умеет или переключение не удалось */
+async function trySink(target: SinkTarget, on: boolean): Promise<boolean> {
+  if (typeof target.setSinkId !== "function") return false;
+  const devs = await outputDevices();
+  const ids: string[] = [];
+  if (on) {
+    for (const d of devs) if (d.deviceId !== "default" && SPEAKER_RE.test(d.label + " " + d.deviceId)) ids.push(d.deviceId);
+    ids.push(""); // вывод по умолчанию: на телефоне это громкая связь
+  } else {
+    for (const d of devs) if (d.deviceId !== "default" && EARPIECE_RE.test(d.label + " " + d.deviceId)) ids.push(d.deviceId);
+    ids.push("communications", "earpiece", "receiver", "handset"); // типовые идентификаторы разговорного динамика в Chrome
+  }
+  for (const id of ids) {
+    try { await target.setSinkId(id); return true; } catch { /* пробуем следующий вариант */ }
+  }
+  return false;
+}
+function applyVolume() {
+  const v = Math.max(0.05, Math.min(1, state.volume));
+  if (remoteGain) {
+    try { remoteGain.gain.setTargetAtTime(volumeGain(v), actx ? actx.currentTime : 0, 0.02); }
+    catch { try { remoteGain.gain.value = volumeGain(v); } catch { /* необязательно */ } }
+  }
+  if (audio) { try { audio.volume = v; } catch { /* необязательно */ } }
+}
+
 function makePc(id: string) {
   pc = new RTCPeerConnection({ iceServers: ice });
   local?.getTracks().forEach((t) => pc!.addTrack(t, local!));
@@ -271,24 +334,40 @@ function makePc(id: string) {
       return;
     }
 
-    // Воспроизводим голос через обычный аудиоэлемент браузера.
-    // Это надёжнее, если браузер блокирует или приостанавливает AudioContext.
+    // Голос идёт через Web Audio: громкость регулирует GainNode (audio.volume не действует на iPhone),
+    // а вывод можно переключить между громкой связью и разговорным динамиком (setSinkId).
     const playRemoteAudio = async () => {
-      try {
-        if (!remoteStream || !remoteStream.getAudioTracks().length) return;
+      if (!remoteStream || !remoteStream.getAudioTracks().length) return;
 
+      try {
+        const ctx = ensureAudioCtx();
+        if (ctx) {
+          if (!remoteSrc || remoteSrc.context !== ctx) {
+            try { remoteSrc?.disconnect(); remoteGain?.disconnect(); } catch { /* уже отключено */ }
+            remoteSrc = ctx.createMediaStreamSource(remoteStream);
+            remoteGain = ctx.createGain();
+            remoteGain.gain.value = volumeGain(state.volume);
+            remoteSrc.connect(remoteGain);
+            remoteGain.connect(ctx.destination);
+          }
+          remoteUseWebAudio = true;
+          if (audio) { try { audio.pause(); audio.srcObject = null; } catch { /* уже остановлен */ } audio = null; }
+          if (!speakerOn) await trySink(ctx as unknown as SinkTarget, false);
+          return;
+        }
+      } catch { /* ниже запасной путь через аудиоэлемент */ }
+      remoteUseWebAudio = false;
+
+      try {
         if (!audio) {
           audio = new Audio();
           audio.autoplay = true;
-          audio.volume = Math.max(0.1, Math.min(1, state.volume));
+          audio.volume = Math.max(0.05, Math.min(1, state.volume));
         }
-
-        if (audio.srcObject !== remoteStream) {
-          audio.srcObject = remoteStream;
-        }
-
+        if (audio.srcObject !== remoteStream) audio.srcObject = remoteStream;
         audio.muted = false;
         await audio.play();
+        if (!speakerOn) await trySink(audio as unknown as SinkTarget, false);
       } catch {
         /* повторная попытка будет при разблокировке звука или включении дорожки */
       }
@@ -654,9 +733,23 @@ export async function toggleCam() {
   } catch { set({ error: "cam" }); }
 }
 export function setCallVolume(value: number) {
-  const volume = Math.max(0.1, Math.min(1, Number(value) || 0.1));
-  if (audio) audio.volume = volume;
+  const volume = Math.max(0.05, Math.min(1, Number(value) || 0.05));
   set({ volume });
+  applyVolume();
+}
+
+/** Громкая связь (on = true) или разговорный динамик. false — браузер не умеет переключать вывод или переключение не удалось */
+export async function setCallSpeaker(on: boolean): Promise<boolean> {
+  if (on === speakerOn) return true;
+  const target = sinkTarget();
+  if (target && typeof target.setSinkId === "function") {
+    if (!(await trySink(target, on))) return false;
+  } else if (target) {
+    return false; // звук есть, но выбирать устройство вывода браузер не умеет
+  }
+  speakerOn = on;
+  set({ speaker: on });
+  return true;
 }
 
 export function clearCallError() { set({ error: "" }); }

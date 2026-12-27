@@ -1,0 +1,267 @@
+import type { SeoLanding } from "./seoLandings";
+
+const SAFETY_RU = "Границы: не публикуйте поддельные бренды, запрещённые товары, финансовые пирамиды и просьбы платить мимо сайта. Подозрительные предложения можно скрыть и пожаловаться на них.";
+const SAFETY_EN = "Boundaries: no counterfeit brands, prohibited goods, pyramid schemes or requests to pay outside the site. Suspicious offers can be hidden and reported.";
+
+export const AD_LANDINGS: SeoLanding[] = [
+  {
+    slug: "sale",
+    kind: "sale",
+    ru: {
+      name: "Продажа",
+      title: "Продажа вещей и техники — доска объявлений HiMeet",
+      desc: "Разместите объявление о продаже или найдите нужную вещь: техника, одежда, мебель, велосипеды, запчасти, авто. Поиск по стране и городу и чат с продавцом в HiMeet.",
+      h1: "Продажа товаров: купить и продать вещи на доске объявлений HiMeet",
+      intro: "HiMeet — международная доска объявлений, где продают и покупают технику, мебель, одежду, транспорт и другие товары. Смотреть объявления можно без входа, а писать продавцам и размещать своё — после регистрации в приложении.",
+      body: [
+        "Категория «Продажа» подходит частным продавцам и небольшим магазинам: укажите цену, город, добавьте до пяти фотографий и честно опишите состояние вещи. Покупатель и продавец договариваются напрямую, а HiMeet помогает найти нужное через фильтры и обсудить детали в чате с автоматическим переводом.",
+        "Первое объявление публикуется бесплатно, и ещё по одному бесплатному — за каждого приглашённого друга, который начал пользоваться сайтом. Дальше размещение стоит 1 USDC за 30 дней. Объявление живёт 30 дней, одновременно можно держать до 10 активных.",
+      ],
+      bullets: [
+        "Электроника, смартфоны, компьютеры и комплектующие",
+        "Одежда, мебель, товары для дома и дачи",
+        "Велосипеды, запчасти, инструменты и оборудование",
+        "Автомобили, мотоциклы и другие частные продажи",
+      ],
+      keywords: ["доска объявлений", "продать вещь", "купить товар", "частные объявления", "продажа техники", "классифайд", "for sale", "classifieds"],
+      faq: [
+        ["Как разместить объявление о продаже?", "Откройте раздел «Объявления», вкладку «Подать объявление», выберите вид «Продажа» и заполните название, описание, цену, город и фотографии. Для публикации нужен профиль HiMeet."],
+        ["Сколько стоит размещение?", "Первое объявление бесплатно, далее — 1 USDC за 30 дней. Закрепление вверху списка и продление срока оплачиваются отдельно в USDC в сети Polygon."],
+        ["Можно ли смотреть объявления без кошелька?", "Да. Просмотр, поиск и фильтры по стране и городу доступны без входа; вход нужен, чтобы публиковать и писать продавцам."],
+        ["Как связаться с продавцом?", "Откройте объявление и напишите продавцу в чате HiMeet. Если вы говорите на разных языках, сообщение можно перевести одной кнопкой."],
+      ],
+    },
+    en: {
+      name: "For sale",
+      title: "For Sale — Buy and Sell Goods on HiMeet Classifieds",
+      desc: "Post an item for sale or find what you need: electronics, clothing, furniture, bicycles, cars and spare parts. Search by country and city and chat with sellers in HiMeet.",
+      h1: "For Sale: Buy and Sell Goods on HiMeet Classifieds",
+      intro: "HiMeet is an international classifieds board for electronics, furniture, clothing, vehicles and more. Browse listings without an account; sign in to message sellers or post your own.",
+      body: [
+        "The For Sale section fits private sellers and small shops: set a price, choose a city, add up to five photos and describe the item's condition. Buyers and sellers deal directly with each other, while HiMeet helps them find each other through filters and talk in chat with automatic translation.",
+        "Your first listing is free, plus one more free listing for every invited friend who starts using the site. After that, posting costs 1 USDC for 30 days. A listing lives 30 days and you can keep up to 10 active ads.",
+      ],
+      bullets: [
+        "Electronics, smartphones, computers and parts",
+        "Clothing, furniture and home goods",
+        "Bicycles, spare parts, tools and equipment",
+        "Cars, motorbikes and other private sales",
+      ],
+      keywords: ["classifieds", "for sale", "buy and sell online", "sell used items", "local classifieds", "free classifieds", "доска объявлений", "продажа"],
+      faq: [
+        ["How do I post a for-sale ad?", "Open Classifieds, choose the Post an ad tab and pick For sale, then fill in the title, description, price, city and photos. Posting requires a HiMeet profile."],
+        ["Does posting cost anything?", "The first listing is free; after that it costs 1 USDC for 30 days. Pinning to the top and extending the period are paid separately in USDC on Polygon."],
+        ["Can I browse without a wallet?", "Yes. Browsing, search and country or city filters work without signing in; signing in is needed to post and message sellers."],
+        ["How do I contact a seller?", "Open the listing and write to the seller in HiMeet chat. If you speak different languages, translate the message with one tap."],
+      ],
+    },
+  },
+  {
+    slug: "buy",
+    kind: "buy",
+    ru: {
+      name: "Куплю",
+      title: "Куплю — запросы покупателей на доске объявлений HiMeet",
+      desc: "Напишите, что хотите купить: техника, мебель, запчасти, инструменты, коллекционные вещи. Продавцы сами отвечают в чате с переводом; поиск по стране и городу.",
+      h1: "Куплю: расскажите, что ищете, и продавцы найдут вас сами",
+      intro: "Иногда нужную вещь проще найти, чем продать. Раздел «Куплю» — это запросы покупателей: опишите товар, бюджет и город, а продавцы откликнутся в чате.",
+      body: [
+        "Запрос «Куплю» удобен для редких, б/у и сезонных вещей: запчастей к автомобилю или технике, коллекционных предметов, мебели под конкретный размер, инструментов. Чем точнее описание и город, тем больше откликов.",
+        "Отвечайте на запросы прямо в чате HiMeet — перевод сообщений помогает договориться с продавцом из другой страны. Перед оплатой проверяйте товар и не переводите деньги по просьбе незнакомых людей вне сайта.",
+      ],
+      bullets: [
+        "Запчасти для авто, мото и бытовой техники",
+        "Редкая электроника и коллекционные вещи",
+        "Мебель, стройматериалы и инструменты",
+        "Покупка товаров у продавцов из других городов и стран",
+      ],
+      keywords: ["куплю", "ищу товар", "хочу купить", "запрос покупателя", "wanted ad", "looking to buy", "want to buy", "доска объявлений"],
+      faq: [
+        ["Чем «Куплю» отличается от «Продажи»?", "В «Продаже» продавец описывает готовый товар, а в «Куплю» покупатель публикует запрос: какой товар нужен, бюджет, город. Отклики приходят в объявления и чат."],
+        ["Как создать запрос «Куплю»?", "Откройте «Подать объявление», выберите вид «Куплю», опишите нужный товар и укажите город. Запрос появится в ленте категории."],
+        ["Сколько живёт запрос?", "Объявление активно 30 дней; при необходимости его можно продлить из раздела «Мои объявления»."],
+        ["Это безопасно?", "Соблюдайте правила: не переводите деньги вне сайта и не сообщайте коды из SMS. " + SAFETY_RU],
+      ],
+    },
+    en: {
+      name: "Wanted",
+      title: "Wanted Ads — Post What You Want to Buy | HiMeet Classifieds",
+      desc: "Say what you want to buy: electronics, furniture, spare parts, tools, collectibles. Sellers reply in chat with automatic translation; filter by country and city.",
+      h1: "Wanted: Post What You Want to Buy and Let Sellers Find You",
+      intro: "Sometimes finding an item is harder than selling one. Wanted is the section for buyer requests: describe the item, your budget and city, and let sellers reply in chat.",
+      body: [
+        "Wanted ads work well for rare, used and seasonal items: car or appliance spare parts, collectibles, furniture of an exact size, tools. The clearer your description and city, the more replies you get.",
+        "Reply to requests right in HiMeet chat — message translation helps you agree with a seller in another country. Check the item before paying and never send money outside the site when asked by strangers.",
+      ],
+      bullets: [
+        "Car, motorbike and appliance spare parts",
+        "Rare electronics and collectibles",
+        "Furniture, building materials and tools",
+        "Buying from sellers in other cities and countries",
+      ],
+      keywords: ["wanted", "wanted ad", "looking to buy", "want to buy", "куплю", "ищу товар", "classifieds", "buy used"],
+      faq: [
+        ["How is Wanted different from For sale?", "In For sale the seller describes a ready item; in Wanted the buyer posts a request: the item needed, budget and city. Replies arrive as messages."],
+        ["How do I create a Wanted ad?", "Open Post an ad, choose Wanted, describe the item you are looking for and pick your city. The request appears in the category feed."],
+        ["How long does a Wanted ad stay active?", "An ad stays active for 30 days and can be extended from My ads."],
+        ["Is it safe?", "Follow the rules: never transfer money outside the site and never share SMS codes. " + SAFETY_EN],
+      ],
+    },
+  },
+  {
+    slug: "rent",
+    kind: "rent",
+    ru: {
+      name: "Аренда",
+      title: "Аренда жилья, авто и техники — объявления HiMeet",
+      desc: "Снимите или сдайте квартиру, комнату, дом, автомобиль или оборудование. Объявления по городам и странам, прямая связь с арендодателем в чате с переводом.",
+      h1: "Аренда жилья, комнат, транспорта и техники напрямую от владельца",
+      intro: "Раздел «Аренда» собирает предложения о сдаче и съёме жилья, автомобилей, оборудования и техники. Ищите по стране и городу, а детали обсуждайте в чате HiMeet.",
+      body: [
+        "Арендодатели указывают срок, условия и цену, арендаторы — что именно нужно на нужный период. Для жилья укажите количество комнат и площадь, для техники — комплектацию и условия залога: так предложение находят быстрее.",
+        "Договаривайтесь напрямую и фиксируйте условия письменно в чате. Перед предоплатой проверяйте объект и владельца: HiMeet не является стороной сделки и не принимает плату за аренду.",
+      ],
+      bullets: [
+        "Квартиры, комнаты, дома и дачи посуточно и на длительный срок",
+        "Автомобили, прицепы и мототехника",
+        "Спецтехника, инструмент, оборудование для мероприятий",
+        "Обмен жильём и совместная аренда",
+      ],
+      keywords: ["аренда жилья", "снять квартиру", "снять комнату", "аренда авто", "аренда техники", "rent apartment", "rent a car", "property rent"],
+      faq: [
+        ["Как сдать жильё в аренду?", "Разместите объявление вида «Аренда»: опишите жильё, укажите город, цену и срок, добавьте фотографии. Отклики придут в чат HiMeet."],
+        ["Можно ли искать посуточную аренду?", "Да, укажите в описании срок и период — например, «на неделю» или «на выходные». Фильтр по городу покажет объявления рядом."],
+        ["Берёт ли HiMeet комиссию с аренды?", "Плата за публикацию объявления не зависит от суммы аренды; сервис не участвует в расчётах между арендатором и арендодателем."],
+        ["Как не стать жертвой мошенников?", "Не переводите предоплату без проверки объекта, не платите за «бронь» до просмотра и сохраняйте переписку в чате. " + SAFETY_RU],
+      ],
+    },
+    en: {
+      name: "Rent",
+      title: "Rentals — Housing, Rooms, Cars and Equipment | HiMeet",
+      desc: "Rent out or find an apartment, room, house, car or equipment. Listings by city and country, contact the owner directly in HiMeet chat with translation.",
+      h1: "Rent Housing, Rooms, Cars and Equipment Directly from Owners",
+      intro: "The Rent section gathers offers to let and to rent housing, cars, equipment and tools. Search by country and city and discuss details in HiMeet chat.",
+      body: [
+        "Landlords state the period, terms and price; tenants describe what they need and for how long. For housing, add rooms and size; for equipment, list what is included and deposit terms — clear offers get found faster.",
+        "Agree directly and keep the terms in writing in chat. Check the property and the owner before any prepayment: HiMeet is not a party to the deal and does not collect rent.",
+      ],
+      bullets: [
+        "Apartments, rooms, houses and holiday homes, short or long term",
+        "Cars, trailers and motorbikes",
+        "Machinery, tools and event equipment",
+        "Home swaps and shared rentals",
+      ],
+      keywords: ["rent", "rentals", "apartment for rent", "room for rent", "rent a car", "equipment rental", "аренда", "снять квартиру"],
+      faq: [
+        ["How do I list a property for rent?", "Post an ad with the Rent kind: describe the property, add the city, price and period, and upload photos. Replies arrive in HiMeet chat."],
+        ["Can I look for short-term rentals?", "Yes — mention the period in the description, for example a week or a weekend. The city filter shows nearby offers."],
+        ["Does HiMeet take a commission from rent?", "The listing fee does not depend on the rent amount; the platform does not handle payments between tenant and landlord."],
+        ["How do I avoid rental scams?", "Do not pay a deposit without checking the property, never pay a 'reservation' fee before viewing, and keep the conversation in chat. " + SAFETY_EN],
+      ],
+    },
+  },
+  {
+    slug: "job",
+    kind: "job",
+    ru: {
+      name: "Работа",
+      title: "Работа и вакансии: подработка и удалённые задачи | HiMeet",
+      desc: "Ищите работу или сотрудников: полная и частичная занятость, удалённые задачи, сезонная помощь, бизнес-партнёры. Прямая связь с работодателем в мессенджере HiMeet.",
+      h1: "Работа и вакансии: полная, частичная и удалённая занятость",
+      intro: "Раздел «Работа» — место для вакансий и резюме: найти сотрудника или подработку, предложить удалённую задачу или сезонную помощь можно в одном месте.",
+      body: [
+        "Работодатели описывают обязанности, график, оплату и город, соискатели — опыт, навыки и желаемую ставку. Для удалённых ролей достаточно указать часовой пояс и формат связи; для работы на месте — адрес или район.",
+        "Откликайтесь в чате HiMeet: перевод сообщений помогает общаться на разных языках. Не переводите деньги за «оформление», «обучение» или «доступ к базе» — добросовестный работодатель не просит предоплату с соискателя.",
+      ],
+      bullets: [
+        "Полная и частичная занятость, сменный график",
+        "Удалённые задачи: тексты, дизайн, поддержка, продажи",
+        "Сезонная и временная помощь, подработка рядом с домом",
+        "Резюме соискателей для малого бизнеса и частных лиц",
+      ],
+      keywords: ["работа", "вакансии", "подработка", "удалённая работа", "ищу работу", "найти сотрудника", "jobs", "vacancies", "remote jobs", "hiring"],
+      faq: [
+        ["Как разместить вакансию?", "Выберите «Подать объявление» → «Работа», опишите обязанности, график, оплату и город. Соискатели напишут вам в чат HiMeet."],
+        ["Можно ли найти удалённую работу?", "Да, укажите в заголовке «удалённо» или «remote» и формат связи — так вакансию увидят кандидаты из других городов и стран."],
+        ["Сколько стоит объявление о работе?", "Первое объявление бесплатно, далее 1 USDC за 30 дней; продление и закрепление оплачиваются отдельно."],
+        ["Какие вакансии запрещены?", "Нельзя публиковать пирамиды, схемы «дохода без работы», просьбы оплатить обучение или взнос и предложения, связанные с запрещёнными товарами. " + SAFETY_RU],
+      ],
+    },
+    en: {
+      name: "Jobs",
+      title: "Jobs and Vacancies: Full-Time, Part-Time and Remote | HiMeet",
+      desc: "Find work or hire staff: full-time, part-time, remote tasks and seasonal roles. Contact the employer directly in the HiMeet messenger with message translation.",
+      h1: "Jobs and Vacancies: Full-Time, Part-Time and Remote Work",
+      intro: "The Jobs section is the place for vacancies and resumes: hire someone, find part-time work, offer a remote task or seasonal help in one place.",
+      body: [
+        "Employers describe duties, schedule, pay and city; candidates describe experience, skills and desired rate. For remote roles, mention the time zone and preferred contact channel; for on-site jobs, add the address or district.",
+        "Apply in HiMeet chat: message translation helps you talk across languages. Never pay for 'registration', 'training' or 'database access' — a genuine employer does not ask candidates for money up front.",
+      ],
+      bullets: [
+        "Full-time and part-time jobs, shift work",
+        "Remote tasks: writing, design, support, sales",
+        "Seasonal and temporary help, odd jobs nearby",
+        "Resumes for small businesses and private employers",
+      ],
+      keywords: ["jobs", "vacancies", "part-time job", "remote jobs", "hiring", "find work", "работа", "вакансии", "подработка"],
+      faq: [
+        ["How do I post a vacancy?", "Choose Post an ad → Jobs, describe the duties, schedule, pay and city. Candidates will write to you in HiMeet chat."],
+        ["Can I find remote work?", "Yes. Add 'remote' and the time zone to the title so candidates from other cities and countries can find the job."],
+        ["How much does a job ad cost?", "The first listing is free, then 1 USDC for 30 days; extension and pinning are paid separately."],
+        ["Which vacancies are not allowed?", "No pyramid schemes, 'earn without work' offers, requests to pay for training or fees, or anything involving prohibited goods. " + SAFETY_EN],
+      ],
+    },
+  },
+  {
+    slug: "service",
+    kind: "service",
+    ru: {
+      name: "Услуги",
+      title: "Услуги рядом: мастера, ремонт, красота, обучение | HiMeet",
+      desc: "Найдите исполнителя или предложите услугу: ремонт, уборка, красота, переезды, обучение, репетиторство, цифровые услуги. Поиск по городу и страна, чат с переводом.",
+      h1: "Услуги рядом: ремонт, красота, переезды, репетиторы и мастера",
+      intro: "В разделе «Услуги» находят мастеров и специалистов для бытовых и профессиональных задач — или предлагают свои услуги по стране и городу.",
+      body: [
+        "Опишите задачу и город, чтобы получить отклики от мастеров рядом: ремонт квартиры и техники, уборка, парикмахерские и косметические услуги, переезды и грузоперевозки, репетиторы и обучение, цифровые и творческие работы.",
+        "Для крупных заказов с оплатой в USDC используйте биржу услуг HiMeet: там заказ защищён смарт-контрактом безопасной сделки, а исполнитель получает 90% после подтверждения работы заказчиком.",
+      ],
+      bullets: [
+        "Ремонт, уборка, сантехника, электрика, сборка мебели",
+        "Красота и здоровье: парикмахеры, мастера маникюра, массаж",
+        "Переезды, грузоперевозки, репетиторы и обучение",
+        "Цифровые услуги: дизайн, сайты, тексты, переводы, реклама",
+      ],
+      keywords: ["услуги", "найти мастера", "ремонт", "уборка", "репетитор", "переезд", "local services", "services near me", "handyman", "freelancer"],
+      faq: [
+        ["Как найти исполнителя рядом?", "Откройте «Объявления» → «Услуги», выберите страну и город или введите ключевое слово — например, «ремонт» или «уборка». Подходящие объявления появятся в списке."],
+        ["Можно ли предложить свои услуги?", "Да, разместите объявление вида «Услуги»: опишите опыт, цену и город. Профессиональные услуги с оплатой USDC можно также выставить на бирже услуг HiMeet."],
+        ["Чем раздел отличается от биржи услуг?", "Здесь — объявления с прямой договорённостью между людьми. На бирже услуг заказ и оплата в USDC проходят через смарт-контракт безопасной сделки, комиссия HiMeet — 10%."],
+        ["Как не попасть на недобросовестного мастера?", "Сравните несколько предложений, уточните объём и стоимость до начала работ и не вносите полную предоплату заранее. " + SAFETY_RU],
+      ],
+    },
+    en: {
+      name: "Services",
+      title: "Local Services: Repairs, Beauty, Moving and Tutors | HiMeet",
+      desc: "Find a provider or offer your service: repairs, cleaning, beauty, moving, tutoring and digital services. Search by country and city and chat with translation.",
+      h1: "Local Services: Repairs, Beauty, Moving, Tutors and Professionals",
+      intro: "The Services section helps you find tradespeople and professionals for everyday and work tasks — or offer your own services by country and city.",
+      body: [
+        "Describe the task and your city to get replies from providers nearby: home and appliance repair, cleaning, hair and beauty, moving and delivery, tutoring and education, digital and creative work.",
+        "For larger orders paid in USDC use the HiMeet services exchange: the order is protected by a smart-contract escrow and the provider receives 90% after the client confirms the work.",
+      ],
+      bullets: [
+        "Repairs, cleaning, plumbing, electrics, furniture assembly",
+        "Beauty and wellness: hairdressers, nail artists, massage",
+        "Moving, deliveries, tutors and lessons",
+        "Digital services: design, websites, copywriting, translation, ads",
+      ],
+      keywords: ["local services", "services near me", "handyman", "repair", "cleaning", "tutor", "movers", "freelancer", "услуги"],
+      faq: [
+        ["How do I find a provider nearby?", "Open Classifieds → Services, choose your country and city or type a keyword such as 'repair' or 'cleaning'. Matching offers appear in the list."],
+        ["Can I offer my own service?", "Yes — post an ad with the Services kind and describe your experience, price and city. Professional services paid in USDC can also be listed on the HiMeet services exchange."],
+        ["How is this different from the services exchange?", "Here are classifieds where people agree directly. On the services exchange, orders and USDC payments go through a smart-contract escrow; the HiMeet fee is 10%."],
+        ["How do I avoid unreliable providers?", "Compare several offers, confirm the scope and price before work starts and do not pay the full amount up front. " + SAFETY_EN],
+      ],
+    },
+  },
+];

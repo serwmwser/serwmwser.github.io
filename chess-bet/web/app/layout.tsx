@@ -21,8 +21,8 @@ const inter = Inter({ subsets: ["latin", "cyrillic"], variable: "--font-inter" }
 const BASE = process.env.NEXT_PUBLIC_BASE_PATH || "";
 
 const SITE = "https://himeet.online";
-const TITLE = "HiMeet: Web3 Social App for Global Chat, Dating & Creators";
-const DESC = "Meet people worldwide with translated chat and calls, 18+ dating, communities, digital goods and services. Discover creator tools and TCH rewards on Polygon.";
+const TITLE = "HiMeet: Find Friends Worldwide, Chat with Translation & Calls";
+const DESC = "Meet people worldwide on HiMeet: find friends by interests and language, chat with automatic translation, make free voice calls and join communities.";
 
 const JSON_LD = JSON.stringify({
   "@context": "https://schema.org",

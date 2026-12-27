@@ -154,13 +154,16 @@ input, textarea, select { @apply outline-none focus-visible:ring-2 focus-visible
   height: 42px;
   flex: 0 0 auto;
   place-items: center;
+  overflow: hidden;
+  padding: 0;
   border-radius: 14px;
   color: white;
   font-size: 22px;
   font-weight: 900;
-  background: linear-gradient(135deg,#7c3aed,#4f46e5 60%,#c026d3);
-  box-shadow: 0 7px 18px rgba(109,40,217,.25);
+  background: #04122c;
+  box-shadow: 0 7px 18px rgba(4,18,44,.28);
 }
+.hm-brand-mark img { display: block; width: 100%; height: 100%; object-fit: cover; border-radius: inherit; }
 
 .hm-brand .text-\[11px\] { color: #756b88; }
 .dark .hm-brand .text-\[11px\] { color: #b7aacd; }
@@ -2912,4 +2915,30 @@ body.hm-dash-rot {
   .hm-call-actions .hm-call-ico { font-size: 18px !important; }
   .hm-call-actions p { display: none; }
   .hm-call-pip { height: 96px !important; width: 72px !important; top: calc(env(safe-area-inset-top, 0px) + 52px) !important; }
+}
+
+/* Header balance: keep the full HiMeet wordmark visible and leave flags inside the language panel. */
+.hm-brand > span:last-child { min-width: 0; }
+.hm-brand .text-lg { white-space: nowrap; }
+.hm-language-picker-menu { text-align: start; }
+.hm-language-flag { flex: 0 0 auto; line-height: 1; }
+@media (max-width: 640px) {
+  .hm-header-inner { gap: 5px !important; }
+  .hm-header-inner .hm-brand { flex: 1 1 auto; max-width: none; }
+  .hm-header-inner > div:last-child { flex: 0 1 112px; max-width: min(31vw, 112px); overflow: hidden; }
+  .hm-header-inner > div:last-child button { max-width: 100%; overflow: hidden; text-overflow: ellipsis; }
+  /* Anchor the 28-language panel to the header so it stays fully inside narrow phone screens. */
+  .hm-language-picker { position: static; }
+  .hm-language-picker-menu { left: 12px; right: 12px; width: auto; max-height: calc(100dvh - 86px); }
+}
+@media (max-width: 380px) {
+  .hm-header-inner { gap: 4px !important; }
+  .hm-header-inner .hm-brand { max-width: none; }
+  .hm-header-inner > div:last-child { flex-basis: 96px; max-width: min(29vw, 96px); }
+}
+@media (max-width: 340px) {
+  .hm-header-inner .hm-brand-mark { width: 30px; height: 30px; }
+  .hm-header-inner .hm-brand { gap: 5px; }
+  .hm-header-inner .hm-brand .text-lg { font-size: 15px; }
+  .hm-settings-shortcut { display: none !important; }
 }

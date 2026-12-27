@@ -60,7 +60,7 @@ export default function SiteNav() {
       aria-label={ru ? "Разделы сайта" : "Site sections"}
       className="hm-site-nav mx-auto w-full max-w-6xl px-3 pt-3 sm:px-5"
     >
-      <ul className="grid grid-cols-3 gap-2 lg:grid-cols-9">
+      <ul className="grid grid-cols-3 gap-2 lg:grid-cols-8">
         {groups.map((group) => {
           const on = activeGroup === group.id;
           return (

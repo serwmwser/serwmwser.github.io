@@ -5,14 +5,13 @@ import { ROUTES } from "@/lib/urls";
 
 // Короткое описание каждого раздела приложения — для страницы приглашения.
 const GROUP_ABOUT: Record<string, { ru: string; en: string }> = {
-  home: { ru: "Лента, профили и поиск людей.", en: "Feed, profiles and people search." },
+  world: { ru: "Главный раздел HiMeet: лента, люди, поиск, NFT Studio, токен TCH, заработок без торговли и навигатор.", en: "The main HiMeet section: feed, people, search, NFT Studio, TCH token, earning without trading and the navigator." },
   messenger: { ru: "Личные сообщения, чат с автопереводом и языковой обмен.", en: "Direct messages, translated chat and language exchange." },
   communities: { ru: "Бесплатные и платные клубы, Crypto Community.", en: "Free and paid clubs, Crypto Community." },
   ads: { ru: "Доска объявлений для всех стран.", en: "A classifieds board for every country." },
   services: { ru: "Биржа услуг: фрилансеры, исполнители и цифровые товары.", en: "Services exchange: freelancers, gigs and digital goods." },
   dating: { ru: "Знакомства с автопереводом общения и поиск друзей.", en: "Dating with auto-translated chat and finding friends." },
   play: { ru: "Шахматы с мультяшными фигурами и 3D-доской, заочные партии, задачи, турниры.", en: "Chess with cartoon pieces and a 3D board, correspondence games, puzzles and tournaments." },
-  world: { ru: "HiMeet Мир: NFT Studio, токен TCH, заработок без торговли и навигатор.", en: "HiMeet World: NFT Studio, TCH token, earning without trading and the navigator." },
   diary: { ru: "Личный ежедневник: заметки, планы и 12 сфер жизни.", en: "Personal diary: notes, plans and 12 areas of life." },
 };
 
@@ -52,8 +51,8 @@ export default function FunnelFeatures({ tried, onPick }: { tried: string[]; onP
         <h2 className="text-lg font-extrabold">{ru ? "Все разделы HiMeet" : "All HiMeet sections"}</h2>
         <p className="text-sm opacity-80">
           {ru
-            ? "В приложении те же разделы: мессенджер, ежедневник, биржа услуг, объявления, сообщества, знакомства, шахматы и другие. Нажмите на раздел — он откроется в новой вкладке, а ваш чат останется здесь."
-            : "The app has the same sections: messenger, diary, services exchange, classifieds, communities, dating, chess and more. Tap a section to open it in a new tab — your chat stays right here."}
+            ? "В приложении те же разделы. Главный из них — HiMeet Мир: лента, люди и поиск, NFT Studio, токен TCH, заработок без торговли и навигатор. Дальше — мессенджер, ежедневник, биржа услуг, объявления, сообщества, знакомства, шахматы и другие. Нажмите на раздел — он откроется в новой вкладке, а ваш чат останется здесь."
+            : "The app has the same sections. The main one is HiMeet World: feed, people and search, NFT Studio, TCH token, earning without trading and the navigator. Then come messenger, diary, services exchange, classifieds, communities, dating, chess and more. Tap a section to open it in a new tab — your chat stays right here."}
         </p>
       </div>
 

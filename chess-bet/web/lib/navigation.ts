@@ -32,7 +32,11 @@ export type NavigationGroup = {
 const BOTH = ["desktop", "mobile"] as const;
 
 export const NAVIGATION_GROUPS: readonly NavigationGroup[] = [
-  { id: "home", href: hrefForAppRoute("feed"), aliases: [hrefForAppRoute("social-feed")], ru: "Главная", en: "Home", icon: "🏠", items: [{ id: "profiles" }, { id: "search" }] },
+  // HiMeet Мир — главный раздел приложения, поэтому идёт первым и включает ленту, людей и поиск.
+  { id: "world", href: hrefForAppRoute("home"), aliases: [hrefForAppRoute("news"), hrefForAppRoute("social-feed")], ru: "HiMeet Мир", en: "HiMeet World", icon: "🌍", items: [
+    { id: "feed" }, { id: "profiles" }, { id: "search" },
+    { id: "nft" }, { id: "token" }, { id: "earn-without-trading" }, { id: "navigator" },
+  ] },
   { id: "messenger", href: hrefForAppRoute("messages"), aliases: [hrefForAppRoute("messenger")], ru: "Мессенджер", en: "Messenger", icon: "💬", items: [{ id: "translated-chat" }, { id: "language-exchange" }] },
   { id: "communities", href: hrefForAppRoute("communities"), aliases: [hrefForAppRoute("community")], ru: "Сообщества", en: "Communities", icon: "👥", items: [{ id: "paid-communities" }, { id: "crypto" }] },
   { id: "ads", href: hrefForAppRoute("ads"), aliases: [hrefForAppRoute("free-classifieds")], ru: "Объявления", en: "Classifieds", icon: "🛍", items: [] },
@@ -42,13 +46,11 @@ export const NAVIGATION_GROUPS: readonly NavigationGroup[] = [
     { id: "chess" }, { id: "correspondence" }, { id: "puzzles" }, { id: "tournaments" },
     { id: "crypto", ru: "Крипто-шахматы", en: "Crypto chess" },
   ] },
-  { id: "world", href: hrefForAppRoute("home"), aliases: [hrefForAppRoute("news")], ru: "HiMeet Мир", en: "HiMeet World", icon: "🌍", items: [
-    { id: "nft" }, { id: "token" }, { id: "earn-without-trading" }, { id: "navigator" },
-  ] },
   { id: "diary", href: hrefForAppRoute("diary"), ru: "Ежедневник", en: "Diary", icon: "📔", items: [], featureFlag: "NEXT_PUBLIC_FEATURE_DIARY" },
 ] as const;
 
 export const NAVIGATION_REGISTRY: readonly NavigationSection[] = [
+  { id: "feed", href: hrefForAppRoute("feed"), ru: "Лента", en: "Feed", icon: "📰", group: "social", access: "public", surfaces: BOTH },
   { id: "profiles", href: hrefForAppRoute("profiles"), ru: "Люди", en: "People", icon: "👤", group: "social", access: "public", surfaces: BOTH },
   { id: "search", href: hrefForAppRoute("search"), ru: "Поиск", en: "Search", icon: "🔎", group: "social", access: "public", surfaces: BOTH },
   { id: "translated-chat", href: hrefForAppRoute("translated-chat"), ru: "Чат с переводом", en: "Translated chat", icon: "🌐", group: "communication", access: "public", surfaces: BOTH },

@@ -3,7 +3,7 @@ import { EN } from "./content";
 
 const SITE = "https://himeet.online";
 const TITLE = "HiMeet FAQ: Stakes, Fees, Safety, Fair Play";
-const DESC = "Answers about HiMeet: how USDC stakes work, the 10% fee, payouts, age 18+, fair play, chess NFTs and the Rook Club community.";
+const DESC = "Answers about HiMeet: how USDC stakes work, the 10% fee, payouts, age 18+, fair play, chess NFTs and community features.";
 
 export const metadata: Metadata = {
   title: TITLE,

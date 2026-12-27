@@ -14,7 +14,7 @@ export const RU: DatingText = {
   seoTitle: "Международные знакомства 18+ и Web3 Social Super App | HiMeet",
   seoDesc: "HiMeet — международные знакомства 18+ внутри Web3 social super app: анкеты, лайки, совпадения, чат с переводом, криптоэкосистема и токен TCH. Узнайте о наградах за звонки и активности платформы. Знакомства бесплатны.",
   why: {
-    h: "Почему знакомства в Rook Club",
+    h: "Почему знакомства в HiMeet",
     p: [
       "HiMeet — международная Web3-платформа и суперапп: знакомства, мессенджер с переводом, сообщества, криптоэкосистема, NFT Studio и игры объединены в одном приложении. Раздел знакомств работает самостоятельно: криптовалюта и шахматы не обязательны для создания анкеты или общения.",
       "В экосистеме HiMeet используется токен TCH. Пользователи получают TCH за звонки между профилями; также предусмотрены небольшие награды за некоторые другие активности платформы. Лайки и создание анкеты сами по себе не начисляют TCH. Условия, лимиты и статус вывода описаны на странице токена и в белой книге.",
@@ -57,7 +57,7 @@ export const EN: DatingText = {
   seoTitle: "International Dating 18+ & Web3 Social Super App | HiMeet",
   seoDesc: "Meet people worldwide with free 18+ dating, profiles, matches and translated chat on HiMeet, an international Web3 social app.",
   why: {
-    h: "Why dating in Rook Club",
+    h: "Why dating in HiMeet",
     p: [
       "HiMeet is an international Web3 social platform and super app combining dating, a translated messenger, communities, crypto features, NFT Studio and games. Dating works independently: cryptocurrency and chess are not required to create a profile or meet people.",
       "The HiMeet ecosystem uses the TCH token. Users receive TCH for calls between profiles, with additional small rewards for selected platform activities. Likes and dating profiles do not earn TCH. Reward rules, limits and withdrawal status are explained on the token page and in the whitepaper.",

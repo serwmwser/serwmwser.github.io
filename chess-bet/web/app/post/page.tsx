@@ -49,7 +49,7 @@ const sp_id = (v: string | null) => (v && /^\d{1,12}$/.test(v) ? v : "");
 export default function PostPage() {
   const { lang } = useApp();
   return (
-    <PageShell title={lang === "ru" ? "Пост" : "Post"} intro={lang === "ru" ? "Rook Club: сообщество любителей шахмат, крипты и NFT." : "Rook Club: the community for chess, crypto and NFT fans."}>
+    <PageShell title={lang === "ru" ? "Пост" : "Post"} intro={lang === "ru" ? "HiMeet: сообщество любителей шахмат, крипты и NFT." : "HiMeet: the community for chess, crypto and NFT fans."}>
       <Suspense fallback={<section className="card text-center opacity-70">…</section>}>
         <One />
       </Suspense>

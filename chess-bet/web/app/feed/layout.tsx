@@ -1,8 +1,8 @@
 import type { Metadata } from "next";
 
 export const metadata: Metadata = {
-  title: "Rook Club Feed | HiMeet",
-  description: "Rook Club feed: latest posts from chess, crypto and NFT fans, plus posts from people you follow.",
+  title: "Feed | HiMeet",
+  description: "HiMeet feed: latest posts from chess, crypto and NFT fans, plus posts from people you follow.",
   alternates: { canonical: "/feed/" },
   robots: { index: false, follow: true },
 };

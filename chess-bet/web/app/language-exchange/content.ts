@@ -40,7 +40,7 @@ export const RU: SeoText = {
    "Голосовые звонки прямо в приложении."
   ],
   [
-   "Лента Rook Club",
+   "Лента HiMeet",
    "Посты, фото и комментарии сообщества."
   ]
  ],
@@ -104,7 +104,7 @@ export const EN: SeoText = {
    "Voice calls right in the app."
   ],
   [
-   "Rook Club feed",
+   "HiMeet feed",
    "Community posts, photos and comments."
   ]
  ],

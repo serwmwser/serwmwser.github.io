@@ -86,7 +86,7 @@ export default function AdsPage() {
   const guest = <LoginPrompt text={ru ? "Чтобы подавать объявления и писать продавцам, подключите кошелёк (подпись бесплатна)." : "Connect your wallet to post ads and message sellers (signing is free)."} />;
   const needProfile = (
     <section className="card space-y-2">
-      <p className="text-sm">{ru ? "Сначала создайте профиль в Rook Club (ник и фото): объявления подаются от его имени." : "First create your Rook Club profile (nickname and avatar): ads are posted under it."}</p>
+      <p className="text-sm">{ru ? "Сначала создайте профиль в HiMeet (ник и фото): объявления подаются от его имени." : "First create your HiMeet profile (nickname and avatar): ads are posted under it."}</p>
       <Link href={ROUTES.feed} className="btn btn-primary !py-2 w-full sm:w-auto">{ru ? "Создать профиль" : "Create profile"}</Link>
     </section>
   );

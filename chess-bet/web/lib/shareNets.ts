@@ -1,4 +1,4 @@
-// Ссылки «поделиться» для соцсетей и «черновик» для отправки ссылки личным сообщением внутри Rook Club.
+// Ссылки «поделиться» для соцсетей и «черновик» для отправки ссылки личным сообщением внутри HiMeet.
 export type ShareNet = { name: string; icon: string; href: string; color: string; glyph: string };
 
 export function shareNets(url: string, text: string): ShareNet[] {

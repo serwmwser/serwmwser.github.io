@@ -226,15 +226,15 @@ export default function WorldPortalHome() {
       <section className="hm-world-hero overflow-hidden rounded-[28px] p-5 sm:p-8">
         <div className="mx-auto max-w-3xl text-center">
           <div className="mb-3 inline-flex items-center gap-2 rounded-full border border-violet-300/30 bg-white/70 px-3 py-1 text-xs font-bold text-violet-800 dark:bg-white/10 dark:text-violet-200">
-            🌐 HiMeet World · {ru ? "Мир ближе без языковых границ" : "The world, without language barriers"}
+            🌐 HiMeet · {ru ? "международная Web3 социальная суперплатформа" : "international Web3 social super app"}
           </div>
           <h1 className="text-3xl font-black tracking-tight text-slate-950 dark:text-white sm:text-5xl">
-            {ru ? "Весь мир. На твоём языке." : "The world. In your language."}
+            {ru ? "HiMeet — мир на твоём языке" : "HiMeet — the world, in your language"}
           </h1>
           <p className="mx-auto mt-3 max-w-2xl text-sm leading-6 text-slate-700 dark:text-slate-200 sm:text-base">
             {ru
-              ? "Новости, поиск, общение, сообщества и цифровые возможности — в одном международном пространстве."
-              : "News, search, communication, communities and digital opportunities in one international space."}
+              ? "HiMeet — международная Web3 социальная суперплатформа для общения с переводом, звонков, сообществ, знакомств 18+, игр и цифровых возможностей. Авторы могут подключать свои каналы и публиковать контент через инструменты HiMeet."
+              : "HiMeet is an international Web3 social super app for translated chat and calls, communities, 18+ dating, games and digital opportunities. Creators can connect their channels and publish content with HiMeet creator tools."}
           </p>
           <form action="/search/" method="get" className="mx-auto mt-6 flex min-h-14 max-w-2xl items-center gap-2 rounded-2xl border border-violet-200/80 bg-white p-2 text-left shadow-lg shadow-violet-950/5 transition focus-within:border-violet-400 dark:border-violet-300/20 dark:bg-slate-950/70 sm:px-3">
             <label className="flex min-w-0 flex-1 items-center gap-3 px-2 text-sm text-slate-600 dark:text-slate-200">
@@ -249,6 +249,49 @@ export default function WorldPortalHome() {
             <span className="rounded-full bg-white/70 px-3 py-1.5 dark:bg-white/10">🪙 Web3 · TCH</span>
           </div>
         </div>
+      </section>
+
+      <section aria-labelledby="about-himeet" className="rounded-2xl border border-violet-200/60 bg-white/90 p-5 shadow-sm dark:border-white/10 dark:bg-slate-900/80 sm:p-6">
+        <p className="text-xs font-bold uppercase tracking-[.18em] text-violet-700 dark:text-violet-300">{ru ? "О приложении" : "About the app"}</p>
+        <h2 id="about-himeet" className="mt-1 text-2xl font-black text-slate-950 dark:text-white">
+          {ru ? "Что такое HiMeet" : "What HiMeet is"}
+        </h2>
+        <p className="mt-2 max-w-4xl text-sm leading-6 text-slate-700 dark:text-slate-200 sm:text-base">
+          {ru
+            ? "HiMeet — публичная международная социальная платформа, где люди общаются на разных языках, заводят друзей и сообщества, ведут личный ежедневник, играют, пользуются биржей услуг и инструментами для авторов. Вход нужен только для личных действий; описание приложения доступно без регистрации."
+            : "HiMeet is a public international social platform where people communicate across languages, make friends and communities, keep a private diary, play games, use a services marketplace and creator tools. Sign-in is only needed for personal actions; this app overview is available without an account."}
+        </p>
+        <div className="mt-4 grid gap-3 md:grid-cols-3">
+          <div className="rounded-xl bg-slate-50 p-4 dark:bg-white/5">
+            <h3 className="text-sm font-extrabold text-slate-900 dark:text-white">{ru ? "Общение и сообщества" : "Communication and communities"}</h3>
+            <p className="mt-1 text-sm leading-6 text-slate-600 dark:text-slate-300">
+              {ru
+                ? "Переведённые сообщения и звонки, профили, лента, сообщества, знакомства 18+ и игры в одном приложении."
+                : "Translated messaging and calls, profiles, a feed, communities, 18+ dating and games in one app."}
+            </p>
+          </div>
+          <div className="rounded-xl bg-slate-50 p-4 dark:bg-white/5">
+            <h3 className="text-sm font-extrabold text-slate-900 dark:text-white">{ru ? "Ежедневник и цифровые сервисы" : "Diary and digital services"}</h3>
+            <p className="mt-1 text-sm leading-6 text-slate-600 dark:text-slate-300">
+              {ru
+                ? "Личные планы, заметки и календарь, объявления, биржа услуг и цифровые возможности внутри аккаунта HiMeet."
+                : "Personal plans, notes and a calendar, listings, a services marketplace and digital opportunities inside a HiMeet account."}
+            </p>
+          </div>
+          <div className="rounded-xl bg-slate-50 p-4 dark:bg-white/5">
+            <h3 className="text-sm font-extrabold text-slate-900 dark:text-white">{ru ? "Инструменты авторов и YouTube" : "Creator tools and YouTube"}</h3>
+            <p className="mt-1 text-sm leading-6 text-slate-600 dark:text-slate-300">
+              {ru
+                ? "Автор может добровольно подключить свой YouTube-канал через Google OAuth, чтобы публиковать выбранные видео и читать данные канала. Доступ используется только для этих функций."
+                : "Creators may voluntarily connect their own YouTube channel through Google OAuth to publish videos they select and read channel information. This access is used only for those features."}
+            </p>
+          </div>
+        </div>
+        <p className="mt-4 text-sm font-semibold text-slate-700 dark:text-slate-200">
+          <a href="/privacy/" className="underline decoration-violet-400 underline-offset-2 hover:text-violet-700">{ru ? "Политика конфиденциальности" : "Privacy Policy"}</a>
+          {" · "}
+          <a href="/terms/" className="underline decoration-violet-400 underline-offset-2 hover:text-violet-700">{ru ? "Условия использования" : "Terms of Use"}</a>
+        </p>
       </section>
 
       <section aria-label={ru ? "Новости, баннеры и полезная информация" : "News and live information"} className="grid min-w-0 items-start gap-4 lg:grid-cols-[minmax(190px,0.82fr)_minmax(0,1.7fr)_minmax(210px,0.9fr)]">

@@ -6,6 +6,7 @@ import { useApp } from "@/lib/ctx";
 import { MAIN_SECTIONS } from "@/lib/navigation";
 import { normPath, useShellMode } from "@/lib/shellMode";
 import { ROUTES } from "@/lib/urls";
+import { hrefForAppRoute } from "@/lib/routeRegistry";
 import ru from "@/lib/diary/i18n/ru.json";
 import en from "@/lib/diary/i18n/en.json";
 
@@ -40,7 +41,29 @@ export default function DiaryFrame({ children }: { children: React.ReactNode }) 
               <TitleTag className="mt-1 text-2xl font-bold sm:text-3xl">{t.title}</TitleTag>
               <p className="mt-1 text-sm opacity-70">{t.subtitle}</p>
             </div>
-            <span className="rounded-full border px-3 py-2 text-xs opacity-70">● {t.privateSpace}</span>
+            <div className="flex flex-wrap items-center gap-2">
+              {/* Сам ежедневник и панель блогера — не плитки разделов, а входы из шапки рамки */}
+              <Link
+                href={ROUTES.diary}
+                prefetch={false}
+                aria-current={onDiaryPage ? "page" : undefined}
+                className={`inline-flex min-h-11 items-center gap-2 rounded-xl border px-3 py-2 text-xs font-semibold ${
+                  onDiaryPage ? "border-violet-600 bg-violet-600 text-white" : "border-violet-500/30 bg-violet-500/5 text-violet-700 hover:bg-violet-500/10 dark:text-violet-200"
+                }`}
+              >
+                <span aria-hidden="true">📔</span>
+                <span>{isRu ? "Открыть ежедневник" : "Open diary"}</span>
+              </Link>
+              <Link
+                href={hrefForAppRoute("blogger-dashboard")}
+                prefetch={false}
+                className="inline-flex min-h-11 items-center gap-2 rounded-xl border border-violet-500/30 bg-violet-500/5 px-3 py-2 text-xs font-semibold text-violet-700 hover:bg-violet-500/10 dark:text-violet-200"
+              >
+                <span aria-hidden="true">✍️</span>
+                <span>{isRu ? "Для блогеров" : "Blogger workspace"}</span>
+              </Link>
+              <span className="rounded-full border px-3 py-2 text-xs opacity-70">● {t.privateSpace}</span>
+            </div>
           </div>
           <nav aria-label={isRu ? "Разделы HiMeet" : "HiMeet sections"} className="mt-4">
             <p className="text-xs font-semibold uppercase tracking-[.16em] text-violet-600">

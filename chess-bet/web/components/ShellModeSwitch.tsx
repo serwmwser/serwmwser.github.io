@@ -4,13 +4,11 @@ import { useEffect, useRef, useState } from "react";
 import { usePathname, useRouter } from "next/navigation";
 import { useApp } from "@/lib/ctx";
 import { ROUTES } from "@/lib/urls";
-import { findAppRoute, isRouteAvailableInShell } from "@/lib/routeRegistry";
-import { isDiaryRoute, normPath, setShellMode, useShellMode, type ShellMode } from "@/lib/shellMode";
+import { isRouteAvailableInShell } from "@/lib/routeRegistry";
+import { normPath, setShellMode, useShellMode, type ShellMode } from "@/lib/shellMode";
 import { SESSION_EVENT, tokenFor } from "@/lib/social";
 
-// Ежедневник открывает и сохранённый раздел внутри рамки Ежедневника (любой зарегистрированный маршрут), и сам /diary/
-const canRestoreInDiary = (value: string) => isDiaryRoute(value) || Boolean(findAppRoute(value));
-
+// Переход в Ежедневник всегда открывает сам ежедневник (/diary/); разделы HiMeet доступны из его рамки
 export default function ShellModeSwitch() {
   const { lang } = useApp();
   const ru = lang === "ru";
@@ -67,7 +65,12 @@ export default function ShellModeSwitch() {
   }, [diaryEnabled, router]);
 
   function choose(mode: ShellMode) {
-    if (mode === activeMode || (mode === "diary" && !diaryEnabled)) return;
+    if (mode === "diary" && !diaryEnabled) return;
+    if (mode === activeMode) {
+      // Повторное нажатие «Ежедневник» из любого раздела открывает сам ежедневник
+      if (mode === "diary" && path !== normPath(ROUTES.diary)) router.push(ROUTES.diary);
+      return;
+    }
 
     const transition = new Event("hm:before-shell-switch", { cancelable: true });
     window.dispatchEvent(transition);
@@ -77,12 +80,12 @@ export default function ShellModeSwitch() {
     try { window.localStorage.setItem(`hm-shell-last-${activeMode}`, current); } catch { /* storage may be unavailable */ }
 
     let target: string = mode === "diary" ? ROUTES.diary : ROUTES.feed;
-    try {
-      const saved = window.localStorage.getItem(`hm-shell-last-${mode}`);
-      if (saved && saved.startsWith("/") && !saved.startsWith("//")) {
-        if (mode === "diary" ? canRestoreInDiary(saved) : isRouteAvailableInShell(saved, "himeet")) target = saved;
-      }
-    } catch { /* storage may be unavailable */ }
+    if (mode === "himeet") {
+      try {
+        const saved = window.localStorage.getItem(`hm-shell-last-${mode}`);
+        if (saved && saved.startsWith("/") && !saved.startsWith("//") && isRouteAvailableInShell(saved, "himeet")) target = saved;
+      } catch { /* storage may be unavailable */ }
+    }
     setShellMode(mode);
     router.push(target);
   }

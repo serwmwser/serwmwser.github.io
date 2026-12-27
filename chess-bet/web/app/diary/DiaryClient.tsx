@@ -1303,10 +1303,7 @@ export default function DiaryClient() {
   if (!signedIn) return (
     <main className="diary-page mx-auto max-w-4xl px-4 py-12">
       <section className="diary-panel mx-auto max-w-xl rounded-3xl border p-8 text-center shadow-sm">
-        <div className="mb-4 text-5xl">📔</div>
-        <p className="text-sm font-semibold uppercase tracking-[.18em] text-violet-600">HiMeet</p>
-        <h1 className="mt-2 text-3xl font-bold">{t.title}</h1>
-        <p className="mt-3 text-sm opacity-70">{t.subtitle}</p>
+        <div className="mb-2 text-5xl">📔</div>
         {addr ? (
           <button onClick={() => signIn().catch(e => setError((e as Error).message))}
             disabled={authBusy} className="mt-6 rounded-xl bg-violet-600 px-6 py-3 font-semibold text-white disabled:opacity-50">
@@ -1330,12 +1327,7 @@ export default function DiaryClient() {
   );
 
   return (
-    <main className="diary-page mx-auto w-full max-w-7xl px-3 pt-6 pb-24 sm:px-6 sm:pt-8 md:pb-8">
-      <header className="mb-6 flex flex-wrap items-end justify-between gap-3">
-        <div><p className="text-xs font-semibold uppercase tracking-[.2em] text-violet-600">HiMeet</p>
-          <h1 className="mt-1 text-3xl font-bold">{t.title}</h1><p className="mt-1 text-sm opacity-70">{t.subtitle}</p></div>
-        <span className="rounded-full border px-3 py-2 text-xs opacity-70">● {t.privateSpace}</span>
-      </header>
+    <main className="diary-page mx-auto w-full max-w-7xl px-3 pt-5 pb-24 sm:px-6 sm:pt-6 md:pb-8">
       <nav aria-label={t.diaryNavigation} className="fixed inset-x-0 bottom-0 z-50 flex justify-around gap-1 border-t bg-white/95 px-1 pb-[env(safe-area-inset-bottom)] pt-2 shadow-lg backdrop-blur dark:bg-slate-950/95 md:static md:mb-5 md:justify-start md:rounded-2xl md:border md:bg-transparent md:p-2 md:shadow-none md:dark:bg-transparent">
         {(["today","notes","calendar","voice","clock","settings"] as DiaryTab[]).map(tab => <button key={tab} type="button" onClick={() => setActiveTab(tab)} aria-current={activeTab === tab ? "page" : undefined}
           className={"flex min-w-0 flex-1 flex-col items-center gap-1 rounded-xl px-1 py-2 text-[10px] font-semibold sm:text-xs md:flex-row md:flex-none md:gap-2 md:px-4 " + (activeTab === tab ? "bg-violet-600 text-white" : "opacity-70 hover:bg-violet-500/10")}>

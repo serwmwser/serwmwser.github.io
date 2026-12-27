@@ -5,8 +5,8 @@ import { usePathname } from "next/navigation";
 import { useActiveAccount } from "thirdweb/react";
 import { useApp } from "@/lib/ctx";
 import { ROUTES } from "@/lib/urls";
-import { MAIN_SECTIONS, NAVIGATION_GROUPS, getVisibleNavigation } from "@/lib/navigation";
-import { findAppRoute } from "@/lib/routeRegistry";
+import { NAVIGATION_GROUPS, getVisibleNavigation } from "@/lib/navigation";
+import { useShellMode } from "@/lib/shellMode";
 import { SESSION_EVENT, tokenFor } from "@/lib/social";
 import { useUnread } from "@/lib/dm";
 import { useAdminInfo } from "./AdminPanel";
@@ -24,10 +24,9 @@ export default function SiteNav() {
   const path = norm(usePathname() || "/");
   const account = useActiveAccount();
   const [token, setToken] = useState("");
-  const [open, setOpen] = useState(false);
   const diaryOn = process.env.NEXT_PUBLIC_FEATURE_DIARY === "true";
-  // В Ежедневнике верхнее меню — одна кнопка «Все разделы в ежедневнике» со всеми девятью разделами
-  const diaryMode = path.startsWith(norm(ROUTES.diary)) || findAppRoute(path)?.group === "diary";
+  // В режиме Ежедневника разделы показывает DiaryFrame (под заголовком), поэтому отдельное верхнее меню не нужно
+  const diaryMode = useShellMode() === "diary";
 
   useEffect(() => {
     const refresh = () => setToken(tokenFor(account?.address));
@@ -35,14 +34,6 @@ export default function SiteNav() {
     window.addEventListener(SESSION_EVENT, refresh);
     return () => window.removeEventListener(SESSION_EVENT, refresh);
   }, [account?.address]);
-
-  useEffect(() => { setOpen(false); }, [path]);
-  useEffect(() => {
-    if (!open) return;
-    const onKey = (e: KeyboardEvent) => { if (e.key === "Escape") setOpen(false); };
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-  }, [open]);
 
   const unread = useUnread(token);
   const adm = useAdminInfo(token);
@@ -69,46 +60,7 @@ export default function SiteNav() {
 
   const selected = groups.find((group) => group.id === activeGroup);
 
-  if (diaryMode) {
-    const sections = MAIN_SECTIONS.filter((group) => !group.featureFlag || diaryOn);
-    return (
-      <nav
-        aria-label={ru ? "Разделы сайта" : "Site sections"}
-        className="hm-site-nav mx-auto w-full max-w-6xl px-3 pt-3 sm:px-5"
-      >
-        <button
-          type="button"
-          onClick={() => setOpen((value) => !value)}
-          aria-expanded={open}
-          aria-controls="hm-diary-sections"
-          className="hm-nav-item hm-nav-item-active !min-h-[44px] w-full !justify-center !gap-2 !px-3 !py-2 !text-xs sm:!text-sm"
-        >
-          <span className="hm-nav-icon !h-6 !w-6 !rounded-lg !text-sm" aria-hidden="true">📔</span>
-          <span className="min-w-0 truncate">{ru ? "Все разделы в ежедневнике" : "All sections in Diary"}</span>
-          <span aria-hidden="true">{open ? "▲" : "▼"}</span>
-          {unread > 0 && <span className="hm-unread-badge">{unread > 99 ? "99+" : unread}</span>}
-        </button>
-        {open && (
-          <ul id="hm-diary-sections" className="mt-2 grid grid-cols-2 gap-2 sm:grid-cols-3">
-            {sections.map((group) => (
-              <li key={group.id} className="min-w-0">
-                <Link
-                  href={group.href}
-                  prefetch={false}
-                  onClick={() => setOpen(false)}
-                  aria-current={group.id === "diary" ? "page" : undefined}
-                  className="hm-nav-item !min-h-[44px] !justify-start !gap-2 !px-2 !py-2 !text-[12px] sm:!text-xs"
-                >
-                  <span className="hm-nav-icon !h-6 !w-6 !rounded-lg !text-sm" aria-hidden="true">{group.icon}</span>
-                  <span className="min-w-0 truncate">{ru ? group.ru : group.en}</span>
-                </Link>
-              </li>
-            ))}
-          </ul>
-        )}
-      </nav>
-    );
-  }
+  if (diaryMode) return null;
 
   return (
     <nav

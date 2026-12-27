@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 
 export const metadata: Metadata = {
   title: "Privacy policy | HiMeet",
-  description: "Read the HiMeet privacy policy: what information is collected, how it is used, and how purchases and account data are handled.",
+  description: "HiMeet Privacy Policy: data we collect, Google OAuth and YouTube API data, how information is used, stored, shared and deleted.",
   alternates: { canonical: "/privacy/" },
   robots: { index: true, follow: true },
 };

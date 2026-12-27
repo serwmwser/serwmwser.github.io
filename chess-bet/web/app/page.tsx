@@ -1,25 +1,12 @@
-"use client";
-
-import { useEffect } from "react";
 import Header from "@/components/Header";
 import SiteNav from "@/components/SiteNav";
 import SiteFooter from "@/components/SiteFooter";
 import WorldPortalHome from "@/components/WorldPortalHome";
 import LocalNavigatorPageClient from "@/components/LocalNavigatorPageClient";
-import { goTo } from "@/lib/nav";
 
+// The public home page always stays available, including for Google OAuth reviewers and search crawlers.
+// App entry remains explicit through /play/ and the navigation links; do not redirect "/" to a gated app route.
 export default function Home() {
-  useEffect(() => {
-    const query = new URLSearchParams(window.location.search);
-    const telegramHash = /tgWebApp(Data|Version|Platform|ThemeParams|StartParam)=/.test(window.location.hash);
-    let entered = false;
-    try { entered = sessionStorage.getItem("hm_gate") === "1"; } catch { /* storage may be unavailable */ }
-    const isWorldServicesAnchor = window.location.hash === "#hm-world-services";
-    if (query.get("landing") !== "1" && !isWorldServicesAnchor && (window.location.search || (window.location.hash && !telegramHash) || entered)) {
-      goTo("/play/" + window.location.search + window.location.hash, { replace: true });
-    }
-  }, []);
-
   return (
     <>
       <Header />

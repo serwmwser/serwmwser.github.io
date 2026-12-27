@@ -16,6 +16,7 @@ import { KINDS, KIND_LABEL, adPlaces, adsError, adsQuery, adsPrices, deleteAd, f
 import { wallets } from "@/components/Header";
 import { payError, useAdPay } from "@/lib/adpay";
 import { EN, RU } from "./content";
+import { AD_LANDINGS } from "@/lib/seoLandingsAds";
 
 type Tab = "list" | "ru" | "new" | "mine";
 const EMPTY: AdFilters = { kind: "", country: "", city: "", q: "" };
@@ -136,6 +137,9 @@ export default function AdsPage() {
             <button type="button" className={chip(filters.kind === "")} onClick={() => apply({ ...filters, kind: "" })}>{ru ? "Все" : "All"}</button>
             {KINDS.map((k) => <button key={k} type="button" className={chip(filters.kind === k)} onClick={() => apply({ ...filters, kind: k })}>{KIND_LABEL[k][ru ? 0 : 1]}</button>)}
           </div>
+          <nav aria-label={ru ? "Разделы объявлений" : "Classifieds sections"} className="flex flex-wrap gap-x-3 gap-y-1 text-xs opacity-80">
+            {AD_LANDINGS.map((l) => <Link key={l.slug} href={`/ads/${l.slug}/`} className="underline underline-offset-2">{ru ? l.ru.name : l.en.name}</Link>)}
+          </nav>
           <section className="hm-ads-filters card grid grid-cols-2 sm:grid-cols-4 gap-3" aria-label={ru ? "Фильтры" : "Filters"}>
             <label className="text-xs flex flex-col gap-1">{ru ? "Страна" : "Country"}
               <select className={inp} value={filters.country.toLowerCase()} onChange={(e) => apply({ ...filters, country: e.target.value, city: "" })}>

@@ -3080,3 +3080,22 @@ VK_CLIENT_SECRET=...
 - Переходы по-прежнему client-side (`next/link` / `router.push`), `SoftNav` при активном звонке ведёт внутренние ссылки через `router.push`, `YandexAds` не перезагружает страницу при `callsInProgress()`.
 
 **Проверки:** `npm run typecheck` в `chess-bet/web` — без ошибок; живой Chromium 390×844 на `himeet.online` после деплоя — см. статус ниже. Реальный звонок между двумя устройствами с переходом в Ежедневник остаётся к проверке пользователем (в облачном workspace нет второго устройства и микрофона).
+
+### 13.115. SEO-лендинги объявлений и услуг внедрены; промпт по SEO записан — 27.12.2026
+
+**Ответ на запрос пользователя (TASK-36, EVENT 7):** «напиши промпт по SEO и воплоти его в жизнь» + разместить актуальные запросы всех языков, продвигать объявления и услуги. Промпт полностью записан в `docs/seo-semantic-core.md` (раздел 1) и является рабочим заданием для дальнейших SEO-итераций; там же — таблица реализованных страниц с запросами и backlog.
+
+**Что сделано в коде (`chess-bet/web`):**
+- `lib/seoLandings.ts` — тип лендинга, `SITE`, хелпер `landingJsonLd()` (CollectionPage + BreadcrumbList + FAQPage, `inLanguage: ["ru","en"]`).
+- `lib/seoLandingsAds.ts` — 5 лендингов объявлений: `/ads/sale/`, `/ads/buy/`, `/ads/rent/`, `/ads/job/`, `/ads/service/` (уникальные RU/EN title, description, intro, блоки, FAQ, запросы).
+- `lib/seoLandingsServices.ts` — 6 лендингов услуг: `/services/design/`, `/services/development/`, `/services/texts-translation/`, `/services/marketing/`, `/services/video-audio/`, `/services/consulting/`; категория совпадает с `CATS` биржи.
+- `components/SeoLandingPage.tsx` — общий вид лендинга: текст, до 6 живых карточек с API, FAQ, перелинковка с соседними лендингами и хабом, CTA в приложение (фильтр раздела).
+- `app/ads/[kind]/page.tsx`, `app/services/[category]/page.tsx` — статические страницы (`dynamicParams = false`, `generateStaticParams`), `generateMetadata` (canonical, OpenGraph, Twitter), JSON-LD.
+- `app/services/page.tsx` — поддержан параметр `?category=<категория>` (фильтр в `/api/services/list`) и чипы категорий, ссылки на SEO-лендинги.
+- `app/ads/page.tsx` — ссылки на лендинги разделов объявлений.
+- `public/sitemap.xml` — добавлены все 11 новых URL (`lastmod` 2026-12-27), всего 68 URL.
+- `docs/seo-semantic-core.md` — переписан с устаревшего Chess Bet / Rook Club на HiMeet: промпт, карта 13 страниц, backlog (города/категории только при реальных объявлениях), еженедельный цикл измерения. Устаревшая часть обновляется по мере появления спроса в Search Console/Яндекс/Bing.
+
+**Что НЕ делается (правила §13.113.1):** массовые страницы городов/категорий без активных объявлений, дверные страницы и переспам; страновые и узкокатегорийные лендинги попадают в backlog и создаются при реальных предложениях.
+
+**Проверки:** `npm run typecheck` — без ошибок; `sitemap.xml` валиден (68 URL); после деплоя — проверить 200 OK, canonical и JSON-LD новых URL, отправить sitemap в Search Console и IndexNow (`scripts/indexnow.mjs`).

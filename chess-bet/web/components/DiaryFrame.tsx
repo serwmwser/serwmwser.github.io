@@ -4,7 +4,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useApp } from "@/lib/ctx";
 import { MAIN_SECTIONS } from "@/lib/navigation";
-import { normPath, useShellMode } from "@/lib/shellMode";
+import { normPath } from "@/lib/shellMode";
 import { ROUTES } from "@/lib/urls";
 import { hrefForAppRoute } from "@/lib/routeRegistry";
 import ru from "@/lib/diary/i18n/ru.json";
@@ -13,18 +13,18 @@ import en from "@/lib/diary/i18n/en.json";
 const diaryEnabled = process.env.NEXT_PUBLIC_FEATURE_DIARY === "true";
 
 /**
- * Рамка Ежедневника вокруг всего сайта, пока включён режим «Ежедневник»:
+ * Постоянная рамка Ежедневника вокруг всего сайта:
  * заголовок, подпись и сразу под ними разделы HiMeet (HiMeet Мир первым, без Главной и без Ежедневника).
- * Живёт в корневом layout и переживает любые переходы (client-side), поэтому разделы не исчезают из Ежедневника.
+ * Рисуется на каждой странице, в том числе в «режиме HiMeet»: разделы не исчезают из Ежедневника никогда,
+ * а сам HiMeet открывается внутри неё. Живёт в корневом layout и переживает client-side переходы.
  */
 export default function DiaryFrame({ children }: { children: React.ReactNode }) {
-  const mode = useShellMode();
   const path = normPath(usePathname() || "/");
   const { lang } = useApp();
   const isRu = lang === "ru";
   const t = isRu ? ru : en;
 
-  if (mode !== "diary") return <>{children}</>;
+  if (!diaryEnabled) return <>{children}</>;
 
   const sections = MAIN_SECTIONS.filter((group) => !group.featureFlag || diaryEnabled);
   const diaryPath = normPath(ROUTES.diary);

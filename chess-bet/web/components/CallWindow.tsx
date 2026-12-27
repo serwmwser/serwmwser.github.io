@@ -5,7 +5,7 @@ import { usePathname } from "next/navigation";
 import { useApp } from "@/lib/ctx";
 import { AUTO_OFF, SESSION_EVENT, useSocial } from "@/lib/social";
 import {
-  acceptCall, callError, callUser, canSwitchCallSpeaker, clearCallError, declineCall, fmtSecs,
+  acceptCall, callError, callsInProgress, callUser, canSwitchCallSpeaker, clearCallError, declineCall, fmtSecs,
   getMissedCalls, markMissedCallSeen, hangup, setCallVolume, setCallSpeaker, startCalls,
   stopCalls, toggleCam, toggleMute, useCallState, getCallState, type MissedCall
 } from "@/lib/calls";
@@ -216,7 +216,8 @@ export default function CallWindow() {
     }
   }, [c.ended, ru, toast]);
 
-  if (!token) return null;
+  // Идущий звонок важнее временно пустого токена: окно и соединение не пропадают при переходах
+  if (!token && !callsInProgress()) return null;
 
   if (!c.peer || !["incoming", "calling", "connecting", "active"].includes(c.status)) {
     const missedShown = missedCalls.filter((item) => !item.seen && Date.now() - item.created < 24 * 3600 * 1000);

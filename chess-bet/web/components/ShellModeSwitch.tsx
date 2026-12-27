@@ -5,10 +5,10 @@ import { usePathname, useRouter } from "next/navigation";
 import { useApp } from "@/lib/ctx";
 import { ROUTES } from "@/lib/urls";
 import { isRouteAvailableInShell } from "@/lib/routeRegistry";
-import { normPath, setShellMode, useShellMode, type ShellMode } from "@/lib/shellMode";
+import { normPath, setShellMode, type ShellMode } from "@/lib/shellMode";
 import { SESSION_EVENT, tokenFor } from "@/lib/social";
 
-// Переход в Ежедневник всегда открывает сам ежедневник (/diary/); разделы HiMeet доступны из его рамки
+// Рамка Ежедневника постоянная; кнопки переключателя — быстрые переходы внутри неё: «HiMeet» открывает HiMeet, «Ежедневник» — сам ежедневник
 export default function ShellModeSwitch() {
   const { lang } = useApp();
   const ru = lang === "ru";
@@ -16,7 +16,8 @@ export default function ShellModeSwitch() {
   const path = normPath(pathname);
   const router = useRouter();
   const diaryEnabled = process.env.NEXT_PUBLIC_FEATURE_DIARY === "true";
-  const activeMode: ShellMode = useShellMode();
+  // Рамка Ежедневника теперь постоянная, поэтому активная кнопка определяется текущей страницей, а не сохранённым когда-то режимом
+  const activeMode: ShellMode = path === normPath(ROUTES.diary) ? "diary" : "himeet";
   const [startMode, setStartMode] = useState<ShellMode>("himeet");
   const [ready, setReady] = useState(false);
   const checkedStart = useRef(false);

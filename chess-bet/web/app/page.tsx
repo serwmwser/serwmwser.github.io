@@ -6,6 +6,7 @@ import SiteNav from "@/components/SiteNav";
 import SiteFooter from "@/components/SiteFooter";
 import WorldPortalHome from "@/components/WorldPortalHome";
 import LocalNavigatorPageClient from "@/components/LocalNavigatorPageClient";
+import { goTo } from "@/lib/nav";
 
 export default function Home() {
   useEffect(() => {
@@ -15,7 +16,7 @@ export default function Home() {
     try { entered = sessionStorage.getItem("hm_gate") === "1"; } catch { /* storage may be unavailable */ }
     const isWorldServicesAnchor = window.location.hash === "#hm-world-services";
     if (query.get("landing") !== "1" && !isWorldServicesAnchor && (window.location.search || (window.location.hash && !telegramHash) || entered)) {
-      window.location.replace("/play/" + window.location.search + window.location.hash);
+      goTo("/play/" + window.location.search + window.location.hash, { replace: true });
     }
   }, []);
 

@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { API_URL } from "./config";
 import { addMyRoom, roomLink } from "./room";
+import { goTo } from "./nav";
 
 export type TourStatus = "upcoming" | "running" | "finishing" | "finished" | "cancelled";
 export type TourInfo = {
@@ -45,7 +46,7 @@ export const pingTournament = (id: string, token: string) =>
 export function enterRoom(c: Current) {
   try { localStorage.setItem("cb_room_" + c.room, c.token); } catch { /* хранилище недоступно */ }
   addMyRoom(c.room, c.color);
-  location.href = roomLink(c.room);
+  goTo(roomLink(c.room));
 }
 
 /** Понятный текст ошибки сервера */

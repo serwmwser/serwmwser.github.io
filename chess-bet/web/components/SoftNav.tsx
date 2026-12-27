@@ -17,14 +17,20 @@ export default function SoftNav() {
   const router = useRouter();
 
   useEffect(() => {
-    setNavigator((url) => {
+    setNavigator((url, opts) => {
       try {
         const u = new URL(url, window.location.href);
-        if (u.origin === window.location.origin) { router.push(routerPath(u)); return; }
+        if (u.origin === window.location.origin) {
+          if (opts?.replace) router.replace(routerPath(u)); else router.push(routerPath(u));
+          return;
+        }
       } catch { /* обычный переход ниже */ }
-      window.location.assign(url);
+      if (opts?.replace) window.location.replace(url); else window.location.assign(url);
     });
 
+    // Обычные <a href> внутри приложения — без перезагрузки страницы (она оборвала бы звонок).
+    // Слушаем последними (window, всплытие): обработчики страницы уже успели сказать своё слово
+    // (например, подтверждение в Ежедневнике), а <Link> перехватывает ссылки сам.
     const onClick = (e: MouseEvent) => {
       if (e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
       if (!inCall()) return;
@@ -39,10 +45,10 @@ export default function SoftNav() {
       e.preventDefault();
       router.push(routerPath(u));
     };
-    document.addEventListener("click", onClick);
+    window.addEventListener("click", onClick);
     return () => {
       setNavigator(null);
-      document.removeEventListener("click", onClick);
+      window.removeEventListener("click", onClick);
     };
   }, [router]);
 

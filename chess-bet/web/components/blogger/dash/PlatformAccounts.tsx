@@ -128,6 +128,14 @@ export default function PlatformAccounts() {
                   <a href={hrefForAppRoute("blogger-publish")} className="font-semibold underline">{ru ? "Открыть студию" : "Open the studio"}</a>
                 </p>
               )}
+              {p.id === "youtube" && !p.connected && (
+                <p className="rounded-xl border border-violet-500/30 bg-violet-500/5 p-3 text-xs leading-relaxed">
+                  {ru
+                    ? <>Тестовый режим: чтобы подключить YouTube-канал, напишите владельцу HiMeet в личные сообщения — <a href="https://himeet.online/u/?name=bankir" target="_blank" rel="noopener noreferrer" className="font-semibold underline">himeet.online/u/?name=bankir</a> — и пришлите адрес своего Google-аккаунта (email). Владелец добавит вас в тестовые пользователи и подключит канал в тестовом режиме.</>
+                    : <>Test mode: to connect a YouTube channel, send a direct message to the HiMeet owner at <a href="https://himeet.online/u/?name=bankir" target="_blank" rel="noopener noreferrer" className="font-semibold underline">himeet.online/u/?name=bankir</a> with the email address of your Google account. The owner will add you as a test user and connect the channel in test mode.</>}
+                </p>
+              )}
+
               {p.kind !== "unsupported" && !p.configured && (
                 <p className="text-xs leading-relaxed opacity-70">{ru ? "Площадка ещё не подключена администратором HiMeet (нужны ключи приложения площадки на сервере)." : "Not enabled by the HiMeet admin yet (the platform's app keys are needed on the server)."}</p>
               )}

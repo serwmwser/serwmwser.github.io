@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useSyncExternalStore } from "react";
+import { useEffect, useState, useSyncExternalStore } from "react";
 import { usePathname } from "next/navigation";
 import { ROUTES } from "@/lib/urls";
 
@@ -14,6 +14,7 @@ export type ShellMode = "himeet" | "diary";
 const MODE_KEY = "hm-shell-mode";
 const START_KEY = "hm-shell-start-mode";
 const EVENT = "hm-shell-mode";
+const diaryEnabled = process.env.NEXT_PUBLIC_FEATURE_DIARY === "true";
 let memory: ShellMode | null = null;
 
 export const normPath = (value: string) => {
@@ -55,11 +56,16 @@ function subscribe(onChange: () => void) {
 export function useShellMode(): ShellMode {
   const pathname = usePathname() || "/";
   const fromStore = useSyncExternalStore(subscribe, storedMode, () => null);
+  const [hydrated, setHydrated] = useState(false);
   const onDiary = isDiaryRoute(pathname);
+  useEffect(() => { setHydrated(true); }, []);
   // Открытый /diary/… всегда включает оболочку Ежедневника, не дожидаясь хранилища: так рамка есть уже в первом кадре
   useEffect(() => {
     if (onDiary && storedMode() !== "diary") setShellMode("diary");
   }, [onDiary]);
   if (onDiary) return "diary";
-  return fromStore ?? "himeet";
+  if (fromStore) return fromStore;
+  // Режим нигде не выбран: до гидратации — «himeet» (как в статическом HTML), после — оболочка Ежедневника по умолчанию,
+  // чтобы разделы HiMeet оставались в ежедневнике на любой странице, даже открытой напрямую или в новой вкладке
+  return hydrated && diaryEnabled ? "diary" : "himeet";
 }

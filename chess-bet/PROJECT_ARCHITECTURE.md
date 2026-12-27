@@ -3099,3 +3099,22 @@ VK_CLIENT_SECRET=...
 **Что НЕ делается (правила §13.113.1):** массовые страницы городов/категорий без активных объявлений, дверные страницы и переспам; страновые и узкокатегорийные лендинги попадают в backlog и создаются при реальных предложениях.
 
 **Проверки:** `npm run typecheck` — без ошибок; `sitemap.xml` валиден (68 URL); после деплоя — проверить 200 OK, canonical и JSON-LD новых URL, отправить sitemap в Search Console и IndexNow (`scripts/indexnow.mjs`).
+
+### 13.116. SEO волна 2: русские версии 11 лендингов, публичный лендинг ежедневника, перелинковка и noindex дублей — 27.12.2026
+
+**Запрос пользователя (TASK-36, EVENT 47):** русские title/description и hreflang для 11 лендингов, публичная SEO-страница ежедневника (сейчас `/diary/` закрыт `noindex`), перелинковка футера на все лендинги, `noindex` для `/landing/variant-chess.html` и `variant-diary.html`.
+
+**Что сделано в коде (`chess-bet/web`):**
+- `lib/seoLandings.ts` — `landingJsonLd({..., lang})`: при заданном языке `inLanguage` содержит один язык, а не `["ru","en"]`.
+- `components/SeoLandingPage.tsx` — свойство `locale: "ru" | "en"` (язык берётся из URL, а не из настроек браузера, поэтому пререндер верный); ссылка-переключатель языка `hreflang` (EN ↔ RU) в хлебных крошках.
+- `lib/seoLandingsAds.ts`, `lib/seoLandingsServices.ts` — русские и английские поля `l.ru` / `l.en` для всех 11 лендингов.
+- `app/ads/[kind]/page.tsx`, `app/services/[category]/page.tsx` — английские версии: `alternates.languages { en, ru: /ru<path>, x-default }`, `locale="en"`, `lang: "en"` в JSON-LD.
+- `app/ru/ads/[kind]/page.tsx`, `app/ru/services/[category]/page.tsx` — новые русские версии `/ru/ads/<slug>/` и `/ru/services/<slug>/` с русскими title/description/JSON-LD (`lang: "ru"`).
+- `app/online-diary/content.ts`, `components/OnlineDiary.tsx`, `app/online-diary/page.tsx`, `app/ru/online-diary/page.tsx` — публичный SEO-лендинг ежедневника: «Ежедневник онлайн: планировщик дня, задачи, заметки и 12 сфер жизни» (RU) и EN-версия, FAQ + BreadcrumbList + CollectionPage JSON-LD, CTA «Открыть ежедневник» → `/diary/`, hreflang `ru`/`en`/`x-default`. Факты о возможностях сверены с `lib/diary/i18n/ru.json` и `app/diary/DiaryClient.tsx` (хранение на сервере через `/api/diary/*`).
+- `components/SiteFooter.tsx` — блок «Объявления и услуги» со ссылками на все 11 лендингов и `/online-diary/` на каждой странице.
+- `components/SeoPage.tsx` — необязательные `altHref`/`altLabel` для переключателя языка; ежедневник добавлен в `relatedLinks`.
+- `public/landing/variant-chess.html`, `public/landing/variant-diary.html` — `<meta name="robots" content="noindex, follow">`; оба URL удалены из `public/sitemap.xml`.
+- `public/sitemap.xml` — добавлены `/online-diary/`, `/ru/online-diary/`, 5 `/ru/ads/...`, 6 `/ru/services/...`; всего 79 URL, дублей нет.
+- `docs/seo-semantic-core.md` — раздел «Русские версии и ежедневник».
+
+**Проверки:** `npm run typecheck` в `chess-bet/web` — без ошибок; `sitemap.xml` — валидный XML, 79 URL, дублей нет; в variant-файлах `noindex, follow`; после деплоя — 200 OK и мета-теги новых URL.

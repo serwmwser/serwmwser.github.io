@@ -24,7 +24,13 @@ export default function SiteFooter() {
   const ru = lang === "ru";
   const tx = (l: L) => (ru ? l[0] : l[1]);
   return (
-    <footer className="hm-footer mx-auto w-full max-w-6xl px-4 pb-12 pt-6">
+    <>
+      <p className="mx-auto w-full max-w-6xl px-4 pt-4 text-center text-xs leading-5 opacity-75 sm:text-sm sm:leading-6">
+        {ru
+          ? "HiMeet не создаёт и не распространяет сгенерированные ИИ изображения интимного характера без согласия человека (AI NCII), не использует Google API для таких целей и запрещает подобный контент."
+          : "HiMeet does not create or distribute AI-generated non-consensual intimate imagery (AI NCII), does not use Google APIs for such purposes and prohibits such content."}
+      </p>
+      <footer className="hm-footer mx-auto w-full max-w-6xl px-4 pb-12 pt-6">
       <div className="grid grid-cols-2 gap-6 border-t border-black/10 dark:border-white/10 pt-8 sm:grid-cols-4">
         {FOOT.map((c) => (
           <nav key={c.title[0]} aria-label={tx(c.title)} className="space-y-2 text-sm">
@@ -49,5 +55,6 @@ export default function SiteFooter() {
       <div className="mt-6 flex justify-center"><LanguagePicker /></div>
       <p className="mt-2 text-center text-xs opacity-50">© {new Date().getFullYear()} HiMeet</p>
     </footer>
+    </>
   );
 }

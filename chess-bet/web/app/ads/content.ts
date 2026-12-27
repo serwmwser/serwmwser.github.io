@@ -27,7 +27,7 @@ export const RU: AdsText = {
     p: [
       "Ищите объявления по стране и городу: товары для дома, электронику, транспорт, жильё, вакансии и услуги. Каталог подходит как для повседневных покупок рядом с домом, так и для поиска вариантов в другой стране при переезде, путешествии или удалённой работе.",
       "Покупатель и продавец общаются в чате сайта на разных языках: сообщения можно перевести одним нажатием. Телефоны, ссылки и внешние мессенджеры в объявлениях запрещены, это защищает от мошенников.",
-      "Доска входит в сообщество Rook Club: у продавца есть профиль, уровень и история на сайте, а при сомнениях можно позвонить в голосовом звонке из профиля.",
+      "Доска входит в сообщество HiMeet: у продавца есть профиль, уровень и история на сайте, а при сомнениях можно позвонить в голосовом звонке из профиля.",
     ],
   },
   stepsH: "Как это работает",
@@ -78,7 +78,7 @@ export const EN: AdsText = {
     p: [
       "Search listings by country and city: from household items and electronics to vehicles, housing, jobs and services. The classifieds are useful for everyday local purchases as well as finding options abroad when moving, travelling or working remotely.",
       "Buyers and sellers talk in the site chat in different languages: messages can be translated with one tap. Phone numbers, links and external messengers are not allowed in ads, which protects you from scammers.",
-      "The board is part of the Rook Club community: sellers have a profile, a level and a history on the site, and if in doubt you can make a voice call from the profile.",
+      "The board is part of the HiMeet community: sellers have a profile, a level and a history on the site, and if in doubt you can make a voice call from the profile.",
     ],
   },
   stepsH: "How it works",

@@ -30,7 +30,7 @@ export default function ChatPanel({ token, addr, busy, signIn, peer, initial }: 
   const [nick, setNick] = useState("");
   const [matches, setMatches] = useState<{ name: string; avatar: string; bio: string }[] | null>(null);
   const [searching, setSearching] = useState(false);
-  const [draft, setDraft] = useState(() => takeShareDraft()); // ссылка, которой делятся через «В Rook Club»
+  const [draft, setDraft] = useState(() => takeShareDraft()); // ссылка, которой делятся через «В HiMeet»
   const listMode = !peer;
   const [contacts, setContacts] = useState<Contact[]>([]);
 

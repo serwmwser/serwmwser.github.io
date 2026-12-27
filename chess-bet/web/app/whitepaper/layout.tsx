@@ -17,7 +17,7 @@ const JSON_LD = JSON.stringify({
   "@context": "https://schema.org",
   "@graph": [
     { "@type": "WebPage", "@id": SITE + "/whitepaper/#page", url: SITE + "/whitepaper/", name: TITLE, description: DESC, isPartOf: { "@id": SITE + "/#site" }, inLanguage: "en", dateModified: "2026-11-30" },
-    { "@type": "TechArticle", "@id": SITE + "/whitepaper/#app", headline: "HiMeet (Rook Club): Whitepaper", url: SITE + "/whitepaper/#app", inLanguage: "en", dateModified: "2026-11-30", author: { "@id": SITE + "/#org" }, publisher: { "@id": SITE + "/#org" } },
+    { "@type": "TechArticle", "@id": SITE + "/whitepaper/#app", headline: "HiMeet: Whitepaper", url: SITE + "/whitepaper/#app", inLanguage: "en", dateModified: "2026-11-30", author: { "@id": SITE + "/#org" }, publisher: { "@id": SITE + "/#org" } },
     { "@type": "TechArticle", "@id": SITE + "/whitepaper/#token", headline: "TCH (ChessTalk Token): Whitepaper", url: SITE + "/whitepaper/#token", inLanguage: "en", dateModified: "2026-11-30", author: { "@id": SITE + "/#org" }, publisher: { "@id": SITE + "/#org" } },
     { "@type": "BreadcrumbList", itemListElement: [
       { "@type": "ListItem", position: 1, name: "HiMeet", item: SITE + "/" },

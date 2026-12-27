@@ -6,7 +6,7 @@ import { goTo } from "@/lib/nav";
 import { setShareDraft, shareNets } from "@/lib/shareNets";
 import NetBadge from "./NetBadge";
 
-/** Кнопки отправки ссылки (приглашение, игра, реферальная ссылка): системное меню телефона, Rook Club, копирование с отметкой «Скопировано» и значки соцсетей. */
+/** Кнопки отправки ссылки (приглашение, игра, реферальная ссылка): системное меню телефона, HiMeet, копирование с отметкой «Скопировано» и значки соцсетей. */
 export default function Share({ url, text }: { url: string; text: string }) {
   const { t, toast, lang } = useApp();
   const ru = lang === "ru";
@@ -37,7 +37,7 @@ export default function Share({ url, text }: { url: string; text: string }) {
         {native && (
           <button type="button" className={pill + " chip-on"} onClick={() => navigator.share({ title: "HiMeet", text, url }).catch(() => {})}>{t("share")}</button>
         )}
-        <button type="button" className={pill} onClick={inApp}>♜ {ru ? "В Rook Club" : "Rook Club"}</button>
+        <button type="button" className={pill} onClick={inApp}>♜ {ru ? "В HiMeet" : "HiMeet"}</button>
         <button type="button" className={pill} onClick={copy} aria-live="polite">{copied ? "✓ " + (ru ? "Скопировано" : "Copied") : "🔗 " + t("copyLink")}</button>
       </div>
       <div className="flex flex-wrap items-center gap-2" role="group" aria-label={ru ? "Поделиться в соцсетях" : "Share on social networks"}>

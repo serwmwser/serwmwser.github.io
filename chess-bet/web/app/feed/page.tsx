@@ -36,7 +36,7 @@ export default function FeedPage() {
   return (
     <PageShell
       title={ru ? "Лента" : "Feed"}
-      intro={ru ? "Rook Club: свежие посты любителей шахмат, крипты и NFT и посты тех, на кого вы подписаны." : "Rook Club: the latest posts from chess, crypto and NFT fans, and from the people you follow."}
+      intro={ru ? "HiMeet: свежие посты любителей шахмат, крипты и NFT и посты тех, на кого вы подписаны." : "HiMeet: the latest posts from chess, crypto and NFT fans, and from the people you follow."}
     >
       <div className="hm-feed-toolbar flex items-center gap-2">
         <button type="button" onClick={() => setTab("all")} aria-pressed={tab === "all"} className={tab === "all" ? "btn btn-primary !py-2" : "btn btn-ghost !py-2"}>{ru ? "Все" : "Latest"}</button>

@@ -7,7 +7,7 @@ import { goTo } from "@/lib/nav";
 import { setShareDraft, shareNets } from "@/lib/shareNets";
 import NetBadge from "./NetBadge";
 
-/** Кнопка «Поделиться»: открывает окно (снизу на телефоне) со ссылкой, копированием, Rook Club, системным меню и значками соцсетей */
+/** Кнопка «Поделиться»: открывает окно (снизу на телефоне) со ссылкой, копированием, HiMeet, системным меню и значками соцсетей */
 export default function ShareMenu({ url, text, label, className }: { url: string; text: string; label?: string; className?: string }) {
   const { lang, toast } = useApp();
   const ru = lang === "ru";
@@ -36,7 +36,7 @@ export default function ShareMenu({ url, text, label, className }: { url: string
     timer.current = setTimeout(() => setCopied(false), 2000);
   };
   const native = async () => {
-    try { await navigator.share({ title: "Rook Club", text, url }); } catch { /* окно закрыли */ }
+    try { await navigator.share({ title: "HiMeet", text, url }); } catch { /* окно закрыли */ }
     setOpen(false);
   };
 
@@ -60,7 +60,7 @@ export default function ShareMenu({ url, text, label, className }: { url: string
               <button type="button" className="chip chip-on shrink-0" onClick={copy} aria-live="polite">{copied ? "✓ " + (ru ? "Готово" : "Done") : ru ? "Копировать" : "Copy"}</button>
             </div>
             <div className="grid grid-cols-4 gap-2">
-              <button type="button" className={tile} onClick={inApp}><NetBadge glyph="♜" color="#7C3AED" size={44} />{ru ? "Rook Club" : "Rook Club"}</button>
+              <button type="button" className={tile} onClick={inApp}><NetBadge glyph="♜" color="#7C3AED" size={44} />{ru ? "HiMeet" : "HiMeet"}</button>
               {canNative && <button type="button" className={tile} onClick={native}><NetBadge glyph="⋯" color="#0EA5E9" size={44} />{ru ? "Приложения" : "Apps"}</button>}
               {shareNets(url, text).map((n) => (
                 <a key={n.name} className={tile} href={n.href} target="_blank" rel="noopener noreferrer" onClick={() => setOpen(false)}>

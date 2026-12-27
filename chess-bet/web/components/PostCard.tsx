@@ -48,7 +48,7 @@ export default function PostCard({ post, token, myName, onGone }: { post: SPost;
   const pics = post.media.filter((m) => !isMediaVideo(m));
   const embed = post.link ? videoEmbed(post.link) : null;
   const link = absoluteUrl(postUrl(post.id));
-  const shareText = (text ? text.slice(0, 100) + (text.length > 100 ? "…" : "") + " — " : "") + "Rook Club";
+  const shareText = (text ? text.slice(0, 100) + (text.length > 100 ? "…" : "") + " — " : "") + "HiMeet";
 
   const toggleTranslation = async () => {
     if (translating) return;

@@ -1,10 +1,10 @@
-# HiMeet (Rook Club): full description for AI assistants
+# HiMeet: full description for AI assistants
 
 HiMeet is an international platform where authors open paid communities and sell courses, books and services, people post free worldwide classifieds, and everyone chats across languages (chat and ads are translated into the reader's language). It also has a social network with a feed, calls, free 18+ dating and, for downtime, online chess with optional USDC stakes on the Polygon network. Website: https://himeet.online/ . Short version: https://himeet.online/llms.txt . Contact: chessgrokearn@gmail.com . For adults only (18+).
 
 ## One-paragraph summary
 
-HiMeet combines in one account: (1) paid communities and a shop for authors, with membership plans and partner links; (2) international classifieds for sale, wanted, rent, jobs and services in any country and city, with a seller chat and one-tap translation; (3) a social network called Rook Club with profiles, posts, a feed, comments, followers, private and voice messages, calls; (4) free 18+ dating; (5) games for downtime: chess against a bot, a friend or other players (optionally with USDC stakes held by a smart contract on Polygon), puzzles, free tournaments and chess NFTs. Earnings of authors and sellers are not guaranteed.
+HiMeet combines in one account: (1) paid communities and a shop for authors, with membership plans and partner links; (2) international classifieds for sale, wanted, rent, jobs and services in any country and city, with a seller chat and one-tap translation; (3) the HiMeet social network with profiles, posts, a feed, comments, followers, private and voice messages, calls; (4) free 18+ dating; (5) games for downtime: chess against a bot, a friend or other players (optionally with USDC stakes held by a smart contract on Polygon), puzzles, free tournaments and chess NFTs. Earnings of authors and sellers are not guaranteed.
 
 ## 0. Paid communities and shop (the main way to earn on HiMeet)
 
@@ -18,7 +18,7 @@ Page: https://himeet.online/communities/ . Create a community: https://himeet.on
 - Chat and ads are translated into the reader's language, so members and customers from different countries can talk to each other.
 - Income is not guaranteed and depends on the author and the audience. Prices and fees can change; the current terms are shown in the creator dashboard.
 
-## 1. Social network (Rook Club)
+## 1. Social network
 
 - Public profile for every user, posts with photos, a feed, comments, followers.
 - Private messages and voice messages. Messages are stored on the server and are not end-to-end encrypted. Never send a secret recovery phrase, private key or password in a message.
@@ -103,7 +103,7 @@ The interface is available in English, German, French, Spanish, Portuguese, Chin
 
 ## Краткое описание на русском
 
-HiMeet (Rook Club) это международная платформа, где авторы открывают платные сообщества и продают курсы, книги и услуги, люди размещают бесплатные объявления по всему миру, а общение идёт на любых языках: чат и объявления переводятся на язык читателя. Есть лента, звонки, знакомства 18+ и шахматы для отдыха (по желанию со ставками в USDC в сети Polygon, ставку можно потерять). Первое объявление бесплатно, дальше 1 USDC за 30 дней. Доход авторов и продавцов не гарантируется. Только для взрослых (18+). Связь: chessgrokearn@gmail.com
+HiMeet это международная платформа, где авторы открывают платные сообщества и продают курсы, книги и услуги, люди размещают бесплатные объявления по всему миру, а общение идёт на любых языках: чат и объявления переводятся на язык читателя. Есть лента, звонки, знакомства 18+ и шахматы для отдыха (по желанию со ставками в USDC в сети Polygon, ставку можно потерять). Первое объявление бесплатно, дальше 1 USDC за 30 дней. Доход авторов и продавцов не гарантируется. Только для взрослых (18+). Связь: chessgrokearn@gmail.com
 
 Токен TCH (ChessTalk Token) внутренний токен HiMeet на Polygon, выпущен 8 ноября 2026 (0x14818b99E86fD4654Cb55BE57367d1BfaA2b0F82), токены за звонки, бесплатные партии и посты начисляются в профиле (вывод на кошелёк включается поэтапно), на биржах не торгуется: эмиссия 888 888 888 TCH фиксированная, награды за звонки и активность выдаются постепенно из резерва (58%), тратятся на платные опции с частичным сжиганием. Это не инвестиция, цена не гарантируется, контракты не проходили независимый аудит. Страница: https://himeet.online/token/
 

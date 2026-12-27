@@ -4,7 +4,7 @@ export type Content = { title: string; intro: string; crumb: string; groups: Gro
 
 export const EN: Content = {
   title: "HiMeet FAQ: Stakes, Fees, Safety and Fair Play",
-  intro: "Short answers to the most common questions about HiMeet: how USDC stakes work, the fee, payouts, age limits, fair play, chess NFTs and the Rook Club community.",
+  intro: "Short answers to the most common questions about HiMeet: how USDC stakes work, the fee, payouts, age limits, fair play, chess NFTs and community features.",
   crumb: "FAQ",
   cta: "Play chess now",
   chess: "Practise for free",
@@ -42,7 +42,7 @@ export const EN: Content = {
       ["Can I sell it?", "NFTs are standard ERC-721 tokens with 5% creator royalties, so they can be listed on marketplaces such as OpenSea. An NFT is a collectible and does not promise any profit."],
     ] },
     { h: "Classifieds and translation", items: [
-      ["What are HiMeet classifieds?", "A free-to-start international classifieds board in the Rook Club community: for sale, wanted, rent, jobs and services in any country and city, with photos and a seller chat."],
+      ["What are HiMeet classifieds?", "A free-to-start international classifieds board on HiMeet: for sale, wanted, rent, jobs and services in any country and city, with photos and a seller chat."],
       ["Are ads and chats translated?", "Yes. Ads and chat messages can be translated into your language with one tap, so a buyer and a seller who speak different languages can understand each other. Translation is automatic, available to signed-in users with fair-use limits, and may contain mistakes."],
       ["Is posting an ad free?", "Your first ad is free, plus one more free ad for every invited friend who starts using the site. After that an ad costs 1 USDC for 30 days. Renewal costs 1 USDC and top placement costs 3 USDC for 7 days. You pay by sending USDC on Polygon from your wallet."],
       ["Can I put my phone number or a link in an ad?", "No. Links, phone numbers and contacts are not allowed in ads: use the site chat. This protects buyers and sellers from fraud."],
@@ -54,8 +54,8 @@ export const EN: Content = {
       ["Can I withdraw TCH tokens?", "Yes, from 1 TCH, once withdrawals are enabled for your account: open the TCH tab in your profile and press Withdraw. The tokens are sent to the wallet you are signed in with, and you pay the network fee (a little POL). Daily limits apply and income is not guaranteed."],
       ["What is forbidden?", "Fake activity, fake accounts, self-invitation and spam. Such rewards are cancelled and the account may be blocked."],
     ] },
-    { h: "Rook Club community", items: [
-      ["What is Rook Club?", "Rook Club is the community of HiMeet for chess, crypto and NFT fans. You get a public profile, posts with photos, a feed, comments, private messages and voice messages."],
+    { h: "HiMeet community", items: [
+      ["What is HiMeet?", "HiMeet is a community for chess, crypto and NFT fans. You get a public profile, posts with photos, a feed, comments, private messages and voice messages."],
       ["Are private messages encrypted?", "No. Messages are stored on the server and are not end-to-end encrypted. Never send your secret phrase, private keys or passwords in a message."],
       ["Can I earn by inviting friends?", "There is a referral programme: you receive a share of the fee from the paid games of friends you invite. Income is not guaranteed and the terms can change. See the terms of use."],
     ] },
@@ -64,7 +64,7 @@ export const EN: Content = {
 
 export const RU: Content = {
   title: "Вопросы и ответы HiMeet: ставки, комиссия, безопасность",
-  intro: "Короткие ответы на частые вопросы о HiMeet: как работают ставки в USDC, комиссия, выплаты, возраст, честная игра, шахматные NFT и сообщество Rook Club.",
+  intro: "Короткие ответы на частые вопросы о HiMeet: как работают ставки в USDC, комиссия, выплаты, возраст, честная игра, шахматные NFT и сообщество.",
   crumb: "Вопросы и ответы",
   cta: "Играть в шахматы",
   chess: "Потренироваться бесплатно",
@@ -102,7 +102,7 @@ export const RU: Content = {
       ["Можно ли его продать?", "NFT это стандартные токены ERC-721 с 5% роялти автору, их можно выставить на площадках вроде OpenSea. NFT это коллекционный предмет, он не обещает прибыли."],
     ] },
     { h: "Объявления и перевод", items: [
-      ["Что такое объявления HiMeet?", "Международная доска объявлений в сообществе Rook Club с бесплатным стартом: продажа, покупка, аренда, работа и услуги в любой стране и городе, с фото и чатом с продавцом."],
+      ["Что такое объявления HiMeet?", "Международная доска объявлений на HiMeet с бесплатным стартом: продажа, покупка, аренда, работа и услуги в любой стране и городе, с фото и чатом с продавцом."],
       ["Переводятся ли объявления и чаты?", "Да. Объявления и сообщения в чате можно перевести на ваш язык одним нажатием, чтобы покупатель и продавец с разными языками понимали друг друга. Перевод автоматический, доступен вошедшим пользователям с разумными лимитами и может содержать ошибки."],
       ["Размещение объявления бесплатное?", "Первое объявление бесплатно, плюс ещё одно за каждого приглашённого друга, который начал пользоваться сайтом. Дальше объявление стоит 1 USDC за 30 дней, продление 1 USDC, закрепление вверху 3 USDC за 7 дней. Оплата переводом USDC в сети Polygon из вашего кошелька."],
       ["Можно ли указать в объявлении телефон или ссылку?", "Нет. Ссылки, телефоны и контакты в объявлениях запрещены: общайтесь в чате сайта. Так покупатели и продавцы защищены от мошенничества."],
@@ -114,8 +114,8 @@ export const RU: Content = {
       ["Можно ли вывести токены TCH?", "Да, от 1 TCH, когда вывод включён для вашего аккаунта: откройте вкладку TCH в профиле и нажмите «Вывести». Токены придут на кошелёк, под которым вы вошли, комиссию сети (немного POL) платите вы. Действуют дневные лимиты, доход не гарантирован."],
       ["Что запрещено?", "Накрутка, фиктивные аккаунты, самоприглашение и спам. Такие награды отменяются, а аккаунт может быть заблокирован."],
     ] },
-    { h: "Сообщество Rook Club", items: [
-      ["Что такое Rook Club?", "Rook Club это сообщество HiMeet для любителей шахмат, крипты и NFT. У вас есть публичный профиль, посты с фото, лента, комментарии, личные и голосовые сообщения."],
+    { h: "Сообщество HiMeet", items: [
+      ["Что такое HiMeet?", "HiMeet — это сообщество для любителей шахмат, крипты и NFT. У вас есть публичный профиль, посты с фото, лента, комментарии, личные и голосовые сообщения."],
       ["Шифруются ли личные сообщения?", "Нет. Сообщения хранятся на сервере и не имеют сквозного шифрования. Никогда не отправляйте в сообщениях секретную фразу, приватные ключи и пароли."],
       ["Можно ли зарабатывать, приглашая друзей?", "Есть реферальная программа: вы получаете долю комиссии с платных партий приглашённых друзей. Доход не гарантирован, условия могут меняться. Подробности в условиях использования."],
     ] },

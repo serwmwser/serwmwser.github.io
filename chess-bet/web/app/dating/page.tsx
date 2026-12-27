@@ -69,7 +69,7 @@ export default function DatingPage() {
 
       {token && !me && (
         <section className="card space-y-2">
-          <p className="text-sm">{ru ? "Сначала создайте профиль в Rook Club (ник и фото): к нему привязывается анкета." : "First create your Rook Club profile (nickname and avatar): your dating profile is attached to it."}</p>
+          <p className="text-sm">{ru ? "Сначала создайте профиль в HiMeet (ник и фото): к нему привязывается анкета." : "First create your HiMeet profile (nickname and avatar): your dating profile is attached to it."}</p>
           <Link href={ROUTES.feed} className="btn btn-primary !py-2 w-full sm:w-auto">{ru ? "Создать профиль" : "Create profile"}</Link>
         </section>
       )}

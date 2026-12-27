@@ -64,20 +64,24 @@ const defaultDiaryCategories: Category[] = [
 
 const MELODY_STORAGE_KEY = "himeet-diary-melody";
 const TOOL_MELODY_STORAGE_KEY = "himeet-diary-tool-melodies";
+const SOUND_STORAGE_KEY = "himeet-diary-sound-enabled";
+const ALARM_RING_DURATION_MS = 90_000;
 const MELODY_OPTIONS = [
   { id: "classic", ru: "Классика", en: "Classic" },
   { id: "dawn", ru: "Рассвет", en: "Dawn" },
   { id: "soft", ru: "Мягкая", en: "Soft" },
   { id: "bell", ru: "Колокольчик", en: "Bell" },
   { id: "pulse", ru: "Импульс", en: "Pulse" },
+  { id: "signal", ru: "Громкий сигнал", en: "Loud signal" },
 ] as const;
 type MelodyId = (typeof MELODY_OPTIONS)[number]["id"];
 const MELODY_PATTERNS: Record<MelodyId, { wave: OscillatorType; gain: number; notes: [number, number, number][] }> = {
-  classic: { wave: "sine", gain: 0.16, notes: [[880, 0, 0.14], [660, 0.19, 0.14], [880, 0.38, 0.14], [660, 0.57, 0.26]] },
-  dawn: { wave: "sine", gain: 0.14, notes: [[523.25, 0, 0.18], [659.25, 0.2, 0.18], [783.99, 0.4, 0.18], [1046.5, 0.6, 0.36], [1318.51, 0.85, 0.4]] },
-  soft: { wave: "triangle", gain: 0.13, notes: [[392, 0, 0.28], [493.88, 0.26, 0.28], [587.33, 0.52, 0.28], [783.99, 0.78, 0.42]] },
-  bell: { wave: "sine", gain: 0.11, notes: [[1046.5, 0, 0.45], [1318.51, 0.22, 0.45], [1567.98, 0.44, 0.55], [1046.5, 0.82, 0.9]] },
-  pulse: { wave: "square", gain: 0.08, notes: [[740, 0, 0.09], [740, 0.16, 0.09], [880, 0.32, 0.09], [988, 0.48, 0.09], [1175, 0.64, 0.24]] },
+  classic: { wave: "sine", gain: 0.55, notes: [[880, 0, 0.14], [660, 0.19, 0.14], [880, 0.38, 0.14], [660, 0.57, 0.26]] },
+  dawn: { wave: "sine", gain: 0.5, notes: [[523.25, 0, 0.18], [659.25, 0.2, 0.18], [783.99, 0.4, 0.18], [1046.5, 0.6, 0.36], [1318.51, 0.85, 0.4]] },
+  soft: { wave: "triangle", gain: 0.5, notes: [[392, 0, 0.28], [493.88, 0.26, 0.28], [587.33, 0.52, 0.28], [783.99, 0.78, 0.42]] },
+  bell: { wave: "sine", gain: 0.5, notes: [[1046.5, 0, 0.45], [1318.51, 0.22, 0.45], [1567.98, 0.44, 0.55], [1046.5, 0.82, 0.9]] },
+  pulse: { wave: "square", gain: 0.35, notes: [[740, 0, 0.09], [740, 0.16, 0.09], [880, 0.32, 0.09], [988, 0.48, 0.09], [1175, 0.64, 0.24]] },
+  signal: { wave: "sawtooth", gain: 0.32, notes: [[660, 0, 0.16], [880, 0.18, 0.16], [660, 0.36, 0.16], [880, 0.54, 0.3]] },
 };
 function isMelodyId(value: unknown): value is MelodyId {
   return typeof value === "string" && MELODY_OPTIONS.some(option => option.id === value);
@@ -86,7 +90,12 @@ function melodyLabel(id: MelodyId, isRu: boolean) {
   const option = MELODY_OPTIONS.find(item => item.id === id) || MELODY_OPTIONS[0];
   return isRu ? option.ru : option.en;
 }
-function playMelody(context: AudioContext, melodyId: MelodyId) {
+function melodyCycleMs(id: MelodyId) {
+  const pattern = MELODY_PATTERNS[id] || MELODY_PATTERNS.classic;
+  const length = Math.max(...pattern.notes.map(([, offset, duration]) => offset + duration));
+  return Math.max(900, Math.round((length + 0.35) * 1000));
+}
+function playMelody(context: AudioContext, melodyId: MelodyId, destination: AudioNode = context.destination) {
   const pattern = MELODY_PATTERNS[melodyId] || MELODY_PATTERNS.classic;
   const base = context.currentTime + 0.02;
   for (const [frequency, offset, duration] of pattern.notes) {
@@ -99,7 +108,7 @@ function playMelody(context: AudioContext, melodyId: MelodyId) {
     gain.gain.exponentialRampToValueAtTime(pattern.gain, start + 0.02);
     gain.gain.exponentialRampToValueAtTime(0.0001, start + duration);
     oscillator.connect(gain);
-    gain.connect(context.destination);
+    gain.connect(destination);
     oscillator.start(start);
     oscillator.stop(start + duration + 0.03);
   }
@@ -200,6 +209,8 @@ export default function DiaryClient({ embedded = false }: { embedded?: boolean }
   const firedToolsRef = useRef<Record<string, number>>({});
   const alarmNextRef = useRef<Record<string, number>>({});
   const audioContextRef = useRef<AudioContext | null>(null);
+  const ringSessionRef = useRef<{ timerId: number; autoStopId: number; bus: GainNode } | null>(null);
+  const [ringing, setRinging] = useState(false);
   const alertedTagsRef = useRef<Record<string, true>>({});
   const nativeAlarmSyncSignatureRef = useRef("");
   const nativePomodoroDueAtRef = useRef<{ id: string; dueAt: number; remaining: number; elapsed: number; observedAt: number } | null>(null);
@@ -505,7 +516,8 @@ export default function DiaryClient({ embedded = false }: { embedded?: boolean }
     const onServiceWorkerMessage = (event: MessageEvent) => {
       const data = event.data as { type?: string; tag?: string; title?: string; body?: string } | null;
       if (data?.type !== "himeet-diary-alert") return;
-      announceDiaryAlert(data.tag || "diary-alert-" + Date.now(), data.title || "HiMeet", data.body || "", false);
+      const tag = data.tag || "diary-alert-" + Date.now();
+      announceDiaryAlert(tag, data.title || "HiMeet", data.body || "", false, data.body || "", melodyForAlertTag(tag));
     };
     navigator.serviceWorker.addEventListener("message", onServiceWorkerMessage);
     return () => navigator.serviceWorker.removeEventListener("message", onServiceWorkerMessage);
@@ -539,6 +551,13 @@ export default function DiaryClient({ embedded = false }: { embedded?: boolean }
   }, [activeTab, voiceListening, voiceSpeaking, recording]);
 
   useEffect(() => () => {
+    const session = ringSessionRef.current;
+    if (session) {
+      window.clearInterval(session.timerId);
+      window.clearTimeout(session.autoStopId);
+      try { session.bus.disconnect(); } catch { /* already disconnected */ }
+      ringSessionRef.current = null;
+    }
     recognitionRef.current?.stop();
     streamRef.current?.getTracks().forEach(track => track.stop());
     void audioContextRef.current?.close();
@@ -546,6 +565,7 @@ export default function DiaryClient({ embedded = false }: { embedded?: boolean }
 
   useEffect(() => {
     try {
+      if (window.localStorage.getItem(SOUND_STORAGE_KEY) === "1") setSoundEnabled(true);
       const stored = window.localStorage.getItem(MELODY_STORAGE_KEY);
       if (isMelodyId(stored)) {
         selectedMelodyRef.current = stored;
@@ -908,8 +928,8 @@ export default function DiaryClient({ embedded = false }: { embedded?: boolean }
     }
   }
 
-  async function allowNotifications() {
-    void enableDiarySound();
+  async function allowNotifications(startSound = true) {
+    if (startSound) void enableDiarySound();
     if (!("Notification" in window) || !("serviceWorker" in navigator) || !("PushManager" in window)) {
       setPushStatus(t.notificationsUnavailable); return;
     }
@@ -939,17 +959,59 @@ export default function DiaryClient({ embedded = false }: { embedded?: boolean }
     } finally { setPushBusy(false); }
   }
 
+  function clearRingSession() {
+    const session = ringSessionRef.current;
+    if (!session) return;
+    window.clearInterval(session.timerId);
+    window.clearTimeout(session.autoStopId);
+    try {
+      const now = session.bus.context.currentTime;
+      session.bus.gain.cancelScheduledValues(now);
+      session.bus.gain.setValueAtTime(0, now);
+      session.bus.disconnect();
+    } catch { /* audio context may already be closed */ }
+    ringSessionRef.current = null;
+  }
+
+  function stopRinging() {
+    clearRingSession();
+    setRinging(false);
+  }
+
+  function startRinging(melodyId: MelodyId) {
+    if (isNativeDiaryApp()) return;
+    const context = audioContextRef.current;
+    if (!context || context.state !== "running") return;
+    clearRingSession();
+    const bus = context.createGain();
+    bus.gain.value = 1;
+    bus.connect(context.destination);
+    const play = () => {
+      if (context.state === "running") playMelody(context, melodyId, bus);
+    };
+    play();
+    const timerId = window.setInterval(play, melodyCycleMs(melodyId));
+    const autoStopId = window.setTimeout(() => {
+      if (ringSessionRef.current?.bus === bus) stopRinging();
+    }, ALARM_RING_DURATION_MS);
+    ringSessionRef.current = { timerId, autoStopId, bus };
+    setRinging(true);
+  }
+
   async function previewDiaryMelody(melodyId: MelodyId = selectedMelody) {
     try {
       if (!("AudioContext" in window)) {
         setSoundStatus(t.soundUnavailable);
         return;
       }
+      clearRingSession();
+      setRinging(false);
       const context = audioContextRef.current || new AudioContext();
       audioContextRef.current = context;
       if (context.state === "suspended") await context.resume();
       if (context.state !== "running") throw new Error("audio_blocked");
       playMelody(context, melodyId);
+      try { window.localStorage.setItem(SOUND_STORAGE_KEY, "1"); } catch { /* storage may be disabled */ }
       setSoundEnabled(true);
       setSoundStatus(t.soundEnabled);
     } catch {
@@ -985,18 +1047,32 @@ export default function DiaryClient({ embedded = false }: { embedded?: boolean }
     }
   }
 
-  function playDiaryAlertSound(melodyId: MelodyId = selectedMelodyRef.current) {
-    if (isNativeDiaryApp() || !soundEnabled) return;
-    const context = audioContextRef.current;
-    if (!context || context.state !== "running") return;
-    playMelody(context, melodyId);
+  function melodyForAlertTag(tag: string) {
+    const match = /^diary-(?:alarm|timer)-(.+)-\d+$/.exec(tag);
+    if (match) {
+      const own = toolMelodiesRef.current[match[1]];
+      if (isMelodyId(own)) return own;
+      if (tag.startsWith("diary-alarm-") || tag.startsWith("diary-timer-")) return selectedMelodyRef.current;
+    }
+    return undefined;
+  }
+
+  async function playDiaryAlertSound(melodyId: MelodyId = selectedMelodyRef.current) {
+    if (isNativeDiaryApp() || !soundEnabled || !("AudioContext" in window)) return;
+    try {
+      const context = audioContextRef.current || new AudioContext();
+      audioContextRef.current = context;
+      if (context.state !== "running") await context.resume();
+      if (context.state !== "running") return;
+      startRinging(melodyId);
+    } catch { /* audio remains blocked until the next user gesture */ }
   }
 
   function announceDiaryAlert(tag: string, title: string, body: string, showSystem = true, systemBody = body, melodyId?: MelodyId) {
     if (alertedTagsRef.current[tag]) return;
     alertedTagsRef.current[tag] = true;
     setToolAlert(title + ": " + body);
-    playDiaryAlertSound(melodyId);
+    void playDiaryAlertSound(melodyId);
     if (!pushEnabled && !isNativeDiaryApp() && "vibrate" in navigator) {
       try { navigator.vibrate([500, 250, 500]); } catch { /* vibration is device-dependent */ }
     }
@@ -1461,7 +1537,7 @@ export default function DiaryClient({ embedded = false }: { embedded?: boolean }
         </a>
       </div>}
 
-      {toolAlert && <div role="alert" className="mb-4 flex items-center justify-between gap-3 rounded-xl border border-violet-500/40 bg-violet-500/10 p-3 text-sm font-semibold"><span>{toolAlert}</span><button type="button" onClick={() => setToolAlert("")} className="rounded-lg border px-2 py-1 text-xs">{t.close}</button></div>}
+      {toolAlert && <div role="alert" className="mb-4 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-violet-500/40 bg-violet-500/10 p-3 text-sm font-semibold"><span className="min-w-0 flex-1">{toolAlert}</span>{ringing && <button type="button" onClick={stopRinging} className="diary-primary min-h-11 rounded-lg px-4 py-2 text-sm font-semibold text-white">{t.stopAlarmSound}</button>}<button type="button" onClick={() => { stopRinging(); setToolAlert(""); }} className="min-h-11 rounded-lg border px-3 py-2 text-xs">{t.close}</button></div>}
       <section className={"diary-panel mb-5 rounded-2xl border p-4 sm:p-5 " + (activeTab === "today" ? "" : "hidden")}>
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
@@ -1854,7 +1930,11 @@ export default function DiaryClient({ embedded = false }: { embedded?: boolean }
         </div>
         <div className="mt-4 rounded-xl border p-3">
           <div className="flex flex-wrap gap-2">
-            <button type="button" onClick={() => void enableDiarySound()} className="rounded-full border px-4 py-2 text-sm">{soundEnabled ? t.soundEnabled : t.enableSoundAlerts}</button>
+            <button type="button" onClick={() => {
+              if (soundEnabled) { void previewDiaryMelody(selectedMelody); return; }
+              void enableDiarySound();
+              if (!pushEnabled) void allowNotifications(false);
+            }} className="rounded-full border px-4 py-2 text-sm">{soundEnabled ? t.soundEnabled : t.enableSoundAlerts}</button>
             <button type="button" onClick={() => void (pushEnabled ? disableBackgroundPush() : allowNotifications())} disabled={pushBusy} className="rounded-full border px-4 py-2 text-sm disabled:opacity-50">{pushBusy ? t.saving : pushEnabled ? t.disableBackgroundPush : t.enableBackgroundPush}</button>
           </div>
           <label className="mt-3 block max-w-xs text-sm"><span className="mb-1 block opacity-70">{t.melody}</span>

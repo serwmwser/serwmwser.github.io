@@ -246,11 +246,12 @@
   "clearConversation": "Clear conversation",
   "you": "You",
   "pomodoroHint": "Work without distractions for 25 minutes, then rest for 5 minutes. After several cycles, take a longer 15-minute break.",
-  "enableSoundAlerts": "Enable sound",
+  "enableSoundAlerts": "Enable sound & notifications",
   "soundEnabled": "Sound enabled",
   "soundUnavailable": "This browser does not support audio playback.",
-  "soundBlocked": "The browser blocked audio. Tap “Enable sound” and check your device volume.",
-  "soundPermissionHint": "Tap “Enable sound”. For background alerts, allow browser notifications and check your system sound settings.",
+  "soundBlocked": "The browser blocked audio. Tap “Enable sound & notifications” and check your device volume.",
+  "soundPermissionHint": "Tap “Enable sound & notifications” and allow browser notifications — the alarm will also fire after you leave the app. Check your system volume.",
+  "stopAlarmSound": "Mute sound",
   "calendarReminder": "Calendar reminder",
   "calendarStartsInFive": "Starts in 5 minutes",
   "pomodoroWorkComplete": "Work interval complete",
@@ -261,5 +262,5 @@
   "pushPermissionHint": "For background alerts, allow browser notifications using the button above.",
   "melody": "Melody",
   "playMelody": "Play melody",
-  "melodyHint": "The melody plays while the app is open for alarms, timers and alerts. In the background, the device system sound is used."
+  "melodyHint": "While the app is open, the melody plays loudly and repeats until you tap “Mute sound” (up to 90 seconds). In the background, the device system sound is used."
 }

@@ -9,7 +9,7 @@ import { useApp } from "@/lib/ctx";
 import { useSocial } from "@/lib/social";
 import { hrefForAppRoute } from "@/lib/routeRegistry";
 import StickerPicker from "@/components/diary/StickerPicker";
-import { ENTRY_STICKERS_KEY, SPHERE_STICKERS_KEY, loadStickerMap, saveStickerMap } from "@/lib/diary/stickers";
+import { ENTRY_STICKERS_KEY, SPHERE_STICKERS_KEY, loadStickerMap, normalizeSphereStickers, saveStickerMap, stickersForSphere } from "@/lib/diary/stickers";
 import ru from "@/lib/diary/i18n/ru.json";
 import en from "@/lib/diary/i18n/en.json";
 
@@ -221,7 +221,12 @@ export default function DiaryClient({ embedded = false }: { embedded?: boolean }
 
   useEffect(() => {
     setEntryStickers(loadStickerMap(ENTRY_STICKERS_KEY));
-    setSphereStickers(loadStickerMap(SPHERE_STICKERS_KEY));
+    const storedSphereStickers = loadStickerMap(SPHERE_STICKERS_KEY);
+    const normalized = normalizeSphereStickers(storedSphereStickers);
+    setSphereStickers(normalized);
+    if (Object.keys(normalized).length !== Object.keys(storedSphereStickers).length) {
+      saveStickerMap(SPHERE_STICKERS_KEY, normalized);
+    }
   }, []);
 
   useEffect(() => {
@@ -1607,7 +1612,7 @@ export default function DiaryClient({ embedded = false }: { embedded?: boolean }
             {spherePickerOpen && <div className="mt-3 space-y-3 border-t pt-3">
               {enabledCategories.map(c => <div key={c.key} className="rounded-xl border border-violet-500/15 p-2">
                 <p className="mb-2 flex items-center gap-2 text-sm font-medium"><span aria-hidden="true">{sphereStickers[c.key] || emoji[c.key] || "📌"}</span><span className="truncate">{t.spheres[c.key as keyof typeof t.spheres] || c.title}</span></p>
-                <StickerPicker value={sphereStickers[c.key] || ""} onChange={sticker => updateSphereSticker(c.key, sticker)} />
+                <StickerPicker value={sphereStickers[c.key] || ""} onChange={sticker => updateSphereSticker(c.key, sticker)} stickers={stickersForSphere(c.key)} />
               </div>)}
             </div>}
             {showSphereSettings && <div className="mt-4 space-y-2 border-t pt-3">

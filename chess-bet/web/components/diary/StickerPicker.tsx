@@ -3,10 +3,10 @@
 import { STICKERS } from "@/lib/diary/stickers";
 
 // Picture-only sticker grid: no captions or English names, 44px tap targets.
-export default function StickerPicker({ value, onChange }: { value: string; onChange: (value: string) => void }) {
+export default function StickerPicker({ value, onChange, stickers = STICKERS }: { value: string; onChange: (value: string) => void; stickers?: readonly string[] }) {
   return (
     <div role="group" aria-label="Наклейки" className="flex flex-wrap gap-1.5">
-      {STICKERS.map((sticker) => (
+      {stickers.map((sticker) => (
         <button
           key={sticker}
           type="button"

@@ -4,7 +4,6 @@
 // Мессенджер, профили, звонки, админка, объявления, знакомства и магазин остаются без рекламы.
 import { useEffect } from "react";
 import { usePathname } from "next/navigation";
-import { callsInProgress } from "@/lib/calls";
 
 const PAGE_ID = "20569342";
 const CONSENT_KEY = "chessbet.consent";
@@ -20,7 +19,6 @@ const AD_NODES = [
   '[id^="yandex_rtb"]', '[id^="yandex_ad"]', '[id^="adfox_"]', "[data-ap-slot]",
 ].join(",");
 let loaded = false;
-let stale = false; // реклама осталась на странице после ухода с публичной страницы
 
 function scrub() {
   try { document.querySelectorAll(AD_NODES).forEach((n) => n.remove()); } catch { /* необязательно */ }
@@ -47,18 +45,19 @@ export default function YandexAds() {
   useEffect(() => {
     const p = (pathname || "/").replace(/\/+$/, "") || "/";
     const ok = ALLOWED.has(p) || LOCALE_PAGES.test(p);
-    // ушли с публичной страницы на служебную: перезагружаем, чтобы рекламные блоки исчезли.
-    // Перезагрузка обрывает звонок, поэтому во время звонка только убираем блоки, а перезагружаем
-    // при следующем переходе, когда звонка уже нет.
-    if (stale || (loaded && !ok)) {
-      scrub();
-      if (!callsInProgress()) { window.location.reload(); return; }
-      stale = true;
+    // Ушли с публичной страницы на служебную — просто убираем рекламные блоки без перезагрузки:
+    // раньше перезагрузка обрывала звонок при переходе, например, в Ежедневник.
+    if (!ok) {
+      if (loaded) {
+        scrub();
+        loaded = false;
+      }
       return;
     }
     const run = () => {
-      if (loaded || !ok || !hasConsent()) return;
+      if (loaded || !hasConsent()) return;
       loaded = true;
+      scrub();
       inject();
     };
     run();

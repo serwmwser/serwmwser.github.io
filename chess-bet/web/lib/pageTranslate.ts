@@ -34,13 +34,13 @@ export function langName(code: string): string {
   try { return new Intl.DisplayNames([code], { type: "language" }).of(code) || code; } catch { return code; }
 }
 
-const loadCache = (t: string): Record<string, string> => { try { return JSON.parse(localStorage.getItem("hm_pt_v4_" + t) || "{}"); } catch { return {}; } };
+const loadCache = (t: string): Record<string, string> => { try { return JSON.parse(localStorage.getItem("hm_pt_v5_" + t) || "{}"); } catch { return {}; } };
 const saveCache = (t: string, c: Record<string, string>) => {
   try {
     const keys = Object.keys(c);
     const out: Record<string, string> = {};
     for (const k of keys.slice(-CACHE_MAX)) out[k] = c[k];
-    localStorage.setItem("hm_pt_v4_" + t, JSON.stringify(out));
+    localStorage.setItem("hm_pt_v5_" + t, JSON.stringify(out));
   } catch { /* хранилище недоступно: перевод просто не запомнится */ }
 };
 const pageId = (): string => {
@@ -65,14 +65,7 @@ function splitText(s: string, max = 700): string[] {
   if (rest) out.push(rest);
   return out;
 }
-/** Числа заменяем метками {1}, {2}: счётчики вроде «осталось 17» не плодят новые переводы */
-const mask = (s: string) => {
-  const nums: string[] = [];
-  const key = s.replace(/\d+(?:[.,:]\d+)*/g, (m) => { nums.push(m); return "{" + nums.length + "}"; });
-  return { key, nums };
-};
-const okMask = (t: string, nums: string[]) => nums.every((_, i) => t.includes("{" + (i + 1) + "}"));
-const unmask = (t: string, nums: string[]) => t.replace(/\{(\d+)\}/g, (_, i) => nums[Number(i) - 1] ?? "");
+/** Числа оставляем в тексте как есть: подстановки вида {1} переводчик иногда выбрасывает, и такой текст навсегда остаётся непереведённым. */
 const hasLetters = (s: string) => /\p{L}/u.test(s);
 
 /** Запускает перевод страницы; возвращает функцию остановки (она возвращает исходные тексты). */
@@ -136,9 +129,9 @@ export function startPageTranslate(target: string, getRoot: () => HTMLElement | 
     // Нумерация «1) » держит строки на местах; если провайдер всё же сломал строки, длинный ответ собираем в одну строку.
     const lines = keys.length === 1 && rawLines.length > 1 ? [translated.replace(/\s*\r?\n\s*/g, " ").trim()] : rawLines;
     if (lines.length === keys.length) {
-      const numbered = lines.every((x, i) => new RegExp("^\\s*" + (i + 1) + "\\s*[.)）]").test(x));
       lines.forEach((x, i) => {
-        const v = (numbered ? x.replace(/^\s*\d+\s*[.)）]\s*/, "") : x).trim();
+        // Снимаем номер строки только там, где он совпадает с её позицией: иначе «30) » остаётся в тексте, если провайдер пронумеровал не все строки.
+        const v = x.replace(new RegExp("^\\s*" + (i + 1) + "\\s*[.)）]\\s*"), "").trim();
         if (v) cache[keys[i]] = v;
       });
     } else if (keys.length > 1 && depth < 2) {
@@ -153,11 +146,10 @@ export function startPageTranslate(target: string, getRoot: () => HTMLElement | 
     for (const chunk of splitText(src)) {
       const n = norm(chunk);
       if (!n) { out.push(chunk); continue; }
-      const { key, nums } = mask(n);
-      const t = cache[key];
-      if (!t || !okMask(t, nums)) return null;
+      const t = cache[n];
+      if (!t) return null;
       const lead = chunk.match(/^\s*/)?.[0] ?? "", trail = chunk.match(/\s*$/)?.[0] ?? "";
-      out.push(lead + unmask(t, nums) + trail);
+      out.push(lead + t + trail);
     }
     return out.join("");
   };
@@ -193,8 +185,7 @@ export function startPageTranslate(target: string, getRoot: () => HTMLElement | 
       for (const chunk of splitText(src)) {
         const n = norm(chunk);
         if (!n || !hasLetters(n)) continue;
-        const { key, nums } = mask(n);
-        if (!cache[key] || !okMask(cache[key], nums)) need.add(key);
+        if (!cache[n]) need.add(n);
       }
     };
     for (const n of textNodes()) { const cur = n.nodeValue ?? ""; if (shown.get(n) !== cur) add(cur); }

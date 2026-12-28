@@ -45,7 +45,7 @@ export default function Analytics() {
       `}</Script>
       <Script src={`https://www.googletagmanager.com/gtag/js?id=${GA_ID}`} strategy="afterInteractive" />
       {ask && (
-        <div role="dialog" aria-label="Cookies" className="fixed inset-x-3 bottom-24 z-50 mx-auto max-w-md rounded-2xl bg-[#071A3A]/95 text-white p-3 shadow-xl border border-white/10 flex items-center gap-3 text-xs">
+        <div role="dialog" aria-label="Cookies" data-pt className="fixed inset-x-3 bottom-24 z-50 mx-auto max-w-md rounded-2xl bg-[#071A3A]/95 text-white p-3 shadow-xl border border-white/10 flex items-center gap-3 text-xs">
           <span className="flex-1">{tx.t}</span>
           <button type="button" onClick={() => choose(false)} className="px-3 py-1.5 rounded-lg border border-white/30">{tx.n}</button>
           <button type="button" onClick={() => choose(true)} className="px-3 py-1.5 rounded-lg font-semibold text-white" style={{ background: "#FFA05C" }}>{tx.y}</button>

@@ -31,9 +31,9 @@ export default function SectionDescription({ text, as: Tag = "p", className = ""
       <Tag {...(showOriginal ? { "data-pt-orig": "1" } : {})} className={textClassName + " whitespace-pre-wrap break-words"}>{text}</Tag>
       {canTranslate && (
         <button type="button" onClick={() => setShowOriginal((v) => !v)}
-          aria-label={showOriginal ? (ru ? "Показать перевод" : "Show translation") : (ru ? "Показать оригинал" : "Show original")}
+          aria-label={showOriginal ? (ru ? "Показать перевод" : "Show translation") : (ru ? "Показать оригинал" : "Show source text")}
           className="mt-1 inline-flex min-h-11 items-center gap-1 text-xs underline opacity-70 hover:opacity-100">
-          🌐 {showOriginal ? (ru ? "перевод" : "translation") : (ru ? "оригинал" : "original")}
+          🌐 {showOriginal ? (ru ? "перевод" : "translation") : (ru ? "оригинал" : "source text")}
         </button>
       )}
     </div>

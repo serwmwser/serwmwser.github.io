@@ -9,6 +9,8 @@
   "player.undo": "Undo move",
   "player.records": "Records",
   "player.close": "Close",
+  "player.translate": "Translate",
+  "player.original": "Original",
   "player.noRecords": "No records yet",
   "player.thinking": "Computer is thinking…",
   "records.bestStreak": "Best win streak",

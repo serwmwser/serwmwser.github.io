@@ -63,9 +63,9 @@ function createTelegram(root) {
 export async function mountGames(container, options = {}) {
   if (!container) throw new Error("mountGames: container is required");
   container.innerHTML = "";
-  const settings = storage.loadSettings();
-  const i18n = await createI18n(settings.lang || options.lang || "ru");
-  const t = i18n.t;
+  const translateTo = /^[a-z]{2}$/.test(options.translateTo || "") ? options.translateTo : "";
+  let i18n = await createI18n(options.lang || "en", "en");
+  let t = i18n.t;
   const root = el("div", "hm-games");
   root.dataset.gamesRoot = "1";
   container.appendChild(root);
@@ -89,6 +89,33 @@ export async function mountGames(container, options = {}) {
   }
 
   const mountNode = () => { root.textContent = ""; };
+
+  function translateButton() {
+    if (!translateTo || !i18n.supported.includes(translateTo)) return null;
+    const toTranslation = i18n.lang !== translateTo;
+    const label = toTranslation ? t("player.translate") : t("player.original");
+    const b = btn("hmg-chip", "🌐 " + label, "translate");
+    b.setAttribute("aria-label", label);
+    return b;
+  }
+
+  async function switchLanguage() {
+    if (!translateTo || !i18n.supported.includes(translateTo)) return;
+    const next = i18n.lang === translateTo ? "en" : translateTo;
+    if (next === i18n.lang) return;
+    const activeId = active ? active.spec.id : null;
+    closeModal();
+    if (active) {
+      try { active.game.pause && active.game.pause("nav"); } catch { /* нет паузы */ }
+      persist();
+    }
+    destroyActive();
+    i18n = await createI18n(next, "en");
+    t = i18n.t;
+    const spec = activeId ? GAMES.find((g) => g.id === activeId) : null;
+    if (spec) openGame(spec);
+    else renderList();
+  }
 
   function closeModal() {
     if (modalKeyHandler) document.removeEventListener("keydown", modalKeyHandler);
@@ -145,7 +172,11 @@ export async function mountGames(container, options = {}) {
     const list = el("section", "hmg-list");
     list.setAttribute("aria-label", t("player.title"));
     const head = el("div", "hmg-list-head");
-    head.append(el("h2", "hmg-list-title", t("player.title")), el("p", "hmg-list-subtitle", t("player.subtitle")));
+    const top = el("div", "hmg-list-top");
+    top.append(el("h2", "hmg-list-title", t("player.title")));
+    const trBtn = translateButton();
+    if (trBtn) top.appendChild(trBtn);
+    head.append(top, el("p", "hmg-list-subtitle", t("player.subtitle")));
     const grid = el("div", "hmg-grid");
     for (const spec of GAMES) grid.appendChild(buildCard(spec));
     list.append(head, grid);
@@ -230,6 +261,8 @@ export async function mountGames(container, options = {}) {
     const restartBtn = btn("hmg-chip", t("player.restart"), "restart");
     const recordsBtn = btn("hmg-chip", t("player.records"), "records");
     actions.append(undoBtn, restartBtn, recordsBtn);
+    const trBtn = translateButton();
+    if (trBtn) actions.appendChild(trBtn);
     header.append(back, title, actions);
     const body = el("div", "hmg-body");
     screen.append(header, body);
@@ -241,6 +274,7 @@ export async function mountGames(container, options = {}) {
       else if (target.dataset.action === "restart") restartGame();
       else if (target.dataset.action === "undo") undoMove();
       else if (target.dataset.action === "records") openRecords();
+      else if (target.dataset.action === "translate") void switchLanguage();
     });
 
     const game = spec.factory();
@@ -292,6 +326,13 @@ export async function mountGames(container, options = {}) {
   window.addEventListener("blur", onBlur);
   window.addEventListener("pagehide", onPageHide);
   window.addEventListener("beforeunload", onBeforeUnload);
+
+  root.addEventListener("click", (e) => {
+    const target = e.target.closest("[data-action='translate']");
+    if (!target || !root.contains(target)) return;
+    if (target.closest(".hmg-screen")) return; // the screen handler already switches language
+    void switchLanguage();
+  });
 
   renderList();
 

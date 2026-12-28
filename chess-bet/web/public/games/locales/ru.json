@@ -9,6 +9,8 @@
   "player.undo": "Отменить ход",
   "player.records": "Рекорды",
   "player.close": "Закрыть",
+  "player.translate": "Перевести",
+  "player.original": "Оригинал",
   "player.noRecords": "Рекордов пока нет",
   "player.thinking": "Компьютер думает…",
   "records.bestStreak": "Лучшая серия побед",

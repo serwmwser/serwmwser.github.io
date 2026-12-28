@@ -163,7 +163,7 @@ function AppHome() {
           <div className="space-y-4">
             <PromoStrip />
             <HomeTiles onCartoon={() => { setCartMode("bot"); setTab("cartoon"); }} />
-            <OfflineGames lang={ru ? "ru" : "en"} />
+            <OfflineGames lang={lang} />
             {/* HiMeet install */}
             <AppDownload />
 

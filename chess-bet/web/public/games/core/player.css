@@ -36,6 +36,7 @@
   outline-offset: 2px;
 }
 .hmg-list-head { margin: 0 0 12px; }
+.hmg-list-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
 .hmg-list-title { margin: 0; font-size: 1.25rem; font-weight: 800; letter-spacing: -.02em; }
 .hmg-list-subtitle { margin: 4px 0 0; font-size: 13px; color: var(--hmg-muted); }
 .hmg-grid {

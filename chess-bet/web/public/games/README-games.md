@@ -5,9 +5,9 @@
 ## Где лежит
 
 - `public/games/core/` — оболочка: `registry.js`, `player.js`, `player.css`, `storage.js`, `i18n.js`.
-- `public/games/locales/` — тексты `ru.json` и `en.json`.
+- `public/games/locales/` — тексты `en.json` (исходный язык, по умолчанию) и `ru.json` (русский перевод).
 - `public/games/<id>/` — игра: `game.js`, `style.css` (у крестиков-ноликов ещё `ai.js`).
-- `public/sw.js` — сервис-воркер, кэш `himeet-static-v1`.
+- `public/sw.js` — сервис-воркер, кэш `himeet-static-v2`.
 - `public/offline.html` — офлайн-заглушка для навигации.
 - `components/OfflineGames.tsx` — подключение оболочки в разделе «Играть» (`app/play/page.tsx`).
 
@@ -30,7 +30,7 @@
 
 `ctx`:
 
-- `i18n` — `t(key, params)`; ключи лежат в `locales/ru.json` и `locales/en.json`.
+- `i18n` — `t(key, params)`; ключи лежат в `locales/en.json` (исходный язык) и `locales/ru.json`.
 - `storage` — безопасная обёртка над `localStorage`: `loadState/saveState/clearState`, `loadRecords/saveRecords`, `loadSettings/saveSettings`. Ключи: `himeet.games.<id>.state`, `himeet.games.<id>.records`, `himeet.games.settings`; внутри JSON есть `version`.
 - `telegram` — `showBack(handler)`, `hideBack()`; если Telegram WebApp недоступен, работает как заглушка.
 - `save()` — сохранить текущее состояние игры (оболочка вызывает его на паузе, при уходе с экрана, `visibilitychange`, `beforeunload`).
@@ -38,7 +38,7 @@
 - `sync()` — обновить кнопку «Отменить ход» в шапке.
 - `setBusy()` — оставлено для совместимости.
 
-Оболочка (`mountGames(container, { lang })`) сама показывает список игр, шапку, рекорды, загружает `style.css` игры и сохраняет/восстанавливает состояние.
+Оболочка (`mountGames(container, { lang, translateTo })`) сама показывает список игр, шапку, рекорды, загружает `style.css` игры и сохраняет/восстанавливает состояние. Исходный язык игр — английский (`lang: "en"`). Если передан `translateTo: "ru"`, в интерфейсе появляется кнопка «🌐 Translate / Оригинал», которая переключает тексты games между английским оригиналом и встроенным русским переводом. На остальных языках сайта английские тексты автоматически переводит общий переводчик страницы (`lib/pageTranslate.ts`), поэтому исходные строки игр должны быть на английском.
 
 ## Как добавить игру
 
@@ -65,7 +65,7 @@ export const GAMES = [
 В `public/sw.js` измените:
 
 ```js
-const CACHE = "himeet-static-v2"; // было "himeet-static-v1"
+const CACHE = "himeet-static-v3"; // было "himeet-static-v2"
 ```
 
 При активации новый воркер удалит старые кэши `hm-offline-*` и `himeet-static-*`, а также прекеширует страницы и все файлы из `GAME_ASSETS`. Обновление применяется при следующем запуске приложения, без назойливых окон.

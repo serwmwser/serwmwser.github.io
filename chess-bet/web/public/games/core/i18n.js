@@ -2,7 +2,7 @@
 const cache = new Map();
 
 async function loadLocale(lang) {
-  const code = /^[a-z]{2}$/.test(lang || "") ? lang : "ru";
+  const code = /^[a-z]{2}$/.test(lang || "") ? lang : "en";
   if (cache.has(code)) return cache.get(code);
   try {
     const url = new URL(`../locales/${code}.json`, import.meta.url);
@@ -12,15 +12,15 @@ async function loadLocale(lang) {
     cache.set(code, data);
     return data;
   } catch {
-    // English is a stub; fall back to Russian if the requested file is unavailable.
-    if (code !== "ru") return loadLocale("ru");
-    cache.set("ru", {});
+    // English is the source language; any missing translation falls back to it.
+    if (code !== "en") return loadLocale("en");
+    cache.set("en", {});
     return {};
   }
 }
 
-export async function createI18n(lang = "ru", fallbackLang = "ru") {
-  const requested = /^[a-z]{2}$/.test(lang || "") ? lang : "ru";
+export async function createI18n(lang = "en", fallbackLang = "en") {
+  const requested = /^[a-z]{2}$/.test(lang || "") ? lang : "en";
   const dict = await loadLocale(requested);
   const fallback = requested === fallbackLang ? dict : await loadLocale(fallbackLang);
   const i18n = {

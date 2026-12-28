@@ -1,33 +1,7 @@
 "use client";
 // Автоперевод полей объявления на язык сайта через /api/translate (только для вошедших; сервер кэширует переводы).
 import { useEffect, useState } from "react";
-import { targetLang, translateText } from "./translate";
-
-/** Длинный текст режем на части до 900 символов: так проходит лимит сервера */
-function parts(text: string, n = 900): string[] {
-  const out: string[] = [];
-  let cur = "";
-  for (const line of text.split("\n")) {
-    let l = line;
-    while (l.length > n) { if (cur) { out.push(cur); cur = ""; } out.push(l.slice(0, n)); l = l.slice(n); }
-    if ((cur ? cur + "\n" : "").length + l.length > n && cur) { out.push(cur); cur = ""; }
-    cur = cur ? cur + "\n" + l : l;
-  }
-  if (cur) out.push(cur);
-  return out;
-}
-
-async function tr(token: string, text: string, to: string): Promise<{ text: string; same: boolean }> {
-  const res: string[] = [];
-  let same = true;
-  for (const p of parts(text)) {
-    if (!p.trim()) { res.push(p); continue; }
-    const r = await translateText(token, p, to);
-    res.push(r.text);
-    if (!r.same) same = false;
-  }
-  return { text: res.join("\n"), same };
-}
+import { targetLang, translateLong } from "./translate";
 
 /** Возвращает поля, переведённые на язык сайта, и признак «перевод применён». Без входа или при ошибке остаются оригиналы. */
 export function useTranslated(src: Record<string, string>, token: string, lang: string, enabled = true) {
@@ -44,7 +18,7 @@ export function useTranslated(src: Record<string, string>, token: string, lang: 
       for (const [k, v] of Object.entries(src)) {
         if (!v.trim()) { out[k] = v; continue; }
         try {
-          const r = await tr(token, v, to);
+          const r = await translateLong(token, v, to);
           out[k] = r.text;
           if (!r.same) any = true;
         } catch { out[k] = v; }

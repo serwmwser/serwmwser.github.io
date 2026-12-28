@@ -7,6 +7,7 @@ import PageShell from "@/components/PageShell";
 import Avatar, { mediaUrl } from "@/components/Avatar";
 import OnlineDot from "@/components/OnlineDot";
 import PostCard from "@/components/PostCard";
+import TranslatableText from "@/components/TranslatableText";
 import MailPanel from "@/components/MailPanel";
 import TchPanel from "@/components/TchPanel";
 import PeopleSearch from "@/components/PeopleSearch";
@@ -223,7 +224,7 @@ function Profile() {
           </div>
           <h2 className="hm-profile-name mt-2 text-xl font-extrabold">@{u.name}</h2>
           {!u.me && <div className="mt-0.5"><OnlineDot presence={u.presence} ru={ru} /></div>}
-          {u.bio && <p className="mt-1 whitespace-pre-wrap break-words">{u.bio}</p>}
+          {u.bio && <TranslatableText text={u.bio} token={s.token || ""} className="mt-1" />}
           <div className="mt-2 flex flex-wrap items-center gap-2">
             <ShareLink url={absoluteUrl("/@" + u.name)} title={"@" + u.name + " · HiMeet"} />
             <QrButton url={absoluteUrl("/@" + u.name)} name={u.name} />
@@ -354,7 +355,7 @@ function Profile() {
             <article key={item.id} className="rounded-xl border p-3 space-y-2">
               <div className="flex flex-wrap justify-between gap-2"><span className="chip">{item.category}</span><b>{item.price === null ? (ru ? "Цена по запросу" : "Price on request") : `${item.price} USDC`}</b></div>
               <h4 className="font-bold">{item.title}</h4>
-              <p className="text-sm whitespace-pre-wrap">{item.body}</p>
+              <TranslatableText text={item.body} token={s.token || ""} textClassName="text-sm" />
               {!!item.photos?.length && <div className="grid grid-cols-3 gap-2">{item.photos.map((src) => <img key={src} src={API_URL + src} alt={item.title} className="w-full aspect-square object-cover rounded-lg" />)}</div>}
               <a className="btn btn-primary !py-2 inline-flex" href={`/services/?owner=${encodeURIComponent(item.owner.address)}`}>{ru ? "Заказать услугу · USDC" : "Order service · USDC"}</a>
             </article>

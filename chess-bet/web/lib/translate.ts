@@ -27,6 +27,35 @@ export async function translateText(token: string, text: string, to: string): Pr
   return out;
 }
 
+/** Длинный текст (письмо, описание, запись) режем на части до 900 символов: сервер принимает не больше 1000 за запрос */
+function parts(text: string, n = 900): string[] {
+  const out: string[] = [];
+  let cur = "";
+  for (const line of text.split("\n")) {
+    let l = line;
+    while (l.length > n) { if (cur) { out.push(cur); cur = ""; } out.push(l.slice(0, n)); l = l.slice(n); }
+    if ((cur ? cur + "\n" : "").length + l.length > n && cur) { out.push(cur); cur = ""; }
+    cur = cur ? cur + "\n" + l : l;
+  }
+  if (cur) out.push(cur);
+  return out;
+}
+
+/** Перевод любого по длине текста: короткий уходит одним запросом, длинный — по частям по очереди */
+export async function translateLong(token: string, text: string, to: string): Promise<{ text: string; same: boolean }> {
+  const chunks = parts(text);
+  if (chunks.length <= 1) return translateText(token, text, to);
+  const res: string[] = [];
+  let same = true;
+  for (const p of chunks) {
+    if (!p.trim()) { res.push(p); continue; }
+    const r = await translateText(token, p, to);
+    res.push(r.text);
+    if (!r.same) same = false;
+  }
+  return { text: res.join("\n"), same };
+}
+
 /** Понятный текст ошибки перевода (ru/en) */
 export function translateError(code: string, ru: boolean): string {
   const m: Record<string, [string, string]> = {

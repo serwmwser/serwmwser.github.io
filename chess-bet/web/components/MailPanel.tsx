@@ -4,6 +4,7 @@ import LoginPrompt from "./LoginPrompt";
 import Avatar from "./Avatar";
 import AttachButton from "./AttachButton";
 import FileBubble from "./FileBubble";
+import TranslatableText from "./TranslatableText";
 import { parseFile, splitFiles, stripFiles } from "@/lib/attach";
 import { useApp } from "@/lib/ctx";
 import { mailAddr, mailErr, mailGet, mailList, mailPurge, mailSend, mailStar, mailTrash, type MailBox, type MailItem } from "@/lib/mail";
@@ -85,7 +86,7 @@ export default function MailPanel({ token, myName, initialTo }: { token: string;
           </div>
           {(() => { const sp = splitFiles(cur.body || ""); return (
             <>
-              <div className="whitespace-pre-wrap break-words text-sm leading-relaxed">{sp.text}</div>
+              <TranslatableText text={sp.text} token={token} textClassName="text-sm leading-relaxed" />
               {sp.files.length > 0 && <div className="flex flex-wrap gap-3 pt-1">{sp.files.map((f, i) => <div key={f.path + i} className="rounded-xl border p-2 text-sm"><FileBubble f={f} ru={ru} /></div>)}</div>}
             </>
           ); })()}

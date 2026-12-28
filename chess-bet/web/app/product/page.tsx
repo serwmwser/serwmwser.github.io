@@ -8,6 +8,8 @@ import PageShell from "@/components/PageShell";
 import SellerInfo from "@/components/SellerInfo";
 import HowToBuy from "@/components/HowToBuy";
 import { useApp } from "@/lib/ctx";
+import { useSocial } from "@/lib/social";
+import TranslatableText from "@/components/TranslatableText";
 import { BASE } from "@/lib/urls";
 import { mediaSrc } from "@/lib/communities";
 import {
@@ -38,6 +40,7 @@ function Row({ k, v, copy }: { k: string; v: string; copy?: boolean }) {
 
 function OrderView({ order, onChange }: { order: Order; onChange: (o: Order) => void }) {
   const { lang, toast } = useApp();
+  const { token } = useSocial();
   const ru = lang === "ru";
   const [note, setNote] = useState("");
   const [tx, setTx] = useState("");
@@ -72,7 +75,7 @@ function OrderView({ order, onChange }: { order: Order; onChange: (o: Order) => 
       {order.status === "paid" && (
         <div className="card space-y-3 border-2 border-green-500/50">
           <h2 className="font-bold text-green-600 dark:text-green-400">{ru ? "Оплата получена. Спасибо!" : "Payment received. Thank you!"}</h2>
-          {order.after && <p className="text-sm whitespace-pre-line">{order.after}</p>}
+          {order.after && <TranslatableText text={order.after} token={token} textClassName="text-sm" />}
           {order.product?.kind === "digital" && (order.canDownload ? (
             <a href={downloadUrl(order.id)} className="btn btn-primary inline-block text-center">{ru ? "Скачать PDF" : "Download PDF"}</a>
           ) : (
@@ -162,6 +165,7 @@ function OrderView({ order, onChange }: { order: Order; onChange: (o: Order) => 
 
 function View() {
   const { lang, toast } = useApp();
+  const { token } = useSocial();
   const ru = lang === "ru";
   const params = useSearchParams();
   const idParam = Number(params.get("id")) || 0;
@@ -223,7 +227,7 @@ function View() {
       {!order && product && (
         <div className="space-y-4">
           {product.image && <img src={mediaSrc(product.image)} alt="" className="w-full max-h-96 rounded-2xl object-cover" />}
-          {product.descr && <div className="card text-sm leading-relaxed whitespace-pre-line">{product.descr}</div>}
+          {product.descr && <TranslatableText text={product.descr} token={token} className="card text-sm leading-relaxed" />}
           <HowToBuy kind={product.kind} />
           <form onSubmit={buy} className="card space-y-3">
             <h2 className="font-bold">{ru ? "Купить без регистрации" : "Buy without signing up"}</h2>

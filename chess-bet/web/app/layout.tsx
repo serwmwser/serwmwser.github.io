@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from "next";
-import { Inter } from "next/font/google";
+import { Inter, Onest } from "next/font/google";
 import "./globals.css";
+import "./himeet-warm.css";
 import { Providers } from "@/lib/ctx";
 import OpenSplash from "@/components/OpenSplash";
 import Snow from "@/components/Snow";
@@ -19,6 +20,7 @@ import DiaryFrame from "@/components/DiaryFrame";
 import Header from "@/components/Header";
 
 const inter = Inter({ subsets: ["latin", "cyrillic"], variable: "--font-inter" });
+const onest = Onest({ subsets: ["latin", "cyrillic"], variable: "--font-onest" });
 const BASE = process.env.NEXT_PUBLIC_BASE_PATH || "";
 
 const SITE = "https://himeet.online";
@@ -77,7 +79,7 @@ export const viewport: Viewport = { themeColor: "#04122c", width: "device-width"
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="en" translate="no" className={`dark ${inter.variable}`} suppressHydrationWarning>
+    <html lang="en" translate="no" className={`dark ${inter.variable} ${onest.variable}`} suppressHydrationWarning>
       <head>
         <meta name="p:domain_verify" content="b1e803f65b4dc0d395f213b8020cf18d" />
         <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON_LD }} />

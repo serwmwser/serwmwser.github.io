@@ -62,12 +62,16 @@ export default function Header() {
           theme={dark ? "dark" : "light"}
           connectButton={{
             style: {
-              borderRadius: 13,
+              borderRadius: 14,
               height: 42,
               minWidth: 0,
               padding: "0 15px",
               fontSize: 13,
               fontWeight: 700,
+              backgroundColor: dark ? "#0d2852" : "#ffa05c",
+              color: dark ? "#ffffff" : "#071a3a",
+              border: dark ? "1px solid rgba(255,255,255,.18)" : "1px solid #f08c40",
+              boxShadow: "none",
             },
           }}
           detailsButton={{

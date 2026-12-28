@@ -49,7 +49,7 @@ const sp_id = (v: string | null) => (v && /^\d{1,12}$/.test(v) ? v : "");
 export default function PostPage() {
   const { lang } = useApp();
   return (
-    <PageShell title={lang === "ru" ? "Пост" : "Post"} intro={lang === "ru" ? "HiMeet: сообщество любителей шахмат, крипты и NFT." : "HiMeet: the community for chess, crypto and NFT fans."}>
+    <PageShell title={lang === "ru" ? "Пост" : "Post"} intro={lang === "ru" ? "Публикация в HiMeet — международной Web3 social super app: знакомства 18+, мессенджер с переводом, сообщества, криптоэкосистема и TCH, игры, NFT Studio, объявления, услуги и ежедневник." : "A post on HiMeet, the international Web3 social super app: 18+ dating, translated messenger, communities, crypto ecosystem and TCH, games, NFT Studio, classifieds, services and diary."}>
       <Suspense fallback={<section className="card text-center opacity-70">…</section>}>
         <One />
       </Suspense>

@@ -1,4 +1,4 @@
-# HiMeet: social network, worldwide classifieds, dating and chess stakes
+# HiMeet: international Web3 social super app — dating, messenger with translation, communities, crypto, games, NFT Studio, classifieds, services and diary
 User-agent: *
 Allow: /
 Disallow: /preview/

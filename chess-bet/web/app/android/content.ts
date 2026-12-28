@@ -7,9 +7,9 @@ export const RU: SeoText = {
   ctaHref: "/downloads/himeet.apk",
   cta: "Скачать HiMeet для Android (APK)",
   title: "HiMeet для Android: скачать приложение (APK)",
-  intro: "Бесплатный чат и звонки с переводом сообщений. Скачайте файл, установите, и значок HiMeet появится на экране телефона.",
+  intro: "HiMeet — международная Web3 social super app: знакомства, мессенджер с переводом и звонками, сообщества, криптоэкосистема и TCH, игры, NFT Studio, объявления, услуги и ежедневник. Скачайте файл, установите, и значок HiMeet появится на экране телефона.",
   seoTitle: "Скачать HiMeet для Android (APK): чат и звонки с переводом | HiMeet",
-  seoDesc: "Скачайте приложение HiMeet для Android: бесплатный чат и звонки с переводом сообщений, поиск людей по языку. Установка из APK-файла за минуту.",
+  seoDesc: "Скачайте HiMeet для Android (APK) — международную Web3 social super app: знакомства, чат с переводом, сообщества, крипто и TCH, игры, NFT Studio, объявления, услуги и ежедневник.",
   blocks: [
     ["Как установить", [
       "1. Нажмите кнопку «Скачать HiMeet для Android» на этой странице. Файл himeet.apk загрузится в папку «Загрузки».",
@@ -43,9 +43,9 @@ export const EN: SeoText = {
   ctaHref: "/downloads/himeet.apk",
   cta: "Download HiMeet for Android (APK)",
   title: "HiMeet for Android: download the app (APK)",
-  intro: "Free chat and calls with message translation. Download the file, install it, and the HiMeet icon appears on your phone's home screen.",
+  intro: "HiMeet is an international Web3 social super app: dating, a messenger with translation and calls, communities, crypto and TCH, games, NFT Studio, classifieds, services and a diary. Download the file, install it, and the HiMeet icon appears on your phone's home screen.",
   seoTitle: "Download HiMeet for Android (APK): Chat and Calls with Translation | HiMeet",
-  seoDesc: "Download the HiMeet app for Android: free chat and calls with message translation, find people by language. Install from an APK file in a minute.",
+  seoDesc: "Download HiMeet for Android (APK), the international Web3 social super app: dating, translated chat, communities, crypto and TCH, games, NFT Studio, classifieds, services and diary.",
   blocks: [
     ["How to install", [
       "1. Tap the Download HiMeet for Android button on this page. The himeet.apk file is saved to your Downloads folder.",

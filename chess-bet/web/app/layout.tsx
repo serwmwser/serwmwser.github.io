@@ -21,8 +21,8 @@ const inter = Inter({ subsets: ["latin", "cyrillic"], variable: "--font-inter" }
 const BASE = process.env.NEXT_PUBLIC_BASE_PATH || "";
 
 const SITE = "https://himeet.online";
-const TITLE = "HiMeet: Find Friends Worldwide, Chat with Translation & Calls";
-const DESC = "Meet people worldwide on HiMeet: find friends by interests and language, chat with automatic translation, make free voice calls and join communities.";
+const TITLE = "HiMeet — Web3 Social Super App: Dating, Chat, Games & More";
+const DESC = "HiMeet is an international Web3 social super app: 18+ dating, a messenger with translation and calls, communities, a crypto ecosystem and TCH token, online games, NFT Studio, classifieds, services and a personal diary.";
 
 const JSON_LD = JSON.stringify({
   "@context": "https://schema.org",
@@ -53,10 +53,10 @@ export const metadata: Metadata = {
     "international online communities", "paid communities platform", "creator monetization",
     "sell digital products online", "digital goods marketplace", "services marketplace",
     "USDC services marketplace", "international classifieds", "18+ dating app", "find friends online",
-    "TCH token", "TCH rewards", "Polygon social app", "Polygon NFT Studio", "online chess",
+    "TCH token", "TCH rewards", "Polygon social app", "Polygon NFT Studio", "online chess", "Web3 social super app", "online diary", "services marketplace",
     "международная социальная сеть", "международная Web3 платформа", "Web3 социальная сеть",
     "мессенджер с переводом", "платные сообщества", "монетизация сообществ",
-    "продажа цифровых товаров", "маркетплейс цифровых товаров", "биржа услуг",
+    "продажа цифровых товаров", "маркетплейс цифровых товаров", "биржа услуг", "Web3 суперапп", "ежедневник онлайн",
     "международные знакомства", "поиск друзей", "токен TCH", "вознаграждения TCH"
   ],
   alternates: { canonical: "/" },
@@ -67,7 +67,7 @@ export const metadata: Metadata = {
   openGraph: {
     type: "website", url: SITE, siteName: "HiMeet", locale: "en_US",
     title: TITLE, description: DESC,
-    images: [{ url: "/og.png", width: 1200, height: 630, alt: "HiMeet: social network, translated messenger, crypto community and NFT Studio" }],
+    images: [{ url: "/og.png", width: 1200, height: 630, alt: "HiMeet — Web3 social super app: dating, translated messenger, communities, crypto, games and NFT Studio" }],
   },
   twitter: { card: "summary_large_image", title: TITLE, description: DESC, images: ["/og.png"] },
   formatDetection: { telephone: false },

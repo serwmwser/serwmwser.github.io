@@ -4,7 +4,7 @@ import { EN } from "./content";
 const SITE = "https://himeet.online";
 const PATH = "/android/";
 const TITLE = "HiMeet Android App: Free Chat & Calls (APK)";
-const DESC = "Download the HiMeet Android app (APK) for free global chat, voice calls with message translation, international communities and social networking. Install directly from the official HiMeet website.";
+const DESC = "Download the HiMeet Android app (APK) — an international Web3 social super app with dating, messenger with translation and calls, communities, crypto and TCH, games, NFT Studio, classifieds, services and diary.";
 
 export const metadata: Metadata = {
   title: { absolute: TITLE },

@@ -2,8 +2,8 @@ import type { Metadata } from "next";
 import { EN } from "./content";
 
 const SITE = "https://himeet.online";
-const TITLE = "HiMeet FAQ: Stakes, Fees, Safety, Fair Play";
-const DESC = "Answers about HiMeet: how USDC stakes work, the 10% fee, payouts, age 18+, fair play, chess NFTs and community features.";
+const TITLE = "HiMeet FAQ: Features, Safety, Rewards and Fair Play";
+const DESC = "Answers about HiMeet, the international Web3 social super app: dating, translated messenger, communities, crypto and TCH, games, NFT Studio, classifieds, services and diary.";
 
 export const metadata: Metadata = {
   title: TITLE,

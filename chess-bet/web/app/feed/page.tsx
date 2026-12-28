@@ -36,7 +36,7 @@ export default function FeedPage() {
   return (
     <PageShell
       title={ru ? "Лента" : "Feed"}
-      intro={ru ? "HiMeet: свежие посты любителей шахмат, крипты и NFT и посты тех, на кого вы подписаны." : "HiMeet: the latest posts from chess, crypto and NFT fans, and from the people you follow."}
+      intro={ru ? "HiMeet — международная Web3 social super app: знакомства 18+, мессенджер с переводом и звонками, сообщества, криптоэкосистема и TCH, игры, NFT Studio, объявления, услуги и ежедневник. Здесь — свежие посты участников и тех, на кого вы подписаны." : "HiMeet is an international Web3 social super app: 18+ dating, a messenger with translation and calls, communities, a crypto ecosystem and TCH, games, NFT Studio, classifieds, services and a diary. See the latest posts from members and from the people you follow."}
     >
       <div className="hm-feed-toolbar flex items-center gap-2">
         <button type="button" onClick={() => setTab("all")} aria-pressed={tab === "all"} className={tab === "all" ? "btn btn-primary !py-2" : "btn btn-ghost !py-2"}>{ru ? "Все" : "Latest"}</button>

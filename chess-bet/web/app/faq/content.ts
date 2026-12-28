@@ -3,8 +3,8 @@ export type Group = { h: string; items: [string, string][] };
 export type Content = { title: string; intro: string; crumb: string; groups: Group[]; cta: string; chess: string; crypto: string; terms: string; note: string };
 
 export const EN: Content = {
-  title: "HiMeet FAQ: Stakes, Fees, Safety and Fair Play",
-  intro: "Short answers to the most common questions about HiMeet: how USDC stakes work, the fee, payouts, age limits, fair play, chess NFTs and community features.",
+  title: "HiMeet FAQ: Features, Safety, Rewards and Fair Play",
+  intro: "Short answers about HiMeet, the international Web3 social super app: dating, translated messenger, communities, crypto ecosystem and TCH, games, NFT Studio, classifieds, services, diary, safety and fair play.",
   crumb: "FAQ",
   cta: "Play chess now",
   chess: "Practise for free",
@@ -13,7 +13,7 @@ export const EN: Content = {
   note: "18+ · Stakes carry the risk of losing. Play responsibly.",
   groups: [
     { h: "Basics", items: [
-      ["What is HiMeet?", "HiMeet is an online chess game where you can play against a bot, against a friend by private link, or against other players for USDC stakes on the Polygon network."],
+      ["What is HiMeet?", "HiMeet is an international Web3 social super app combining 18+ dating, a messenger with translation and calls, communities, a crypto ecosystem and TCH token, online games, NFT Studio, classifieds, services and a personal diary."],
       ["Is it free?", "Opening the site and playing against a bot or a friend is free. Stakes are optional."],
       ["How do I sign in?", "You can connect a crypto wallet or sign in with email or Google. Signing in uses a free signature. No money is spent and no gas is needed. The session lasts about 14 days on the same device."],
       ["Does it work on a phone?", "Yes. It works in the mobile browser, can be added to the home screen and also runs as a Telegram Mini App."],
@@ -55,7 +55,7 @@ export const EN: Content = {
       ["What is forbidden?", "Fake activity, fake accounts, self-invitation and spam. Such rewards are cancelled and the account may be blocked."],
     ] },
     { h: "HiMeet community", items: [
-      ["What is HiMeet?", "HiMeet is a community for chess, crypto and NFT fans. You get a public profile, posts with photos, a feed, comments, private messages and voice messages."],
+      ["What is HiMeet?", "HiMeet is an international Web3 social super app combining 18+ dating, a messenger with translation and calls, communities, a crypto ecosystem and TCH token, online games, NFT Studio, classifieds, services and a personal diary. You get a public profile, posts with photos, a feed, comments, private messages and voice messages."],
       ["Are private messages encrypted?", "No. Messages are stored on the server and are not end-to-end encrypted. Never send your secret phrase, private keys or passwords in a message."],
       ["Can I earn by inviting friends?", "There is a referral programme: you receive a share of the fee from the paid games of friends you invite. Income is not guaranteed and the terms can change. See the terms of use."],
     ] },
@@ -63,8 +63,8 @@ export const EN: Content = {
 };
 
 export const RU: Content = {
-  title: "Вопросы и ответы HiMeet: ставки, комиссия, безопасность",
-  intro: "Короткие ответы на частые вопросы о HiMeet: как работают ставки в USDC, комиссия, выплаты, возраст, честная игра, шахматные NFT и сообщество.",
+  title: "Вопросы и ответы о HiMeet: возможности, безопасность и награды",
+  intro: "Короткие ответы о HiMeet — международной Web3 social super app: знакомства 18+, мессенджер с переводом, сообщества, криптоэкосистема и TCH, игры, NFT Studio, объявления, услуги, ежедневник, безопасность и честная игра.",
   crumb: "Вопросы и ответы",
   cta: "Играть в шахматы",
   chess: "Потренироваться бесплатно",
@@ -73,7 +73,7 @@ export const RU: Content = {
   note: "18+ · Ставки связаны с риском проигрыша. Играйте ответственно.",
   groups: [
     { h: "Основное", items: [
-      ["Что такое HiMeet?", "HiMeet это шахматы онлайн: можно играть с ботом, с другом по личной ссылке или с другими игроками на ставки в USDC в сети Polygon."],
+      ["Что такое HiMeet?", "HiMeet — международная Web3 social super app, объединяющая знакомства 18+, мессенджер с переводом и звонками, сообщества, криптоэкосистему и токен TCH, онлайн-игры, NFT Studio, объявления, услуги и личный ежедневник."],
       ["Это бесплатно?", "Открыть сайт и играть с ботом или с другом бесплатно. Ставки по желанию."],
       ["Как войти?", "Можно подключить криптокошелёк или войти по почте или через Google. Вход использует бесплатную подпись: деньги не списываются и газ не нужен. Сессия действует около 14 дней на одном устройстве."],
       ["Работает ли на телефоне?", "Да. Работает в мобильном браузере, добавляется на главный экран и запускается как мини-приложение Telegram."],
@@ -115,7 +115,7 @@ export const RU: Content = {
       ["Что запрещено?", "Накрутка, фиктивные аккаунты, самоприглашение и спам. Такие награды отменяются, а аккаунт может быть заблокирован."],
     ] },
     { h: "Сообщество HiMeet", items: [
-      ["Что такое HiMeet?", "HiMeet — это сообщество для любителей шахмат, крипты и NFT. У вас есть публичный профиль, посты с фото, лента, комментарии, личные и голосовые сообщения."],
+      ["Что такое HiMeet?", "HiMeet — международная Web3 social super app, объединяющая знакомства 18+, мессенджер с переводом и звонками, сообщества, криптоэкосистему и токен TCH, онлайн-игры, NFT Studio, объявления, услуги и личный ежедневник. У вас есть публичный профиль, посты с фото, лента, комментарии, личные и голосовые сообщения."],
       ["Шифруются ли личные сообщения?", "Нет. Сообщения хранятся на сервере и не имеют сквозного шифрования. Никогда не отправляйте в сообщениях секретную фразу, приватные ключи и пароли."],
       ["Можно ли зарабатывать, приглашая друзей?", "Есть реферальная программа: вы получаете долю комиссии с платных партий приглашённых друзей. Доход не гарантирован, условия могут меняться. Подробности в условиях использования."],
     ] },

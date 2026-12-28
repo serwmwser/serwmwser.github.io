@@ -1,9 +1,8 @@
 {
   "title": "Diary",
-  "subtitle": "A private space for planning, notes and managing 12 areas of life.",
+  "subtitle": "Plans, notes and managing 12 areas of life.",
   "signIn": "Sign in to your diary",
   "signingIn": "Signing in…",
-  "privateSpace": "Private space",
   "newEntry": "New entry",
   "editEntry": "Edit entry",
   "cancelEdit": "Cancel editing",
@@ -61,7 +60,6 @@
   "noEntriesForDay": "No entries for this day.",
   "noEntries": "No entries yet. Create your first one.",
   "loading": "Updating…",
-  "showAll": "Show all spheres",
   "confirmDelete": "Delete this entry?",
   "markDone": "Mark as completed",
   "edit": "Edit",

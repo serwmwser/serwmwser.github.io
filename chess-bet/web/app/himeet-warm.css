@@ -637,23 +637,40 @@ body h1, body h2, body h3, body .hm-brand, body .diary-title {
 .dark .hm-page-ink, .dark .hm-profile-name, .dark .hm-post-card p { color: #f6f1e8 !important; }
 .dark .hm-page-muted, .dark .hm-profile-bio, .dark .hm-post-actions { color: #b9c8e5 !important; }
 /* ---------- Final unification to the ZIP palette (no purple/blue accents) ---------- */
-:root:not(.dark) .diary-private-label {
-  margin: 2px 0 0;
-  padding-top: 12px;
+
+/* ---------- Diary subsection flyout for the active HiMeet section ---------- */
+.diary-subnav {
+  margin-top: 10px;
+  padding: 10px 0 0 10px;
   border-top: 1px solid var(--hm-line);
-  color: var(--hm-muted);
-  font-size: 12px;
-  font-weight: 600;
-  letter-spacing: .02em;
+  border-left: 2px solid var(--hm-orange);
 }
-.dark .diary-private-label {
-  margin: 2px 0 0;
-  padding-top: 12px;
-  border-top: 1px solid rgba(255, 255, 255, .12);
-  color: #b9c8e5;
-  font-size: 12px;
+.dark .diary-subnav { border-top-color: rgba(255, 255, 255, .12); }
+.diary-subnav-list { display: grid; gap: 4px; }
+.diary-subnav-link {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 7px 9px;
+  border: 1px solid transparent;
+  border-radius: 10px;
+  color: var(--hm-ink);
+  font-size: 13px;
   font-weight: 600;
+  line-height: 1.25;
+  text-decoration: none;
+  transition: background-color .15s ease, border-color .15s ease;
 }
+.dark .diary-subnav-link { color: #f6f1e8; }
+.diary-subnav-link:hover { background: var(--hm-soft); border-color: var(--hm-line); }
+.dark .diary-subnav-link:hover { background: rgba(255, 255, 255, .06); border-color: rgba(255, 255, 255, .12); }
+.diary-subnav-link.is-active {
+  background: var(--hm-orange);
+  border-color: var(--hm-orange);
+  color: #fff;
+}
+.diary-subnav-icon { flex: 0 0 auto; width: 20px; text-align: center; font-size: 15px; }
 
 /* Active navigation and every enabled/selected control: orange #FFA05C, white label. */
 :root:not(.dark) .hm-nav-item-active,

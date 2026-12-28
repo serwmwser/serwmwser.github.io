@@ -1772,7 +1772,6 @@ export default function DiaryClient({ embedded = false }: { embedded?: boolean }
                 <span className="text-lg leading-none" aria-hidden="true">{sphereStickers[c.key] || emoji[c.key] || "📌"}</span><span className="truncate">{t.spheres[c.key as keyof typeof t.spheres] || c.title}</span>
               </button>)}</div>
             <div className="mt-3 flex flex-wrap gap-3">
-              <button onClick={() => setFilter("all")} className="text-xs underline opacity-70">{t.showAll}</button>
               <button type="button" onClick={() => setSpherePickerOpen(value => !value)} aria-expanded={spherePickerOpen} className="text-xs font-semibold text-violet-700 underline dark:text-violet-200">{isRu ? "Наклейки для сфер" : "Sphere stickers"}</button>
             </div>
             {spherePickerOpen && <div className="mt-3 space-y-3 border-t pt-3">

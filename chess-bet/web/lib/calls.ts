@@ -64,6 +64,18 @@ function clearInvitePending() {
   if (inviteTimer) { clearTimeout(inviteTimer); inviteTimer = null; }
 }
 let startCam: MediaStreamTrack | null = null; // камера, запрошенная при видеозвонке (включится после соединения)
+// После перезагрузки страницы звонок восстанавливается заново. На телефоне микрофон может быть временно недоступен
+// без касания экрана: не сбрасываем такой звонок, а держим его «подключением» и повторяем попытку по касанию.
+let resumePending: { id: string; video: boolean } | null = null;
+let resumeBusy = false;
+let resumeAttempts = 0;
+let resumeTimer: ReturnType<typeof setTimeout> | null = null;
+let resumeGestureArmed = false;
+function clearResumePending() {
+  resumePending = null;
+  resumeAttempts = 0;
+  if (resumeTimer) { clearTimeout(resumeTimer); resumeTimer = null; }
+}
 
 const send = (o: unknown) => { if (ws && ws.readyState === WebSocket.OPEN) ws.send(JSON.stringify(o)); };
 
@@ -188,6 +200,8 @@ function startQuality() {
 function cleanup() {
   stopQuality();
   stopRing();
+  clearResumePending();
+  resumeBusy = false;
   if (pingTimer) { clearInterval(pingTimer); pingTimer = null; }
   if (connTimer) { clearTimeout(connTimer); connTimer = null; }
   if (iceRestartTimer) { clearTimeout(iceRestartTimer); iceRestartTimer = null; }
@@ -246,13 +260,50 @@ async function requestIceRestart(id: string) {
     iceRestartInProgress = false;
   }
 }
-async function mic(video = false): Promise<boolean> {
+async function mic(video = false, quiet = false): Promise<boolean> {
   try {
     local = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true }, video: video ? CAM : false });
     const vt = local.getVideoTracks()[0];
     if (vt) { local.removeTrack(vt); startCam = vt; } // камеру подключим к видеоканалу после соединения
     return true;
-  } catch { set({ error: video ? "cam" : "mic" }); return false; }
+  } catch { if (!quiet) set({ error: video ? "cam" : "mic" }); return false; }
+}
+
+async function tryResume() {
+  const pendingResume = resumePending;
+  if (!pendingResume || resumeBusy || pc || !wantOn || state.id !== pendingResume.id) return;
+  if (resumeTimer) { clearTimeout(resumeTimer); resumeTimer = null; }
+  resumeBusy = true;
+  const ok = await mic(pendingResume.video, resumeAttempts > 0);
+  resumeBusy = false;
+  if (!ok) {
+    resumeAttempts += 1;
+    if (wantOn && state.id === pendingResume.id && !pc && resumeAttempts < 30) {
+      resumeTimer = setTimeout(() => { void tryResume(); }, 4000);
+    }
+    return;
+  }
+  if (!wantOn || state.id !== pendingResume.id || pc) {
+    local?.getTracks().forEach((t) => t.stop());
+    local = null;
+    return;
+  }
+  const rid = pendingResume.id;
+  clearResumePending();
+  iAmCaller = true;
+  resuming = true;
+  makePc(rid);
+  try {
+    const off = await pc!.createOffer();
+    await pc!.setLocalDescription(off);
+    send({ t: "signal", id: rid, data: { type: "offer", sdp: off.sdp } });
+  } catch { resuming = false; set({ error: "network" }); hangup(); }
+}
+function armResumeGesture() {
+  if (resumeGestureArmed || typeof window === "undefined") return;
+  resumeGestureArmed = true;
+  const retry = () => { if (resumePending && !document.hidden) void tryResume(); };
+  for (const ev of ["pointerdown", "touchstart", "keydown"]) window.addEventListener(ev, retry, { passive: true });
 }
 
 // ---------- звук собеседника: громкость и вывод (громкая связь / разговорный динамик) ----------
@@ -481,20 +532,11 @@ function connect() {
         if (!pc) {
           // Страница перезагрузилась или открылась заново, а разговор ещё идёт (сервер держит его IDLE_MS):
           // заново берём микрофон, создаём соединение и шлём собеседнику новое предложение — звонок продолжается
+          clearResumePending();
+          resumePending = { id: rid, video: !!m.video };
           set({ id: rid, peer: m.peer as Peer, status: "connecting", videoCall: !!m.video, secs: Number(m.secs) || 0, error: "" });
-          void (async () => {
-            const video = !!m.video;
-            if (!(await mic(video))) { send({ t: "hangup", id: rid }); return; }
-            if (!wantOn || state.id !== rid || pc) return;
-            iAmCaller = true;
-            resuming = true;
-            makePc(rid);
-            try {
-              const off = await pc!.createOffer();
-              await pc!.setLocalDescription(off);
-              send({ t: "signal", id: rid, data: { type: "offer", sdp: off.sdp } });
-            } catch { resuming = false; set({ error: "network" }); hangup(); }
-          })();
+          armResumeGesture();
+          void tryResume();
           break;
         }
         set({

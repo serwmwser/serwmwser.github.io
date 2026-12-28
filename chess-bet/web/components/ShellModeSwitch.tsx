@@ -8,7 +8,7 @@ import { isRouteAvailableInShell } from "@/lib/routeRegistry";
 import { normPath, setShellMode, type ShellMode } from "@/lib/shellMode";
 import { SESSION_EVENT, tokenFor } from "@/lib/social";
 
-// Вложенные пространства: «HiMeet» открывает HiMeet внутри Ежедневника, «Ежедневник» — ежедневник внутри HiMeet.
+// Вложенные пространства: «HiMeet» открывает HiMeet с Ежедневником внутри, «Ежедневник» — ежедневник с HiMeet внутри.
 // Шапка HiMeet и рамка Ежедневника остаются на месте, меняется только содержимое между ними.
 export default function ShellModeSwitch() {
   const { lang } = useApp();
@@ -98,15 +98,15 @@ export default function ShellModeSwitch() {
   }
 
   const scopeLabel = ru
-    ? (activeMode === "diary" ? "Ежедневник внутри HiMeet" : "HiMeet внутри Ежедневника")
-    : (activeMode === "diary" ? "Diary inside HiMeet" : "HiMeet inside Diary");
+    ? (activeMode === "himeet" ? "Ежедневник внутри HiMeet" : "HiMeet внутри Ежедневника")
+    : (activeMode === "himeet" ? "Diary inside HiMeet" : "HiMeet inside Diary");
 
   return (
     <div className="hm-shell-switch mx-auto flex w-full max-w-7xl flex-wrap items-center justify-between gap-2 px-3 pt-2 sm:px-5" aria-label={ru ? "Вложенные пространства HiMeet и Ежедневник" : "Nested HiMeet and Diary spaces"}>
       <span className="text-xs font-semibold opacity-70">{scopeLabel}</span>
       <div className="flex flex-wrap gap-2" role="group" aria-label={ru ? "Открыть HiMeet или Ежедневник" : "Open HiMeet or Diary"}>
-        <button type="button" onClick={() => choose("himeet")} aria-pressed={activeMode === "himeet"} title={ru ? "Открыть HiMeet внутри Ежедневника" : "Open HiMeet inside Diary"} className={`min-h-9 rounded-lg px-3 text-xs font-semibold ${activeMode === "himeet" ? "bg-violet-700 text-white" : "border border-violet-300/70 bg-white/70 text-violet-900 dark:border-violet-400/30 dark:bg-slate-950/60 dark:text-violet-100"}`}>HiMeet</button>
-        {diaryEnabled && <button type="button" onClick={() => choose("diary")} aria-pressed={activeMode === "diary"} title={ru ? "Открыть Ежедневник внутри HiMeet" : "Open Diary inside HiMeet"} className={`min-h-9 rounded-lg px-3 text-xs font-semibold ${activeMode === "diary" ? "bg-violet-700 text-white" : "border border-violet-300/70 bg-white/70 text-violet-900 dark:border-violet-400/30 dark:bg-slate-950/60 dark:text-violet-100"}`}>{ru ? "Ежедневник" : "Diary"}</button>}
+        <button type="button" onClick={() => choose("himeet")} aria-pressed={activeMode === "himeet"} title={ru ? "Открыть HiMeet с Ежедневником внутри" : "Open HiMeet with Diary inside"} className={`min-h-9 rounded-lg px-3 text-xs font-semibold ${activeMode === "himeet" ? "bg-violet-700 text-white" : "border border-violet-300/70 bg-white/70 text-violet-900 dark:border-violet-400/30 dark:bg-slate-950/60 dark:text-violet-100"}`}>HiMeet</button>
+        {diaryEnabled && <button type="button" onClick={() => choose("diary")} aria-pressed={activeMode === "diary"} title={ru ? "Открыть Ежедневник с HiMeet внутри" : "Open Diary with HiMeet inside"} className={`min-h-9 rounded-lg px-3 text-xs font-semibold ${activeMode === "diary" ? "bg-violet-700 text-white" : "border border-violet-300/70 bg-white/70 text-violet-900 dark:border-violet-400/30 dark:bg-slate-950/60 dark:text-violet-100"}`}>{ru ? "Ежедневник" : "Diary"}</button>}
       </div>
       {ready && activeMode !== startMode && (activeMode !== "diary" || diaryEnabled) && (
         <button type="button" onClick={makeStartMode} className="min-h-9 rounded-lg border border-violet-300/70 px-3 text-xs font-semibold text-violet-800 dark:border-violet-400/30 dark:text-violet-100">

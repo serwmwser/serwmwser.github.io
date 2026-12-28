@@ -3,7 +3,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useApp } from "@/lib/ctx";
 import { profileUrl } from "@/lib/urls";
-import { dmBlock, dmDelete, dmErr, dmReport, dmSend, dmThread, type DmMsg, type DmThread as Thread } from "@/lib/dm";
+import { DM_SYNC_EVENT, dmBlock, dmCancelPending, dmDelete, dmErr, dmReport, dmSend, dmThread, flushDmOutbox, type DmMsg, type DmThread as Thread } from "@/lib/dm";
 import Avatar from "./Avatar";
 import CallButton from "./CallButton";
 import { useSocial } from "@/lib/social";
@@ -33,6 +33,7 @@ export default function DmThread({ name, token, onBack, onChanged, draft }: { na
   const [msgs, setMsgs] = useState<DmMsg[]>([]);
   const [more, setMore] = useState(false);
   const [missing, setMissing] = useState(false);
+  const [offlineError, setOfflineError] = useState(false);
   const [text, setText] = useState((draft || "").slice(0, MAX));
   const [tr, setTr] = useState<Record<number, { text: string; show: boolean } | "load">>({}); // переводы сообщений собеседника
   const [busy, setBusy] = useState(false);
@@ -42,20 +43,34 @@ export default function DmThread({ name, token, onBack, onChanged, draft }: { na
 
   const apply = useCallback((t: Thread, replace: boolean) => {
     setInfo({ peer: t.peer, blockedByMe: t.blockedByMe, canSend: t.canSend });
-    setMsgs((a) => { const m = replace ? t.messages : merge(a, t.messages); last.current = m.length ? m[m.length - 1].id : 0; return m; });
+    setMsgs((a) => { const m = replace ? t.messages : merge(a, t.messages); last.current = m.reduce((mx, x) => x.id > mx ? x.id : mx, 0); return m; });
   }, []);
 
   useEffect(() => {
-    setInfo(null); setMsgs([]); setMissing(false); last.current = 0; stick.current = true;
+    setInfo(null); setMsgs([]); setMissing(false); setOfflineError(false); last.current = 0; stick.current = true;
     if (!token) return;
     let alive = true;
-    dmThread(token, name).then((t) => { if (alive) { apply(t, true); setMore(t.more); onChanged?.(); } }).catch(() => { if (alive) setMissing(true); });
+    const firstLoad = () => dmThread(token, name).then((t) => {
+      if (!alive) return;
+      setOfflineError(false); setMissing(false); apply(t, true); setMore(t.more); onChanged?.();
+    }).catch((e) => {
+      if (!alive) return;
+      if ((e as Error)?.message === "network") setOfflineError(true); else setMissing(true);
+    });
+    firstLoad();
     const tick = () => {
-      if (document.visibilityState !== "visible") return;
-      dmThread(token, name, { after: last.current }).then((t) => { if (alive) { apply(t, false); if (t.messages.length) onChanged?.(); } }).catch(() => {});
+      if (document.visibilityState !== "visible" || navigator.onLine === false) return;
+      dmThread(token, name, { after: last.current }).then((t) => {
+        if (!alive) return;
+        setOfflineError(false); setMissing(false); apply(t, false); if (t.messages.length) onChanged?.();
+      }).catch(() => {});
     };
+    const onSync = () => { if (alive) firstLoad(); };
+    const onOnline = () => { void flushDmOutbox(); if (alive) firstLoad(); };
     const i = setInterval(tick, 5000);
-    return () => { alive = false; clearInterval(i); };
+    window.addEventListener(DM_SYNC_EVENT, onSync);
+    window.addEventListener("online", onOnline);
+    return () => { alive = false; clearInterval(i); window.removeEventListener(DM_SYNC_EVENT, onSync); window.removeEventListener("online", onOnline); };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [name, token]);
 
@@ -76,7 +91,7 @@ export default function DmThread({ name, token, onBack, onChanged, draft }: { na
     try {
       const m = await dmSend(token, name, v);
       stick.current = true;
-      setMsgs((a) => { const x = merge(a, [m]); last.current = x[x.length - 1].id; return x; });
+      setMsgs((a) => { const x = merge(a, [m]); last.current = Math.max(last.current, m.id); return x; });
       setText(""); onChanged?.();
     } catch (e) { toast(dmErr(e, ru), "err"); }
     finally { setBusy(false); }
@@ -85,11 +100,12 @@ export default function DmThread({ name, token, onBack, onChanged, draft }: { na
     try {
       const m = await dmSend(token, name, v);
       stick.current = true;
-      setMsgs((a) => { const x = merge(a, [m]); last.current = x[x.length - 1].id; return x; });
+      setMsgs((a) => { const x = merge(a, [m]); last.current = Math.max(last.current, m.id); return x; });
       onChanged?.();
     } catch (e) { toast(dmErr(e, ru), "err"); }
   };
   const del = async (id: number) => {
+    if (id < 0) { dmCancelPending(id); setMsgs((a) => a.filter((m) => m.id !== id)); return; }
     if (!window.confirm(ru ? "Удалить сообщение у обоих?" : "Delete this message for both?")) return;
     try { await dmDelete(token, id); setMsgs((a) => a.filter((m) => m.id !== id)); } catch (e) { toast(dmErr(e, ru), "err"); }
   };
@@ -122,6 +138,7 @@ export default function DmThread({ name, token, onBack, onChanged, draft }: { na
 
   if (!token) return <section className="card text-center opacity-80">{ru ? "Войдите, чтобы писать сообщения." : "Sign in to send messages."}</section>;
   if (missing) return <section className="card text-center">{ru ? "Такого игрока нет." : "This player does not exist."}</section>;
+  if (offlineError) return <section className="card text-center space-y-2"><b>{ru ? "Нет интернета" : "No internet"}</b><p className="text-sm opacity-70">{ru ? "Эта переписка ещё не сохранялась на устройстве. Откройте её один раз с интернетом, чтобы читать офлайн." : "This conversation is not saved on this device yet. Open it once online to read it offline."}</p></section>;
   if (!info) return <section className="card text-center opacity-70">…</section>;
 
   const time = (t: number) => messageStamp(t, ru);
@@ -166,8 +183,8 @@ export default function DmThread({ name, token, onBack, onChanged, draft }: { na
               style={m.mine ? { background: "linear-gradient(90deg,#fde68a,#f5b301)", color: "#2b1a00" } : { background: "rgba(127,127,127,.16)" }}>
               {(() => { const v = parseVoice(m.text); if (v) return <VoiceBubble path={v.path} sec={v.sec} />; const fl = parseFile(m.text); if (fl) return <FileBubble f={fl} ru={ru} />; const t = tr[m.id]; return <LinkedText text={t && t !== "load" && t.show ? t.text : m.text} ru={ru} />; })()}
               <div className="mt-1 flex items-center gap-2 text-[10px] opacity-60">
-                <span>{time(m.created)}{m.mine && m.read ? " ✓✓" : ""}</span>
-                {m.mine ? <button type="button" onClick={() => del(m.id)} className="underline">{ru ? "удалить" : "delete"}</button>
+                <span>{time(m.created)}{m.mine && m.read && !m.pending && !m.failed ? " ✓✓" : ""}{m.mine && m.pending ? (ru ? " · ждёт отправки" : " · waiting to send") : ""}{m.mine && m.failed ? (ru ? " · не отправлено" : " · not sent") : ""}</span>
+                {m.mine ? <button type="button" onClick={() => del(m.id)} className="underline">{m.id < 0 ? (ru ? "отменить" : "cancel") : (ru ? "удалить" : "delete")}</button>
                   : <button type="button" onClick={() => report(m.id)} className="underline">{ru ? "пожаловаться" : "report"}</button>}
                 {!m.mine && !parseVoice(m.text) && !parseFile(m.text) && (
                   <button type="button" onClick={() => void doTr(m)} disabled={tr[m.id] === "load"} className="underline">

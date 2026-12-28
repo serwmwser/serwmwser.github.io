@@ -1,70 +1,173 @@
-// HiMeet сервис-воркер: установка приложения, push-уведомления и офлайн-доступ к гостевому чату (/i/).
-// Кэшируется только страница приглашения и неизменяемые файлы /_next/static/; остальное сайт берёт из сети, чтобы не залипали старые версии.
-const CACHE = "hm-offline-v1";
+// HiMeet сервис-воркер: офлайн-оболочка приложения (дневник, заметки, календарь, чаты, шахматы), установка и push-уведомления.
+// Страницы и статика кэшируются на устройстве; данные чатов и дневника хранит само приложение.
+const CACHE = "hm-offline-v2";
 const BASE = new URL(self.registration.scope).pathname.replace(/\/$/, ""); // "" на himeet.online
+const CORE_PAGES = ["/", "/diary/", "/messages/", "/play/", "/chess/", "/online-diary/", "/settings/"];
+const CORE_ASSETS = [
+  "/manifest.json", "/stockfish.js",
+  "/favicon.ico", "/favicon-32.png", "/icon-192.png", "/icon-512.png", "/apple-touch-icon.png", "/himeet-logo.svg",
+];
 
-self.addEventListener("install", (e) => {
-  e.waitUntil(caches.open(CACHE).then((cache) => cache.add(BASE + "/")).catch(() => undefined));
-  self.skipWaiting();
+const pageKey = (path) => `${BASE}${path.startsWith("/") ? path : `/${path}`}`;
+
+async function cachePageAssets(cache, pageUrl) {
+  let response;
+  try { response = await fetch(pageUrl, { cache: "reload" }); } catch (_) { return; }
+  if (!response || !response.ok) return;
+  const copy = response.clone();
+  const html = await copy.text().catch(() => "");
+  await cache.put(pageUrl, response).catch(() => undefined);
+  if (!html) return;
+  const urls = new Set();
+  const add = (raw, base) => {
+    if (!raw || raw.startsWith("data:") || raw.startsWith("blob:") || raw.startsWith("javascript:")) return;
+    try {
+      const u = new URL(raw, base);
+      if (u.origin === self.location.origin && (u.pathname.startsWith(BASE + "/_next/") || /\.(?:js|css|woff2?|png|svg|ico|jpg|jpeg|webp|json)$/i.test(u.pathname))) {
+        u.hash = "";
+        urls.add(u.href);
+      }
+    } catch (_) { /* некорректный URL */ }
+  };
+  html.replace(/(?:src|href)=["']([^"']+)["']/g, (_m, raw) => { add(raw, pageUrl); return _m; });
+  await Promise.all(Array.from(urls).map(async (assetUrl) => {
+    try {
+      if (await cache.match(assetUrl)) return;
+      const res = await fetch(assetUrl);
+      if (!res || !res.ok) return;
+      const copyRes = res.clone();
+      await cache.put(assetUrl, res).catch(() => undefined);
+      if (/\.css$/i.test(new URL(assetUrl).pathname)) {
+        const css = await copyRes.text().catch(() => "");
+        const refs = [];
+        css.replace(/url\(([^)]+)\)/g, (_m, raw) => { refs.push(raw.trim().replace(/^["']|["']$/g, "")); return _m; });
+        await Promise.all(refs.map(async (raw) => {
+          try {
+            const u = new URL(raw, assetUrl);
+            if (u.origin !== self.location.origin) return;
+            if (await cache.match(u.href)) return;
+            const r = await fetch(u.href);
+            if (r && r.ok) await cache.put(u.href, r.clone()).catch(() => undefined);
+          } catch (_) { /* шрифт не загрузился */ }
+        }));
+      }
+    } catch (_) { /* один файл не блокирует установку */ }
+  }));
+}
+
+self.addEventListener("install", (event) => {
+  event.waitUntil((async () => {
+    const cache = await caches.open(CACHE);
+    const pages = CORE_PAGES.map(pageKey);
+    await Promise.allSettled(pages.map((url) => cachePageAssets(cache, url)));
+    await Promise.allSettled(CORE_ASSETS.map(async (path) => {
+      const url = pageKey(path);
+      try {
+        if (await cache.match(url)) return;
+        const res = await fetch(url);
+        if (res && res.ok) await cache.put(url, res.clone());
+      } catch (_) { /* необязательный файл */ }
+    }));
+    await self.skipWaiting();
+  })());
 });
-self.addEventListener("activate", (e) => e.waitUntil((async () => {
+
+self.addEventListener("activate", (event) => event.waitUntil((async () => {
   const keys = await caches.keys();
   await Promise.all(keys.filter((k) => k.startsWith("hm-offline-") && k !== CACHE).map((k) => caches.delete(k)));
   await self.clients.claim();
 })()));
 
-self.addEventListener("fetch", (e) => {
-  const req = e.request;
+function normalizeNavigationKey(url) {
+  const path = url.pathname.endsWith("/") ? url.pathname : `${url.pathname}/`;
+  return `${url.origin}${path}`;
+}
+
+async function networkFirstPage(event, request) {
+  const cache = await caches.open(CACHE);
+  const url = new URL(request.url);
+  const key = normalizeNavigationKey(url);
+  let network;
+  try {
+    network = await Promise.race([
+      fetch(request),
+      new Promise((_, reject) => setTimeout(() => reject(new Error("timeout")), 4500)),
+    ]);
+  } catch (_) {
+    network = null;
+  }
+  if (network && network.ok) {
+    await cache.put(key, network.clone()).catch(() => undefined);
+    return network;
+  }
+  if (network && !network.ok && network.status !== 404) {
+    const hit = await cache.match(key);
+    if (hit) return hit;
+  }
+  const hit = (await cache.match(key)) || (await cache.match(pageKey("/"))) || (await cache.match(pageKey("/diary/")));
+  if (hit) {
+    if (!network) {
+      // Обновляем копию в фоне, если сеть всё-таки появилась.
+      event.waitUntil(fetch(request).then(async (res) => {
+        if (res && res.ok) {
+          const c = await caches.open(CACHE);
+          await c.put(key, res.clone()).catch(() => undefined);
+        }
+      }).catch(() => undefined));
+    }
+    return hit;
+  }
+  return new Response(
+    `<!doctype html><html lang="ru"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>HiMeet — офлайн</title><body style="font-family:system-ui;padding:32px;background:#071A3A;color:#fff"><h1>HiMeet</h1><p>Нет подключения к интернету. Откройте приложение ещё раз после первого онлайн-запуска — дневник, заметки, календарь, чаты и шахматы с компьютером будут доступны без сети.</p><p><a href="${pageKey("/diary/")}" style="color:#FFA05C">Ежедневник</a> · <a href="${pageKey("/")}" style="color:#FFA05C">На главную</a></p></body></html>`,
+    { status: 200, headers: { "content-type": "text/html; charset=utf-8" } },
+  );
+}
+
+async function cacheFirst(request) {
+  const cache = await caches.open(CACHE);
+  const hit = await cache.match(request);
+  if (hit) return hit;
+  try {
+    const res = await fetch(request);
+    if (res && res.ok) await cache.put(request, res.clone()).catch(() => undefined);
+    return res;
+  } catch (err) {
+    const fallback = await cache.match(request, { ignoreSearch: true });
+    if (fallback) return fallback;
+    throw err;
+  }
+}
+
+async function staleWhileRevalidate(request) {
+  const cache = await caches.open(CACHE);
+  const hit = await cache.match(request);
+  const update = fetch(request).then(async (res) => {
+    if (res && res.ok) await cache.put(request, res.clone()).catch(() => undefined);
+    return res;
+  });
+  if (hit) {
+    update.catch(() => undefined);
+    return hit;
+  }
+  return update;
+}
+
+self.addEventListener("fetch", (event) => {
+  const req = event.request;
   if (req.method !== "GET") return;
   const url = new URL(req.url);
   if (url.origin !== self.location.origin) return; // API и чужие домены не трогаем
+  if (url.pathname.startsWith(BASE + "/api/") || url.pathname === BASE + "/session") return;
 
-  // Файлы сборки с хэшем в имени не меняются: берём из кэша, иначе из сети и запоминаем
-  if (url.pathname.startsWith(BASE + "/_next/static/")) {
-    e.respondWith((async () => {
-      const cache = await caches.open(CACHE);
-      const hit = await cache.match(req);
-      if (hit) return hit;
-      const res = await fetch(req);
-      if (res && res.ok) await cache.put(req, res.clone()).catch(() => {});
-      return res;
-    })());
+  if (req.mode === "navigate") {
+    event.respondWith(networkFirstPage(event, req));
     return;
   }
-
-  // Главная HiMeet World: обновляем из сети, а при обрыве соединения показываем сохранённую страницу
-  if (req.mode === "navigate" && url.pathname === BASE + "/") {
-    e.respondWith((async () => {
-      const cache = await caches.open(CACHE);
-      try {
-        const res = await fetch(req);
-        if (res && res.ok) await cache.put(BASE + "/", res.clone()).catch(() => {});
-        return res;
-      } catch (err) {
-        const hit = await cache.match(BASE + "/");
-        if (hit) return hit;
-        throw err;
-      }
-    })());
+  if (url.pathname.startsWith(BASE + "/_next/static/") || /\.(?:js|css|woff2?|ttf|otf|png|svg|ico|jpg|jpeg|webp|wasm|json)$/i.test(url.pathname)) {
+    event.respondWith(cacheFirst(req));
     return;
   }
-
-  // Страница приглашения: сначала сеть (свежая версия), без сети отдаём сохранённую копию
-  if (req.mode === "navigate" && url.pathname.startsWith(BASE + "/i")) {
-    e.respondWith((async () => {
-      const cache = await caches.open(CACHE);
-      const key = BASE + "/i/";
-      try {
-        const res = await fetch(req);
-        if (res && res.ok) cache.put(key, res.clone()).catch(() => {});
-        return res;
-      } catch (err) {
-        const hit = await cache.match(key);
-        if (hit) return hit;
-        throw err;
-      }
-    })());
-  }
+  event.respondWith(staleWhileRevalidate(req));
 });
 
 // HiMeet push: показ уведомлений о звонках и сообщениях

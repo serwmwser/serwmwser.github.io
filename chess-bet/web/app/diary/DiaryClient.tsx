@@ -13,6 +13,11 @@ import TranslatableText from "@/components/TranslatableText";
 import { ENTRY_STICKERS_KEY, SPHERE_STICKERS_KEY, loadStickerMap, normalizeSphereStickers, saveStickerMap, stickersForSphere } from "@/lib/diary/stickers";
 import ru from "@/lib/diary/i18n/ru.json";
 import en from "@/lib/diary/i18n/en.json";
+import {
+  DIARY_SYNC_EVENT, applyDiaryPending, diaryPendingOps, flushDiaryQueue, isNetworkError, isOfflineNow,
+  queueCategories, queueEntryDelete, queueEntryPatch, queueEntrySave, queueSettings, readDiaryCache,
+  resolveDiaryId, writeDiaryCache, type OfflineEntry,
+} from "@/lib/diary/offline";
 
 type Category = { key: string; title: string; icon: string; color: string; privacy: string; enabled: number };
 type Tag = { id: string; name: string; color: string };
@@ -255,6 +260,8 @@ export default function DiaryClient({ embedded = false }: { embedded?: boolean }
   const [query, setQuery] = useState("");
   const [filter, setFilter] = useState("all");
   const [loading, setLoading] = useState(false);
+  const [offline, setOffline] = useState(false);
+  const [pendingSync, setPendingSync] = useState(0);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
   const [message, setMessage] = useState("");
@@ -336,10 +343,36 @@ export default function DiaryClient({ embedded = false }: { embedded?: boolean }
 
   const load = useCallback(async () => {
     if (!token) return;
+    setOffline(isOfflineNow());
     setLoading(true);
     setToolsLoadedForToken("");
     setError("");
+    const applyCache = (c: NonNullable<ReturnType<typeof readDiaryCache>>) => {
+      const cached = c.entries as unknown as Entry[];
+      setEntries(applyDiaryPending(token, cached));
+      setCategories(Array.isArray(c.categories) && c.categories.length ? c.categories as Category[] : defaultDiaryCategories);
+      setTags(Array.isArray(c.tags) ? c.tags as Tag[] : []);
+      setTools(Array.isArray(c.tools) ? c.tools as DiaryTool[] : []);
+      setToolsLoadedForToken(Array.isArray(c.tools) ? token : "");
+      if (c.settings) {
+        const sr = c.settings as Partial<DiarySettings> & Record<string, unknown>;
+        setSettings({ ui_lang: sr.ui_lang || (isRu ? "ru" : "en"), tz: sr.tz || Intl.DateTimeFormat().resolvedOptions().timeZone || "UTC", week_start: Number(sr.week_start ?? 1), clock_format: sr.clock_format === "12h" ? "12h" : "24h", quiet_hours_json: sr.quiet_hours_json || "{}" });
+      }
+      setPendingSync(diaryPendingOps(token).length);
+    };
+    if (isOfflineNow()) {
+      const cache = readDiaryCache(token);
+      if (cache) applyCache(cache);
+      else setError(isRu ? "Нет интернета. Откройте дневник один раз с сетью, чтобы он заработал офлайн." : "No internet. Open the diary once online so it works offline.");
+      setLoading(false);
+      return;
+    }
     try {
+      await flushDiaryQueue();
+      const pendingOps = diaryPendingOps(token);
+      const pendingCategories = pendingOps.some(op => op.op === "categories");
+      const pendingSettings = pendingOps.some(op => op.op === "settings");
+      const cache = readDiaryCache(token);
       const allEntries: Entry[] = [];
       let offset = 0;
       let hasMore = true;
@@ -352,7 +385,8 @@ export default function DiaryClient({ embedded = false }: { embedded?: boolean }
         offset = Number(page.next_offset ?? offset + (page.entries || []).length);
         if (!page.entries?.length) hasMore = false;
       }
-      setEntries(allEntries);
+      const mergedEntries = applyDiaryPending(token, allEntries);
+      setEntries(mergedEntries);
 
       // Optional panels load only after diary entries are already available.
       const optionalJson = async (request: Promise<Response>) => {
@@ -371,16 +405,37 @@ export default function DiaryClient({ embedded = false }: { embedded?: boolean }
         optionalJson(fetch(API_URL + "/api/diary/tools", { headers, cache: "no-store" })),
       ]);
       const serverCategories = categoryResult?.categories;
-      setCategories(Array.isArray(serverCategories) && serverCategories.length ? serverCategories : defaultDiaryCategories);
-      setTags(Array.isArray(tagResult?.tags) ? tagResult.tags : []);
-      setTools(Array.isArray(toolResult?.tools) ? toolResult.tools : []);
+      const nextCategories: Category[] = pendingCategories && Array.isArray(cache?.categories) && cache.categories.length
+        ? cache.categories as Category[]
+        : (Array.isArray(serverCategories) && serverCategories.length ? serverCategories : defaultDiaryCategories);
+      const nextTags: Tag[] = Array.isArray(tagResult?.tags) ? tagResult.tags : [];
+      const nextTools: DiaryTool[] = Array.isArray(toolResult?.tools) ? toolResult.tools : [];
+      setCategories(nextCategories);
+      setTags(nextTags);
+      setTools(nextTools);
       setToolsLoadedForToken(toolResult ? token : "");
-      if (settingsResult?.settings) {
-        const sr = settingsResult.settings;
-        setSettings({ ui_lang: sr.ui_lang || (isRu ? "ru" : "en"), tz: sr.tz || Intl.DateTimeFormat().resolvedOptions().timeZone || "UTC", week_start: Number(sr.week_start ?? 1), clock_format: sr.clock_format === "12h" ? "12h" : "24h", quiet_hours_json: sr.quiet_hours_json || "{}" });
+      let nextSettings: DiarySettings | null = null;
+      const sourceSettings = pendingSettings && cache?.settings ? cache.settings : settingsResult?.settings;
+      if (sourceSettings) {
+        const sr = sourceSettings as Partial<DiarySettings> & Record<string, unknown>;
+        nextSettings = { ui_lang: sr.ui_lang || (isRu ? "ru" : "en"), tz: sr.tz || Intl.DateTimeFormat().resolvedOptions().timeZone || "UTC", week_start: Number(sr.week_start ?? 1), clock_format: sr.clock_format === "12h" ? "12h" : "24h", quiet_hours_json: sr.quiet_hours_json || "{}" };
+        setSettings(nextSettings);
       }
+      writeDiaryCache(token, {
+        entries: mergedEntries as unknown as OfflineEntry[], categories: nextCategories, tags: nextTags, tools: nextTools,
+        ...(nextSettings ? { settings: nextSettings as unknown as Record<string, unknown> } : {}),
+      });
+      setPendingSync(diaryPendingOps(token).length);
+      setOffline(false);
     } catch (e) {
-      setError((e as Error).message);
+      const cache = readDiaryCache(token);
+      if (cache && isNetworkError(e)) {
+        applyCache(cache);
+        setOffline(true);
+        setError("");
+      } else {
+        setError((e as Error).message);
+      }
     } finally {
       setLoading(false);
     }
@@ -388,6 +443,34 @@ export default function DiaryClient({ embedded = false }: { embedded?: boolean }
 
 
   useEffect(() => { void load(); }, [load]);
+  useEffect(() => {
+    const refreshStatus = () => {
+      setOffline(isOfflineNow());
+      setPendingSync(token ? diaryPendingOps(token).length : 0);
+    };
+    const syncNow = (reload: boolean) => {
+      if (isOfflineNow()) { refreshStatus(); return; }
+      const hadPending = token ? diaryPendingOps(token).length > 0 : false;
+      void flushDiaryQueue().then(() => {
+        refreshStatus();
+        if (token && (reload || hadPending)) void load();
+      });
+    };
+    const onOnline = () => syncNow(true);
+    const onOffline = () => refreshStatus();
+    window.addEventListener("online", onOnline);
+    window.addEventListener("offline", onOffline);
+    window.addEventListener(DIARY_SYNC_EVENT, refreshStatus);
+    const timer = window.setInterval(() => syncNow(false), 30_000);
+    refreshStatus();
+    if (!isOfflineNow() && token && diaryPendingOps(token).length) syncNow(false);
+    return () => {
+      window.removeEventListener("online", onOnline);
+      window.removeEventListener("offline", onOffline);
+      window.removeEventListener(DIARY_SYNC_EVENT, refreshStatus);
+      window.clearInterval(timer);
+    };
+  }, [token, load]);
   const getNativeDiaryAlarmSchedules = useCallback(() => {
     const now = Date.now();
     const alarmSchedules = tools.filter(tool => tool.type === "alarm" && tool.enabled === 1).map(tool => ({
@@ -663,13 +746,16 @@ export default function DiaryClient({ embedded = false }: { embedded?: boolean }
     setTagIds((entry.tags || []).map(tag => tag.id));
     setSavedAttachments(entry.attachments || []);
     setPendingFiles([]);
-    try {
-      const response = await fetch(API_URL + "/api/diary/entries/" + entry.id + "/attachments", { headers, cache: "no-store" });
-      const result = await response.json();
-      if (!response.ok || !result.ok) throw new Error(result.error || "attachments_load_failed");
-      setSavedAttachments(Array.isArray(result.attachments) ? result.attachments : []);
-    } catch (error) {
-      setError((error as Error).message);
+    const realId = token ? resolveDiaryId(token, entry.id) : entry.id;
+    if (!isOfflineNow() && !realId.startsWith("local-")) {
+      try {
+        const response = await fetch(API_URL + "/api/diary/entries/" + realId + "/attachments", { headers, cache: "no-store" });
+        const result = await response.json();
+        if (!response.ok || !result.ok) throw new Error(result.error || "attachments_load_failed");
+        setSavedAttachments(Array.isArray(result.attachments) ? result.attachments : []);
+      } catch (error) {
+        if (!isNetworkError(error)) setError((error as Error).message);
+      }
     }
     window.scrollTo({ top: 0, behavior: "smooth" });
   }
@@ -793,39 +879,65 @@ export default function DiaryClient({ embedded = false }: { embedded?: boolean }
       lang: isRu ? "ru" : "en", tz: Intl.DateTimeFormat().resolvedOptions().timeZone,
       due_at: kind === "task" ? at : null, start_at: kind !== "task" ? at : null, tag_ids: tagIds,
     };
+    const wasEditing = !!editing;
+    const resolvedEditId = editing ? resolveDiaryId(token, editing) : "";
+    const previousEntry = wasEditing ? entries.find(entry => entry.id === editing || entry.id === resolvedEditId) : undefined;
+    const buildSavedEntry = (entryId: string): Entry => ({
+      ...(previousEntry || {}),
+      id: entryId,
+      type: kind,
+      title: title.trim(),
+      body_md: body,
+      category_key: category,
+      due_at: kind === "task" ? at : null,
+      start_at: kind !== "task" ? at : null,
+      end_at: previousEntry?.end_at ?? null,
+      status: previousEntry?.status || "open",
+      pinned: previousEntry?.pinned || 0,
+      archived: previousEntry?.archived || 0,
+      updated_at: Date.now(),
+      tags: tags.filter(tag => tagIds.includes(tag.id)),
+      attachments: savedAttachments,
+    });
     try {
-      const response = await fetch(API_URL + (editing ? "/api/diary/entries/" + editing : "/api/diary/entries"), {
-        method: editing ? "PATCH" : "POST", headers, body: JSON.stringify(payload),
-      });
-      const result = await response.json();
-      if (!response.ok || !result.ok) throw new Error(result.error || "save_failed");
-      const entryId = editing || String(result.id || "");
-      if (!entryId) throw new Error("entry_id_missing");
-      if (!editing) setEditing(entryId);
+      const editingLocal = wasEditing && resolvedEditId.startsWith("local-");
+      let entryId = resolvedEditId;
+      let offlineSaved = isOfflineNow() || editingLocal;
+      if (!offlineSaved) {
+        try {
+          const response = await fetch(API_URL + (wasEditing ? "/api/diary/entries/" + resolvedEditId : "/api/diary/entries"), {
+            method: wasEditing ? "PATCH" : "POST", headers, body: JSON.stringify(payload),
+          });
+          const result = await response.json();
+          if (!response.ok || !result.ok) throw new Error(result.error || "save_failed");
+          entryId = wasEditing ? resolvedEditId : String(result.id || "");
+          if (!entryId) throw new Error("entry_id_missing");
+          if (!wasEditing) setEditing(entryId);
+        } catch (e) {
+          if (!isNetworkError(e)) throw e;
+          offlineSaved = true;
+        }
+      }
+      if (offlineSaved) {
+        if (pendingFiles.length > 0) throw new Error(isRu ? "Вложения нельзя загрузить без интернета. Сохраните запись без файлов или подключитесь к сети." : "Attachments cannot be uploaded offline. Save the entry without files or connect to the internet.");
+        entryId = wasEditing ? resolvedEditId : `local-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
+        const localEntry = buildSavedEntry(entryId);
+        queueEntrySave(token, { id: entryId, editingId: editing || undefined, payload, localEntry: localEntry as unknown as OfflineEntry });
+        updateEntrySticker(entryId, stickerDraft);
+        setEntries(current => wasEditing
+          ? current.map(entry => entry.id === entryId ? { ...entry, ...localEntry } : entry)
+          : [localEntry, ...current.filter(entry => entry.id !== entryId)]);
+        clearEditor();
+        setDayComposerOpen(false);
+        setMessage(isRu ? "Сохранено на устройстве. Отправится, когда появится интернет." : "Saved on this device. It will sync when internet returns.");
+        return;
+      }
       updateEntrySticker(entryId, stickerDraft);
       for (const file of pendingFiles) {
         await uploadAttachment(entryId, file);
         setPendingFiles(current => current.filter(item => item !== file));
       }
-      const wasEditing = !!editing;
-      const previousEntry = entries.find(entry => entry.id === entryId);
-      const savedEntry: Entry = {
-        ...(previousEntry || {}),
-        id: entryId,
-        type: kind,
-        title: title.trim(),
-        body_md: body,
-        category_key: category,
-        due_at: kind === "task" ? at : null,
-        start_at: kind !== "task" ? at : null,
-        end_at: previousEntry?.end_at ?? null,
-        status: previousEntry?.status || "open",
-        pinned: previousEntry?.pinned || 0,
-        archived: previousEntry?.archived || 0,
-        updated_at: Date.now(),
-        tags: tags.filter(tag => tagIds.includes(tag.id)),
-        attachments: savedAttachments,
-      };
+      const savedEntry = buildSavedEntry(entryId);
       setEntries(current => wasEditing
         ? current.map(entry => entry.id === entryId ? { ...entry, ...savedEntry } : entry)
         : [savedEntry, ...current.filter(entry => entry.id !== entryId)]);
@@ -842,6 +954,7 @@ export default function DiaryClient({ embedded = false }: { embedded?: boolean }
     finally { setSaving(false); }
   }
   async function toggleSphere(categoryItem: Category) {
+    if (!token) return;
     const previous = categories;
     const enabled = !Boolean(categoryItem.enabled);
     if (!enabled && previous.filter(item => Boolean(item.enabled)).length <= 1) {
@@ -853,14 +966,24 @@ export default function DiaryClient({ embedded = false }: { embedded?: boolean }
     if (!enabled && category === categoryItem.key) setCategory("misc");
     if (!enabled && filter === categoryItem.key) setFilter("all");
     setError("");
+    const apiCategories = next.map(item => ({ key: item.key, enabled: Boolean(item.enabled) }));
+    if (isOfflineNow()) {
+      queueCategories(token, apiCategories);
+      return;
+    }
     try {
       const response = await fetch(API_URL + "/api/diary/categories", {
         method: "PUT", headers,
-        body: JSON.stringify({ categories: next.map(item => ({ key: item.key, enabled: Boolean(item.enabled) })) }),
+        body: JSON.stringify({ categories: apiCategories }),
       });
       const result = await response.json();
       if (!response.ok || !result.ok) throw new Error(result.error || "categories_save_failed");
+      writeDiaryCache(token, { categories: next });
     } catch (e) {
+      if (isNetworkError(e)) {
+        queueCategories(token, apiCategories);
+        return;
+      }
       setCategories(previous);
       setError((e as Error).message);
     }
@@ -1150,15 +1273,31 @@ export default function DiaryClient({ embedded = false }: { embedded?: boolean }
     catch { setError(t.badTimezone); return; }
     setSettings(current => ({ ...current, tz }));
     setSettingsSaving(true); setError(""); setMessage("");
+    const body = { ui_lang: isRu ? "ru" : "en", tz, week_start: settings.week_start, clock_format: settings.clock_format };
     try {
+      if (isOfflineNow()) {
+        queueSettings(token, body);
+        writeDiaryCache(token, { settings: body });
+        setMessage(t.settingsSaved);
+        return;
+      }
       const response = await fetch(API_URL + "/api/diary/settings", {
         method: "PUT", headers,
-        body: JSON.stringify({ ui_lang: isRu ? "ru" : "en", tz, week_start: settings.week_start, clock_format: settings.clock_format }),
+        body: JSON.stringify(body),
       });
       const result = await response.json();
       if (!response.ok || !result.ok) throw new Error(result.error || "settings_save_failed");
+      writeDiaryCache(token, { settings: body });
       setMessage(t.settingsSaved);
-    } catch (e) { setError((e as Error).message); }
+    } catch (e) {
+      if (isNetworkError(e)) {
+        queueSettings(token, body);
+        writeDiaryCache(token, { settings: body });
+        setMessage(t.settingsSaved);
+        return;
+      }
+      setError((e as Error).message);
+    }
     finally { setSettingsSaving(false); }
   }
 
@@ -1378,24 +1517,56 @@ export default function DiaryClient({ embedded = false }: { embedded?: boolean }
   }
 
   async function updateEntry(entry: Entry, patch: Record<string, unknown>) {
+    if (!token) return;
+    const realId = resolveDiaryId(token, entry.id);
+    const localOnly = isOfflineNow() || realId.startsWith("local-");
+    if (localOnly) {
+      queueEntryPatch(token, realId, patch);
+      setEntries(current => current.map(item => item.id === entry.id ? { ...item, ...patch } : item));
+      return;
+    }
     try {
-      const response = await fetch(API_URL + "/api/diary/entries/" + entry.id, {
+      const response = await fetch(API_URL + "/api/diary/entries/" + realId, {
         method: "PATCH", headers, body: JSON.stringify(patch),
       });
       const result = await response.json();
       if (!response.ok || !result.ok) throw new Error(result.error || "update_failed");
+      setEntries(current => current.map(item => item.id === entry.id ? { ...item, ...patch } : item));
       await load();
-    } catch (e) { setError((e as Error).message); }
+    } catch (e) {
+      if (isNetworkError(e)) {
+        queueEntryPatch(token, realId, patch);
+        setEntries(current => current.map(item => item.id === entry.id ? { ...item, ...patch } : item));
+        return;
+      }
+      setError((e as Error).message);
+    }
   }
   async function deleteEntry(entry: Entry) {
-    if (!window.confirm(t.confirmDelete)) return;
+    if (!window.confirm(t.confirmDelete) || !token) return;
+    const realId = resolveDiaryId(token, entry.id);
+    const localOnly = isOfflineNow() || realId.startsWith("local-");
+    if (localOnly) {
+      queueEntryDelete(token, realId);
+      if (editing === entry.id || editing === realId) clearEditor();
+      setEntries(current => current.filter(item => item.id !== entry.id));
+      return;
+    }
     try {
-      const response = await fetch(API_URL + "/api/diary/entries/" + entry.id, { method: "DELETE", headers });
+      const response = await fetch(API_URL + "/api/diary/entries/" + realId, { method: "DELETE", headers });
       const result = await response.json();
       if (!response.ok || !result.ok) throw new Error(result.error || "delete_failed");
-      if (editing === entry.id) clearEditor();
+      if (editing === entry.id || editing === realId) clearEditor();
       await load();
-    } catch (e) { setError((e as Error).message); }
+    } catch (e) {
+      if (isNetworkError(e)) {
+        queueEntryDelete(token, realId);
+        if (editing === entry.id || editing === realId) clearEditor();
+        setEntries(current => current.filter(item => item.id !== entry.id));
+        return;
+      }
+      setError((e as Error).message);
+    }
   }
 
   async function loadTrash() {
@@ -2037,6 +2208,12 @@ export default function DiaryClient({ embedded = false }: { embedded?: boolean }
           </div>
         </section>
       </div>}
+      {(offline || pendingSync > 0) && <p role="status" className="mt-5 rounded-xl border border-amber-500/50 bg-amber-500/10 p-3 text-sm font-medium">
+        {offline
+          ? (isRu ? "Нет интернета. Дневник, заметки и календарь работают на устройстве; изменения отправятся, когда сеть вернётся." : "No internet. The diary, notes and calendar work on this device; changes will sync when the network returns.")
+          : (isRu ? "Синхронизация дневника…" : "Syncing the diary…")}
+        {pendingSync > 0 ? (isRu ? ` Ожидают отправки: ${pendingSync}.` : ` Pending: ${pendingSync}.`) : ""}
+      </p>}
       {error && <p role="alert" className="mt-5 rounded-xl border border-red-500/40 p-3 text-sm text-red-600">{t.error}: {error}</p>}
       {message && <p role="status" className="mt-5 rounded-xl border border-violet-500/40 p-3 text-sm text-violet-700">{message}</p>}
     </Root>

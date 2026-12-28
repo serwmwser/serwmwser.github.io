@@ -7,7 +7,7 @@ import { useApp } from "@/lib/ctx";
 import Link from "next/link";
 import CallButton from "./CallButton";
 import { profileUrl } from "@/lib/urls";
-import { dmList, type DmChat } from "@/lib/dm";
+import { DM_SYNC_EVENT, dmList, flushDmOutbox, type DmChat, type DmMsg } from "@/lib/dm";
 import { getContacts, setContact, type Contact } from "@/lib/contacts";
 import OnlineDot from "./OnlineDot";
 import { findPeople } from "@/lib/social";
@@ -45,10 +45,24 @@ export default function ChatPanel({ token, addr, busy, signIn, peer, initial }: 
     const i = setInterval(() => { if (document.visibilityState === "visible") refresh(); }, 15_000);
     return () => clearInterval(i);
   }, [listMode, open, token, refresh]);
+  useEffect(() => {
+    if (!token) return;
+    const onSync = () => refresh();
+    const onOnline = () => { void flushDmOutbox(); refresh(); };
+    const onVisible = () => { if (document.visibilityState === "visible") { void flushDmOutbox(); refresh(); } };
+    window.addEventListener(DM_SYNC_EVENT, onSync);
+    window.addEventListener("online", onOnline);
+    document.addEventListener("visibilitychange", onVisible);
+    return () => { window.removeEventListener(DM_SYNC_EVENT, onSync); window.removeEventListener("online", onOnline); document.removeEventListener("visibilitychange", onVisible); };
+  }, [token, refresh]);
 
   const start = async () => {
     const v = nick.trim().replace(/^@/, "");
     if (!NICK.test(v)) { toast(ru ? "Введите ник: 3–20 символов, латиница, цифры или _" : "Enter a nickname: 3–20 letters, digits or _", "err"); return; }
+    if (navigator.onLine === false) {
+      toast(ru ? "Без интернета поиск людей недоступен. Откройте уже загруженную переписку из списка." : "People search needs the internet. Open a conversation already saved on this device.", "info");
+      return;
+    }
     setSearching(true);
     setMatches(null);
     try {
@@ -106,6 +120,11 @@ export default function ChatPanel({ token, addr, busy, signIn, peer, initial }: 
       </button>
     );
   };
+  const preview = (last: DmMsg) => {
+    const body = parseVoice(last.text) ? (ru ? "🎤 Голосовое сообщение" : "🎤 Voice message") : parseFile(last.text) ? (ru ? "📎 Вложение" : "📎 Attachment") : last.text;
+    const prefix = last.failed ? (ru ? "⚠ Не отправлено: " : "⚠ Not sent: ") : last.pending ? (ru ? "⏳ Ждёт отправки: " : "⏳ Waiting to send: ") : last.mine ? (ru ? "Вы: " : "You: ") : "";
+    return prefix + body;
+  };
   const contactsBlock = contacts.length > 0 ? (
     <section className="hm-messenger-contacts card space-y-2">
       <b>{ru ? `Контакты: ${contacts.length}` : `Contacts: ${contacts.length}`}</b>
@@ -121,7 +140,7 @@ export default function ChatPanel({ token, addr, busy, signIn, peer, initial }: 
                   const ch = chats?.find((x) => x.name.toLowerCase() === c.name.toLowerCase());
                   return ch ? (
                     <button type="button" className="hm-contact-last" onClick={() => openConversation(c.name)}>
-                      <span>{ch.last.mine ? (ru ? "Вы: " : "You: ") : ""}{parseVoice(ch.last.text) ? (ru ? "🎤 Голосовое сообщение" : "🎤 Voice message") : parseFile(ch.last.text) ? (ru ? "📎 Вложение" : "📎 Attachment") : ch.last.text}</span>
+                      <span>{preview(ch.last)}</span>
                       {ch.unread > 0 && <b className="hm-contact-unread">{ch.unread > 99 ? "99+" : ch.unread}</b>}
                     </button>
                   ) : null;
@@ -186,7 +205,7 @@ export default function ChatPanel({ token, addr, busy, signIn, peer, initial }: 
               <Avatar name={c.name} src={c.avatar} size={44} />
               <span className="hm-messenger-chat-copy">
                 <Link href={profileUrl(c.name)} className="hm-messenger-chat-name hm-messenger-peer-nick">@{c.name}</Link>
-                <button type="button" className="hm-messenger-chat-open" onClick={() => setOpen(c.name)}>{c.last.mine ? (ru ? "Вы: " : "You: ") : ""}{parseVoice(c.last.text) ? (ru ? "🎤 Голосовое сообщение" : "🎤 Voice message") : parseFile(c.last.text) ? (ru ? "📎 Вложение" : "📎 Attachment") : c.last.text}</button>
+                <button type="button" className="hm-messenger-chat-open" onClick={() => setOpen(c.name)}>{preview(c.last)}</button>
                 <span className="hm-messenger-peer-actions">
                   <Link href={profileUrl(c.name)}>{ru ? "Профиль" : "Profile"}</Link>
                   <button type="button" onClick={() => setOpen(c.name)}>{ru ? "Сообщение" : "Message"}</button>
@@ -265,7 +284,7 @@ export default function ChatPanel({ token, addr, busy, signIn, peer, initial }: 
                 <Link href={profileUrl(c.name)} className="hm-messenger-peer-nick truncate">@{c.name}</Link>
                 <span className="ms-auto text-[11px] opacity-60 shrink-0">{new Date(c.last.created).toLocaleDateString(ru ? "ru-RU" : "en-US", { day: "numeric", month: "short" })}</span>
               </div>
-              <button type="button" onClick={() => setOpen(c.name)} className={`hm-messenger-chat-open block w-full text-start truncate text-sm ${c.unread ? "font-semibold" : "opacity-70"}`}>{c.last.mine ? (ru ? "Вы: " : "You: ") : ""}{parseVoice(c.last.text) ? (ru ? "🎤 Голосовое сообщение" : "🎤 Voice message") : parseFile(c.last.text) ? (ru ? "📎 Вложение" : "📎 Attachment") : c.last.text}</button>
+              <button type="button" onClick={() => setOpen(c.name)} className={`hm-messenger-chat-open block w-full text-start truncate text-sm ${c.unread ? "font-semibold" : "opacity-70"}`}>{preview(c.last)}</button>
               <div className="hm-messenger-peer-actions mt-2">
                 <Link href={profileUrl(c.name)}>{ru ? "Профиль" : "Profile"}</Link>
                 <button type="button" onClick={() => setOpen(c.name)}>{ru ? "Сообщение" : "Message"}</button>

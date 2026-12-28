@@ -87,8 +87,8 @@ body h1, body h2, body h3, body .hm-brand, body .diary-title {
 :root:not(.dark) .btn-primary:hover {
   background: var(--hm-orange) !important;
   background-image: none !important;
-  color: var(--hm-ink) !important;
-  border: 1px solid #f08c40;
+  color: #fff !important;
+  border: 1px solid #ffa05c;
   box-shadow: 0 4px 14px rgba(233, 125, 47, .18) !important;
 }
 :root:not(.dark) .btn-primary:hover { background: #ffb27c !important; }
@@ -96,10 +96,10 @@ body h1, body h2, body h3, body .hm-brand, body .diary-title {
 :root:not(.dark) .btn-ghost { background: var(--hm-surface-2); color: var(--hm-ink); border: 1px solid var(--hm-line); }
 :root:not(.dark) .btn-ghost:hover { background: #e7e2d9; }
 :root:not(.dark) .btn-danger { background: #d94d4d; color: #fff; }
-.dark .btn-primary { background: var(--hm-orange) !important; background-image: none !important; color: var(--hm-ink) !important; border-color: #f08c40; box-shadow: none !important; }
+.dark .btn-primary { background: var(--hm-orange) !important; background-image: none !important; color: #fff !important; border-color: #ffa05c; box-shadow: none !important; }
 .dark .btn-ghost { background: rgba(255, 255, 255, .08); color: #fff; }
 .dark .chip { background: rgba(255, 255, 255, .08); color: #eef3ff; }
-.dark .chip-on { background: var(--hm-orange); color: var(--hm-ink); }
+.dark .chip-on { background: var(--hm-orange); color: #fff; }
 
 :root:not(.dark) .chip {
   min-height: 36px;
@@ -113,9 +113,9 @@ body h1, body h2, body h3, body .hm-brand, body .diary-title {
 :root:not(.dark) .chip-on,
 :root:not(.dark) .chip.chip-on,
 :root:not(.dark) .chip-on:hover {
-  background: var(--hm-blue) !important;
+  background: var(--hm-orange) !important;
   background-image: none !important;
-  border-color: var(--hm-blue) !important;
+  border-color: var(--hm-orange) !important;
   color: #fff !important;
   box-shadow: none !important;
 }
@@ -159,8 +159,8 @@ body h1, body h2, body h3, body .hm-brand, body .diary-title {
 .dark .hm-profile-edit {
   background: var(--hm-orange) !important;
   background-image: none !important;
-  color: var(--hm-ink) !important;
-  border: 1px solid #f08c40;
+  color: #fff !important;
+  border: 1px solid #ffa05c;
   box-shadow: 0 6px 16px rgba(233, 125, 47, .16) !important;
 }
 :root:not(.dark) .hm-profile-edit:hover,
@@ -198,14 +198,14 @@ body h1, body h2, body h3, body .hm-brand, body .diary-title {
   font-weight: 700;
 }
 :root:not(.dark) .hm-shell-switch button[aria-pressed="true"] {
-  background: var(--hm-ink) !important;
-  border-color: var(--hm-ink) !important;
+  background: var(--hm-orange) !important;
+  border-color: var(--hm-orange) !important;
   color: #fff !important;
 }
 
 /* ---------- Diary frame: sidebar + content inside one panel ---------- */
 :root:not(.dark) .hm-diary-frame { padding-top: 14px !important; }
-:root:not(.dark) .hm-diary-frame .diary-panel {
+:root:not(.dark) .hm-diary-frame > .diary-panel {
   display: grid;
   grid-template-columns: 252px minmax(0, 1fr);
   gap: 20px;
@@ -228,7 +228,7 @@ body h1, body h2, body h3, body .hm-brand, body .diary-title {
   background: var(--hm-surface-2);
   border: 1px solid #e7e2da;
 }
-.dark .hm-diary-frame .diary-panel {
+.dark .hm-diary-frame > .diary-panel {
   display: grid;
   grid-template-columns: 252px minmax(0, 1fr);
   gap: 20px;
@@ -256,7 +256,7 @@ body h1, body h2, body h3, body .hm-brand, body .diary-title {
   font-size: 12px;
 }
 :root:not(.dark) .diary-link:hover { background: #fff; border-color: #d4cec5 !important; }
-:root:not(.dark) .diary-link-active { background: var(--hm-orange) !important; border-color: #f08c40 !important; color: var(--hm-ink) !important; }
+:root:not(.dark) .diary-link-active { background: var(--hm-orange) !important; border-color: var(--hm-orange) !important; color: #fff !important; }
 :root:not(.dark) .diary-private { border: 1px solid var(--hm-line); background: var(--hm-surface); color: var(--hm-ink-2); font-size: 11px; font-weight: 600; justify-content: center; }
 :root:not(.dark) .diary-nav { padding-top: 2px; }
 :root:not(.dark) .diary-nav-title { color: var(--hm-muted); letter-spacing: .13em; font-size: 10px; margin-bottom: 8px; }
@@ -272,9 +272,10 @@ body h1, body h2, body h3, body .hm-brand, body .diary-title {
 }
 :root:not(.dark) .diary-section-link:hover { background: rgba(255, 255, 255, .7) !important; color: var(--hm-ink) !important; }
 :root:not(.dark) .diary-section-link.hm-nav-item-active {
-  background: var(--hm-blue) !important;
+  background: var(--hm-orange) !important;
+  border-color: var(--hm-orange) !important;
   color: #fff !important;
-  box-shadow: 0 8px 18px rgba(59, 111, 216, .22);
+  box-shadow: 0 8px 18px rgba(233, 125, 47, .22);
 }
 :root:not(.dark) .diary-section-link .hm-nav-icon {
   display: grid;
@@ -288,12 +289,12 @@ body h1, body h2, body h3, body .hm-brand, body .diary-title {
 :root:not(.dark) .diary-content { padding: 4px 4px 28px 0; }
 :root:not(.dark) .diary-content > * { max-width: none; }
 .dark .diary-section-link { color: #dbe6ff !important; border-radius: 13px !important; background: transparent !important; }
-.dark .diary-section-link.hm-nav-item-active { background: var(--hm-blue) !important; color: #fff !important; }
+.dark .diary-section-link.hm-nav-item-active { background: var(--hm-orange) !important; color: #fff !important; }
 .dark .diary-section-link .hm-nav-icon { background: rgba(255, 255, 255, .1) !important; color: #fff !important; }
 .dark .diary-title { color: #fff; }
 .dark .diary-subtitle, .dark .diary-private, .dark .diary-nav-title { color: #b9c8e5; }
 .dark .diary-link { background: rgba(255, 255, 255, .06) !important; border-color: rgba(255, 255, 255, .14) !important; color: #fff !important; }
-.dark .diary-link-active { background: var(--hm-orange) !important; color: var(--hm-ink) !important; }
+.dark .diary-link-active { background: var(--hm-orange) !important; color: #fff !important; }
 
 /* Content should feel like cards on a warm canvas, not a second framed page. */
 :root:not(.dark) .diary-content .hm-world,
@@ -315,12 +316,12 @@ body h1, body h2, body h3, body .hm-brand, body .diary-title {
   box-shadow: 0 -8px 28px rgba(7, 26, 58, .08);
 }
 :root:not(.dark) .hm-bottom-item { color: var(--hm-muted); border-radius: 14px; min-height: 44px; }
-:root:not(.dark) .hm-bottom-item-active { color: var(--hm-blue); background: var(--hm-blue-soft); }
+:root:not(.dark) .hm-bottom-item-active { color: #fff; background: var(--hm-orange); }
 
 /* ---------- Responsive diary layout ---------- */
 @media (max-width: 1023px) {
-  :root:not(.dark) .hm-diary-frame .diary-panel,
-  .dark .hm-diary-frame .diary-panel { grid-template-columns: 1fr; gap: 14px; }
+  :root:not(.dark) .hm-diary-frame > .diary-panel,
+  .dark .hm-diary-frame > .diary-panel { grid-template-columns: 1fr; gap: 14px; }
   :root:not(.dark) .diary-sidebar,
   .dark .diary-sidebar { position: static; }
   :root:not(.dark) .diary-actions { grid-template-columns: repeat(2, minmax(0, 1fr)); }
@@ -340,7 +341,7 @@ body h1, body h2, body h3, body .hm-brand, body .diary-title {
   .hm-header-inner > div:last-child { flex: 0 1 92px !important; max-width: min(26vw, 92px) !important; }
   .hm-header-inner > div:last-child button { padding: 0 8px !important; font-size: 11px !important; }
   :root:not(.dark) .hm-diary-frame { padding-left: 10px !important; padding-right: 10px !important; padding-top: 10px !important; }
-  :root:not(.dark) .hm-diary-frame .diary-panel { padding: 10px !important; border-radius: 20px !important; }
+  :root:not(.dark) .hm-diary-frame > .diary-panel { padding: 10px !important; border-radius: 20px !important; }
   .diary-panel, .diary-sidebar, .diary-nav, .diary-content { min-width: 0; }
   :root:not(.dark) .hm-diary-sections { max-width: 100%; }
   :root:not(.dark) .diary-sidebar { padding: 12px; border-radius: 16px; }
@@ -353,9 +354,9 @@ body h1, body h2, body h3, body .hm-brand, body .diary-title {
 
 /* ---------- Retint shared HiMeet CSS variables (was purple/violet) ---------- */
 :root:not(.dark) {
-  --hm-accent: #3b6fd8;
-  --hm-accent-light: #6f96ec;
-  --hm-accent-strong: #2857b8;
+  --hm-accent: #ffa05c;
+  --hm-accent-light: #ffbf91;
+  --hm-accent-strong: #e97d2f;
   --hm-text: #071a3a;
   --hm-ink: #071a3a;
   --hm-muted: #5a6478;
@@ -369,7 +370,7 @@ body h1, body h2, body h3, body .hm-brand, body .diary-title {
   --hm-page-shadow: 0 10px 28px rgba(7, 26, 58, .07);
   --hmw-ink: #071a3a;
   --hmw-muted: #5a6478;
-  --hmw-violet: #3b6fd8;
+  --hmw-violet: #ffa05c;
   --hmw-blue: #3b6fd8;
 }
 .dark {
@@ -407,7 +408,7 @@ body h1, body h2, body h3, body .hm-brand, body .diary-title {
 :root:not(.dark) [class~="text-sky-950"],
 :root:not(.dark) [class~="text-sky-800"],
 :root:not(.dark) [class~="text-sky-700"],
-:root:not(.dark) [class~="text-sky-300"] { color: var(--hm-blue) !important; }
+:root:not(.dark) [class~="text-sky-300"] { color: var(--hm-ink) !important; }
 :root:not(.dark) [class~="text-pink-700"] { color: var(--hm-orange-strong) !important; }
 :root:not(.dark) [class~="text-slate-950"],
 :root:not(.dark) [class~="text-slate-900"],
@@ -426,7 +427,7 @@ body h1, body h2, body h3, body .hm-brand, body .diary-title {
 :root:not(.dark) [class~="bg-pink-500"] {
   background-color: var(--hm-orange) !important;
   background-image: none !important;
-  color: var(--hm-ink) !important;
+  color: #fff !important;
   box-shadow: none !important;
 }
 :root:not(.dark) [class~="bg-violet-50"],
@@ -512,8 +513,8 @@ body h1, body h2, body h3, body .hm-brand, body .diary-title {
 :root:not(.dark) [class~="from-indigo-500"],
 :root:not(.dark) [class~="from-purple-500"],
 :root:not(.dark) [class~="from-violet-500"] {
-  background-image: linear-gradient(135deg, #3b6fd8 0%, #2857b8 55%, #071a3a 100%) !important;
-  color: #fff !important;
+  background-image: linear-gradient(135deg, #fff7f1 0%, #ffffff 58%, #ffeadb 100%) !important;
+  color: var(--hm-ink) !important;
 }
 :root:not(.dark) [class~="from-sky-500"] h1,
 :root:not(.dark) [class~="from-sky-500"] h2,
@@ -635,3 +636,139 @@ body h1, body h2, body h3, body .hm-brand, body .diary-title {
 }
 .dark .hm-page-ink, .dark .hm-profile-name, .dark .hm-post-card p { color: #f6f1e8 !important; }
 .dark .hm-page-muted, .dark .hm-profile-bio, .dark .hm-post-actions { color: #b9c8e5 !important; }
+/* ---------- Final unification to the ZIP palette (no purple/blue accents) ---------- */
+:root:not(.dark) .diary-private-label {
+  margin: 2px 0 0;
+  padding-top: 12px;
+  border-top: 1px solid var(--hm-line);
+  color: var(--hm-muted);
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: .02em;
+}
+.dark .diary-private-label {
+  margin: 2px 0 0;
+  padding-top: 12px;
+  border-top: 1px solid rgba(255, 255, 255, .12);
+  color: #b9c8e5;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+/* Active navigation and every enabled/selected control: orange #FFA05C, white label. */
+:root:not(.dark) .hm-nav-item-active,
+.dark .hm-nav-item-active,
+.diary-section-link.hm-nav-item-active {
+  background: var(--hm-orange) !important;
+  background-image: none !important;
+  border-color: var(--hm-orange) !important;
+  color: #fff !important;
+  box-shadow: 0 8px 18px rgba(233, 125, 47, .20) !important;
+}
+:root:not(.dark) .hm-nav-item-active .hm-nav-icon,
+.dark .hm-nav-item-active .hm-nav-icon,
+.diary-section-link.hm-nav-item-active .hm-nav-icon {
+  background: rgba(255, 255, 255, .22) !important;
+  background-image: none !important;
+  color: #fff !important;
+}
+:root:not(.dark) .hm-bottom-item-active,
+.dark .hm-bottom-item-active {
+  background: var(--hm-orange) !important;
+  background-image: none !important;
+  border-color: var(--hm-orange) !important;
+  color: #fff !important;
+}
+:root:not(.dark) .chip-on,
+.dark .chip-on,
+:root:not(.dark) [aria-selected="true"],
+.dark [aria-selected="true"],
+:root:not(.dark) [aria-pressed="true"],
+.dark [aria-pressed="true"],
+:root:not(.dark) .hm-ads-tabs button[aria-pressed="true"],
+:root:not(.dark) .hm-dating-tabs button[aria-pressed="true"],
+:root:not(.dark) .hm-profile-tabs button[aria-pressed="true"],
+:root:not(.dark) .dash-tabs button[aria-pressed="true"] {
+  background: var(--hm-orange) !important;
+  background-image: none !important;
+  border-color: var(--hm-orange) !important;
+  color: #fff !important;
+}
+:root:not(.dark) .hm-messenger-chat-row.is-active,
+:root:not(.dark) .hm-messenger-chat-row:hover,
+.dark .hm-messenger-chat-row.is-active,
+.dark .hm-messenger-chat-row:hover {
+  background: var(--hm-orange-soft) !important;
+  background-image: none !important;
+  border-color: rgba(255, 160, 92, .55) !important;
+  color: var(--hm-ink) !important;
+}
+.dark .hm-messenger-chat-row.is-active,
+.dark .hm-messenger-chat-row:hover { background: rgba(255, 160, 92, .16) !important; color: #fff !important; }
+
+/* Remove old violet/purple styles from globals.css. */
+:root:not(.dark) .hm-messenger-searchbox:focus-within { border-color: var(--hm-orange) !important; box-shadow: 0 0 0 3px rgba(255, 160, 92, .20) !important; }
+:root:not(.dark) input:focus, :root:not(.dark) textarea:focus, :root:not(.dark) select:focus { border-color: var(--hm-orange) !important; }
+:root:not(.dark) input:focus-visible, :root:not(.dark) textarea:focus-visible, :root:not(.dark) select:focus-visible { box-shadow: 0 0 0 3px rgba(255, 160, 92, .18) !important; }
+:root:not(.dark) .hm-profile-edit,
+:root:not(.dark) .btn.btn-primary,
+.dark .btn.btn-primary {
+  background: var(--hm-orange) !important;
+  background-image: none !important;
+  color: #fff !important;
+  border-color: var(--hm-orange) !important;
+}
+:root:not(.dark) .hm-profile-card,
+.dark .hm-profile-card { border-color: var(--hm-line) !important; background: #fff !important; box-shadow: var(--hm-shadow) !important; }
+.dark .hm-profile-card { background: #0d2852 !important; border-color: rgba(255, 255, 255, .12) !important; }
+:root:not(.dark) .hm-profile-kicker, :root:not(.dark) .hm-profile-arrow { color: var(--hm-orange-strong) !important; }
+:root:not(.dark) .hm-profile-links a:hover { background: var(--hm-orange-soft) !important; color: var(--hm-ink) !important; }
+:root:not(.dark) .hm-messenger-contacts,
+:root:not(.dark) .hm-messenger-chat-row-card,
+:root:not(.dark) .hm-messenger-search-person {
+  background: #fff !important;
+  border-color: var(--hm-line) !important;
+  border-radius: 14px !important;
+}
+:root:not(.dark) .hm-contact-row {
+  background: var(--hm-surface-2) !important;
+  border-color: var(--hm-line) !important;
+  border-radius: 12px !important;
+}
+:root:not(.dark) .hm-messenger-search-message,
+:root:not(.dark) .hm-messenger-find,
+:root:not(.dark) .hm-messenger-peer-actions > button,
+:root:not(.dark) .hm-messenger-peer-actions > a {
+  background: var(--hm-surface-2) !important;
+  background-image: none !important;
+  border: 1px solid var(--hm-line) !important;
+  color: var(--hm-ink) !important;
+  border-radius: 8px !important;
+}
+:root:not(.dark) .hm-messenger-search-message:hover,
+:root:not(.dark) .hm-messenger-find:hover { background: #e6e1d8 !important; }
+:root:not(.dark) .hm-messenger-peer-actions > button:disabled { opacity: .55; }
+
+/* Desktop: contacts fit their card; mobile rules above stay untouched. */
+@media (min-width: 641px) {
+  .hm-messenger-page-grid > * { min-width: 0; max-width: 100%; box-sizing: border-box; }
+  .hm-messenger-contacts { width: 100%; max-width: 100%; min-width: 0; overflow: hidden; box-sizing: border-box; }
+  .hm-messenger-contacts > div { min-width: 0; max-width: 100%; }
+  .hm-contact-row { width: 100%; max-width: 100%; min-width: 0; box-sizing: border-box; flex-wrap: wrap; }
+  .hm-contact-actions { flex: 1 1 100% !important; width: 100% !important; max-width: 100% !important; min-width: 0 !important; flex-wrap: wrap !important; }
+  .hm-contact-actions > * { min-width: 0; max-width: 100%; }
+  .hm-contact-actions .hm-search-call { max-width: 100% !important; }
+  .hm-messenger-chat-row-card { width: 100%; max-width: 100%; min-width: 0; box-sizing: border-box; }
+  .hm-messenger-chat-row-card .hm-messenger-peer-actions { min-width: 0; max-width: 100%; flex-wrap: wrap; }
+}
+
+/* Tailwind / inline old utilities still used in JSX. */
+:root:not(.dark) [class*="border-violet-"] { border-color: var(--hm-line) !important; }
+:root:not(.dark) [class*="bg-violet-"] { background-color: var(--hm-orange-soft) !important; background-image: none !important; }
+:root:not(.dark) [class~="bg-violet-600"], :root:not(.dark) [class~="bg-violet-700"], :root:not(.dark) [class~="bg-violet-500"], :root:not(.dark) [class~="bg-purple-600"] { background-color: var(--hm-orange) !important; color: #fff !important; }
+:root:not(.dark) [class*="text-violet-"] { color: var(--hm-ink) !important; }
+:root:not(.dark) [class*="hover:border-violet-"]:hover { border-color: var(--hm-orange) !important; }
+:root:not(.dark) [class*="accent-violet-"] { accent-color: var(--hm-orange) !important; }
+:root:not(.dark) [class*="from-sky-"] { background-image: linear-gradient(135deg, #fff7f1, #ffeadb) !important; color: var(--hm-ink) !important; }
+:root:not(.dark) .hm-world { --hmw-violet: #ffa05c; --hmw-blue: #ffa05c; }
+:root:not(.dark) .diary-content [class*="text-violet-"] { color: var(--hm-ink) !important; }

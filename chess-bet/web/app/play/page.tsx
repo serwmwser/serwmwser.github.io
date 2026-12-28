@@ -23,6 +23,7 @@ import Earn from "@/components/Earn";
 import FaucetBar from "@/components/FaucetBar";
 import Hero from "@/components/Hero";
 import HomeTiles from "@/components/HomeTiles";
+import OfflineGames from "@/components/OfflineGames";
 import Invite from "@/components/Invite";
 import Lobby from "@/components/Lobby";
 import CorrLobby from "@/components/CorrLobby";
@@ -162,6 +163,7 @@ function AppHome() {
           <div className="space-y-4">
             <PromoStrip />
             <HomeTiles onCartoon={() => { setCartMode("bot"); setTab("cartoon"); }} />
+            <OfflineGames lang={ru ? "ru" : "en"} />
             {/* HiMeet install */}
             <AppDownload />
 

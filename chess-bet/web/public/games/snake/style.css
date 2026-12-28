@@ -1,0 +1,52 @@
+.hmg-snake { width: 100%; max-width: 460px; margin: 0 auto; min-width: 0; }
+.hm-games .hmg-snake-controls { justify-content: flex-start; }
+.hm-games .hmg-snake-pause { margin-left: auto; }
+.hm-games .hmg-snake-stage {
+  max-width: 420px;
+  margin: 0 auto;
+  touch-action: none;
+  user-select: none;
+}
+.hm-games .hmg-snake-canvas {
+  display: block;
+  width: 100%;
+  aspect-ratio: 1 / 1;
+  height: auto;
+  border: 1px solid var(--hmg-line);
+  border-radius: 16px;
+  background: var(--hmg-surface-2);
+  touch-action: none;
+}
+.hm-games .hmg-snake-dpad {
+  display: grid;
+  grid-template-columns: repeat(3, 52px);
+  grid-template-rows: repeat(2, 48px);
+  gap: 6px;
+  justify-content: center;
+  margin: 12px auto 0;
+}
+.hm-games .hmg-snake-dir {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 44px;
+  min-height: 44px;
+  border: 1px solid var(--hmg-line);
+  border-radius: 12px;
+  background: var(--hmg-surface-2);
+  color: var(--hmg-ink);
+  font-size: 20px;
+  font-weight: 800;
+  line-height: 1;
+  touch-action: manipulation;
+  user-select: none;
+}
+.hm-games .hmg-snake-dir:active { background: var(--hmg-orange-soft); border-color: var(--hmg-orange); }
+.hm-games .hmg-snake-dir.is-up { grid-column: 2; grid-row: 1; }
+.hm-games .hmg-snake-dir.is-left { grid-column: 1; grid-row: 2; }
+.hm-games .hmg-snake-dir.is-down { grid-column: 2; grid-row: 2; }
+.hm-games .hmg-snake-dir.is-right { grid-column: 3; grid-row: 2; }
+@media (max-width: 340px) {
+  .hm-games .hmg-snake-dpad { grid-template-columns: repeat(3, 46px); grid-template-rows: repeat(2, 44px); gap: 5px; }
+  .hm-games .hmg-snake-dir { border-radius: 10px; }
+}

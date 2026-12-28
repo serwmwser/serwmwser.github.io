@@ -1,0 +1,59 @@
+.hmg-2048 { width: 100%; max-width: 440px; margin: 0 auto; min-width: 0; }
+.hm-games .hmg-2048-stage { max-width: 420px; }
+.hm-games .hmg-2048-board {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 7px;
+  width: 100%;
+  padding: 7px;
+  border: 1px solid var(--hmg-line);
+  border-radius: 16px;
+  background: var(--hmg-surface-2);
+  touch-action: none;
+  user-select: none;
+}
+.hm-games .hmg-2048-cell {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  aspect-ratio: 1 / 1;
+  min-width: 0;
+  border-radius: 10px;
+  background: rgba(7, 26, 58, .07);
+  color: var(--hmg-ink);
+  font-size: clamp(17px, 6.4vw, 32px);
+  font-weight: 900;
+  line-height: 1;
+  transition: background-color .11s ease, color .11s ease;
+}
+.dark .hm-games .hmg-2048-cell { background: rgba(255, 255, 255, .07); }
+.dark .hm-games .hmg-2048-cell.is-filled { background: var(--hmg-surface); border: 1px solid var(--hmg-line); }
+.hm-games .hmg-2048-cell.is-filled { border: 1px solid transparent; }
+.hm-games .hmg-2048-cell.v-2 { background: #efece5; color: #071a3a; }
+.hm-games .hmg-2048-cell.v-4 { background: #f6d8c1; color: #071a3a; }
+.hm-games .hmg-2048-cell.v-8 { background: #ffa05c; color: #071a3a; }
+.hm-games .hmg-2048-cell.v-16 { background: #e97d2f; color: #ffffff; }
+.hm-games .hmg-2048-cell.v-32 { background: #3b6fd8; color: #ffffff; }
+.hm-games .hmg-2048-cell.v-64 { background: #2b57b0; color: #ffffff; }
+.hm-games .hmg-2048-cell.v-128 { background: #071a3a; color: #ffffff; }
+.hm-games .hmg-2048-cell.v-256 { background: #0d2852; color: #ffffff; }
+.hm-games .hmg-2048-cell.v-512 { background: #ffd166; color: #071a3a; }
+.hm-games .hmg-2048-cell.v-1024 { background: #ffb347; color: #071a3a; }
+.hm-games .hmg-2048-cell.v-2048 { background: #ff8a3d; color: #ffffff; box-shadow: 0 0 0 2px #ffd166 inset; }
+.hm-games .hmg-2048-cell.v-4096, .hm-games .hmg-2048-cell.v-8192,
+.hm-games .hmg-2048-cell.v-16384, .hm-games .hmg-2048-cell.v-32768,
+.hm-games .hmg-2048-cell.v-65536, .hm-games .hmg-2048-cell.v-131072 { background: #071a3a; color: #ffd166; }
+.hm-games .hmg-2048-cell.v-1024, .hm-games .hmg-2048-cell.v-2048,
+.hm-games .hmg-2048-cell.v-4096, .hm-games .hmg-2048-cell.v-8192,
+.hm-games .hmg-2048-cell.v-16384, .hm-games .hmg-2048-cell.v-32768,
+.hm-games .hmg-2048-cell.v-65536, .hm-games .hmg-2048-cell.v-131072 { font-size: clamp(13px, 5vw, 25px); letter-spacing: -.02em; }
+.hm-games .hmg-2048-cell.is-pop { animation: hmg-2048-pop 110ms ease-out; }
+@keyframes hmg-2048-pop {
+  from { transform: scale(.8); }
+  to { transform: scale(1); }
+}
+.hm-games .hmg-2048-overlay-stats { font-weight: 700; color: var(--hmg-ink); }
+@media (max-width: 340px) {
+  .hm-games .hmg-2048-board { gap: 5px; padding: 5px; }
+  .hm-games .hmg-2048-cell { border-radius: 8px; }
+}

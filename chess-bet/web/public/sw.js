@@ -1,10 +1,21 @@
 // HiMeet сервис-воркер: офлайн-оболочка приложения (дневник, заметки, календарь, чаты, шахматы), установка и push-уведомления.
 // Страницы и статика кэшируются на устройстве; данные чатов и дневника хранит само приложение.
-const CACHE = "hm-offline-v3";
+const CACHE = "himeet-static-v1";
+const OLD_CACHE_PREFIXES = ["hm-offline-", "himeet-static-"];
 const BASE = new URL(self.registration.scope).pathname.replace(/\/$/, ""); // "" на himeet.online
 const CORE_PAGES = ["/", "/diary/", "/messages/", "/play/", "/chess/", "/online-diary/", "/settings/"];
+const GAME_ASSETS = [
+  "/games/core/registry.js", "/games/core/storage.js", "/games/core/i18n.js",
+  "/games/core/player.js", "/games/core/player.css",
+  "/games/locales/ru.json", "/games/locales/en.json",
+  "/games/ttt/ai.js", "/games/ttt/game.js", "/games/ttt/style.css",
+  "/games/g2048/game.js", "/games/g2048/style.css",
+  "/games/snake/game.js", "/games/snake/style.css",
+  "/games/minesweeper/game.js", "/games/minesweeper/style.css",
+  "/games/puzzle15/game.js", "/games/puzzle15/style.css",
+];
 const CORE_ASSETS = [
-  "/manifest.json", "/stockfish.js",
+  "/manifest.json", "/offline.html", "/stockfish.js", ...GAME_ASSETS,
   "/favicon.ico", "/favicon-32.png", "/icon-192.png", "/icon-512.png", "/apple-touch-icon.png", "/himeet-logo.svg",
 ];
 
@@ -74,7 +85,7 @@ self.addEventListener("install", (event) => {
 
 self.addEventListener("activate", (event) => event.waitUntil((async () => {
   const keys = await caches.keys();
-  await Promise.all(keys.filter((k) => k.startsWith("hm-offline-") && k !== CACHE).map((k) => caches.delete(k)));
+  await Promise.all(keys.filter((k) => OLD_CACHE_PREFIXES.some((p) => k.startsWith(p)) && k !== CACHE).map((k) => caches.delete(k)));
   await self.clients.claim();
 })()));
 
@@ -117,6 +128,8 @@ async function networkFirstPage(event, request) {
     }
     return hit;
   }
+  const offline = await cache.match(pageKey("/offline.html"));
+  if (offline) return offline;
   return new Response(
     `<!doctype html><html lang="ru"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>HiMeet — офлайн</title><body style="font-family:system-ui;padding:32px;background:#071A3A;color:#fff"><h1>HiMeet</h1><p>Нет подключения к интернету. Откройте приложение ещё раз после первого онлайн-запуска — дневник, заметки, календарь, чаты и шахматы с компьютером будут доступны без сети.</p><p><a href="${pageKey("/diary/")}" style="color:#FFA05C">Ежедневник</a> · <a href="${pageKey("/")}" style="color:#FFA05C">На главную</a></p></body></html>`,
     { status: 200, headers: { "content-type": "text/html; charset=utf-8" } },

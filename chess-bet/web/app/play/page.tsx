@@ -13,7 +13,6 @@ import MyFriendRooms from "@/components/MyFriendRooms";
 import PieceShowcase from "@/components/PieceShowcase";
 import AppDownload from "@/components/AppDownload";
 import InviteFriend from "@/components/InviteFriend";
-import HomeHub from "@/components/HomeHub";
 import TelegramCard from "@/components/TelegramCard";
 import SeoAbout from "@/components/SeoAbout";
 import SiteFooter from "@/components/SiteFooter";
@@ -32,7 +31,6 @@ import { WaitingSplash } from "@/components/Splash";
 import Profile from "@/components/Profile";
 import Landing from "@/components/Landing";
 import PromoStrip from "@/components/PromoStrip";
-import FounderBanner from "@/components/FounderBanner";
 import { fetchMine } from "@/lib/api";
 import { TERMS_URL } from "@/lib/config";
 import { useApp } from "@/lib/ctx";
@@ -162,9 +160,7 @@ function AppHome() {
         {inviteId !== null && <Invite id={inviteId} onClose={() => setInviteId(null)} />}
         {tab === "lobby" && (
           <div className="space-y-4">
-            <FounderBanner />
             <PromoStrip />
-            <HomeHub />
             <HomeTiles onCartoon={() => { setCartMode("bot"); setTab("cartoon"); }} />
             {/* HiMeet install */}
             <AppDownload />

@@ -19,6 +19,22 @@ const FOOT: { title: L; links: [L, string][] }[] = [
   { title: ["О проекте", "Company"], links: [[["О нас", "About"], ROUTES.about], [["Вопросы и ответы", "FAQ"], ROUTES.faq], [["Условия", "Terms"], ROUTES.terms], [["Оферта", "Public offer"], `${BASE}/offer/`], [["Конфиденциальность", "Privacy"], `${BASE}/privacy/`], [["Прозрачность контракта", "Contract transparency"], ROUTES.transparency], [["18+", "18+"], ROUTES.age]] },
 ];
 
+// Ссылки на все SEO-лендинги объявлений, услуг и ежедневник: поисковики обходят их из подвала каждой страницы.
+const LANDINGS: { name: L; href: string }[] = [
+  { name: ["Продать или купить", "For sale"], href: `${BASE}/ads/sale/` },
+  { name: ["Куплю", "Wanted"], href: `${BASE}/ads/buy/` },
+  { name: ["Аренда и съём", "Rentals"], href: `${BASE}/ads/rent/` },
+  { name: ["Работа и вакансии", "Jobs"], href: `${BASE}/ads/job/` },
+  { name: ["Услуги рядом", "Local services"], href: `${BASE}/ads/service/` },
+  { name: ["Дизайн и сайты", "Design and web"], href: `${BASE}/services/design/` },
+  { name: ["Разработка", "Development"], href: `${BASE}/services/development/` },
+  { name: ["Тексты и перевод", "Texts and translation"], href: `${BASE}/services/texts-translation/` },
+  { name: ["Маркетинг и реклама", "Marketing"], href: `${BASE}/services/marketing/` },
+  { name: ["Видео и аудио", "Video and audio"], href: `${BASE}/services/video-audio/` },
+  { name: ["Консультации экспертов", "Expert consulting"], href: `${BASE}/services/consulting/` },
+  { name: ["Ежедневник онлайн", "Online diary"], href: `${BASE}/online-diary/` },
+];
+
 export default function SiteFooter() {
   const { lang } = useApp();
   const ru = lang === "ru";
@@ -41,6 +57,12 @@ export default function SiteFooter() {
           </nav>
         ))}
       </div>
+      <nav aria-label={ru ? "Объявления и услуги" : "Classifieds and services"} className="mt-6 border-t border-black/10 pt-5 text-sm dark:border-white/10">
+        <h3 className="mb-2 text-center font-bold">{ru ? "Объявления и услуги" : "Classifieds and services"}</h3>
+        <ul className="flex flex-wrap justify-center gap-x-4 gap-y-2">
+          {LANDINGS.map((l) => <li key={l.href}><Link href={l.href} className="opacity-80 hover:underline">{tx(l.name)}</Link></li>)}
+        </ul>
+      </nav>
       <div className="mt-6 flex flex-wrap justify-center gap-3 text-sm">
         <a className="underline opacity-80" href={TG_BOT_URL} target="_blank" rel="noopener noreferrer">{ru ? "HiMeet в Telegram" : "HiMeet on Telegram"}</a>
         <a className="underline opacity-80" href={ROUTES.android}>{ru ? "Скачать для Android" : "Download for Android"}</a>

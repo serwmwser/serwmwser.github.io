@@ -6,7 +6,6 @@ import Link from "next/link";
 import PageShell from "./PageShell";
 import AdCard from "./AdCard";
 import { API_URL } from "@/lib/config";
-import { useApp } from "@/lib/ctx";
 import { listAds, type Ad } from "@/lib/classifieds";
 import type { SeoLanding } from "@/lib/seoLandings";
 import { AD_LANDINGS } from "@/lib/seoLandingsAds";
@@ -16,9 +15,8 @@ type ServiceItem = { id: number; kind: "service" | "task"; category: string; tit
 
 const MAX_LIVE = 6;
 
-export default function SeoLandingPage({ landing, hub }: { landing: SeoLanding; hub: "ads" | "services" }) {
-  const { lang } = useApp();
-  const ru = lang === "ru";
+export default function SeoLandingPage({ landing, hub, locale }: { landing: SeoLanding; hub: "ads" | "services"; locale: "ru" | "en" }) {
+  const ru = locale === "ru";
   const t = ru ? landing.ru : landing.en;
   const ads = hub === "ads";
 
@@ -60,12 +58,16 @@ export default function SeoLandingPage({ landing, hub }: { landing: SeoLanding; 
   const postHref = ads ? "/ads/" : "/services/";
   const postLabel = ads ? (ru ? "Подать объявление" : "Post an ad") : (ru ? "Разместить услугу или задание" : "Post a service or task");
   const siblings = (ads ? AD_LANDINGS : SERVICE_LANDINGS).filter((x) => x.slug !== landing.slug);
+  const altHref = ads ? (ru ? `/ads/${landing.slug}/` : `/ru/ads/${landing.slug}/`) : (ru ? `/services/${landing.slug}/` : `/ru/services/${landing.slug}/`);
+  const altLabel = ru ? "Read in English" : "Читать по-русски";
   const liveEmpty = ads ? (ru ? "В этом разделе пока нет активных объявлений — станьте первым." : "No active listings in this section yet — be the first.") : (ru ? "В этой категории пока нет активных предложений — опубликуйте своё." : "No active offers in this category yet — post yours.");
 
   return (
+    <div lang={ru ? "ru" : "en"}>
     <PageShell title={t.h1} intro={t.intro}>
-      <nav aria-label="Breadcrumb" className="hm-section-breadcrumb text-xs opacity-70">
-        <Link href="/" className="underline">HiMeet</Link> › <Link href={hubPath} className="underline">{hubName}</Link> › <span>{t.name}</span>
+      <nav aria-label="Breadcrumb" className="hm-section-breadcrumb flex flex-wrap items-center gap-x-2 text-xs opacity-70">
+        <span><Link href="/" className="underline">HiMeet</Link> › <Link href={hubPath} className="underline">{hubName}</Link> › <span>{t.name}</span></span>
+        <Link href={altHref} hrefLang={ru ? "en" : "ru"} className="underline">{altLabel}</Link>
       </nav>
 
       <div className="flex flex-col sm:flex-row gap-2">
@@ -148,5 +150,6 @@ export default function SeoLandingPage({ landing, hub }: { landing: SeoLanding; 
         <Link href={postHref} className="btn btn-ghost flex-1 justify-center text-center">{postLabel}</Link>
       </div>
     </PageShell>
+    </div>
   );
 }

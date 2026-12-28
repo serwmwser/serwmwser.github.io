@@ -35,6 +35,8 @@ export function landingJsonLd(opts: {
   /** пары [название, путь] от корня сайта; последняя — текущая страница */
   crumbs: [string, string][];
   faq: SeoFaq[];
+  /** язык страницы: ru для /ru/..., en для основной версии */
+  lang?: "ru" | "en";
 }): string {
   const data = {
     "@context": "https://schema.org",
@@ -45,7 +47,7 @@ export function landingJsonLd(opts: {
         url: SITE + opts.path,
         name: opts.title,
         description: opts.description,
-        inLanguage: ["ru", "en"],
+        inLanguage: opts.lang ? [opts.lang] : ["ru", "en"],
         isPartOf: { "@id": SITE + "/#site" },
       },
       {

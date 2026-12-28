@@ -9,6 +9,7 @@ export type SeoText = {
 };
 
 const relatedLinks: [string, string, string][] = [
+  ["/online-diary/", "Online diary and day planner", "Ежедневник онлайн и планировщик дня"],
   ["/chat-with-translation/", "Chat with message translation", "Чат с переводом сообщений"],
   ["/creator-guide/", "How to create a community", "Как создать сообщество"],
   ["/paid-communities/", "Paid communities and clubs", "Платные сообщества и клубы"],
@@ -33,11 +34,12 @@ const relatedLinks: [string, string, string][] = [
 const isRussian = (value: string) => /[А-Яа-яЁё]/.test(value);
 
 /** HiMeet SEO page: общий вид посадочных страниц (заголовок, блоки, возможности, вопросы-ответы, кнопка) */
-export default function SeoPage({ c }: { c: SeoText }) {
+export default function SeoPage({ c, altHref, altLabel }: { c: SeoText; altHref?: string; altLabel?: string }) {
   return (
     <PageShell title={c.title} intro={c.intro}>
-      <nav aria-label="Breadcrumb" className="text-xs opacity-70">
-        <Link href={ROUTES.home} className="underline">HiMeet</Link> › <span>{c.crumb}</span>
+      <nav aria-label="Breadcrumb" className="flex flex-wrap items-center gap-x-2 text-xs opacity-70">
+        <span><Link href={ROUTES.home} className="underline">HiMeet</Link> › <span>{c.crumb}</span></span>
+        {altHref && altLabel && <Link href={altHref} className="underline">{altLabel}</Link>}
       </nav>
       <a href={c.ctaHref} className="btn btn-primary w-full justify-center text-center">{c.cta}</a>
       {c.blocks.map(([h, ps]) => (

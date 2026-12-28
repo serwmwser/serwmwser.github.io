@@ -7,6 +7,7 @@ import { useApp } from "@/lib/ctx";
 import { getSavedHiMeetLocation, HIMEET_LOCATION_EVENT } from "@/components/LocationManager";
 import HomeAdSlot from "@/components/HomeAdSlot";
 import WorldNewsBlock from "@/components/WorldNewsBlock";
+import SectionDescription from "@/components/SectionDescription";
 
 
 type PortalLocation = { latitude: number; longitude: number; city?: string; region?: string; country?: string; countryCode?: string; source?: "gps" | "ip" };
@@ -231,11 +232,9 @@ export default function WorldPortalHome() {
           <h1 className="text-3xl font-black tracking-tight text-slate-950 dark:text-white sm:text-5xl">
             {ru ? "HiMeet — мир на твоём языке" : "HiMeet — the world, in your language"}
           </h1>
-          <p className="mx-auto mt-3 max-w-2xl text-sm leading-6 text-slate-700 dark:text-slate-200 sm:text-base">
-            {ru
+          <SectionDescription className="mx-auto mt-3 max-w-2xl" textClassName="text-sm leading-6 text-slate-700 dark:text-slate-200 sm:text-base" text={ru
               ? "HiMeet — международная Web3 социальная суперплатформа для общения с переводом, звонков, сообществ, знакомств 18+, игр и цифровых возможностей. Авторы могут подключать свои каналы и публиковать контент через инструменты HiMeet."
-              : "HiMeet is an international Web3 social super app for translated chat and calls, communities, 18+ dating, games and digital opportunities. Creators can connect their channels and publish content with HiMeet creator tools."}
-          </p>
+              : "HiMeet is an international Web3 social super app for translated chat and calls, communities, 18+ dating, games and digital opportunities. Creators can connect their channels and publish content with HiMeet creator tools."} />
           <form action="/search/" method="get" className="mx-auto mt-6 flex min-h-14 max-w-2xl items-center gap-2 rounded-2xl border border-violet-200/80 bg-white p-2 text-left shadow-lg shadow-violet-950/5 transition focus-within:border-violet-400 dark:border-violet-300/20 dark:bg-slate-950/70 sm:px-3">
             <label className="flex min-w-0 flex-1 items-center gap-3 px-2 text-sm text-slate-600 dark:text-slate-200">
               <span aria-hidden="true" className="text-xl">⌕</span>
@@ -256,35 +255,27 @@ export default function WorldPortalHome() {
         <h2 id="about-himeet" className="mt-1 text-2xl font-black text-slate-950 dark:text-white">
           {ru ? "Что такое HiMeet" : "What HiMeet is"}
         </h2>
-        <p className="mt-2 max-w-4xl text-sm leading-6 text-slate-700 dark:text-slate-200 sm:text-base">
-          {ru
+        <SectionDescription className="mt-2 max-w-4xl" textClassName="text-sm leading-6 text-slate-700 dark:text-slate-200 sm:text-base" text={ru
             ? "HiMeet — публичная международная социальная платформа, где люди общаются на разных языках, заводят друзей и сообщества, ведут личный ежедневник, играют, пользуются биржей услуг и инструментами для авторов. Вход нужен только для личных действий; описание приложения доступно без регистрации."
-            : "HiMeet is a public international social platform where people communicate across languages, make friends and communities, keep a private diary, play games, use a services marketplace and creator tools. Sign-in is only needed for personal actions; this app overview is available without an account."}
-        </p>
+            : "HiMeet is a public international social platform where people communicate across languages, make friends and communities, keep a private diary, play games, use a services marketplace and creator tools. Sign-in is only needed for personal actions; this app overview is available without an account."} />
         <div className="mt-4 grid gap-3 md:grid-cols-3">
           <div className="rounded-xl bg-slate-50 p-4 dark:bg-white/5">
             <h3 className="text-sm font-extrabold text-slate-900 dark:text-white">{ru ? "Общение и сообщества" : "Communication and communities"}</h3>
-            <p className="mt-1 text-sm leading-6 text-slate-600 dark:text-slate-300">
-              {ru
+            <SectionDescription className="mt-1" textClassName="text-sm leading-6 text-slate-600 dark:text-slate-300" text={ru
                 ? "Переведённые сообщения и звонки, профили, лента, сообщества, знакомства 18+ и игры в одном приложении."
-                : "Translated messaging and calls, profiles, a feed, communities, 18+ dating and games in one app."}
-            </p>
+                : "Translated messaging and calls, profiles, a feed, communities, 18+ dating and games in one app."} />
           </div>
           <div className="rounded-xl bg-slate-50 p-4 dark:bg-white/5">
             <h3 className="text-sm font-extrabold text-slate-900 dark:text-white">{ru ? "Ежедневник и цифровые сервисы" : "Diary and digital services"}</h3>
-            <p className="mt-1 text-sm leading-6 text-slate-600 dark:text-slate-300">
-              {ru
+            <SectionDescription className="mt-1" textClassName="text-sm leading-6 text-slate-600 dark:text-slate-300" text={ru
                 ? "Личные планы, заметки и календарь, объявления, биржа услуг и цифровые возможности внутри аккаунта HiMeet."
-                : "Personal plans, notes and a calendar, listings, a services marketplace and digital opportunities inside a HiMeet account."}
-            </p>
+                : "Personal plans, notes and a calendar, listings, a services marketplace and digital opportunities inside a HiMeet account."} />
           </div>
           <div className="rounded-xl bg-slate-50 p-4 dark:bg-white/5">
             <h3 className="text-sm font-extrabold text-slate-900 dark:text-white">{ru ? "Инструменты авторов и YouTube" : "Creator tools and YouTube"}</h3>
-            <p className="mt-1 text-sm leading-6 text-slate-600 dark:text-slate-300">
-              {ru
+            <SectionDescription className="mt-1" textClassName="text-sm leading-6 text-slate-600 dark:text-slate-300" text={ru
                 ? "Автор может добровольно подключить свой YouTube-канал через Google OAuth, чтобы публиковать выбранные видео и читать данные канала. Доступ используется только для этих функций."
-                : "Creators may voluntarily connect their own YouTube channel through Google OAuth to publish videos they select and read channel information. This access is used only for those features."}
-            </p>
+                : "Creators may voluntarily connect their own YouTube channel through Google OAuth to publish videos they select and read channel information. This access is used only for those features."} />
           </div>
         </div>
         <p className="mt-4 text-sm font-semibold text-slate-700 dark:text-slate-200">
@@ -394,14 +385,14 @@ export default function WorldPortalHome() {
         </div>
         <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
           {SERVICES.map((item) => (
-            <Link key={item.href} href={item.href} className="hm-world-service group flex min-h-36 flex-col rounded-2xl border border-violet-200/70 bg-white/90 p-4 shadow-sm transition hover:-translate-y-0.5 hover:border-violet-400 hover:shadow-lg dark:border-white/10 dark:bg-slate-900/80">
+            <article key={item.href} className="hm-world-service group flex min-h-36 flex-col rounded-2xl border border-violet-200/70 bg-white/90 p-4 shadow-sm transition hover:-translate-y-0.5 hover:border-violet-400 hover:shadow-lg dark:border-white/10 dark:bg-slate-900/80">
               <div className="flex items-center justify-between">
                 <span className="text-2xl" aria-hidden="true">{item.icon}</span>
-                <span className="text-xs font-bold text-violet-700 group-hover:underline dark:text-violet-300">{ru ? item.label[0] : item.label[1]} ↗</span>
+                <Link href={item.href} className="text-xs font-bold text-violet-700 group-hover:underline dark:text-violet-300">{ru ? item.label[0] : item.label[1]} ↗</Link>
               </div>
-              <h3 className="mt-3 font-extrabold text-slate-900 dark:text-white">{ru ? item.title[0] : item.title[1]}</h3>
-              <p className="mt-1 text-sm leading-5 text-slate-600 dark:text-slate-300">{ru ? item.description[0] : item.description[1]}</p>
-            </Link>
+              <h3 className="mt-3 font-extrabold text-slate-900 dark:text-white"><Link href={item.href}>{ru ? item.title[0] : item.title[1]}</Link></h3>
+              <SectionDescription className="mt-1" textClassName="text-sm leading-5 text-slate-600 dark:text-slate-300" text={ru ? item.description[0] : item.description[1]} />
+            </article>
           ))}
         </div>
       </section>
@@ -410,19 +401,19 @@ export default function WorldPortalHome() {
         <div className="mb-3">
           <p className="text-xs font-bold uppercase tracking-[.16em] text-violet-600 dark:text-violet-300">{ru ? "Следующие модули" : "Coming next"}</p>
           <h2 id="hm-world-next" className="text-lg font-black text-slate-900 dark:text-white">{ru ? "Строим единый портал" : "Building one connected portal"}</h2>
-          <p className="mt-1 text-sm text-slate-600 dark:text-slate-300">{ru ? "Эти направления предусмотрены архитектурой и будут подключаться поэтапно. Пока они не представлены как работающие функции." : "These modules are planned in the architecture and will be connected step by step. They are not presented as live features yet."}</p>
+          <SectionDescription className="mt-1" textClassName="text-sm text-slate-600 dark:text-slate-300" text={ru ? "Эти направления предусмотрены архитектурой и будут подключаться поэтапно. Пока они не представлены как работающие функции." : "These modules are planned in the architecture and will be connected step by step. They are not presented as live features yet."} />
         </div>
         <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-4">
           {FUTURE.map(([icon, ruTitle, enTitle, ruDescription]) => (
             <div key={enTitle} className="rounded-xl bg-white/80 p-3 dark:bg-white/5">
               <div className="text-xl" aria-hidden="true">{icon}</div>
               <h3 className="mt-1 text-sm font-bold text-slate-900 dark:text-white">{ru ? ruTitle : enTitle}</h3>
-              <p className="mt-1 text-xs leading-5 text-slate-600 dark:text-slate-300">{ru ? ruDescription : ({
+              <SectionDescription className="mt-1" textClassName="text-xs leading-5 text-slate-600 dark:text-slate-300" text={ru ? ruDescription : ({
                 "World news": "Country and topic news with original sources and translation.",
                 "Unified smart search": "Search inside HiMeet and across the open web.",
                 "HiMeet Browser": "Safe browsing of external websites and translation of accessible content.",
                 "Countries": "Country pages with public information, creators and communities."
-              } as Record<string, string>)[enTitle]}</p>
+              } as Record<string, string>)[enTitle]} />
               <span className="mt-2 inline-flex rounded-full bg-violet-100 px-2 py-1 text-[10px] font-bold text-violet-800 dark:bg-violet-400/15 dark:text-violet-200">{enTitle === "Unified smart search" ? (ru ? "Открыть" : "Open") : (ru ? "В разработке" : "Planned")}</span>
             </div>
           ))}

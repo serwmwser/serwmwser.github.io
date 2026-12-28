@@ -5,6 +5,7 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import PageShell from "./PageShell";
 import AdCard from "./AdCard";
+import SectionDescription from "./SectionDescription";
 import { API_URL } from "@/lib/config";
 import { listAds, type Ad } from "@/lib/classifieds";
 import type { SeoLanding } from "@/lib/seoLandings";
@@ -115,7 +116,7 @@ export default function SeoLandingPage({ landing, hub, locale }: { landing: SeoL
       </section>
 
       {t.body.map((p) => (
-        <section key={p} className="card"><p className="text-sm opacity-90">{p}</p></section>
+        <section key={p} className="card"><SectionDescription text={p} textClassName="text-sm opacity-90" /></section>
       ))}
 
       <section className="card space-y-3" aria-label={ru ? "Похожие запросы" : "Related searches"}>
@@ -128,7 +129,7 @@ export default function SeoLandingPage({ landing, hub, locale }: { landing: SeoL
         {t.faq.map(([q, a]) => (
           <details key={q} className="card">
             <summary className="font-semibold cursor-pointer">{q}</summary>
-            <p className="text-sm opacity-85 mt-2">{a}</p>
+            <SectionDescription className="mt-2" text={a} textClassName="text-sm opacity-85" />
           </details>
         ))}
       </section>

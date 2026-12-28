@@ -5,6 +5,7 @@ import { usePathname } from "next/navigation";
 import SiteFooter from "./SiteFooter";
 import SiteNav from "./SiteNav";
 import UnifiedProfileDock from "./UnifiedProfileDock";
+import SectionDescription from "./SectionDescription";
 import { useApp } from "@/lib/ctx";
 
 const SECTION_SEO: Record<string, { ru: string; en: string; links: [string, string, string][] }> = {
@@ -80,17 +81,17 @@ function SectionSeoLinks({ pathname }: { pathname: string }) {
       <h2 className="text-lg font-bold">{ru ? "Другие возможности HiMeet" : "Explore more on HiMeet"}</h2>
       <div className="rounded-xl border border-violet-200/60 dark:border-violet-800/60 p-3 space-y-2">
         <h2 className="text-base font-bold">{ru ? "Международная Web3 Super App" : "International Web3 Super App"}</h2>
-        <p className="text-sm opacity-85">{ru
+        <SectionDescription text={ru
           ? "HiMeet — международная социальная Web3-суперплатформа, объединяющая знакомства 18+, мессенджер с переводом, сообщества, криптовалютные функции, игры и NFT Studio. Экосистема HiMeet включает токен TCH; вознаграждения предусмотрены за звонки между профилями и другие подходящие активности платформы согласно действующим правилам и ограничениям."
-          : "HiMeet is an international Web3 social super app combining 18+ dating, a translated messenger, communities, crypto features, games and an NFT Studio. The HiMeet ecosystem has the TCH token, with rewards for calls between profiles and other eligible platform activities, subject to current platform rules and limits."}</p>
+          : "HiMeet is an international Web3 social super app combining 18+ dating, a translated messenger, communities, crypto features, games and an NFT Studio. The HiMeet ecosystem has the TCH token, with rewards for calls between profiles and other eligible platform activities, subject to current platform rules and limits."} textClassName="text-sm opacity-85" />
       </div>
-      <p className="text-sm opacity-85">{ru ? section.ru : section.en}</p>
+      <SectionDescription text={ru ? section.ru : section.en} textClassName="text-sm opacity-85" />
       <nav className="flex flex-wrap gap-x-4 gap-y-2 text-sm" aria-label="Related HiMeet sections">
         {section.links.map(([href, ruLabel, enLabel]) => (
           <Link key={href} href={href} className="underline font-semibold">{ru ? ruLabel : enLabel}</Link>
         ))}
       </nav>
-      <p className="text-xs opacity-65">{ru ? "Награды TCH начисляются только за предусмотренную правилами активность с учётом лимитов. Доход не гарантируется." : "TCH rewards depend on eligible activity, applicable limits and platform rules. Earnings are not guaranteed."}</p>
+      <SectionDescription text={ru ? "Награды TCH начисляются только за предусмотренную правилами активность с учётом лимитов. Доход не гарантируется." : "TCH rewards depend on eligible activity, applicable limits and platform rules. Earnings are not guaranteed."} textClassName="text-xs opacity-65" />
     </section>
   );
 }
@@ -104,7 +105,7 @@ export default function PageShell({ title, intro, children, wide = false, showPr
       <main className={`mx-auto ${wide || showProfileDock ? "max-w-7xl" : "max-w-3xl"} px-3 pt-4 pb-12 space-y-4`}>
         <header className="space-y-2">
           <h1 className="text-2xl sm:text-3xl font-extrabold text-violet-900 dark:text-violet-200">{title}</h1>
-          {intro && <p className="text-sm sm:text-base opacity-85">{intro}</p>}
+          {intro && <SectionDescription text={intro} textClassName="text-sm sm:text-base opacity-85" />}
         </header>
         <div className={showProfileDock ? "hm-global-section-grid" : "min-w-0"}>
           <div className="hm-global-section-content min-w-0 space-y-4">

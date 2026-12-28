@@ -97,12 +97,12 @@ export function startPageTranslate(target: string, getRoot: () => HTMLElement | 
   };
   const attrEls = (): Element[] => {
     const out: Element[] = [];
-    for (const r of roots()) r.querySelectorAll("[placeholder],[aria-label],[title]").forEach((e) => { if (!e.closest(SKIP)) out.push(e); });
+    for (const r of roots()) r.querySelectorAll("[placeholder],[aria-label],[title]").forEach((e) => { if (!e.closest(SKIP) && !e.closest("[data-pt-orig]")) out.push(e); });
     return out;
   };
 
   const obs = new MutationObserver(() => schedule());
-  const watch = () => obs.observe(document.body, { subtree: true, childList: true, characterData: true, attributes: true, attributeFilter: [...ATTRS] });
+  const watch = () => obs.observe(document.body, { subtree: true, childList: true, characterData: true, attributes: true, attributeFilter: [...ATTRS, "data-pt-orig"] });
   function schedule() { if (stopped) return; window.clearTimeout(timer); timer = window.setTimeout(() => { void process(); }, 250); }
 
   async function fetchBatch(keys: string[], depth = 0): Promise<void> {
@@ -159,6 +159,16 @@ export function startPageTranslate(target: string, getRoot: () => HTMLElement | 
     try {
       for (const n of textNodes()) {
         const cur = n.nodeValue ?? "";
+        if (n.parentElement?.closest("[data-pt-orig]")) {
+          // Кнопка «оригинал» у описания: показываем исходный текст, пока атрибут установлен.
+          if (shown.has(n) && cur === shown.get(n)) {
+            const o = orig.get(n);
+            if (o !== undefined) n.nodeValue = o;
+          }
+          shown.delete(n);
+          orig.set(n, n.nodeValue ?? "");
+          continue;
+        }
         if (shown.get(n) === cur) continue;              // уже переведён нами
         orig.set(n, cur); shown.delete(n);                // новый или изменённый React текст
         const t = trans(cur);
@@ -188,7 +198,11 @@ export function startPageTranslate(target: string, getRoot: () => HTMLElement | 
         if (!cache[n]) need.add(n);
       }
     };
-    for (const n of textNodes()) { const cur = n.nodeValue ?? ""; if (shown.get(n) !== cur) add(cur); }
+    for (const n of textNodes()) {
+      if (n.parentElement?.closest("[data-pt-orig]")) continue;
+      const cur = n.nodeValue ?? "";
+      if (shown.get(n) !== cur) add(cur);
+    }
     for (const e of attrEls()) for (const a of ATTRS) { const cur = e.getAttribute(a); if (cur && ashown.get(e)?.[a] !== cur) add(cur); }
     return [...need];
   }

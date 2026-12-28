@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useApp } from "@/lib/ctx";
 import { BASE, ROUTES } from "@/lib/urls";
+import SectionDescription from "@/components/SectionDescription";
 
 type L = [string, string];
 const CREATE = BASE + "/communities/new/";
@@ -31,7 +32,7 @@ export default function HomeHub() {
         {CARDS.map((c) => (
           <div key={c.title[1]} className="card flex flex-col gap-2">
             <div className="font-extrabold">{c.icon} {ru ? c.title[0] : c.title[1]}</div>
-            <p className="flex-1 text-sm opacity-80">{ru ? c.text[0] : c.text[1]}</p>
+            <SectionDescription className="flex-1" textClassName="text-sm opacity-80" text={ru ? c.text[0] : c.text[1]} />
             <Link href={c.href} className={"btn w-full justify-center " + (c.primary ? "btn-primary" : "btn-ghost")}>{ru ? c.cta[0] : c.cta[1]}</Link>
           </div>
         ))}

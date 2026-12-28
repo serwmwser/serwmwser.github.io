@@ -7,6 +7,7 @@ import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import { useApp } from "@/lib/ctx";
 import { useSocial } from "@/lib/social";
+import TranslatableText from "./TranslatableText";
 import { BASE } from "@/lib/urls";
 import { modMe } from "@/lib/mod";
 import { uploadFile } from "@/lib/attach";
@@ -207,7 +208,7 @@ export default function ProductsSection({ c }: { c: Community }) {
               {p.image && <img src={mediaSrc(p.image)} alt={p.title} className="h-auto w-full rounded-xl" />}
               <div className="min-w-0 flex-1 space-y-1">
                 <h3 className="font-bold break-words">{p.title}</h3>
-                {p.descr && <p className="text-sm opacity-80 whitespace-pre-line break-words">{p.descr}</p>}
+                {p.descr && <TranslatableText text={p.descr} token={token} textClassName="text-sm opacity-80" />}
                 <p className="text-sm font-semibold">
                   {[p.priceRub > 0 ? rub(p.priceRub) : "", p.priceUsdc > 0 ? usdc(p.priceUsdc) : ""].filter(Boolean).join(" · ")}
                 </p>

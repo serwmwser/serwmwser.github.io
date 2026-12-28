@@ -8,6 +8,7 @@ import { MAIN_SLUG, mediaSrc, type Community } from "@/lib/communities";
 import Link from "next/link";
 import Avatar from "@/components/Avatar";
 import CPostActions from "./CPostActions";
+import TranslatableText from "./TranslatableText";
 import { profileUrl } from "@/lib/urls";
 import { uploadImage } from "./PostComposer";
 import { CPOST_MAX_PHOTOS, CPOST_MAX_TEXT, cpostError, deleteCPost, isMediaAudio, isMediaVideo, isVideoLink, listCPosts, saveCPost, type CPost } from "@/lib/cposts";
@@ -125,7 +126,7 @@ export default function CommunityPosts({ c }: { c: Community }) {
               <Link href={profileUrl(p.author.name)} className="text-sm font-semibold underline-offset-2 hover:underline">@{p.author.name}</Link>
             </div>
           )}
-          {p.text && <p className="whitespace-pre-wrap break-words text-sm sm:text-base">{p.text}</p>}
+          {p.text && <TranslatableText text={p.text} token={token} textClassName="text-sm sm:text-base" />}
           {p.photos.length > 0 && (
             <div className={`grid gap-2 ${p.photos.length === 1 ? "grid-cols-1" : p.photos.length === 2 ? "grid-cols-2" : "grid-cols-3"}`}>
               {p.photos.map((u) => (

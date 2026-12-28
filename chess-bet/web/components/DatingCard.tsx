@@ -6,6 +6,7 @@ import { ROUTES, profileUrl } from "@/lib/urls";
 import { datingError, likeDating, type DCard } from "@/lib/dating";
 import Avatar, { mediaUrl } from "./Avatar";
 import ReportButton from "./ReportButton";
+import TranslatableText from "./TranslatableText";
 
 /** Карточка анкеты: галерея из 3 фото, возраст, страна, уровень, «О себе», лайк, сообщение, жалоба */
 export default function DatingCard({ card, token, onChange }: { card: DCard; token: string; onChange?: (c: DCard) => void }) {
@@ -57,7 +58,7 @@ export default function DatingCard({ card, token, onChange }: { card: DCard; tok
           <span className="chip ml-auto">{ru ? "Ур." : "Lvl"} {c.level}</span>
         </div>
         {c.country && <div className="text-sm opacity-70">📍 {c.country}</div>}
-        {c.about && <p className="text-sm whitespace-pre-line break-words">{c.about}</p>}
+        {c.about && <TranslatableText text={c.about} token={token} textClassName="text-sm" />}
         <div className="flex flex-wrap gap-2 mt-auto pt-1">
           <button type="button" onClick={like} disabled={busy} className={c.liked ? "btn btn-primary" : "btn btn-ghost"} aria-pressed={c.liked}>
             {c.liked ? "♥" : "♡"} {c.liked ? (ru ? "Нравится" : "Liked") : (ru ? "Нравится?" : "Like")}

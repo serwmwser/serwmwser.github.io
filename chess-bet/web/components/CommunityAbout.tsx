@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import LoginPrompt from "./LoginPrompt";
+import TranslatableText from "./TranslatableText";
 import PayButton from "./PayButton";
 import { useApp } from "@/lib/ctx";
 import { useSocial } from "@/lib/social";
@@ -122,11 +123,7 @@ export default function CommunityAbout({ c, onChange }: { c: Community; onChange
           {c.owner && <span>{ru ? "Автор" : "By"} {c.owner}</span>}
         </div>
 
-        <div className="space-y-3 text-[15px] leading-relaxed">
-          {text.split(/\n{2,}/).map((para, k) => (
-            <p key={k} className="whitespace-pre-wrap break-words">{para}</p>
-          ))}
-        </div>
+        <TranslatableText text={text} token={token} className="space-y-3 text-[15px] leading-relaxed" paragraphs />
       </section>
 
       {/* Правая колонка: карточка вступления */}

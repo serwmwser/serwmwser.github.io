@@ -9,6 +9,7 @@ import { useApp } from "@/lib/ctx";
 import { useSocial } from "@/lib/social";
 import { hrefForAppRoute } from "@/lib/routeRegistry";
 import StickerPicker from "@/components/diary/StickerPicker";
+import TranslatableText from "@/components/TranslatableText";
 import { ENTRY_STICKERS_KEY, SPHERE_STICKERS_KEY, loadStickerMap, normalizeSphereStickers, saveStickerMap, stickersForSphere } from "@/lib/diary/stickers";
 import ru from "@/lib/diary/i18n/ru.json";
 import en from "@/lib/diary/i18n/en.json";
@@ -1652,7 +1653,7 @@ export default function DiaryClient({ embedded = false }: { embedded?: boolean }
                 <option value="">{t.allTags}</option>{tags.map(tag => <option key={tag.id} value={tag.id}>{tag.name}</option>)}
               </select>
             </div>
-            <div className="space-y-2">{notesFiltered.length ? notesFiltered.map(entry => <EntryRow key={entry.id} entry={entry} sticker={entryStickers[entry.id]} categories={categories} t={t} headers={headers} onEdit={editEntry} onDelete={deleteEntry} onHistory={openHistory}
+            <div className="space-y-2">{notesFiltered.length ? notesFiltered.map(entry => <EntryRow key={entry.id} token={token || ""} entry={entry} sticker={entryStickers[entry.id]} categories={categories} t={t} headers={headers} onEdit={editEntry} onDelete={deleteEntry} onHistory={openHistory}
               onToggle={done => updateEntry(entry, { status: done ? "done" : "open" })} onArchive={item => updateEntry(item, { archived: item.archived ? 0 : 1 })} />) : <p className="rounded-xl border p-5 text-sm opacity-60">{t.noEntries}</p>}</div>
           </section>
 
@@ -1719,7 +1720,7 @@ export default function DiaryClient({ embedded = false }: { embedded?: boolean }
                 return <div key={hour} className="grid grid-cols-[58px_minmax(0,1fr)] gap-2 rounded-xl border p-2 sm:grid-cols-[72px_minmax(0,1fr)] sm:p-3">
                   <div className="pt-2 text-sm font-bold tabular-nums text-violet-600">{String(hour).padStart(2, "0")}:00</div>
                   <div className="min-w-0 space-y-2">
-                    {hourEntries.length ? hourEntries.map(entry => <EntryRow key={entry.id} entry={entry} sticker={entryStickers[entry.id]} categories={categories} t={t} headers={headers} onEdit={editEntry} onDelete={deleteEntry} onHistory={openHistory}
+                    {hourEntries.length ? hourEntries.map(entry => <EntryRow key={entry.id} token={token || ""} entry={entry} sticker={entryStickers[entry.id]} categories={categories} t={t} headers={headers} onEdit={editEntry} onDelete={deleteEntry} onHistory={openHistory}
                       onToggle={done => updateEntry(entry, { status: done ? "done" : "open" })} onArchive={item => updateEntry(item, { archived: item.archived ? 0 : 1 })} />)
                       : <p className="py-2 text-xs opacity-40">{t.emptyHour}</p>}
                     <button type="button" onClick={() => startDayNote(hour)} className="rounded-lg border border-dashed border-violet-400/40 px-2.5 py-1.5 text-xs font-semibold text-violet-600 hover:bg-violet-500/5">+ {t.addDayNote}</button>
@@ -1754,7 +1755,7 @@ export default function DiaryClient({ embedded = false }: { embedded?: boolean }
               </div>
 
             </> : <div className="space-y-2">{filtered.length ? filtered.map(entry =>
-              <EntryRow key={entry.id} entry={entry} sticker={entryStickers[entry.id]} categories={categories} t={t} headers={headers} onEdit={editEntry} onDelete={deleteEntry} onHistory={openHistory}
+              <EntryRow key={entry.id} token={token || ""} entry={entry} sticker={entryStickers[entry.id]} categories={categories} t={t} headers={headers} onEdit={editEntry} onDelete={deleteEntry} onHistory={openHistory}
                 onToggle={done => updateEntry(entry, { status: done ? "done" : "open" })} onArchive={item => updateEntry(item, { archived: item.archived ? 0 : 1 })} />)
               : <p className="rounded-xl border p-5 text-sm opacity-60">{t.noEntries}</p>}</div>}
             {loading && <p className="mt-3 text-xs opacity-60">{t.loading}</p>}
@@ -2027,7 +2028,7 @@ export default function DiaryClient({ embedded = false }: { embedded?: boolean }
               return <div key={hour} className="grid grid-cols-[58px_minmax(0,1fr)] gap-2 rounded-xl border p-2 sm:grid-cols-[72px_minmax(0,1fr)] sm:p-3">
                 <div className="pt-2 text-sm font-bold tabular-nums text-violet-600">{String(hour).padStart(2, "0")}:00</div>
                 <div className="min-w-0 space-y-2">
-                  {hourEntries.length ? hourEntries.map(entry => <EntryRow key={entry.id} entry={entry} sticker={entryStickers[entry.id]} categories={categories} t={t} headers={headers} onEdit={item => { setDayOpen(false); editEntry(item); }} onDelete={deleteEntry} onHistory={openHistory}
+                  {hourEntries.length ? hourEntries.map(entry => <EntryRow key={entry.id} token={token || ""} entry={entry} sticker={entryStickers[entry.id]} categories={categories} t={t} headers={headers} onEdit={item => { setDayOpen(false); editEntry(item); }} onDelete={deleteEntry} onHistory={openHistory}
                     onToggle={done => updateEntry(entry, { status: done ? "done" : "open" })} onArchive={item => updateEntry(item, { archived: item.archived ? 0 : 1 })} />)
                     : <p className="py-2 text-xs opacity-40">{t.emptyHour}</p>}
                   <button type="button" onClick={() => startDayNote(hour)} className="rounded-lg border border-dashed border-violet-400/40 px-2.5 py-1.5 text-xs font-semibold text-violet-600 hover:bg-violet-500/5">+ {t.addDayNote}</button>
@@ -2081,8 +2082,8 @@ function PrivateAttachment({ attachment, headers, t }: { attachment: Attachment;
     : <button type="button" onClick={() => void loadAttachment()} disabled={loading} className="rounded-full border border-violet-300/50 bg-violet-500/5 px-3 py-2 text-xs font-semibold text-violet-700 disabled:opacity-50 dark:text-violet-200">{loading ? t.loading : attachment.file_name + " · " + (attachment.size_bytes / 1024).toFixed(0) + " KB"}</button>;
 }
 
-function EntryRow({ entry, sticker, categories, t, headers, onEdit, onDelete, onToggle, onHistory, onArchive }: {
-  entry: Entry; sticker?: string; categories: Category[]; t: Dictionary; headers: HeadersInit; onEdit: (entry: Entry) => void;
+function EntryRow({ entry, sticker, categories, t, headers, token, onEdit, onDelete, onToggle, onHistory, onArchive }: {
+  entry: Entry; sticker?: string; categories: Category[]; t: Dictionary; headers: HeadersInit; token: string; onEdit: (entry: Entry) => void;
   onDelete: (entry: Entry) => void; onToggle: (done: boolean) => void; onHistory: (entry: Entry) => void;
   onArchive: (entry: Entry) => void;
 }) {
@@ -2101,7 +2102,7 @@ function EntryRow({ entry, sticker, categories, t, headers, onEdit, onDelete, on
         <h3 className={"diary-entry-title block w-full text-left break-words font-semibold " + (entry.status === "done" ? "line-through opacity-55" : "")}>
           {sticker && <span className="mr-1.5 text-xl leading-none" aria-hidden="true">{sticker}</span>}{entry.title || t.untitled}
         </h3>
-        {entry.body_md && <p className="diary-entry-body mt-1 block w-full whitespace-pre-wrap text-left break-words text-sm opacity-75">{entry.body_md}</p>}
+        {entry.body_md && <TranslatableText text={entry.body_md} token={token} className="mt-1 w-full text-left" textClassName="diary-entry-body text-sm opacity-75" />}
         {!!entry.tags?.length && <div className="mt-2 flex flex-wrap gap-1.5">{entry.tags.map(tag => <span key={tag.id} className="rounded-full border px-2 py-0.5 text-[11px]" style={{ borderColor: tag.color, color: tag.color }}>{tag.name}</span>)}</div>}
         {!!entry.attachments?.length && <div className="mt-3 flex flex-wrap items-center gap-2">{entry.attachments.map(attachment => <PrivateAttachment key={attachment.id} attachment={attachment} headers={headers} t={t} />)}</div>}
       </div>

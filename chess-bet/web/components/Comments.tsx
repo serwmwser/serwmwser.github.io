@@ -5,6 +5,7 @@ import { useApp } from "@/lib/ctx";
 import { profileUrl } from "@/lib/urls";
 import { addComment, commentErr, deleteComment, getComments, reportComment, type SComment } from "@/lib/comments";
 import Avatar from "./Avatar";
+import TranslatableText from "./TranslatableText";
 
 const MAX = 300;
 const ago = (t: number, ru: boolean) => {
@@ -103,7 +104,7 @@ export default function Comments({ postId, token, signIn, onCount }: { postId: n
                   {!c.mine && token && <button type="button" onClick={() => report(c.id)} className="hover:opacity-100 underline">{ru ? "пожаловаться" : "report"}</button>}
                 </span>
               </div>
-              <p className="text-sm whitespace-pre-wrap break-words">{c.text}</p>
+              <TranslatableText text={c.text} token={token} textClassName="text-sm" />
             </div>
           </div>
         ))}

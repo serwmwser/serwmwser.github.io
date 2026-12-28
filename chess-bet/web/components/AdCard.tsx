@@ -42,11 +42,11 @@ export default function AdCard({ ad }: { ad: Ad }) {
       </div>
       <div className="p-3 flex flex-col gap-1.5 grow">
         <div className="font-bold text-lg">{fmtPrice(ad, ru)}</div>
-        <h3 className="font-semibold leading-snug break-words">{tx.out.title}</h3>
-        {(tx.out.preview || ad.preview) && <p className="text-sm opacity-70 line-clamp-2 break-words">{tx.out.preview || ad.preview}</p>}
+        <h3 data-notr translate="no" className="font-semibold leading-snug break-words">{tx.out.title}</h3>
+        {(tx.out.preview || ad.preview) && <p data-notr translate="no" className="text-sm opacity-70 line-clamp-2 break-words">{tx.out.preview || ad.preview}</p>}
         <div className="mt-auto pt-2 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs opacity-80">
           <span className="chip">{KIND_LABEL[ad.kind][ru ? 0 : 1]}</span>
-          {tx.out.place && <span>📍 {tx.out.place}</span>}
+          {tx.out.place && <span data-notr translate="no">📍 {tx.out.place}</span>}
           <span className="ml-auto">{date}</span>
         </div>
         <div className="flex items-center gap-2 text-xs opacity-80">

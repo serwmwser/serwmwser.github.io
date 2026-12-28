@@ -177,7 +177,8 @@ body h1, body h2, body h3, body .hm-brand, body .diary-title {
   border-radius: 14px;
   box-shadow: none;
 }
-:root:not(.dark) .hm-header > div > div button { border: 1px solid var(--hm-line); }
+:root:not(.dark) .hm-header > div > div button,
+:root:not(.dark) .hm-header > div > span[data-notr] button { border: 1px solid var(--hm-line); }
 
 /* ---------- Shell switch ---------- */
 :root:not(.dark) .hm-shell-switch {
@@ -338,8 +339,10 @@ body h1, body h2, body h3, body .hm-brand, body .diary-title {
   .hm-brand-mark { width: 34px; height: 34px; border-radius: 11px; }
   :root:not(.dark) .hm-icon-button { width: 34px; height: 34px; border-radius: 11px; }
   :root:not(.dark) .hm-control { height: 34px; padding: 0 7px; border-radius: 11px; }
-  .hm-header-inner > div:last-child { flex: 0 1 92px !important; max-width: min(26vw, 92px) !important; }
-  .hm-header-inner > div:last-child button { padding: 0 8px !important; font-size: 11px !important; }
+  .hm-header-inner > div:last-child,
+  .hm-header-inner > span[data-notr]:last-child { flex: 0 1 92px !important; max-width: min(26vw, 92px) !important; }
+  .hm-header-inner > div:last-child button,
+  .hm-header-inner > span[data-notr]:last-child button { padding: 0 8px !important; font-size: 11px !important; }
   :root:not(.dark) .hm-diary-frame { padding-left: 10px !important; padding-right: 10px !important; padding-top: 10px !important; }
   :root:not(.dark) .hm-diary-frame > .diary-panel { padding: 10px !important; border-radius: 20px !important; }
   .diary-panel, .diary-sidebar, .diary-nav, .diary-content { min-width: 0; }
@@ -851,3 +854,96 @@ body h1, body h2, body h3, body .hm-brand, body .diary-title {
   background: var(--hm-orange) !important;
   box-shadow: 0 0 0 3px rgba(255, 160, 92, .15) !important;
 }
+
+/* ---------- Header consistency and compact wallet ---------- */
+.hm-header .hm-header-inner { align-items: center; }
+.hm-header .hm-icon-button {
+  display: inline-flex !important;
+  align-items: center;
+  justify-content: center;
+  flex: 0 0 auto;
+  width: 36px !important;
+  height: 36px !important;
+  min-height: 36px !important;
+  padding: 0 !important;
+  border-radius: 12px !important;
+  cursor: pointer;
+}
+.hm-header .hm-icon-button svg { width: 18px; height: 18px; display: block; }
+.hm-header .hm-language-picker > summary { min-height: 36px !important; height: 36px !important; }
+.hm-header .hm-brand { align-items: center; gap: 8px !important; }
+.hm-header .hm-brand-mark { flex: 0 0 auto; width: 36px !important; height: 36px !important; border-radius: 12px !important; overflow: hidden; }
+.hm-header .hm-brand-mark img { display: block; width: 100% !important; height: 100% !important; object-fit: contain; }
+:root:not(.dark) .hm-header .hm-brand .text-lg,
+.dark .hm-header .hm-brand .text-lg { font-size: 20px !important; line-height: 1.05 !important; white-space: nowrap; }
+.hm-wallet-button {
+  display: inline-flex !important;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  flex: 0 0 auto;
+  width: auto !important;
+  max-width: 92px !important;
+  height: 36px !important;
+  min-height: 36px !important;
+  padding: 0 9px !important;
+  border-radius: 12px !important;
+  font-size: 12px !important;
+  line-height: 1 !important;
+  white-space: nowrap;
+}
+.hm-wallet-address { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 11px; font-weight: 700; letter-spacing: .01em; }
+.hm-header .hm-music-toggle.is-on { background: var(--hm-orange-soft) !important; border-color: rgba(255, 160, 92, .45) !important; color: var(--hm-orange-strong) !important; }
+.dark .hm-header .hm-music-toggle.is-on { background: rgba(255, 160, 92, .18) !important; color: var(--hm-orange) !important; }
+
+@media (max-width: 640px) {
+  .hm-header .hm-header-inner {
+    min-height: 54px !important;
+    gap: 4px !important;
+    padding-left: 10px !important;
+    padding-right: 10px !important;
+  }
+  .hm-header .hm-brand { flex: 1 1 auto !important; gap: 6px !important; min-width: 0; }
+  .hm-header .hm-brand-mark { width: 32px !important; height: 32px !important; border-radius: 10px !important; }
+  :root:not(.dark) .hm-header .hm-brand .text-lg,
+  .dark .hm-header .hm-brand .text-lg { font-size: 18px !important; }
+  .hm-header .hm-icon-button { width: 32px !important; height: 32px !important; min-height: 32px !important; border-radius: 10px !important; }
+  .hm-header .hm-icon-button svg { width: 16px; height: 16px; }
+  .hm-header .hm-language-picker > summary { min-height: 32px !important; height: 32px !important; }
+  .hm-header .hm-wallet-button {
+    max-width: 82px !important;
+    height: 32px !important;
+    min-height: 32px !important;
+    padding: 0 7px !important;
+    gap: 4px;
+    border-radius: 10px !important;
+    font-size: 10px !important;
+  }
+  .hm-wallet-address { font-size: 10px; }
+  .hm-header .hm-header-inner > div:last-child,
+  .hm-header .hm-header-inner > span[data-notr]:last-child {
+    flex: 0 0 auto !important;
+    max-width: 82px !important;
+    overflow: visible !important;
+  }
+  .hm-header .hm-header-inner > div:last-child button,
+  .hm-header .hm-header-inner > span[data-notr]:last-child button { max-width: 82px !important; }
+}
+@media (max-width: 340px) {
+  .hm-header .hm-brand-mark { width: 30px !important; height: 30px !important; }
+  :root:not(.dark) .hm-header .hm-brand .text-lg,
+  .dark .hm-header .hm-brand .text-lg { font-size: 16px !important; }
+  .hm-header .hm-wallet-button { max-width: 74px !important; }
+  .hm-header .hm-header-inner > div:last-child,
+  .hm-header .hm-header-inner > span[data-notr]:last-child { max-width: 74px !important; }
+}
+
+/* ---------- Button labels: wrap by words, never by letters ---------- */
+.btn, .btn-primary, .btn-ghost, .chip, button, [role="button"], a.btn {
+  overflow-wrap: break-word !important;
+  word-break: normal !important;
+}
+.hm-ads-search-row { display: flex; align-items: stretch; gap: 8px; min-width: 0; width: 100%; }
+.hm-ads-search-row .hm-ads-search-input { flex: 1 1 0; min-width: 0; width: auto; }
+.hm-ads-search-row .hm-ads-search-btn { flex: 0 0 auto; white-space: nowrap; min-width: 66px; }
+.hm-ads-search-row .hm-ads-search-reset { flex: 0 0 auto; width: 44px; padding-left: 0 !important; padding-right: 0 !important; white-space: nowrap; }

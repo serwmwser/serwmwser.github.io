@@ -207,8 +207,8 @@ export default function ProductsSection({ c }: { c: Community }) {
             <article key={p.id} className={`card flex flex-col gap-3 ${items.length === 1 ? "max-w-3xl" : ""}`}>
               {p.image && <img src={mediaSrc(p.image)} alt={p.title} className="h-auto w-full rounded-xl" />}
               <div className="min-w-0 flex-1 space-y-1">
-                <h3 className="font-bold break-words">{p.title}</h3>
-                {p.descr && <TranslatableText text={p.descr} token={token} textClassName="text-sm opacity-80" />}
+                <TranslatableText as="h3" text={p.title} showToggle={false} textClassName="font-bold break-words" />
+                {p.descr && <TranslatableText text={p.descr} textClassName="text-sm opacity-80" />}
                 <p className="text-sm font-semibold">
                   {[p.priceRub > 0 ? rub(p.priceRub) : "", p.priceUsdc > 0 ? usdc(p.priceUsdc) : ""].filter(Boolean).join(" · ")}
                 </p>

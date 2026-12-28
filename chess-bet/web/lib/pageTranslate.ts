@@ -13,7 +13,7 @@ const offKey = (target: string) => "hm_pt_off_" + target;
 const ATTRS = ["placeholder", "aria-label", "title"] as const;
 const SKIP = "[data-notr],[translate=no]:not(html),script,style,code,pre,textarea,svg,noscript";
 const BATCH = 820;      // символов в одном запросе включая разделители (лимит сервера 1000)
-const SEP = "\n⟪HMPT_SPLIT⟫\n";
+const SEP = "\n"; // переводчик сохраняет переводы строк; нумерованные строки он переводит точнее, чем одиночные слова
 const MAX_NODE = 12000;   // слишком длинные тексты не переводим (это чаще пользовательский текст)
 const CACHE_MAX = 1200;
 
@@ -34,13 +34,13 @@ export function langName(code: string): string {
   try { return new Intl.DisplayNames([code], { type: "language" }).of(code) || code; } catch { return code; }
 }
 
-const loadCache = (t: string): Record<string, string> => { try { return JSON.parse(localStorage.getItem("hm_pt_v2_" + t) || "{}"); } catch { return {}; } };
+const loadCache = (t: string): Record<string, string> => { try { return JSON.parse(localStorage.getItem("hm_pt_v4_" + t) || "{}"); } catch { return {}; } };
 const saveCache = (t: string, c: Record<string, string>) => {
   try {
     const keys = Object.keys(c);
     const out: Record<string, string> = {};
     for (const k of keys.slice(-CACHE_MAX)) out[k] = c[k];
-    localStorage.setItem("hm_pt_v2_" + t, JSON.stringify(out));
+    localStorage.setItem("hm_pt_v4_" + t, JSON.stringify(out));
   } catch { /* хранилище недоступно: перевод просто не запомнится */ }
 };
 const pageId = (): string => {
@@ -82,7 +82,7 @@ export function startPageTranslate(target: string, getRoot: () => HTMLElement | 
   const orig = new Map<Text, string>(), shown = new Map<Text, string>();
   const aorig = new Map<Element, Record<string, string>>(), ashown = new Map<Element, Record<string, string>>();
   let dead = 0; // до этого времени сервер перевода не трогаем (ошибка или лимит)
-  let running = false, again = false, stopped = false, timer = 0;
+  let running = false, again = false, stopped = false, timer = 0, retryTimer = 0;
   const dirSet: HTMLElement[] = [];
 
   const roots = () => {
@@ -114,20 +114,33 @@ export function startPageTranslate(target: string, getRoot: () => HTMLElement | 
 
   async function fetchBatch(keys: string[], depth = 0): Promise<void> {
     if (!keys.length || Date.now() < dead) return;
-    let translated = "";
+    let translated = "", wait = 15_000;
     try {
       const response = await fetch(`${API_URL}/api/page-translate`, {
         method: "POST", cache: "no-store",
         headers: { "content-type": "application/json" },
-        body: JSON.stringify({ text: keys.join(SEP), to: target, g }),
+        body: JSON.stringify({ text: keys.map((k, i) => `${i + 1}) ${k}`).join(SEP), to: target, g }),
       });
+      if (response.status === 429) wait = 61_000;
       const result = await response.json() as { ok?: boolean; text?: string };
       if (!response.ok || !result.ok || typeof result.text !== "string") throw new Error("page_translate_failed");
       translated = result.text;
-    } catch { dead = Date.now() + 15_000; return; }
-    const lines = translated.split(/\s*⟪HMPT_SPLIT⟫\s*/).map((x) => x.trim());
+    } catch {
+      dead = Date.now() + wait;
+      if (!retryTimer) retryTimer = window.setTimeout(() => { retryTimer = 0; if (!stopped) schedule(); }, wait + 200);
+      return;
+    }
+    const rawLines = translated.split(/\r?\n/).map((x) => x.trim());
+    while (rawLines[0] === "") rawLines.shift();
+    while (rawLines[rawLines.length - 1] === "") rawLines.pop();
+    // Нумерация «1) » держит строки на местах; если провайдер всё же сломал строки, длинный ответ собираем в одну строку.
+    const lines = keys.length === 1 && rawLines.length > 1 ? [translated.replace(/\s*\r?\n\s*/g, " ").trim()] : rawLines;
     if (lines.length === keys.length) {
-      keys.forEach((k, i) => { if (lines[i]) cache[k] = lines[i]; });
+      const numbered = lines.every((x, i) => new RegExp("^\\s*" + (i + 1) + "\\s*[.)）]").test(x));
+      lines.forEach((x, i) => {
+        const v = (numbered ? x.replace(/^\s*\d+\s*[.)）]\s*/, "") : x).trim();
+        if (v) cache[keys[i]] = v;
+      });
     } else if (keys.length > 1 && depth < 2) {
       const mid = Math.ceil(keys.length / 2);
       await fetchBatch(keys.slice(0, mid), depth + 1);
@@ -201,8 +214,8 @@ export function startPageTranslate(target: string, getRoot: () => HTMLElement | 
         const batches: string[][] = [];
         let batch: string[] = [], len = 0;
         for (const k of need) {
-          if (len + k.length + SEP.length > BATCH) { batches.push(batch); batch = []; len = 0; }
-          batch.push(k); len += k.length + SEP.length;
+          if (len + k.length + 8 > BATCH) { batches.push(batch); batch = []; len = 0; }
+          batch.push(k); len += k.length + 8;
           if (stopped) break;
         }
         if (batch.length) batches.push(batch);
@@ -225,7 +238,7 @@ export function startPageTranslate(target: string, getRoot: () => HTMLElement | 
   void process();
 
   return () => {
-    stopped = true; window.clearTimeout(timer); obs.disconnect();
+    stopped = true; window.clearTimeout(timer); window.clearTimeout(retryTimer); obs.disconnect();
     for (const [n, s] of shown) if (n.isConnected && n.nodeValue === s) n.nodeValue = orig.get(n) ?? s;
     for (const [e, s] of ashown) { const o = aorig.get(e) ?? {}; for (const a of Object.keys(s)) if (e.getAttribute(a) === s[a] && o[a] != null) e.setAttribute(a, o[a]); }
     for (const r of dirSet) r.removeAttribute("dir");

@@ -76,7 +76,7 @@ export default function DiaryFrame({ children }: { children: React.ReactNode }) 
     // Поэтому разделы и контент остаются внутри рамки при любых переходах.
     <section className="hm-diary-frame mx-auto w-full max-w-[1440px] px-3 pt-4 sm:px-6" aria-label={isRu ? "Ежедневник" : "Diary"} data-shell="diary">
       <div className="diary-panel rounded-2xl border p-4 shadow-sm sm:p-5">
-        <aside className="diary-sidebar" aria-label={isRu ? "Навигация Ежедневника" : "Diary navigation"}>
+        <aside className="diary-sidebar" data-pt aria-label={isRu ? "Навигация Ежедневника" : "Diary navigation"}>
           <nav aria-label={isRu ? "Разделы HiMeet" : "HiMeet sections"} className="diary-nav">
             <ul className="hm-diary-sections grid grid-cols-1 gap-1.5">
               {sections.map((group) => {

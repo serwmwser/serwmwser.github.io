@@ -1,10 +1,11 @@
 "use client";
-import { ConnectButton } from "thirdweb/react";
+import { ConnectButton, useActiveAccount } from "thirdweb/react";
 import { createWallet, inAppWallet } from "thirdweb/wallets";
 import { chain, client } from "@/lib/config";
 import { useApp } from "@/lib/ctx";
 import MusicToggle from "./MusicToggle";
 import LanguagePicker from "./LanguagePicker";
+import { GearIcon, MoonIcon, SunIcon, WalletIcon } from "./HeaderIcons";
 import { inTelegram } from "@/lib/telegram";
 
 const allWallets = [
@@ -22,14 +23,17 @@ export const wallets = allWallets;
 export default function Header() {
   const { lang, setLang, dark, toggleDark } = useApp();
   const ru = lang === "ru";
+  const account = useActiveAccount();
+  const address = account?.address || "";
+  const shortWallet = address ? `${address.slice(0, 4)}…${address.slice(-3)}` : "…";
 
   return (
-    <header className="hm-header sticky top-0 z-40">
+    <header className="hm-header sticky top-0 z-40" data-pt>
       <div className="hm-header-inner mx-auto flex w-full max-w-6xl items-center gap-2 px-3 py-3 sm:gap-4 sm:px-5">
         <a href="/" className="hm-brand me-auto flex min-w-0 items-center gap-3" aria-label="HiMeet home">
           <span className="hm-brand-mark" aria-hidden="true"><img src="/himeet-logo.svg" alt="" width={42} height={42} /></span>
           <span className="min-w-0">
-            <span className="block text-lg font-black leading-tight tracking-tight">HiMeet</span>
+            <span className="block text-lg font-black leading-tight tracking-tight" data-notr translate="no">HiMeet</span>
             <span className="hidden max-w-[18rem] truncate text-[11px] font-medium sm:block">
               {ru ? "Ваше пространство для общения и сообществ" : "Your space for people and communities"}
             </span>
@@ -38,22 +42,24 @@ export default function Header() {
 
         <LanguagePicker />
 
-        <a href="/settings/" className="hm-icon-button hm-settings-shortcut" aria-label={ru ? "Настройки" : "Settings"} title={ru ? "Настройки" : "Settings"}>⚙</a>
+        <a href="/settings/" className="hm-icon-button hm-settings-shortcut" aria-label={ru ? "Настройки" : "Settings"} title={ru ? "Настройки" : "Settings"}><GearIcon /></a>
 
         <button
           type="button"
           onClick={toggleDark}
           aria-label={ru ? "Переключить тему" : "Toggle theme"}
           title={ru ? "Переключить тему" : "Toggle theme"}
-          className="hm-icon-button"
+          aria-pressed={dark}
+          className="hm-icon-button hm-theme-toggle"
         >
-          {dark ? "☀" : "☾"}
+          {dark ? <SunIcon /> : <MoonIcon />}
         </button>
 
         <span className="hidden min-[440px]:block">
           <MusicToggle />
         </span>
 
+        <span data-notr translate="no">
         <ConnectButton
           client={client}
           chain={chain}
@@ -61,30 +67,21 @@ export default function Header() {
           autoConnect={{ timeout: 5000 }}
           theme={dark ? "dark" : "light"}
           connectButton={{
-            style: {
-              borderRadius: 14,
-              height: 42,
-              minWidth: 0,
-              padding: "0 15px",
-              fontSize: 13,
-              fontWeight: 700,
-              backgroundColor: dark ? "#0d2852" : "#ffa05c",
-              color: dark ? "#ffffff" : "#071a3a",
-              border: dark ? "1px solid rgba(255,255,255,.18)" : "1px solid #f08c40",
-              boxShadow: "none",
-            },
+            label: ru ? "Войти" : "Connect",
+            className: "hm-wallet-button",
+            style: { borderRadius: 12, height: 36, minWidth: 0, padding: "0 10px", fontSize: 12, fontWeight: 700, backgroundColor: "#ffa05c", color: "#fff", border: "1px solid #ffa05c", boxShadow: "none", whiteSpace: "nowrap" },
           }}
           detailsButton={{
-            style: {
-              borderRadius: 13,
-              height: 42,
-              minWidth: 0,
-              padding: "0 12px",
-              fontSize: 13,
-            },
+            render: () => (
+              <button type="button" className="hm-icon-button hm-wallet-button" aria-label={address ? `Wallet ${address}` : "Wallet"} title={address || undefined}>
+                <WalletIcon width={16} height={16} />
+                <span className="hm-wallet-address">{shortWallet}</span>
+              </button>
+            ),
           }}
           connectModal={{ size: "compact", title: "HiMeet" }}
         />
+        </span>
       </div>
     </header>
   );

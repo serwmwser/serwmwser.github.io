@@ -154,11 +154,11 @@ export default function AdsPage({ locale }: { locale?: "ru" | "en" } = {}) {
               </select>
             </label>
             <label className="text-xs flex flex-col gap-1 col-span-2">{ru ? "Поиск" : "Search"}
-              <span className="flex gap-2">
-                <input className={inp} value={filters.q} maxLength={60} placeholder={ru ? "Например: велосипед" : "E.g. bicycle"}
+              <span className="hm-ads-search-row">
+                <input className={`${inp} hm-ads-search-input`} value={filters.q} maxLength={60} placeholder={ru ? "велосипед" : "bicycle"}
                   onChange={(e) => setFilters({ ...filters, q: e.target.value })} onKeyDown={(e) => { if (e.key === "Enter") apply(filters); }} />
-                <button type="button" className="btn btn-primary !py-2" disabled={loading} onClick={() => apply(filters)}>{ru ? "Найти" : "Search"}</button>
-                <button type="button" className="btn btn-ghost !py-2" onClick={() => apply(EMPTY)} aria-label={ru ? "Сбросить" : "Reset"}>↺</button>
+                <button type="button" className="btn btn-primary !py-2 hm-ads-search-btn" disabled={loading} onClick={() => apply(filters)}>{ru ? "Найти" : "Search"}</button>
+                <button type="button" className="btn btn-ghost !py-2 hm-ads-search-reset" onClick={() => apply(EMPTY)} aria-label={ru ? "Сбросить" : "Reset"}>↺</button>
               </span>
             </label>
           </section>

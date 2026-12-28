@@ -46,7 +46,7 @@ export default function AdItemPage() {
     return () => { el.remove(); };
   }, [ad]);
 
-  // перевод названия, текста и места на язык сайта (для вошедших); можно вернуть оригинал
+  // перевод названия, текста и места на язык сайта (доступа и для гостей); можно вернуть оригинал
   const [orig, setOrig] = useState(false);
   const tx = useTranslated({ title: ad?.title ?? "", body: ad?.body ?? "", place: [ad?.city, ad?.country].filter(Boolean).join(", ") }, token, lang, !!ad);
 
@@ -106,16 +106,16 @@ export default function AdItemPage() {
         <div className="p-4 flex flex-col gap-3">
           <div className="flex flex-wrap items-center gap-2">
             <span className="chip">{KIND_LABEL[ad.kind][ru ? 0 : 1]}</span>
-            {show.place && <span className="text-sm opacity-80">📍 {show.place}</span>}
+            {show.place && <span data-notr translate="no" className="text-sm opacity-80">📍 {show.place}</span>}
             <span className="ml-auto text-xs opacity-60">{new Date(ad.created).toLocaleDateString(ru ? "ru-RU" : "en-US", { day: "numeric", month: "long", year: "numeric" })}</span>
           </div>
           <div className="text-2xl font-extrabold">{fmtPrice(ad, ru)}</div>
-          <p className="whitespace-pre-line break-words text-sm">{show.body}</p>
+          <p data-notr translate="no" className="whitespace-pre-line break-words text-sm">{show.body}</p>
           {tx.translated ? (
             <div className="text-xs opacity-70">🌐 {orig ? (ru ? "Показан оригинал." : "Showing the original.") : (ru ? "Переведено автоматически." : "Translated automatically.")}{" "}
               <button type="button" className="underline" onClick={() => setOrig((v) => !v)}>{orig ? (ru ? "Показать перевод" : "Show translation") : (ru ? "Показать оригинал" : "Show original")}</button>
             </div>
-          ) : !token ? <div className="text-xs opacity-60">🌐 {ru ? "Войдите, чтобы читать объявления на языке сайта." : "Sign in to read ads in your site language."}</div> : null}
+          ) : null}
           <div className="text-xs opacity-60">👁 {ad.views ?? 0}</div>
         </div>
       </article>

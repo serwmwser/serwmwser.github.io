@@ -1,16 +1,16 @@
 "use client";
-// Автоперевод полей объявления на язык сайта через /api/translate (только для вошедших; сервер кэширует переводы).
+// Автоперевод полей объявления на язык сайта (доступен и гостям; сервер кэширует переводы).
 import { useEffect, useState } from "react";
-import { targetLang, translateLong } from "./translate";
+import { targetLang, translateLongPublic } from "./translate";
 
-/** Возвращает поля, переведённые на язык сайта, и признак «перевод применён». Без входа или при ошибке остаются оригиналы. */
-export function useTranslated(src: Record<string, string>, token: string, lang: string, enabled = true) {
+/** Возвращает поля, переведённые на язык сайта, и признак «перевод применён». При ошибке остаются оригиналы. */
+export function useTranslated(src: Record<string, string>, _token: string, lang: string, enabled = true) {
   const to = targetLang(lang);
-  const key = JSON.stringify(src) + "|" + to + "|" + (token ? 1 : 0);
+  const key = JSON.stringify(src) + "|" + to;
   const [res, setRes] = useState<{ key: string; out: Record<string, string>; translated: boolean } | null>(null);
 
   useEffect(() => {
-    if (!enabled || !token || !Object.values(src).some((v) => v.trim())) return;
+    if (!enabled || !Object.values(src).some((v) => v.trim())) return;
     let on = true;
     (async () => {
       const out: Record<string, string> = {};
@@ -18,7 +18,7 @@ export function useTranslated(src: Record<string, string>, token: string, lang: 
       for (const [k, v] of Object.entries(src)) {
         if (!v.trim()) { out[k] = v; continue; }
         try {
-          const r = await translateLong(token, v, to);
+          const r = await translateLongPublic(v, to);
           out[k] = r.text;
           if (!r.same) any = true;
         } catch { out[k] = v; }

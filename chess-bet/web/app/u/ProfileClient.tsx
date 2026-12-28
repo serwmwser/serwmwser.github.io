@@ -356,8 +356,8 @@ function Profile() {
           {servicesLoading ? <p className="text-center opacity-60">…</p> : serviceListings.length ? serviceListings.map((item) => (
             <article key={item.id} className="rounded-xl border p-3 space-y-2">
               <div className="flex flex-wrap justify-between gap-2"><span className="chip">{item.category}</span><b>{item.price === null ? (ru ? "Цена по запросу" : "Price on request") : `${item.price} USDC`}</b></div>
-              <h4 className="font-bold">{item.title}</h4>
-              <TranslatableText text={item.body} token={s.token || ""} textClassName="text-sm" />
+              <TranslatableText as="h4" text={item.title} showToggle={false} textClassName="font-bold" />
+              <TranslatableText text={item.body} textClassName="text-sm" />
               {!!item.photos?.length && <div className="grid grid-cols-3 gap-2">{item.photos.map((src) => <img key={src} src={API_URL + src} alt={item.title} className="w-full aspect-square object-cover rounded-lg" />)}</div>}
               <a className="btn btn-primary !py-2 inline-flex" href={`/services/?owner=${encodeURIComponent(item.owner.address)}`}>{ru ? "Заказать услугу · USDC" : "Order service · USDC"}</a>
             </article>

@@ -1,6 +1,7 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
 import { useApp } from "@/lib/ctx";
+import { MusicIcon } from "./HeaderIcons";
 
 // Спокойная музыка создаётся прямо в браузере (без файлов и лицензий): мягкие аккорды Am – F – C – G и редкие нежные ноты.
 const CHORDS = [[57, 60, 64], [53, 57, 60], [55, 60, 64], [55, 59, 62]];
@@ -131,8 +132,8 @@ export default function MusicToggle() {
   const label = ru ? (on ? "Выключить музыку" : "Включить тихую музыку") : (on ? "Turn music off" : "Turn on calm music");
   return (
     <button onClick={toggle} aria-pressed={on} aria-label={label} title={label}
-      className={"w-10 h-10 rounded-xl text-lg " + (on ? "bg-emerald-500/25" : "bg-black/5 dark:bg-white/10 opacity-70")}>
-      {on ? "♫" : "♪"}
+      className={"hm-icon-button hm-music-toggle" + (on ? " is-on" : "")}>
+      <MusicIcon />
     </button>
   );
 }

@@ -102,7 +102,7 @@ export default function ShellModeSwitch() {
     : (activeMode === "himeet" ? "Diary inside HiMeet" : "HiMeet inside Diary");
 
   return (
-    <div className="hm-shell-switch mx-auto flex w-full max-w-7xl flex-wrap items-center justify-between gap-2 px-3 pt-2 sm:px-5" aria-label={ru ? "Вложенные пространства HiMeet и Ежедневник" : "Nested HiMeet and Diary spaces"}>
+    <div className="hm-shell-switch mx-auto flex w-full max-w-7xl flex-wrap items-center justify-between gap-2 px-3 pt-2 sm:px-5" data-pt aria-label={ru ? "Вложенные пространства HiMeet и Ежедневник" : "Nested HiMeet and Diary spaces"}>
       <span className="text-xs font-semibold opacity-70">{scopeLabel}</span>
       <div className="flex flex-wrap gap-2" role="group" aria-label={ru ? "Открыть HiMeet или Ежедневник" : "Open HiMeet or Diary"}>
         <button type="button" onClick={() => choose("himeet")} aria-pressed={activeMode === "himeet"} title={ru ? "Открыть HiMeet с Ежедневником внутри" : "Open HiMeet with Diary inside"} className={`min-h-9 rounded-lg px-3 text-xs font-semibold ${activeMode === "himeet" ? "bg-violet-700 text-white" : "border border-violet-300/70 bg-white/70 text-violet-900 dark:border-violet-400/30 dark:bg-slate-950/60 dark:text-violet-100"}`}>HiMeet</button>

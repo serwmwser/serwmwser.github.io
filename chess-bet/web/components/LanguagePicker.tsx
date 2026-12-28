@@ -1,6 +1,7 @@
 "use client";
 import { LANGS, Lang } from "@/lib/i18n";
 import { useApp } from "@/lib/ctx";
+import { GlobeIcon } from "./HeaderIcons";
 
 const FLAGS: Record<Lang, string> = {
   en:"🇬🇧", de:"🇩🇪", fr:"🇫🇷", es:"🇪🇸", pt:"🇵🇹", zh:"🇨🇳",
@@ -13,11 +14,11 @@ export default function LanguagePicker() {
   const { lang, setLang } = useApp();
   const ru = lang === "ru";
   return (
-    <details className="hm-language-picker relative z-[60]">
+    <details className="hm-language-picker relative z-[60]" data-notr translate="no">
       <summary aria-label={`${ru ? "Выбрать язык" : "Choose language"}: ${LANGS[lang]}`}
         title={`${ru ? "Язык сайта" : "Website language"}: ${LANGS[lang]}`}
         className="hm-icon-button flex cursor-pointer list-none items-center justify-center [&::-webkit-details-marker]:hidden">
-        <span aria-hidden="true">🌐</span>
+        <GlobeIcon />
       </summary>
       <div className="hm-language-picker-menu absolute right-0 top-full z-[100] mt-2 max-h-[min(70dvh,28rem)] w-[min(18rem,calc(100vw-1.5rem))] overflow-x-hidden overflow-y-auto rounded-xl border border-black/10 bg-white p-2 text-slate-900 shadow-xl dark:border-white/10 dark:bg-slate-900 dark:text-white">
         {Object.entries(LANGS).map(([code, label]) => {

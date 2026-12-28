@@ -141,7 +141,7 @@ export default function SeoLandingPage({ landing, hub, locale }: { landing: SeoL
           ))}
           <li><Link href={hubPath} className="underline underline-offset-2">{ru ? "Весь раздел" : "Full section"}</Link></li>
           <li><Link href={ads ? "/services/" : "/ads/"} className="underline underline-offset-2">{ads ? (ru ? "Биржа услуг" : "Services marketplace") : (ru ? "Доска объявлений" : "Classifieds")}</Link></li>
-          <li><Link href={ads ? "/free-classifieds/" : "/sell-digital-goods/"} className="underline underline-offset-2">{ads ? (ru ? "Бесплатные объявления" : "Free classifieds") : (ru ? "Продажа цифровых товаров и услуг" : "Sell digital goods and services")}</Link></li>
+          <li><Link href={ads ? "/free-classifieds/" : ru ? "/ru/sell-digital-goods/" : "/sell-digital-goods/"} className="underline underline-offset-2">{ads ? (ru ? "Бесплатные объявления" : "Free classifieds") : (ru ? "Продажа цифровых товаров и услуг" : "Sell digital goods and services")}</Link></li>
         </ul>
       </nav>
 

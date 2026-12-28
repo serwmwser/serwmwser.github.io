@@ -231,7 +231,7 @@
 </url>
 <url>
 <loc>https://himeet.online/sell-digital-goods/</loc>
-<lastmod>2026-12-03</lastmod>
+<lastmod>2026-12-27</lastmod>
 <changefreq>weekly</changefreq>
 <priority>0.7</priority>
 </url>
@@ -381,6 +381,12 @@
   </url>
   <url>
     <loc>https://himeet.online/ru/online-diary/</loc>
+    <lastmod>2026-12-27</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.8</priority>
+  </url>
+  <url>
+    <loc>https://himeet.online/ru/sell-digital-goods/</loc>
     <lastmod>2026-12-27</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.8</priority>

@@ -32,6 +32,8 @@ const relatedLinks: [string, string, string][] = [
   ["/tournaments/", "Online tournaments", "Онлайн-турниры"],
 ];
 const isRussian = (value: string) => /[А-Яа-яЁё]/.test(value);
+// у этих страниц есть русская версия /ru/... — русский текст ссылается на неё
+const RU_READY = new Set(["/online-diary/", "/sell-digital-goods/"]);
 
 /** HiMeet SEO page: общий вид посадочных страниц (заголовок, блоки, возможности, вопросы-ответы, кнопка) */
 export default function SeoPage({ c, altHref, altLabel }: { c: SeoText; altHref?: string; altLabel?: string }) {
@@ -69,7 +71,7 @@ export default function SeoPage({ c, altHref, altLabel }: { c: SeoText; altHref?
         <h2 className="text-lg font-bold">{isRussian(c.crumb) ? "Другие возможности HiMeet" : "Explore more on HiMeet"}</h2>
         <ul className="grid grid-cols-1 sm:grid-cols-2 gap-2 text-sm">
           {relatedLinks.map(([href, en, ru]) => (
-            <li key={href}><Link href={href} className="underline underline-offset-2">{isRussian(c.crumb) ? ru : en}</Link></li>
+            <li key={href}><Link href={isRussian(c.crumb) && RU_READY.has(href) ? `/ru${href}` : href} className="underline underline-offset-2">{isRussian(c.crumb) ? ru : en}</Link></li>
           ))}
         </ul>
       </nav>

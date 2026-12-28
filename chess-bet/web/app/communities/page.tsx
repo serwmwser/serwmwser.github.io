@@ -2,7 +2,6 @@
 // Каталог сообществ: поиск, категории, фильтр как на Skool (цена, тип, сортировка, язык), карточки. «HiMeet» всегда первым.
 import { useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
-import Header from "@/components/Header";
 import SiteNav from "@/components/SiteNav";
 import SiteFooter from "@/components/SiteFooter";
 import UnifiedProfileDock from "@/components/UnifiedProfileDock";
@@ -97,7 +96,6 @@ export default function CommunitiesPage() {
 
   return (
     <>
-      <Header />
       <SiteNav />
       <main className="hm-community-catalog mx-auto max-w-7xl px-3 pt-6 pb-12 space-y-6">
         <div className="hm-communities-with-profile"><div className="min-w-0 space-y-6">

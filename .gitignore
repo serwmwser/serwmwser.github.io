@@ -6,3 +6,7 @@ private/
 # Local APK signing key and password (never commit)
 .signing/
 chess-bet/web/tsconfig.tsbuildinfo
+chess-bet/web/out/
+mobile/node_modules/
+mobile/android/
+mobile/ios/

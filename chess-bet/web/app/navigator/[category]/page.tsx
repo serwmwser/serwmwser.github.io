@@ -1,6 +1,5 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
-import Header from "@/components/Header";
 import SiteNav from "@/components/SiteNav";
 import SiteFooter from "@/components/SiteFooter";
 import LocalNavigatorCategoryPageClient from "@/components/LocalNavigatorCategoryPageClient";
@@ -32,5 +31,5 @@ export async function generateMetadata({params}:{params:{category:string}}):Prom
 }
 export default function NavigatorCategoryPage({params}:{params:{category:string}}){
  if(!CATEGORIES.some(item=>item.slug===params.category))notFound();
- return <><Header/><SiteNav/><LocalNavigatorCategoryPageClient category={params.category}/><div className="mx-auto max-w-5xl px-3 sm:px-5"><SiteFooter/></div></>;
+ return <><SiteNav/><LocalNavigatorCategoryPageClient category={params.category}/><div className="mx-auto max-w-5xl px-3 sm:px-5"><SiteFooter/></div></>;
 }

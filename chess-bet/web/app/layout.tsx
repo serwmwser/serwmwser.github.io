@@ -16,6 +16,7 @@ import GlobalPageTranslate from "@/components/GlobalPageTranslate";
 import { LocationSync } from "@/components/LocationManager";
 import ShellModeSwitch from "@/components/ShellModeSwitch";
 import DiaryFrame from "@/components/DiaryFrame";
+import Header from "@/components/Header";
 
 const inter = Inter({ subsets: ["latin", "cyrillic"], variable: "--font-inter" });
 const BASE = process.env.NEXT_PUBLIC_BASE_PATH || "";
@@ -87,7 +88,15 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         <link rel="apple-touch-icon" sizes="180x180" href={`${BASE}/apple-touch-icon.png`} />
       </head>
       <body className="font-sans">
-        <Providers><LocationSync /><ShellModeSwitch /><DiaryFrame><GlobalPageTranslate>{children}</GlobalPageTranslate></DiaryFrame><AutoLogin /><WelcomeInvite /><CallWindow /><SoftNav /><Analytics /><YandexAds /></Providers>
+        <Providers>
+          <div className="hm-himeet-shell" data-shell="himeet">
+            <Header />
+            <LocationSync />
+            <ShellModeSwitch />
+            <DiaryFrame><GlobalPageTranslate>{children}</GlobalPageTranslate></DiaryFrame>
+          </div>
+          <AutoLogin /><WelcomeInvite /><CallWindow /><SoftNav /><Analytics /><YandexAds />
+        </Providers>
         <YandexMetrika />
         <OpenSplash />
         <Snow />

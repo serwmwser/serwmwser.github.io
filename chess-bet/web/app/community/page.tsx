@@ -4,7 +4,6 @@
 import { Suspense, useCallback, useEffect, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import Link from "next/link";
-import Header from "@/components/Header";
 import SiteNav from "@/components/SiteNav";
 import SiteFooter from "@/components/SiteFooter";
 import UnifiedProfileDock from "@/components/UnifiedProfileDock";
@@ -52,7 +51,6 @@ const [tab, setTab] = useState("");
 
   return (
     <>
-      <Header />
       <SiteNav />
       <main className="mx-auto max-w-7xl px-3 pt-4 pb-12 space-y-6">
         <div className="hm-global-section-grid">

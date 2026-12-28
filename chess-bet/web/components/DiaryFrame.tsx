@@ -13,10 +13,9 @@ import en from "@/lib/diary/i18n/en.json";
 const diaryEnabled = process.env.NEXT_PUBLIC_FEATURE_DIARY === "true";
 
 /**
- * Постоянная рамка Ежедневника вокруг всего сайта:
- * заголовок, подпись и сразу под ними разделы HiMeet (HiMeet Мир первым, без Главной и без Ежедневника).
- * Рисуется на каждой странице, в том числе в «режиме HiMeet»: разделы не исчезают из Ежедневника никогда,
- * а сам HiMeet открывается внутри неё. Живёт в корневом layout и переживает client-side переходы.
+ * Вложенная рамка Ежедневника: шапка HiMeet находится снаружи (корневой layout), а внутри рамки —
+ * заголовок, подпись, все разделы HiMeet и содержимое текущей страницы. Поэтому HiMeet всегда
+ * открывается внутри Ежедневника, а сам Ежедневник — внутри оболочки HiMeet; разделы не исчезают.
  */
 export default function DiaryFrame({ children }: { children: React.ReactNode }) {
   const path = normPath(usePathname() || "/");
@@ -33,7 +32,7 @@ export default function DiaryFrame({ children }: { children: React.ReactNode }) 
 
   return (
     <>
-      <section className="hm-diary-frame mx-auto w-full max-w-7xl px-3 pt-4 sm:px-6" aria-label={isRu ? "Ежедневник" : "Diary"}>
+      <section className="hm-diary-frame mx-auto w-full max-w-7xl px-3 pt-4 sm:px-6" aria-label={isRu ? "Ежедневник" : "Diary"} data-shell="diary">
         <div className="diary-panel rounded-2xl border p-4 shadow-sm sm:p-5">
           <div className="flex flex-wrap items-end justify-between gap-3">
             <div className="min-w-0">

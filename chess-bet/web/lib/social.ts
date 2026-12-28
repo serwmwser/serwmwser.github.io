@@ -19,8 +19,12 @@ export const SESSION_EVENT = "cb-session";
 /** Токен для запросов: «адрес|токен». Так компонентам не нужно знать, как устроен вход */
 const pack = (addr: string, t: string) => `${addr.toLowerCase()}|${t}`;
 export const tokenFor = (addr?: string): string => {
-  const own = addr ? getToken(addr) : null;
-  if (own) return pack(addr!, own);
+  if (addr) {
+    // Подключённый кошелёк — единственный источник личности. Чужой сохранённый токен здесь показывать нельзя:
+    // иначе после Telegram-входа новый кошелёк видел бы профиль прежнего аккаунта до своей подписи.
+    const own = getToken(addr);
+    return own ? pack(addr, own) : "";
+  }
   // Кошелёк после перехода между разделами ещё не подключился заново, а вход уже есть — берём последний сохранённый
   const last = lastAddr();
   const t = last ? getToken(last) : null;
@@ -104,17 +108,25 @@ export function useSocial() {
   const addr = account?.address;
   const [token, setToken] = useState("");
   const [me, setMe] = useState<SUser | null>(null);
+  const [meFor, setMeFor] = useState("");
   const [busy, setBusy] = useState(false);
+  // Номер запроса: ответ старого профиля не должен перезаписать экран после смены кошелька
+  const reqRef = useRef(0);
   // Кошелёк и аккаунт thirdweb могут быть новым объектом на каждый рендер, а перезапрашивать профиль нужно только при смене адреса
   const accRef = useRef(account); accRef.current = account;
   const walletRef = useRef(wallet); walletRef.current = wallet;
 
   const refresh = useCallback(() => {
+    const seq = ++reqRef.current;
     const t = tokenFor(addr);
     setToken(t);
-    if (!t) { setMe(null); return; }
-    getMe(t).then(setMe).catch((e) => {
-      setMe(null);
+    if (!t) { setMe(null); setMeFor(""); return; }
+    getMe(t).then((u) => {
+      if (reqRef.current !== seq) return;
+      setMe(u); setMeFor(t);
+    }).catch((e) => {
+      if (reqRef.current !== seq) return;
+      setMe(null); setMeFor("");
       if ((e as Error)?.message !== "auth") return; // сеть или сервер недоступны — вход не трогаем
       // Сервер не узнал токен (например, его хранилище сессий очистилось). Молча просим одну автоматическую подпись,
       // чтобы человек не оказывался «вышедшим» из профиля. Отказ от входа и режим «Выйти» уважаем.
@@ -131,9 +143,10 @@ export function useSocial() {
       }
       dropToken(acc!.address);
       ensureToken(acc!).then((nt) => {
+        if (reqRef.current !== seq) return;
         if (nt) window.dispatchEvent(new Event(SESSION_EVENT));
         else setToken(dirty);
-      }).catch(() => setToken(dirty));
+      }).catch(() => { if (reqRef.current === seq) setToken(dirty); });
     });
   }, [addr]);
   useEffect(() => {
@@ -151,6 +164,8 @@ export function useSocial() {
       if (!t) throw new Error("auth");
       const full = pack(account.address, t);
       setToken(full);
+      setMe(null);
+      setMeFor(full);
       setMe(await getMe(full));
       window.dispatchEvent(new Event(SESSION_EVENT));
       return full;
@@ -160,9 +175,12 @@ export function useSocial() {
     const a = addr || lastAddr(); // после перехода кошелёк может быть ещё не подключён, а вход — из сохранённого адреса
     if (a) dropToken(a);
     try { sessionStorage.setItem(AUTO_OFF, "1"); } catch { /* без хранилища */ }
-    setToken(""); setMe(null);
+    setToken(""); setMe(null); setMeFor("");
     window.dispatchEvent(new Event(SESSION_EVENT));
   }, [addr]);
 
-  return { addr, token, me, setMe, busy, signIn, signOut, signedIn: !!token };
+  // Пока эффект не обновил состояние после смены кошелька, не показываем токен и профиль другого адреса
+  const currentToken = addr && token && token.split("|")[0] !== addr.toLowerCase() ? "" : token;
+  const currentMe = currentToken && meFor === currentToken ? me : null;
+  return { addr, token: currentToken, me: currentMe, setMe, busy, signIn, signOut, signedIn: !!currentToken };
 }

@@ -102,7 +102,9 @@ function Profile() {
   useEffect(() => {
     setMissing(false);
     if (!target) { setU(null); return; }
-    getUser(target, s.token).then(setU).catch(() => { setU(null); setMissing(true); });
+    let alive = true; // смена кошелька могла уже сменить цель, пока грузился старый профиль
+    getUser(target, s.token).then((x) => { if (alive) setU(x); }).catch(() => { if (alive) { setU(null); setMissing(true); } });
+    return () => { alive = false; };
   }, [target, s.token]);
 
   // Обновляем присутствие открытого чужого профиля, чтобы зелёный статус не оставался после выхода пользователя.

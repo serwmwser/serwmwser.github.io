@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useApp } from "@/lib/ctx";
-import { MAIN_SECTIONS, NAVIGATION_REGISTRY } from "@/lib/navigation";
+import { MAIN_SECTIONS } from "@/lib/navigation";
 import { normPath } from "@/lib/shellMode";
 import { ROUTES } from "@/lib/urls";
 import { hrefForAppRoute } from "@/lib/routeRegistry";
@@ -27,22 +27,6 @@ export default function DiaryFrame({ children }: { children: React.ReactNode }) 
   if (!diaryEnabled) return <>{children}</>;
 
   const sections = MAIN_SECTIONS.filter((group) => !group.featureFlag || diaryEnabled);
-  // Все подразделы HiMeet (лента, люди, поиск, NFT Studio, токен, награды, чат с переводом, клубы и т.д.)
-  // показываются прямо под заголовком Ежедневника и остаются на месте на любой странице.
-  const seenHrefs = new Set<string>();
-  const subSections = sections.flatMap((group) =>
-    group.items.flatMap((item) => {
-      const section = NAVIGATION_REGISTRY.find((entry) => entry.id === item.id);
-      if (!section || seenHrefs.has(section.href)) return [];
-      seenHrefs.add(section.href);
-      return [{
-        key: `${group.id}-${item.id}`,
-        href: section.href,
-        icon: section.icon,
-        label: isRu ? (item.ru || section.ru) : (item.en || section.en),
-      }];
-    }),
-  );
   const diaryPath = normPath(ROUTES.diary);
   const onDiaryPage = path === diaryPath;
   const TitleTag = onDiaryPage ? "h1" : "p";
@@ -106,36 +90,6 @@ export default function DiaryFrame({ children }: { children: React.ReactNode }) 
                 );
               })}
             </ul>
-            {subSections.length > 0 && (
-              <div className="mt-3 border-t border-violet-500/15 pt-3">
-                <p className="text-xs font-semibold uppercase tracking-[.16em] text-violet-600">
-                  {isRu ? "Все разделы HiMeet" : "All HiMeet sections"}
-                </p>
-                <ul className="mt-2 flex flex-wrap gap-1.5">
-                  {subSections.map((item) => {
-                    const target = normPath(item.href);
-                    const on = target === "/" ? path === "/" : path === target || path.startsWith(target);
-                    return (
-                      <li key={item.key} className="min-w-0">
-                        <Link
-                          href={item.href}
-                          prefetch={false}
-                          aria-current={on ? "page" : undefined}
-                          className={`inline-flex min-h-11 items-center gap-1.5 rounded-xl border px-2.5 py-1.5 text-xs font-medium leading-tight ${
-                            on
-                              ? "border-violet-600 bg-violet-600 text-white"
-                              : "border-violet-500/25 bg-violet-500/5 text-violet-800 hover:bg-violet-500/10 dark:text-violet-100"
-                          }`}
-                        >
-                          <span aria-hidden="true">{item.icon}</span>
-                          <span>{item.label}</span>
-                        </Link>
-                      </li>
-                    );
-                  })}
-                </ul>
-              </div>
-            )}
           </nav>
         </div>
       </section>

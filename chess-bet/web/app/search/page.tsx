@@ -1,6 +1,5 @@
 import type { Metadata } from "next";
 import SearchClient from "@/components/SearchClient";
-import Header from "@/components/Header";
 import SiteNav from "@/components/SiteNav";
 import SiteFooter from "@/components/SiteFooter";
 
@@ -21,7 +20,6 @@ export const metadata: Metadata = {
 
 export default function SearchPage() {
   return <>
-    <Header />
     <SiteNav />
     <SearchClient />
     <div className="mx-auto max-w-6xl px-3 sm:px-5"><SiteFooter /></div>

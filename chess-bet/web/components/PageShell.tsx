@@ -2,7 +2,6 @@
 import type { ReactNode } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import Header from "./Header";
 import SiteFooter from "./SiteFooter";
 import SiteNav from "./SiteNav";
 import UnifiedProfileDock from "./UnifiedProfileDock";
@@ -101,7 +100,6 @@ export default function PageShell({ title, intro, children, wide = false, showPr
   const pathname = usePathname();
   return (
     <>
-      <Header />
       <SiteNav />
       <main className={`mx-auto ${wide || showProfileDock ? "max-w-7xl" : "max-w-3xl"} px-3 pt-4 pb-12 space-y-4`}>
         <header className="space-y-2">

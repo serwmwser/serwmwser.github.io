@@ -19,7 +19,6 @@ import SeoAbout from "@/components/SeoAbout";
 import SiteFooter from "@/components/SiteFooter";
 import NftStudio from "@/components/NftStudio";
 import type { Color } from "@/lib/room";
-import Header from "@/components/Header";
 import SiteNav from "@/components/SiteNav";
 import Earn from "@/components/Earn";
 import FaucetBar from "@/components/FaucetBar";
@@ -147,7 +146,6 @@ function AppHome() {
 
   return (
     <>
-      <Header />
       <SiteNav />
       <main className="hm-game-home mx-auto max-w-6xl px-3 pt-5 pb-32 sm:px-5">
         <FaucetBar />

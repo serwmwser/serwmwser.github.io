@@ -1,6 +1,5 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
-import Header from "@/components/Header";
 import SiteNav from "@/components/SiteNav";
 import BloggerWorkspace from "@/components/blogger/BloggerWorkspace";
 import DashOrientation from "@/components/blogger/DashOrientation";
@@ -22,7 +21,6 @@ export default function BloggerPage({ params }: { params: { section: string } })
   if (!SECTIONS.includes(params.section as (typeof SECTIONS)[number])) notFound();
   return (
     <DashOrientation>
-      <Header />
       <SiteNav />
       <BloggerWorkspace section={params.section as (typeof SECTIONS)[number]} />
     </DashOrientation>

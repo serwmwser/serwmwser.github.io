@@ -1,4 +1,3 @@
-import Header from "@/components/Header";
 import SiteNav from "@/components/SiteNav";
 import SiteFooter from "@/components/SiteFooter";
 import WorldPortalHome from "@/components/WorldPortalHome";
@@ -9,7 +8,6 @@ import LocalNavigatorPageClient from "@/components/LocalNavigatorPageClient";
 export default function Home() {
   return (
     <>
-      <Header />
       <SiteNav />
       <WorldPortalHome />
       <LocalNavigatorPageClient showBackLink={false} />

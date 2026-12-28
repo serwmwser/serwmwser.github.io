@@ -50,10 +50,10 @@ export const NAVIGATION_GROUPS: readonly NavigationGroup[] = [
 ] as const;
 
 /**
- * Разделы HiMeet в рамке Ежедневника (27.12.2026): без «Главной» (лента уже внутри «HiMeet Мир»)
- * и без самого «Ежедневника». «HiMeet Мир» идёт первым.
+ * Все разделы HiMeet в рамке Ежедневника (27.12.2026): список постоянный, поэтому при переходе
+ * в любой раздел он не исчезает. «HiMeet Мир» идёт первым, «Ежедневник» — последним.
  */
-const DIARY_SECTION_IDS = ["world", "messenger", "communities", "ads", "services", "dating", "play"] as const;
+const DIARY_SECTION_IDS = ["world", "messenger", "communities", "ads", "services", "dating", "play", "diary"] as const;
 export const MAIN_SECTIONS: readonly NavigationGroup[] = DIARY_SECTION_IDS.map(
   (id) => NAVIGATION_GROUPS.find((group) => group.id === id),
 ).filter((group): group is NavigationGroup => Boolean(group));

@@ -1,5 +1,6 @@
 "use client";
 import { useEffect, useState } from "react";
+import Link from "next/link";
 import Avatar from "@/components/Avatar";
 import { useApp } from "@/lib/ctx";
 import { profileUrl, ROUTES } from "@/lib/urls";
@@ -43,13 +44,13 @@ export default function UnifiedProfileDock() {
           </button>
           {open && (
           <div className="hm-profile-more">
-          <a className="hm-profile-edit" href={profileUrl(social.me.name)}>{ru ? "Открыть профиль" : "Open profile"}</a>
+          <Link className="hm-profile-edit" href={profileUrl(social.me.name)} prefetch={false}>{ru ? "Открыть профиль" : "Open profile"}</Link>
           {tch !== null && (
-            <a className="hm-profile-tch" href={profileUrl(social.me.name) + "&tab=tch"}>
+            <Link className="hm-profile-tch" href={profileUrl(social.me.name) + "&tab=tch"} prefetch={false}>
               <span aria-hidden="true">🪙</span>
               <b>{(tch / 1e6).toLocaleString("en-US", { minimumFractionDigits: 4, maximumFractionDigits: 6 })} TCH</b>
               <small>{ru ? "Мои токены" : "My tokens"}</small>
-            </a>
+            </Link>
           )}
           {social.me.bio && <p className="hm-profile-bio">{social.me.bio}</p>}
           <div className="hm-profile-stats">
@@ -57,12 +58,12 @@ export default function UnifiedProfileDock() {
             <span><b>{social.me.following}</b><small>{ru ? "Подписки" : "Following"}</small></span>
             <span><b>{social.me.posts}</b><small>{ru ? "Посты" : "Posts"}</small></span>
           </div>
-          <a className="hm-profile-edit" href={profileUrl(social.me.name) + "&edit=1"}>{ru ? "Редактировать профиль" : "Edit profile"}</a>
+          <Link className="hm-profile-edit" href={profileUrl(social.me.name) + "&edit=1"} prefetch={false}>{ru ? "Редактировать профиль" : "Edit profile"}</Link>
           <div className="hm-profile-links">
-            <a href={ROUTES.communities}>{ru ? "Сообщества" : "Communities"}</a>
-            <a href={ROUTES.ads}>{ru ? "Объявления" : "Classifieds"}</a>
-            <a href={ROUTES.chess}>{ru ? "Игры" : "Games"}</a>
-            <a href={ROUTES.messages}>{ru ? "Общение" : "Messages"}</a>
+            <Link href={ROUTES.communities} prefetch={false}>{ru ? "Сообщества" : "Communities"}</Link>
+            <Link href={ROUTES.ads} prefetch={false}>{ru ? "Объявления" : "Classifieds"}</Link>
+            <Link href={ROUTES.chess} prefetch={false}>{ru ? "Игры" : "Games"}</Link>
+            <Link href={ROUTES.messages} prefetch={false}>{ru ? "Общение" : "Messages"}</Link>
           </div>
           <p className="hm-profile-footnote">{ru ? "Один профиль для всех разделов HiMeet." : "One profile across all HiMeet sections."}</p>
           </div>
@@ -73,7 +74,7 @@ export default function UnifiedProfileDock() {
           <span className="hm-profile-kicker">HIMEET</span>
           <b>{ru ? "Ваш единый профиль" : "Your unified profile"}</b>
           <p>{ru ? "Войдите, чтобы управлять профилем во всех разделах." : "Sign in to manage your profile across all sections."}</p>
-          <a className="hm-profile-edit" href={ROUTES.profile}>{ru ? "Открыть профиль" : "Open profile"}</a>
+          <Link className="hm-profile-edit" href={ROUTES.profile} prefetch={false}>{ru ? "Открыть профиль" : "Open profile"}</Link>
         </section>
       )}
     </aside>

@@ -63,7 +63,7 @@ export function useShellMode(): ShellMode {
   useEffect(() => {
     if (onDiary && storedMode() !== "diary") setShellMode("diary");
   }, [onDiary]);
-  if (onDiary) return "diary";
+  if (onDiary || diaryEnabled) return "diary";
   if (fromStore) return fromStore;
   // Режим нигде не выбран: до гидратации — «himeet» (как в статическом HTML), после — оболочка Ежедневника по умолчанию,
   // чтобы разделы HiMeet оставались в ежедневнике на любой странице, даже открытой напрямую или в новой вкладке

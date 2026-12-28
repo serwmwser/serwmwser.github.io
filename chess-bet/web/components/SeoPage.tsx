@@ -1,6 +1,7 @@
 "use client";
 import Link from "next/link";
 import PageShell from "./PageShell";
+import SectionDescription from "./SectionDescription";
 import { ROUTES } from "@/lib/urls";
 
 export type SeoText = {
@@ -37,17 +38,21 @@ const RU_READY = new Set(["/online-diary/", "/sell-digital-goods/"]);
 
 /** HiMeet SEO page: общий вид посадочных страниц (заголовок, блоки, возможности, вопросы-ответы, кнопка) */
 export default function SeoPage({ c, altHref, altLabel }: { c: SeoText; altHref?: string; altLabel?: string }) {
+  const internalCta = c.ctaHref.startsWith("/") && !/\.[a-z0-9]+$/i.test(c.ctaHref.split(/[?#]/)[0]);
+  const cta = internalCta
+    ? <Link href={c.ctaHref} prefetch={false} className="btn btn-primary w-full justify-center text-center">{c.cta}</Link>
+    : <a href={c.ctaHref} className="btn btn-primary w-full justify-center text-center">{c.cta}</a>;
   return (
     <PageShell title={c.title} intro={c.intro}>
       <nav aria-label="Breadcrumb" className="flex flex-wrap items-center gap-x-2 text-xs opacity-70">
         <span><Link href={ROUTES.home} className="underline">HiMeet</Link> › <span>{c.crumb}</span></span>
         {altHref && altLabel && <Link href={altHref} className="underline">{altLabel}</Link>}
       </nav>
-      <a href={c.ctaHref} className="btn btn-primary w-full justify-center text-center">{c.cta}</a>
+      {cta}
       {c.blocks.map(([h, ps]) => (
         <section key={h} className="card space-y-2">
           <h2 className="text-lg font-bold">{h}</h2>
-          {ps.map((p) => <p key={p} className="text-sm opacity-90">{p}</p>)}
+          {ps.map((p) => <SectionDescription key={p} text={p} textClassName="text-sm opacity-90" />)}
         </section>
       ))}
       <section className="space-y-3" aria-label={c.featuresH}>
@@ -63,7 +68,7 @@ export default function SeoPage({ c, altHref, altLabel }: { c: SeoText; altHref?
         {c.faq.map(([q, a]) => (
           <details key={q} className="card">
             <summary className="font-semibold cursor-pointer">{q}</summary>
-            <p className="text-sm opacity-85 mt-2">{a}</p>
+            <SectionDescription text={a} textClassName="text-sm opacity-85 mt-2" />
           </details>
         ))}
       </section>
@@ -75,7 +80,7 @@ export default function SeoPage({ c, altHref, altLabel }: { c: SeoText; altHref?
           ))}
         </ul>
       </nav>
-      <a href={c.ctaHref} className="btn btn-primary w-full justify-center text-center">{c.cta}</a>
+      {cta}
     </PageShell>
   );
 }

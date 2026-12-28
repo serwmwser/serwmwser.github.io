@@ -91,13 +91,15 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
       </head>
       <body className="font-sans">
         <Providers>
-          <div className="hm-himeet-shell" data-shell="himeet">
-            <Header />
-            <LocationSync />
-            <ShellModeSwitch />
-            <DiaryFrame><GlobalPageTranslate>{children}</GlobalPageTranslate></DiaryFrame>
-          </div>
-          <AutoLogin /><WelcomeInvite /><CallWindow /><SoftNav /><Analytics /><YandexAds />
+          <GlobalPageTranslate>
+            <div className="hm-himeet-shell" data-shell="himeet">
+              <Header />
+              <LocationSync />
+              <ShellModeSwitch />
+              <DiaryFrame>{children}</DiaryFrame>
+            </div>
+            <AutoLogin /><WelcomeInvite /><CallWindow /><SoftNav /><Analytics /><YandexAds />
+          </GlobalPageTranslate>
         </Providers>
         <YandexMetrika />
         <OpenSplash />

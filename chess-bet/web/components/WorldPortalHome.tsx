@@ -279,9 +279,9 @@ export default function WorldPortalHome() {
           </div>
         </div>
         <p className="mt-4 text-sm font-semibold text-slate-700 dark:text-slate-200">
-          <a href="/privacy/" className="underline decoration-violet-400 underline-offset-2 hover:text-violet-700">{ru ? "Политика конфиденциальности" : "Privacy Policy"}</a>
+          <Link href="/privacy/" prefetch={false} className="underline decoration-violet-400 underline-offset-2 hover:text-violet-700">{ru ? "Политика конфиденциальности" : "Privacy Policy"}</Link>
           {" · "}
-          <a href="/terms/" className="underline decoration-violet-400 underline-offset-2 hover:text-violet-700">{ru ? "Условия использования" : "Terms of Use"}</a>
+          <Link href="/terms/" prefetch={false} className="underline decoration-violet-400 underline-offset-2 hover:text-violet-700">{ru ? "Условия использования" : "Terms of Use"}</Link>
         </p>
       </section>
 

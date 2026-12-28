@@ -1,4 +1,5 @@
 "use client";
+import Link from "next/link";
 import { ConnectButton, useActiveAccount } from "thirdweb/react";
 import { createWallet, inAppWallet } from "thirdweb/wallets";
 import { chain, client } from "@/lib/config";
@@ -30,7 +31,7 @@ export default function Header() {
   return (
     <header className="hm-header sticky top-0 z-40" data-pt>
       <div className="hm-header-inner mx-auto flex w-full max-w-6xl items-center gap-2 px-3 py-3 sm:gap-4 sm:px-5">
-        <a href="/" className="hm-brand me-auto flex min-w-0 items-center gap-3" aria-label="HiMeet home">
+        <Link href="/" prefetch={false} className="hm-brand me-auto flex min-w-0 items-center gap-3" aria-label="HiMeet home">
           <span className="hm-brand-mark" aria-hidden="true"><img src="/himeet-logo.svg" alt="" width={42} height={42} /></span>
           <span className="min-w-0">
             <span className="block text-lg font-black leading-tight tracking-tight" data-notr translate="no">HiMeet</span>
@@ -38,11 +39,11 @@ export default function Header() {
               {ru ? "Ваше пространство для общения и сообществ" : "Your space for people and communities"}
             </span>
           </span>
-        </a>
+        </Link>
 
         <LanguagePicker />
 
-        <a href="/settings/" className="hm-icon-button hm-settings-shortcut" aria-label={ru ? "Настройки" : "Settings"} title={ru ? "Настройки" : "Settings"}><GearIcon /></a>
+        <Link href="/settings/" prefetch={false} className="hm-icon-button hm-settings-shortcut" aria-label={ru ? "Настройки" : "Settings"} title={ru ? "Настройки" : "Settings"}><GearIcon /></Link>
 
         <button
           type="button"

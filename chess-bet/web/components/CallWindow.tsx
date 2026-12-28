@@ -153,6 +153,17 @@ export default function CallWindow() {
     if (token) startCalls(token);
   }, [token]);
 
+  // Идущий звонок не должен оборваться из-за случайной полной перезагрузки страницы при переходе в раздел.
+  useEffect(() => {
+    const guard = (event: BeforeUnloadEvent) => {
+      if (!callsInProgress()) return;
+      event.preventDefault();
+      event.returnValue = "";
+    };
+    window.addEventListener("beforeunload", guard);
+    return () => window.removeEventListener("beforeunload", guard);
+  }, []);
+
   useEffect(() => {
     const onSession = () => {
       try {

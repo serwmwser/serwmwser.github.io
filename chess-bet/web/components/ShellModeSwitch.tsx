@@ -88,18 +88,18 @@ export default function ShellModeSwitch() {
         if (saved && saved.startsWith("/") && !saved.startsWith("//") && isRouteAvailableInShell(saved, "himeet")) target = saved;
       } catch { /* storage may be unavailable */ }
     }
-    setShellMode(mode);
+    setShellMode(diaryEnabled ? "diary" : mode);
     router.push(target);
   }
 
   function makeStartMode() {
-    setStartMode(activeMode);
-    try { window.localStorage.setItem("hm-shell-start-mode", activeMode); } catch { /* storage may be unavailable */ }
+    const next: ShellMode = diaryEnabled ? "diary" : activeMode;
+    setStartMode(next);
+    try { window.localStorage.setItem("hm-shell-start-mode", next); } catch { /* storage may be unavailable */ }
   }
 
-  const scopeLabel = ru
-    ? (activeMode === "himeet" ? "Ежедневник внутри HiMeet" : "HiMeet внутри Ежедневника")
-    : (activeMode === "himeet" ? "Diary inside HiMeet" : "HiMeet inside Diary");
+  // Ежедневник — постоянная внешняя оболочка: HiMeet всегда открывается внутри неё, какой бы раздел ни выбран.
+  const scopeLabel = ru ? "HiMeet внутри Ежедневника" : "HiMeet inside Diary";
 
   return (
     <div className="hm-shell-switch mx-auto flex w-full max-w-7xl flex-wrap items-center justify-between gap-2 px-3 pt-2 sm:px-5" data-pt aria-label={ru ? "Вложенные пространства HiMeet и Ежедневник" : "Nested HiMeet and Diary spaces"}>
@@ -108,9 +108,9 @@ export default function ShellModeSwitch() {
         <button type="button" onClick={() => choose("himeet")} aria-pressed={activeMode === "himeet"} title={ru ? "Открыть HiMeet с Ежедневником внутри" : "Open HiMeet with Diary inside"} className={`min-h-9 rounded-lg px-3 text-xs font-semibold ${activeMode === "himeet" ? "bg-violet-700 text-white" : "border border-violet-300/70 bg-white/70 text-violet-900 dark:border-violet-400/30 dark:bg-slate-950/60 dark:text-violet-100"}`}>HiMeet</button>
         {diaryEnabled && <button type="button" onClick={() => choose("diary")} aria-pressed={activeMode === "diary"} title={ru ? "Открыть Ежедневник с HiMeet внутри" : "Open Diary with HiMeet inside"} className={`min-h-9 rounded-lg px-3 text-xs font-semibold ${activeMode === "diary" ? "bg-violet-700 text-white" : "border border-violet-300/70 bg-white/70 text-violet-900 dark:border-violet-400/30 dark:bg-slate-950/60 dark:text-violet-100"}`}>{ru ? "Ежедневник" : "Diary"}</button>}
       </div>
-      {ready && activeMode !== startMode && (activeMode !== "diary" || diaryEnabled) && (
+      {ready && (diaryEnabled ? startMode !== "diary" : activeMode !== startMode) && (
         <button type="button" onClick={makeStartMode} className="min-h-9 rounded-lg border border-violet-300/70 px-3 text-xs font-semibold text-violet-800 dark:border-violet-400/30 dark:text-violet-100">
-          {ru ? "Сделать стартовым" : "Make default"}
+          {ru ? "Сделать Ежедневник стартовым" : "Start in Diary"}
         </button>
       )}
       <span className="sr-only">{ru ? `Стартовый режим: ${startMode === "diary" ? "Ежедневник" : "HiMeet"}` : `Preferred start mode: ${startMode}`}</span>

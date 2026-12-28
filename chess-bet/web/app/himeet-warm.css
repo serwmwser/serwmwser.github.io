@@ -245,6 +245,11 @@ body h1, body h2, body h3, body .hm-brand, body .diary-title {
 :root:not(.dark) .diary-kicker { color: var(--hm-blue); letter-spacing: .16em; }
 :root:not(.dark) .diary-title { color: var(--hm-ink); font-size: 26px !important; line-height: 1.1; }
 :root:not(.dark) .diary-subtitle { color: var(--hm-muted); font-size: 13px !important; line-height: 1.55 !important; }
+.diary-sidebar-head { display: grid; gap: 4px; padding: 2px 4px 10px; border-bottom: 1px solid rgba(148, 163, 184, 0.25); }
+.diary-sidebar-head .diary-title { font-size: 20px !important; }
+.diary-sidebar-head .diary-subtitle { font-size: 12px !important; }
+:root:not(.dark) .diary-sidebar-head .diary-title { font-size: 20px !important; }
+:root:not(.dark) .diary-sidebar-head .diary-subtitle { font-size: 12px !important; }
 :root:not(.dark) .diary-actions { display: grid; grid-template-columns: 1fr; gap: 8px; }
 :root:not(.dark) .diary-link {
   justify-content: flex-start;

@@ -6,7 +6,6 @@ import { usePathname } from "next/navigation";
 import { useApp } from "@/lib/ctx";
 import { MAIN_SECTIONS, NAVIGATION_REGISTRY, type NavigationGroup } from "@/lib/navigation";
 import { normPath } from "@/lib/shellMode";
-import { ROUTES } from "@/lib/urls";
 import ru from "@/lib/diary/i18n/ru.json";
 import en from "@/lib/diary/i18n/en.json";
 
@@ -54,8 +53,6 @@ export default function DiaryFrame({ children }: { children: React.ReactNode }) 
 
   if (!diaryEnabled) return <>{children}</>;
 
-  const diaryPath = normPath(ROUTES.diary);
-  const onDiary = path === diaryPath;
   const openGroupEntry = openGroup ? sections.find((group) => group.id === openGroup) : undefined;
   const openSubsections: DiarySubsection[] = openGroupEntry
     ? openGroupEntry.items.flatMap((item) => {
@@ -77,13 +74,16 @@ export default function DiaryFrame({ children }: { children: React.ReactNode }) 
     <section className="hm-diary-frame mx-auto w-full max-w-[1440px] px-3 pt-4 sm:px-6" aria-label={isRu ? "Ежедневник" : "Diary"} data-shell="diary">
       <div className="diary-panel rounded-2xl border p-4 shadow-sm sm:p-5">
         <aside className="diary-sidebar" data-pt aria-label={isRu ? "Навигация Ежедневника" : "Diary navigation"}>
+          <div className="diary-sidebar-head">
+            <h2 className="diary-title">{t.title}</h2>
+            <p className="diary-subtitle">{t.subtitle}</p>
+          </div>
           <nav aria-label={isRu ? "Разделы HiMeet" : "HiMeet sections"} className="diary-nav">
             <ul className="hm-diary-sections grid grid-cols-1 gap-1.5">
               {sections.map((group) => {
                 const on = isGroupActive(path, group);
-                const isMessenger = group.id === "messenger";
                 return (
-                  <li key={group.id} className={isMessenger ? "grid min-w-0 gap-1.5" : "min-w-0"}>
+                  <li key={group.id} className="min-w-0">
                     <Link
                       href={group.href}
                       prefetch={false}
@@ -94,16 +94,6 @@ export default function DiaryFrame({ children }: { children: React.ReactNode }) 
                       <span className="hm-nav-icon !h-8 !w-8 !rounded-xl !text-base" aria-hidden="true">{group.icon}</span>
                       <span className="min-w-0 break-words leading-tight">{isRu ? group.ru : group.en}</span>
                     </Link>
-                    {isMessenger && !onDiary && (
-                      <Link
-                        href={ROUTES.diary}
-                        prefetch={false}
-                        className="hm-nav-item diary-section-link !min-h-[52px] !w-full !justify-start !gap-3 !px-3 !py-2 !text-left !text-sm"
-                      >
-                        <span className="hm-nav-icon !h-8 !w-8 !rounded-xl !text-base" aria-hidden="true">📔</span>
-                        <span className="min-w-0 break-words leading-tight">{t.title}</span>
-                      </Link>
-                    )}
                   </li>
                 );
               })}

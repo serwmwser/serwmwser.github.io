@@ -1,0 +1,210 @@
+/* Offline games shell. Uses HiMeet warm theme tokens and falls back to the same palette. */
+.hm-games {
+  --hmg-bg: var(--hm-bg, #f7f5f0);
+  --hmg-surface: var(--hm-surface, #ffffff);
+  --hmg-surface-2: var(--hm-surface-2, #efece5);
+  --hmg-line: var(--hm-line, #e2ddd6);
+  --hmg-ink: var(--hm-ink, #071a3a);
+  --hmg-muted: var(--hm-muted, #5a6478);
+  --hmg-orange: var(--hm-orange, #ffa05c);
+  --hmg-orange-strong: var(--hm-orange-strong, #e97d2f);
+  --hmg-orange-soft: var(--hm-orange-soft, #fff1e6);
+  --hmg-blue: var(--hm-blue, #3b6fd8);
+  --hmg-shadow: var(--hm-shadow, 0 10px 28px rgba(7, 26, 58, .07));
+  width: 100%;
+  max-width: 100%;
+  min-width: 0;
+  color: var(--hmg-ink);
+  font-family: inherit;
+}
+.dark .hm-games {
+  --hmg-bg: #071a3a;
+  --hmg-surface: #0d2852;
+  --hmg-surface-2: #123362;
+  --hmg-line: rgba(255, 255, 255, .14);
+  --hmg-ink: #f6f1e8;
+  --hmg-muted: #b9c6dc;
+  --hmg-orange-soft: rgba(255, 160, 92, .16);
+  --hmg-shadow: none;
+}
+.hm-games *, .hm-games *::before, .hm-games *::after { box-sizing: border-box; }
+.hm-games [hidden] { display: none !important; }
+.hm-games button, .hm-games select { font: inherit; color: inherit; }
+.hm-games button { cursor: pointer; -webkit-tap-highlight-color: transparent; }
+.hm-games button:focus-visible, .hm-games select:focus-visible {
+  outline: 2px solid var(--hmg-blue);
+  outline-offset: 2px;
+}
+.hmg-list-head { margin: 0 0 12px; }
+.hmg-list-title { margin: 0; font-size: 1.25rem; font-weight: 800; letter-spacing: -.02em; }
+.hmg-list-subtitle { margin: 4px 0 0; font-size: 13px; color: var(--hmg-muted); }
+.hmg-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(148px, 1fr));
+  gap: 12px;
+}
+.hmg-card {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 8px;
+  width: 100%;
+  min-width: 0;
+  min-height: 44px;
+  padding: 14px;
+  border: 1px solid var(--hmg-line);
+  border-radius: 16px;
+  background: var(--hmg-surface);
+  text-align: left;
+  box-shadow: var(--hmg-shadow);
+  transition: transform .12s ease, border-color .12s ease;
+}
+.hmg-card:hover { border-color: var(--hmg-orange); transform: translateY(-1px); }
+.hmg-card:active { transform: translateY(0); }
+.hmg-card-icon { font-size: 28px; line-height: 1; }
+.hmg-card-body { display: flex; flex-direction: column; align-items: flex-start; gap: 5px; min-width: 0; width: 100%; }
+.hmg-card-title { font-weight: 800; font-size: 15px; line-height: 1.2; }
+.hmg-card-desc { font-size: 12px; line-height: 1.35; color: var(--hmg-muted); }
+.hmg-badge {
+  display: inline-block;
+  padding: 3px 8px;
+  border-radius: 999px;
+  background: var(--hmg-orange-soft);
+  color: var(--hmg-orange-strong);
+  font-size: 11px;
+  font-weight: 700;
+  line-height: 1.3;
+}
+.dark .hmg-badge { color: #ffd2b0; }
+.hmg-card-action { margin-top: 2px; color: var(--hmg-orange-strong); font-size: 14px; font-weight: 800; }
+.dark .hmg-card-action { color: var(--hmg-orange); }
+.hmg-screen {
+  min-width: 0;
+  padding: 14px;
+  border: 1px solid var(--hmg-line);
+  border-radius: 20px;
+  background: var(--hmg-surface);
+  box-shadow: var(--hmg-shadow);
+}
+.hmg-header { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; margin-bottom: 12px; }
+.hmg-title { flex: 1 1 120px; min-width: 0; margin: 0; font-size: 1.05rem; font-weight: 800; line-height: 1.2; }
+.hmg-actions { display: flex; flex-wrap: wrap; gap: 6px; margin-left: auto; }
+.hmg-icon-btn, .hmg-chip {
+  min-height: 44px;
+  border: 1px solid var(--hmg-line);
+  border-radius: 12px;
+  background: var(--hmg-surface-2);
+  color: var(--hmg-ink);
+  font-weight: 700;
+  font-size: 13px;
+}
+.hmg-icon-btn { min-width: 44px; padding: 0 10px; font-size: 18px; line-height: 1; }
+.hmg-chip { padding: 8px 12px; }
+.hmg-chip:hover, .hmg-icon-btn:hover { border-color: var(--hmg-orange); }
+.hmg-body { min-width: 0; }
+.hmg-muted { color: var(--hmg-muted); font-size: 13px; }
+.hmg-hint { margin: 10px 0 0; color: var(--hmg-muted); font-size: 12px; line-height: 1.4; }
+.hmg-error { margin: 0; padding: 12px; border-radius: 12px; background: var(--hmg-orange-soft); color: #8a2a12; font-size: 13px; }
+.hmg-modal-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 10000;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+  background: rgba(4, 18, 44, .55);
+}
+.hmg-modal {
+  width: min(420px, 100%);
+  max-height: min(80vh, 520px);
+  overflow: auto;
+  padding: 16px;
+  border: 1px solid var(--hmg-line);
+  border-radius: 18px;
+  background: var(--hmg-surface);
+  color: var(--hmg-ink);
+  box-shadow: 0 18px 50px rgba(4, 18, 44, .3);
+}
+.hmg-modal-head { display: flex; align-items: flex-start; gap: 8px; margin-bottom: 10px; }
+.hmg-modal-title { flex: 1; margin: 0; font-size: 16px; font-weight: 800; line-height: 1.25; }
+.hmg-records { display: flex; flex-direction: column; gap: 8px; }
+.hmg-record-row { display: flex; justify-content: space-between; gap: 12px; padding: 9px 0; border-bottom: 1px solid var(--hmg-line); font-size: 14px; }
+.hmg-record-row:last-child { border-bottom: 0; }
+.hmg-record-label { color: var(--hmg-muted); }
+.hmg-record-value { white-space: nowrap; }
+
+/* Shared controls used by every game. */
+.hm-games .hmg-controls { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; margin-bottom: 10px; }
+.hm-games .hmg-field { display: flex; align-items: center; flex-wrap: wrap; gap: 6px; min-width: 0; }
+.hm-games .hmg-label { color: var(--hmg-muted); font-size: 12px; font-weight: 700; }
+.hm-games .hmg-seg { display: inline-flex; flex-wrap: wrap; gap: 4px; padding: 3px; border-radius: 12px; background: var(--hmg-surface-2); border: 1px solid var(--hmg-line); }
+.hm-games .hmg-seg button {
+  min-height: 38px;
+  padding: 6px 11px;
+  border: 0;
+  border-radius: 9px;
+  background: transparent;
+  font-size: 13px;
+  font-weight: 700;
+}
+.hm-games .hmg-seg button.is-active { background: var(--hmg-orange); color: #fff; }
+.hm-games .hmg-btn {
+  min-height: 44px;
+  padding: 9px 14px;
+  border: 1px solid var(--hmg-line);
+  border-radius: 12px;
+  background: var(--hmg-surface-2);
+  font-weight: 700;
+  font-size: 14px;
+}
+.hm-games .hmg-btn-primary { border-color: transparent; background: var(--hmg-orange); color: #fff; }
+.hm-games .hmg-btn-primary:hover { background: var(--hmg-orange-strong); }
+.hm-games .hmg-stats { display: flex; flex-wrap: wrap; gap: 8px; margin: 0 0 10px; }
+.hm-games .hmg-stat {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 6px;
+  padding: 6px 10px;
+  border-radius: 10px;
+  background: var(--hmg-surface-2);
+  font-size: 13px;
+}
+.hm-games .hmg-stat span { color: var(--hmg-muted); font-size: 12px; }
+.hm-games .hmg-stat strong { font-weight: 800; }
+.hm-games .hmg-stage { position: relative; width: 100%; max-width: 440px; margin: 0 auto; }
+.hm-games .hmg-overlay {
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 12px;
+  border-radius: 16px;
+  background: rgba(7, 26, 58, .72);
+  backdrop-filter: blur(2px);
+}
+.hm-games .hmg-overlay-card {
+  width: min(300px, 100%);
+  padding: 16px;
+  border-radius: 16px;
+  background: var(--hmg-surface);
+  color: var(--hmg-ink);
+  text-align: center;
+  box-shadow: 0 14px 40px rgba(4, 18, 44, .35);
+}
+.hm-games .hmg-overlay-title { margin: 0 0 6px; font-size: 1.1rem; font-weight: 800; }
+.hm-games .hmg-overlay-text { margin: 0 0 12px; color: var(--hmg-muted); font-size: 13px; line-height: 1.4; }
+.hm-games .hmg-overlay-actions { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; }
+.hm-games .hmg-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+
+@media (max-width: 380px) {
+  .hmg-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+  .hmg-card { padding: 10px; }
+  .hmg-card-icon { font-size: 24px; }
+  .hmg-card-desc { font-size: 11px; }
+  .hmg-screen { padding: 10px; border-radius: 16px; }
+  .hmg-header { gap: 6px; }
+  .hmg-chip { padding: 8px 9px; font-size: 12px; }
+}

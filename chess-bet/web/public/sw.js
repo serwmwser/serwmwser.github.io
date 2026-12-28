@@ -1,6 +1,6 @@
 // HiMeet сервис-воркер: офлайн-оболочка приложения (дневник, заметки, календарь, чаты, шахматы), установка и push-уведомления.
 // Страницы и статика кэшируются на устройстве; данные чатов и дневника хранит само приложение.
-const CACHE = "hm-offline-v2";
+const CACHE = "hm-offline-v3";
 const BASE = new URL(self.registration.scope).pathname.replace(/\/$/, ""); // "" на himeet.online
 const CORE_PAGES = ["/", "/diary/", "/messages/", "/play/", "/chess/", "/online-diary/", "/settings/"];
 const CORE_ASSETS = [
@@ -138,6 +138,19 @@ async function cacheFirst(request) {
   }
 }
 
+async function networkFirstRsc(request) {
+  const cache = await caches.open(CACHE);
+  try {
+    const res = await fetch(request);
+    if (res && res.ok) await cache.put(request, res.clone()).catch(() => undefined);
+    return res;
+  } catch (err) {
+    const hit = (await cache.match(request, { ignoreSearch: true })) || (await cache.match(request));
+    if (hit) return hit;
+    throw err;
+  }
+}
+
 async function staleWhileRevalidate(request) {
   const cache = await caches.open(CACHE);
   const hit = await cache.match(request);
@@ -161,6 +174,11 @@ self.addEventListener("fetch", (event) => {
 
   if (req.mode === "navigate") {
     event.respondWith(networkFirstPage(event, req));
+    return;
+  }
+  // RSC-ответы Next.js меняются при каждом релизе: свежий ответ из сети, кэш только для офлайна.
+  if (req.headers.get("RSC") === "1" || url.searchParams.has("_rsc")) {
+    event.respondWith(networkFirstRsc(req));
     return;
   }
   if (url.pathname.startsWith(BASE + "/_next/static/") || /\.(?:js|css|woff2?|ttf|otf|png|svg|ico|jpg|jpeg|webp|wasm|json)$/i.test(url.pathname)) {

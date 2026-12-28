@@ -4,7 +4,6 @@ import "./globals.css";
 import "./himeet-warm.css";
 import { Providers } from "@/lib/ctx";
 import OpenSplash from "@/components/OpenSplash";
-import Snow from "@/components/Snow";
 import YandexMetrika from "@/components/YandexMetrika";
 import TelegramInit from "@/components/TelegramInit";
 import Analytics from "@/components/Analytics";
@@ -103,7 +102,6 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         </Providers>
         <YandexMetrika />
         <OpenSplash />
-        <Snow />
         <TelegramInit />
         <script
           dangerouslySetInnerHTML={{

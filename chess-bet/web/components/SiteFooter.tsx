@@ -19,7 +19,7 @@ const FOOT: { title: L; links: [L, string][] }[] = [
   { title: ["О проекте", "Company"], links: [[["О нас", "About"], ROUTES.about], [["Вопросы и ответы", "FAQ"], ROUTES.faq], [["Условия", "Terms"], ROUTES.terms], [["Оферта", "Public offer"], `${BASE}/offer/`], [["Конфиденциальность", "Privacy"], `${BASE}/privacy/`], [["Прозрачность контракта", "Contract transparency"], ROUTES.transparency], [["18+", "18+"], ROUTES.age]] },
 ];
 
-// Ссылки на все SEO-лендинги объявлений, услуг и ежедневник: поисковики обходят их из подвала каждой страницы.
+// Ссылки на все SEO-лендинги объявлений, услуг, ежедневник и цифровые товары: поисковики обходят их из подвала каждой страницы.
 const LANDINGS: { name: L; href: string }[] = [
   { name: ["Продать или купить", "For sale"], href: `${BASE}/ads/sale/` },
   { name: ["Куплю", "Wanted"], href: `${BASE}/ads/buy/` },
@@ -33,6 +33,7 @@ const LANDINGS: { name: L; href: string }[] = [
   { name: ["Видео и аудио", "Video and audio"], href: `${BASE}/services/video-audio/` },
   { name: ["Консультации экспертов", "Expert consulting"], href: `${BASE}/services/consulting/` },
   { name: ["Ежедневник онлайн", "Online diary"], href: `${BASE}/online-diary/` },
+  { name: ["Цифровые товары", "Digital goods"], href: `${BASE}/sell-digital-goods/` },
 ];
 
 export default function SiteFooter() {

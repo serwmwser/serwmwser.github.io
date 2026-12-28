@@ -11,8 +11,8 @@ export const metadata: Metadata = {
   title: { absolute: SEO_TITLE },
   description: SEO_DESC,
   keywords: ["sell digital products online", "sell PDF ebooks", "sell consultations online", "digital goods marketplace", "sell digital downloads", "Web3 digital marketplace", "creator monetization", "продажа цифровых товаров", "продавать pdf книги онлайн", "продажа услуг онлайн", "заработок на цифровых товарах", "продажа электронных книг", "продавать цифровые продукты онлайн"],
-  alternates: { canonical: PATH },
-  openGraph: { type: "website", url: SITE + PATH, title: SEO_TITLE, description: SEO_DESC, images: ["/og.png"] },
+  alternates: { canonical: PATH, languages: { en: PATH, ru: "/ru/sell-digital-goods/", "x-default": PATH } },
+  openGraph: { type: "website", url: SITE + PATH, locale: "en_US", title: SEO_TITLE, description: SEO_DESC, images: ["/og.png"] },
   twitter: { card: "summary_large_image", title: EN.seoTitle, description: EN.seoDesc, images: ["/og.png"] },
 };
 

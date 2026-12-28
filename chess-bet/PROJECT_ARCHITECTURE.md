@@ -3118,3 +3118,22 @@ VK_CLIENT_SECRET=...
 - `docs/seo-semantic-core.md` — раздел «Русские версии и ежедневник».
 
 **Проверки:** `npm run typecheck` в `chess-bet/web` — без ошибок; `sitemap.xml` — валидный XML, 79 URL, дублей нет; в variant-файлах `noindex, follow`; после деплоя — 200 OK и мета-теги новых URL.
+
+### 13.117. SEO цифровых товаров: русская версия `/ru/sell-digital-goods/` и hreflang — 27.12.2026
+
+**Запрос пользователя:** проверить, создано ли SEO под цифровые товары (лендинг и семантическое ядро), и доделать по образцу 11 лендингов.
+
+**Что было:** лендинг `/sell-digital-goods/` (200 OK, в sitemap с 2026-12-03, JSON-LD WebPage + BreadcrumbList + FAQPage, контент RU/EN). Не было русского URL (язык переключался только в приложении, метатеги и JSON-LD — только EN), hreflang, записи в семантическом ядре и ссылки в подвале.
+
+**Что сделано:**
+- `components/DigitalGoods.tsx` (новый) — клиентская обёртка с `locale`, как `OnlineDiary`: `<div lang={locale}><SeoPage … altHref=… /></div>`.
+- `app/sell-digital-goods/page.tsx` — теперь серверная страница: рендерит `DigitalGoods locale="en"` (раньше язык брался из `useApp`).
+- `app/ru/sell-digital-goods/page.tsx` (новый) — русская версия: title/description из `RU.seoTitle`/`RU.seoDesc`, ключи RU+EN, canonical на себя, `alternates.languages { ru, en, x-default: /sell-digital-goods/ }`, `openGraph.locale: ru_RU`, JSON-LD `landingJsonLd(..., lang: "ru")` (WebPage + BreadcrumbList + FAQPage).
+- `app/sell-digital-goods/layout.tsx` — добавлены `alternates.languages { en, ru, x-default }` и `openGraph.locale: en_US`.
+- `components/SeoPage.tsx` — `RU_READY = {"/online-diary/", "/sell-digital-goods/"}`: русский текст блока «Другие возможности» ссылается на `/ru/...` версии.
+- `components/SeoLandingPage.tsx` — ссылка «Продажа цифровых товаров и услуг» на русских лендингах ведёт на `/ru/sell-digital-goods/`.
+- `components/SiteFooter.tsx` — в `LANDINGS` добавлены «Цифровые товары / Digital goods» → `/sell-digital-goods/`.
+- `public/sitemap.xml` — добавлен `https://himeet.online/ru/sell-digital-goods/` (lastmod 2026-12-27, priority 0.8), у `/sell-digital-goods/` lastmod обновлён на 2026-12-27; всего 80 URL, дублей нет.
+- `docs/seo-semantic-core.md` — строка `/sell-digital-goods/`, `/ru/sell-digital-goods/` в таблицу «Русские версии и ежедневник» с кластером запросов и CTA.
+
+**Проверки:** `npm run typecheck` в `chess-bet/web` — без ошибок; `sitemap.xml` — валидный XML, 80 URL, дублей нет; после деплоя — 200 OK, canonical, hreflang ru/en/x-default, JSON-LD `inLanguage: "ru"`, русский текст и CTA `/communities/new/` на `/ru/sell-digital-goods/`, ссылка в подвале.

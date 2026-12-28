@@ -1,9 +1,5 @@
-"use client";
-import SeoPage from "@/components/SeoPage";
-import { useApp } from "@/lib/ctx";
-import { EN, RU } from "./content";
+import DigitalGoods from "@/components/DigitalGoods";
 
-export default function Page() {
-  const { lang } = useApp();
-  return <SeoPage c={lang === "ru" ? RU : EN} />;
+export default function SellDigitalGoodsPage() {
+  return <DigitalGoods locale="en" />;
 }

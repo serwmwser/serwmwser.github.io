@@ -9,14 +9,14 @@ import { payError, useAdPay } from "@/lib/adpay";
 const CURRENCIES = ["USD", "EUR", "USDC", "RUB", "GBP", "PLN", "UAH", "KZT", "TRY", "AED"];
 
 /** Форма подачи и редактирования объявления: раздел, заголовок, цена, место, описание, до 5 фото */
-export default function AdForm({ token, initial, onSaved, onCancel }: {
-  token: string; initial?: Ad | null; onSaved: (id: number) => void; onCancel?: () => void;
+export default function AdForm({ token, initial, prefill, onSaved, onCancel }: {
+  token: string; initial?: Ad | null; prefill?: { title?: string; kind?: Kind }; onSaved: (id: number) => void; onCancel?: () => void;
 }) {
   const { lang, toast } = useApp();
   const ru = lang === "ru";
   const payAndCall = useAdPay();
-  const [kind, setKind] = useState<Kind>(initial?.kind ?? "sale");
-  const [title, setTitle] = useState(initial?.title ?? "");
+  const [kind, setKind] = useState<Kind>(initial?.kind ?? prefill?.kind ?? "sale");
+  const [title, setTitle] = useState(initial?.title ?? prefill?.title ?? "");
   const [body, setBody] = useState(initial?.body ?? "");
   const [price, setPrice] = useState(initial?.price === null || initial?.price === undefined ? "" : String(initial.price));
   const [currency, setCurrency] = useState(initial?.currency || "USD");

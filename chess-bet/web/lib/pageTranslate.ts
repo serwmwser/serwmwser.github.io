@@ -12,7 +12,8 @@ const RTL = new Set(["ar", "he"]);
 const offKey = (target: string) => "hm_pt_off_" + target;
 const ATTRS = ["placeholder", "aria-label", "title"] as const;
 const SKIP = "[data-notr],[translate=no]:not(html),script,style,code,pre,textarea,svg,noscript";
-const BATCH = 900;      // символов в одном запросе к переводчику (лимит сервера 1000)
+const BATCH = 820;      // символов в одном запросе включая разделители (лимит сервера 1000)
+const SEP = "\n⟪HMPT_SPLIT⟫\n";
 const MAX_NODE = 12000;   // слишком длинные тексты не переводим (это чаще пользовательский текст)
 const CACHE_MAX = 1200;
 
@@ -84,7 +85,10 @@ export function startPageTranslate(target: string, getRoot: () => HTMLElement | 
   let running = false, again = false, stopped = false, timer = 0;
   const dirSet: HTMLElement[] = [];
 
-  const roots = () => [getRoot(), ...Array.from(document.querySelectorAll<HTMLElement>("[data-pt]"))].filter((x): x is HTMLElement => !!x);
+  const roots = () => {
+    const all = [getRoot(), ...Array.from(document.querySelectorAll<HTMLElement>("[data-pt]"))].filter((x): x is HTMLElement => !!x);
+    return all.filter((r) => !all.some((o) => o !== r && o.contains(r)));
+  };
   const textNodes = (): Text[] => {
     const out: Text[] = [];
     for (const r of roots()) {
@@ -115,12 +119,12 @@ export function startPageTranslate(target: string, getRoot: () => HTMLElement | 
       const response = await fetch(`${API_URL}/api/page-translate`, {
         method: "POST", cache: "no-store",
         headers: { "content-type": "application/json" },
-        body: JSON.stringify({ text: keys.join("\n⟪HMPT_SPLIT⟫\n"), to: target, g }),
+        body: JSON.stringify({ text: keys.join(SEP), to: target, g }),
       });
       const result = await response.json() as { ok?: boolean; text?: string };
       if (!response.ok || !result.ok || typeof result.text !== "string") throw new Error("page_translate_failed");
       translated = result.text;
-    } catch { dead = Date.now() + 60_000; return; }
+    } catch { dead = Date.now() + 15_000; return; }
     const lines = translated.split(/\s*⟪HMPT_SPLIT⟫\s*/).map((x) => x.trim());
     if (lines.length === keys.length) {
       keys.forEach((k, i) => { if (lines[i]) cache[k] = lines[i]; });
@@ -139,7 +143,7 @@ export function startPageTranslate(target: string, getRoot: () => HTMLElement | 
       const { key, nums } = mask(n);
       const t = cache[key];
       if (!t || !okMask(t, nums)) return null;
-      const lead = chunk.match(/^\\s*/)?.[0] ?? "", trail = chunk.match(/\\s*$/)?.[0] ?? "";
+      const lead = chunk.match(/^\s*/)?.[0] ?? "", trail = chunk.match(/\s*$/)?.[0] ?? "";
       out.push(lead + unmask(t, nums) + trail);
     }
     return out.join("");
@@ -194,14 +198,19 @@ export function startPageTranslate(target: string, getRoot: () => HTMLElement | 
       const need = missing().filter((k) => k.length <= BATCH);
       if (need.length && Date.now() >= dead) {
         setBusy(true);
+        const batches: string[][] = [];
         let batch: string[] = [], len = 0;
-        const flush = async () => { if (batch.length) { const b = batch; batch = []; len = 0; await fetchBatch(b); } };
         for (const k of need) {
-          if (len + k.length + 1 > BATCH) await flush();
-          batch.push(k); len += k.length + 1;
+          if (len + k.length + SEP.length > BATCH) { batches.push(batch); batch = []; len = 0; }
+          batch.push(k); len += k.length + SEP.length;
           if (stopped) break;
         }
-        await flush();
+        if (batch.length) batches.push(batch);
+        let nextBatch = 0;
+        const worker = async () => {
+          while (nextBatch < batches.length && !stopped) await fetchBatch(batches[nextBatch++]);
+        };
+        await Promise.all([worker(), worker(), worker()]);
         saveCache(target, cache);
         if (!stopped) apply();
       }
@@ -240,7 +249,7 @@ export function usePageTranslate(rootRef: RefObject<HTMLElement>, appLang: strin
 
   useEffect(() => {
     if (!target || !on) return;
-    return startPageTranslate(target, () => rootRef.current, setBusy);
+    return startPageTranslate(target, () => rootRef.current ?? (typeof document !== "undefined" ? document.body : null), setBusy);
   }, [target, on, rootRef]);
 
   const toggle = useCallback(() => {

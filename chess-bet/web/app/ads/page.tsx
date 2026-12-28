@@ -21,11 +21,11 @@ import { AD_LANDINGS } from "@/lib/seoLandingsAds";
 type Tab = "list" | "ru" | "new" | "mine";
 const EMPTY: AdFilters = { kind: "", country: "", city: "", q: "" };
 
-export default function AdsPage() {
+export default function AdsPage({ locale }: { locale?: "ru" | "en" } = {}) {
   const { lang, dark, toast } = useApp();
   const { addr, token, me, signIn } = useSocial();
   const { connect } = useConnectModal();
-  const ru = lang === "ru";
+  const ru = locale ? locale === "ru" : lang === "ru";
   const c = ru ? RU : EN;
 
   const [tab, setTab] = useState<Tab>("list");
@@ -138,7 +138,7 @@ export default function AdsPage() {
             {KINDS.map((k) => <button key={k} type="button" className={chip(filters.kind === k)} onClick={() => apply({ ...filters, kind: k })}>{KIND_LABEL[k][ru ? 0 : 1]}</button>)}
           </div>
           <nav aria-label={ru ? "Разделы объявлений" : "Classifieds sections"} className="flex flex-wrap gap-x-3 gap-y-1 text-xs opacity-80">
-            {AD_LANDINGS.map((l) => <Link key={l.slug} href={`/ads/${l.slug}/`} className="underline underline-offset-2">{ru ? l.ru.name : l.en.name}</Link>)}
+            {AD_LANDINGS.map((l) => <Link key={l.slug} href={`${ru ? "/ru" : ""}/ads/${l.slug}/`} className="underline underline-offset-2">{ru ? l.ru.name : l.en.name}</Link>)}
           </nav>
           <section className="hm-ads-filters card grid grid-cols-2 sm:grid-cols-4 gap-3" aria-label={ru ? "Фильтры" : "Filters"}>
             <label className="text-xs flex flex-col gap-1">{ru ? "Страна" : "Country"}
@@ -181,7 +181,7 @@ export default function AdsPage() {
       {tab === "new" && (!token ? guest : !me ? needProfile : (
         <>
           <AdQuota token={token} addr={addr ?? ""} />
-          <AdForm token={token} onSaved={() => { setTab("mine"); void load(filters, 0); }} />
+          <AdForm token={token} prefill={{ title: filters.q, kind: filters.kind || undefined }} onSaved={() => { setTab("mine"); void load(filters, 0); }} />
         </>
       ))}
 
@@ -260,6 +260,9 @@ export default function AdsPage() {
           ? "Находите людей и сообщества, обсуждайте объявления и общайтесь с помощью автоматического перевода."
           : "Meet people and communities, discuss listings and chat with automatic message translation."}</p>
         <div className="flex flex-wrap gap-x-4 gap-y-2 text-sm">
+          <Link href={ru ? "/ru/services/" : "/services/"} className="underline">{ru ? "Биржа онлайн-услуг" : "Online services marketplace"}</Link>
+          <Link href={ru ? "/ru/online-diary/" : "/online-diary/"} className="underline">{ru ? "Ежедневник" : "Online diary"}</Link>
+          <Link href={ru ? "/ru/sell-digital-goods/" : "/sell-digital-goods/"} className="underline">{ru ? "Продать цифровые товары" : "Sell digital goods"}</Link>
           <Link href="/communities/" className="underline">{ru ? "Сообщества по интересам" : "Interest-based communities"}</Link>
           <Link href="/dating/" className="underline">{ru ? "Международные знакомства 18+" : "International dating 18+"}</Link>
           <Link href="/chat-with-translation/" className="underline">{ru ? "Чат с переводом" : "Chat with translation"}</Link>

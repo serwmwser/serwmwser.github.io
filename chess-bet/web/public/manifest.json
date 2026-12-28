@@ -1,7 +1,7 @@
 {
-  "name": "HiMeet: Social Network with Free Chat, Calls and Translation",
+  "name": "HiMeet — Web3 Social Super App",
   "short_name": "HiMeet",
-  "description": "Social network with free chat and calls with message translation, worldwide classifieds, 18+ dating and chess.",
+  "description": "International Web3 social super app: 18+ dating, messenger with translation and calls, communities, crypto and TCH, games, NFT Studio, classifieds, services and diary.",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",

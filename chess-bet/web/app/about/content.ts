@@ -12,7 +12,7 @@ export type Content = {
 
 export const EN: Content = {
   title: "About HiMeet",
-  intro: "HiMeet is an international social platform where people can meet, communicate and share interests across languages. It brings together profiles, a messenger with automatic message translation and calls, communities, classifieds, adult dating, online games, a crypto community and NFT Studio.",
+  intro: "HiMeet is an international Web3 social super app where people can meet, communicate and share interests across languages. It brings together profiles, a messenger with automatic message translation and calls, communities, classifieds, services, 18+ dating, online games, a crypto ecosystem and TCH token, NFT Studio and a personal diary.",
   crumb: "About",
   missionH: "One platform for meeting and connecting",
   mission: [
@@ -54,7 +54,7 @@ export const EN: Content = {
 
 export const RU: Content = {
   title: "О HiMeet",
-  intro: "HiMeet — международная социальная платформа для знакомств, общения и обмена интересами без языковых границ. Здесь объединены профили участников, мессенджер с автоматическим переводом сообщений и звонками, сообщества, объявления, знакомства для взрослых, онлайн-игры, криптосообщество и NFT Studio.",
+  intro: "HiMeet — международная Web3 social super app для знакомств, общения и обмена интересами без языковых границ. Здесь объединены профили участников, мессенджер с автоматическим переводом сообщений и звонками, сообщества, объявления, услуги, знакомства 18+, онлайн-игры, криптоэкосистема и токен TCH, NFT Studio и личный ежедневник.",
   crumb: "О нас",
   missionH: "Одна платформа для общения и новых знакомств",
   mission: [

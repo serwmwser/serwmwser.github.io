@@ -207,8 +207,8 @@ export default function CommunitiesPage() {
           <div className="mt-3 border-t border-current/10 pt-3 space-y-2">
             <h3 className="font-semibold">{ru ? "Другие возможности HiMeet" : "Explore more on HiMeet"}</h3>
             <p className="text-sm opacity-85">{ru
-              ? "Общайтесь с новыми людьми, размещайте объявления, знакомьтесь и открывайте крипто- и NFT-направления платформы."
-              : "Meet new people, publish classifieds, connect through dating and explore the platform's crypto and NFT features."}</p>
+              ? "HiMeet — международная Web3 social super app: здесь можно общаться в мессенджере с переводом, знакомиться, создавать сообщества, пользоваться криптоэкосистемой и TCH, играть, создавать NFT, размещать объявления и услуги, вести ежедневник."
+              : "HiMeet is an international Web3 social super app: chat in a translated messenger, meet new people, create communities, use the crypto ecosystem and TCH, play games, create NFTs, publish classifieds and services, and keep a personal diary."}</p>
             <div className="flex flex-wrap gap-x-4 gap-y-2 text-sm">
               <Link href="/find-friends/" className="underline">{ru ? "Найти друзей" : "Find friends"}</Link>
               <Link href="/dating/" className="underline">{ru ? "Знакомства 18+" : "Dating 18+"}</Link>

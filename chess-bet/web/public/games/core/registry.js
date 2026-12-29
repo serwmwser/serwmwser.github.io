@@ -1,4 +1,5 @@
 // Game registry: add a game here (plus its folder with game.js and style.css) to show it in «Играть».
+import { createCartoonChess } from "../cartoonchess/game.js";
 import { createTtt } from "../ttt/game.js";
 import { createG2048 } from "../g2048/game.js";
 import { createSnake } from "../snake/game.js";
@@ -16,6 +17,8 @@ import { createArkanoid } from "../arkanoid/game.js";
 import { createBallSort } from "../ballsort/game.js";
 
 export const GAMES = [
+  { id: "cartoonchess", titleKey: "cartoonchess.title", descKey: "cartoonchess.desc", icon: "♞", style: "../cartoonchess/style.css", factory: createCartoonChess },
+  { id: "ballsort", titleKey: "ballsort.title", descKey: "ballsort.desc", icon: "●●", style: "../ballsort/style.css", factory: createBallSort },
   { id: "ttt", titleKey: "ttt.title", descKey: "ttt.desc", icon: "✕○", style: "../ttt/style.css", factory: createTtt },
   { id: "g2048", titleKey: "g2048.title", descKey: "g2048.desc", icon: "2048", style: "../g2048/style.css", factory: createG2048 },
   { id: "snake", titleKey: "snake.title", descKey: "snake.desc", icon: "◉", style: "../snake/style.css", factory: createSnake },
@@ -30,7 +33,6 @@ export const GAMES = [
   { id: "hangman", titleKey: "hangman.title", descKey: "hangman.desc", icon: "A_", style: "../hangman/style.css", factory: createHangman },
   { id: "solitaire", titleKey: "solitaire.title", descKey: "solitaire.desc", icon: "♠", style: "../solitaire/style.css", factory: createSolitaire },
   { id: "arkanoid", titleKey: "arkanoid.title", descKey: "arkanoid.desc", icon: "▬", style: "../arkanoid/style.css", factory: createArkanoid },
-  { id: "ballsort", titleKey: "ballsort.title", descKey: "ballsort.desc", icon: "●●", style: "../ballsort/style.css", factory: createBallSort },
 ];
 
 export function findGame(id) {

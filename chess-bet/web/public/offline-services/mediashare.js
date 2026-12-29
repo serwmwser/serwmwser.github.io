@@ -7,6 +7,16 @@ const KINDS = [
 ];
 const SLOTS = 10;
 const SITE = "https://himeet.online";
+const PLAYBACK_KEY = "himeet.wellbeing.mediaLibraryPlayback.v1";
+function readPlayback() {
+  try {
+    const raw = JSON.parse(localStorage.getItem(PLAYBACK_KEY) || "{}");
+    return raw && typeof raw === "object" && !Array.isArray(raw) ? raw : {};
+  } catch { return {}; }
+}
+function writePlayback(store) {
+  try { localStorage.setItem(PLAYBACK_KEY, JSON.stringify(store)); } catch { /* нет хранилища */ }
+}
 
 const esc = (v) => String(v ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 
@@ -47,11 +57,67 @@ export function mountMediaLibrary(host, opts = {}) {
 
   const authHeaders = () => ({ authorization: `Bearer ${token}`, "x-wallet": profileKey });
   const state = { loading: true, error: "", items: new Map(), status: "", statusError: false, busy: null };
+  const playback = readPlayback();
+  const playbackClock = new Map();
   let alive = true;
 
   const ownerOf = (item) => item?.owner || profileKey;
   const mediaSrc = (item) => joinApi(apiBase, item.path);
   const shareUrl = (item) => `${SITE}/offline-services/media/?u=${encodeURIComponent(ownerOf(item))}&id=${encodeURIComponent(item.id)}`;
+  const playbackKey = (item) => `${ownerOf(item)}:${item.id}`;
+  function savePlayback(item, el) {
+    if (!item || !el) return;
+    const time = Number(el.currentTime);
+    if (!Number.isFinite(time)) return;
+    playback[playbackKey(item)] = { time: el.ended ? 0 : Math.max(0, time), paused: !!el.paused, updated: Date.now() };
+    writePlayback(playback);
+  }
+  function savePlaybackThrottled(item, el) {
+    const now = Date.now();
+    const key = playbackKey(item);
+    if (now - (playbackClock.get(key) || 0) < 900) return;
+    playbackClock.set(key, now);
+    savePlayback(item, el);
+  }
+  function mediaElFor(item) {
+    if (!item) return null;
+    return Array.from(root.querySelectorAll("audio[data-ml-media],video[data-ml-media]"))
+      .find((el) => el.dataset.mlMedia === item.id) || null;
+  }
+  function flushPlayback() {
+    root.querySelectorAll("audio[data-ml-media],video[data-ml-media]").forEach((el) => {
+      const item = findItem(el.dataset.mlMedia);
+      if (item) savePlayback(item, el);
+    });
+  }
+  function restorePlayback() {
+    root.querySelectorAll("audio[data-ml-media],video[data-ml-media]").forEach((el) => {
+      const item = findItem(el.dataset.mlMedia);
+      const saved = item ? playback[playbackKey(item)] : null;
+      if (!saved) return;
+      const savedTime = Math.max(0, Number(saved.time) || 0);
+      if (!(savedTime > 0) && !saved.paused) return;
+      const apply = () => {
+        try {
+          const d = Number(el.duration);
+          const max = Number.isFinite(d) && d > 0 ? Math.max(0, d - 0.25) : savedTime;
+          el.currentTime = Math.min(savedTime, max);
+        } catch { /* метаданные ещё не готовы */ }
+        if (saved.paused) { try { el.pause(); } catch { /* noop */ } }
+      };
+      if (el.readyState >= 1) apply();
+      else el.addEventListener("loadedmetadata", apply, { once: true });
+    });
+  }
+  function seekItem(item, delta) {
+    const el = mediaElFor(item);
+    if (!el) return;
+    const d = Number(el.duration);
+    let target = Math.max(0, (Number(el.currentTime) || 0) + Number(delta || 0));
+    if (Number.isFinite(d) && d > 0) target = Math.min(target, Math.max(0, d - 0.05));
+    try { el.currentTime = target; } catch { /* noop */ }
+    savePlayback(item, el);
+  }
 
   function errorText(code) {
     if (code === "auth") return t.mediaAuthError;
@@ -79,9 +145,9 @@ export function mountMediaLibrary(host, opts = {}) {
       return `<a class="hm-wb-library-preview" href="${src}" target="_blank" rel="noopener"><img class="hm-wb-media-el" loading="lazy" alt="${esc(item.name || t.mediaGroupPhoto)}" src="${src}"></a>`;
     }
     if (item.kind === "video") {
-      return `<video class="hm-wb-media-el" controls playsinline preload="metadata" src="${src}"></video>`;
+      return `<video class="hm-wb-media-el" data-ml-media="${esc(item.id)}" controls playsinline preload="metadata" src="${src}"></video>`;
     }
-    return `<audio class="hm-wb-media-el" controls preload="metadata" src="${src}"></audio>`;
+    return `<audio class="hm-wb-media-el" data-ml-media="${esc(item.id)}" controls preload="metadata" src="${src}"></audio>`;
   }
 
   function card(kind, slot) {
@@ -94,6 +160,12 @@ export function mountMediaLibrary(host, opts = {}) {
       <span>${item ? t.mediaReplace : t.mediaUpload}</span>
       <input type="file" accept="${accept}" data-ml-file data-kind="${kind}" data-slot="${slot}"${busy ? " disabled" : ""} aria-label="${esc(title)} — ${esc(item ? t.mediaReplace : t.mediaUpload)}">
     </label>`;
+    const seek = item && item.kind !== "photo" ? `<div class="hm-wb-library-actions hm-wb-library-seek" role="group" aria-label="${esc(t.mediaSeekBackFast)} / ${esc(t.mediaSeekForwardFast)}">
+        <button type="button" class="hm-wb-btn hm-wb-btn-secondary hm-wb-media-btn" data-ml-seek="-30" data-id="${esc(item.id)}">${esc(t.mediaSeekBackFast)}</button>
+        <button type="button" class="hm-wb-btn hm-wb-btn-secondary hm-wb-media-btn" data-ml-seek="-5" data-id="${esc(item.id)}">${esc(t.mediaSeekBackSlow)}</button>
+        <button type="button" class="hm-wb-btn hm-wb-btn-secondary hm-wb-media-btn" data-ml-seek="5" data-id="${esc(item.id)}">${esc(t.mediaSeekForwardSlow)}</button>
+        <button type="button" class="hm-wb-btn hm-wb-btn-secondary hm-wb-media-btn" data-ml-seek="30" data-id="${esc(item.id)}">${esc(t.mediaSeekForwardFast)}</button>
+      </div>` : "";
     const actions = item ? `<div class="hm-wb-library-actions">
         <button type="button" class="hm-wb-btn hm-wb-btn-secondary hm-wb-media-btn" data-ml-action="share" data-id="${esc(item.id)}">${t.mediaShare}</button>
         <button type="button" class="hm-wb-btn hm-wb-btn-secondary hm-wb-media-btn" data-ml-action="forward" data-id="${esc(item.id)}">${t.mediaForward}</button>
@@ -105,6 +177,7 @@ export function mountMediaLibrary(host, opts = {}) {
         <small>${esc(item ? (item.name || `${item.kind} ${item.slot}`) : t.mediaSlotEmpty)}</small>
       </div>
       ${item ? preview(item) : ""}
+      ${seek}
       <div class="hm-wb-library-actions">${picker}</div>
       ${busy ? `<p class="hm-wb-library-busy">${esc(t.mediaUploading)}</p>` : ""}
       ${actions}
@@ -154,6 +227,7 @@ export function mountMediaLibrary(host, opts = {}) {
       ${status}
       ${body}
     </div>`;
+    if (!state.loading && !state.error) restorePlayback();
   }
 
   async function parse(res) {
@@ -195,6 +269,8 @@ export function mountMediaLibrary(host, opts = {}) {
       const data = await parse(res);
       if (!alive) return;
       if (res.ok && data?.ok && data.item) {
+        const previous = state.items.get(key);
+        if (previous) { delete playback[playbackKey(previous)]; writePlayback(playback); }
         state.items.set(key, data.item);
         state.busy = null;
         state.status = t.mediaUploaded; state.statusError = false;
@@ -253,6 +329,8 @@ export function mountMediaLibrary(host, opts = {}) {
       state.busy = null;
       if (res.ok && data?.ok) {
         state.items.delete(`${item.kind}:${item.slot}`);
+        delete playback[playbackKey(item)];
+        writePlayback(playback);
         state.status = t.mediaDeleted; state.statusError = false;
         render();
       } else { state.status = errorText(res.status === 401 ? "auth" : (data?.error || "network")); state.statusError = true; render(); }
@@ -260,6 +338,12 @@ export function mountMediaLibrary(host, opts = {}) {
   }
 
   async function onClick(e) {
+    const seekBtn = e.target.closest?.("[data-ml-seek]");
+    if (seekBtn) {
+      const item = findItem(seekBtn.dataset.id);
+      if (item) seekItem(item, Number(seekBtn.dataset.mlSeek));
+      return;
+    }
     const btn = e.target.closest?.("[data-ml-action],[data-ml-signin],[data-ml-retry]");
     if (!btn) return;
     if (btn.hasAttribute("data-ml-signin")) {
@@ -287,16 +371,33 @@ export function mountMediaLibrary(host, opts = {}) {
     upload(kind, slot, file);
   }
 
+  function onMediaEvent(e) {
+    const el = e.target;
+    if (!el || !el.matches?.("audio[data-ml-media],video[data-ml-media]")) return;
+    const item = findItem(el.dataset.mlMedia);
+    if (!item) return;
+    if (e.type === "timeupdate") savePlaybackThrottled(item, el);
+    else savePlayback(item, el);
+  }
+  const onPageHide = () => flushPlayback();
+  const onVisibilityHidden = () => { if (document.visibilityState === "hidden") flushPlayback(); };
+  window.addEventListener("pagehide", onPageHide);
+  document.addEventListener("visibilitychange", onVisibilityHidden);
   root.addEventListener("click", onClick);
   root.addEventListener("change", onChange);
+  for (const type of ["timeupdate", "play", "pause", "seeked", "ended"]) root.addEventListener(type, onMediaEvent, true);
   render();
   load();
 
   return {
     destroy() {
+      flushPlayback();
       alive = false;
+      window.removeEventListener("pagehide", onPageHide);
+      document.removeEventListener("visibilitychange", onVisibilityHidden);
       root.removeEventListener("click", onClick);
       root.removeEventListener("change", onChange);
+      for (const type of ["timeupdate", "play", "pause", "seeked", "ended"]) root.removeEventListener(type, onMediaEvent, true);
       host.replaceChildren();
     },
   };

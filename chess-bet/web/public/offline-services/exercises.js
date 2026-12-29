@@ -13,6 +13,16 @@ const BACK_BACKGROUNDS = ["none", "chimes", "music", "ocean", "forest", "rain", 
 const AUDIO_KEY = "himeet.wellbeing.audio";
 const VIDEO_KEY = "himeet.wellbeing.video";
 const MAX_MEDIA_BYTES = 150 * 1024 * 1024;
+const PLAYBACK_KEY = "himeet.wellbeing.mediaPlayback.v1";
+function readPlayback() {
+  try {
+    const raw = JSON.parse(localStorage.getItem(PLAYBACK_KEY) || "{}");
+    return raw && typeof raw === "object" && !Array.isArray(raw) ? raw : {};
+  } catch { return {}; }
+}
+function writePlayback(store) {
+  try { localStorage.setItem(PLAYBACK_KEY, JSON.stringify(store)); } catch { /* нет хранилища */ }
+}
 
 const esc = (value) => String(value ?? "").replace(/[&<>"']/g, (ch) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[ch]));
 const prefersReducedMotion = () => typeof window !== "undefined" && !!window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
@@ -117,6 +127,61 @@ export function mountExercises(root, { t, kind, settings, onSettings, onSave, pl
   const video = Array.from({ length: MEDIA_SLOTS }, () => null);
   const audioState = Array.from({ length: MEDIA_SLOTS }, () => ({ volume: 1, muted: false }));
   const videoState = Array.from({ length: MEDIA_SLOTS }, () => ({ volume: 1, muted: false }));
+  const playback = readPlayback();
+  const playbackClock = new Map();
+  const playbackKey = (which, slot) => `${kind}:${which}:${slot}`;
+  function savePlayback(which, slot, el) {
+    if (!el) return;
+    const time = Number(el.currentTime);
+    if (!Number.isFinite(time)) return;
+    playback[playbackKey(which, slot)] = {
+      time: el.ended ? 0 : Math.max(0, time),
+      paused: !!el.paused,
+      updated: Date.now(),
+    };
+    writePlayback(playback);
+  }
+  function savePlaybackThrottled(which, slot, el) {
+    const now = Date.now();
+    const key = playbackKey(which, slot);
+    if (now - (playbackClock.get(key) || 0) < 900) return;
+    playbackClock.set(key, now);
+    savePlayback(which, slot, el);
+  }
+  function persistAllPlayers() {
+    for (let i = 0; i < MEDIA_SLOTS; i += 1) {
+      const a = mediaEl("audio", i);
+      if (a) savePlayback("audio", i, a);
+      const v = mediaEl("video", i);
+      if (v) savePlayback("video", i, v);
+    }
+  }
+  function restorePlayback(which, slot) {
+    const el = mediaEl(which, slot);
+    const saved = el ? playback[playbackKey(which, slot)] : null;
+    if (!el || !saved) return;
+    const savedTime = Math.max(0, Number(saved.time) || 0);
+    if (!(savedTime > 0) && !saved.paused) return;
+    const apply = () => {
+      try {
+        const d = Number(el.duration);
+        const max = Number.isFinite(d) && d > 0 ? Math.max(0, d - 0.25) : savedTime;
+        el.currentTime = Math.min(savedTime, max);
+      } catch { /* метаданные ещё не готовы */ }
+      if (saved.paused) { try { el.pause(); } catch { /* noop */ } }
+    };
+    if (el.readyState >= 1) apply();
+    else el.addEventListener("loadedmetadata", apply, { once: true });
+  }
+  function seekMedia(which, slot, delta) {
+    const el = mediaEl(which, slot);
+    if (!el) return;
+    const d = Number(el.duration);
+    let target = Math.max(0, (Number(el.currentTime) || 0) + Number(delta || 0));
+    if (Number.isFinite(d) && d > 0) target = Math.min(target, Math.max(0, d - 0.05));
+    try { el.currentTime = target; } catch { /* noop */ }
+    savePlayback(which, slot, el);
+  }
 
   function normalizeSlot(value) {
     const n = Number(value);
@@ -484,6 +549,12 @@ export function mountExercises(root, { t, kind, settings, onSettings, onSave, pl
     return `
       <div class="hm-wb-media-head"><h5>${esc(title)}</h5><span class="hm-wb-file-name">${esc(entry.record.name)}</span></div>
       ${playerHtml}
+      <div class="hm-wb-media-actions hm-wb-media-seek" role="group" aria-label="${esc(t.mediaSeekBackFast)} / ${esc(t.mediaSeekForwardFast)}">
+        <button type="button" class="hm-wb-link-btn hm-wb-media-btn" data-wb-media-seek="${which}" data-wb-slot="${slot}" data-delta="-30">${esc(t.mediaSeekBackFast)}</button>
+        <button type="button" class="hm-wb-link-btn hm-wb-media-btn" data-wb-media-seek="${which}" data-wb-slot="${slot}" data-delta="-5">${esc(t.mediaSeekBackSlow)}</button>
+        <button type="button" class="hm-wb-link-btn hm-wb-media-btn" data-wb-media-seek="${which}" data-wb-slot="${slot}" data-delta="5">${esc(t.mediaSeekForwardSlow)}</button>
+        <button type="button" class="hm-wb-link-btn hm-wb-media-btn" data-wb-media-seek="${which}" data-wb-slot="${slot}" data-delta="30">${esc(t.mediaSeekForwardFast)}</button>
+      </div>
       <div class="hm-wb-media-actions">
         <button type="button" class="hm-wb-link-btn hm-wb-media-btn" data-wb-media-play="${which}" data-wb-slot="${slot}">${esc(t.play)}</button>
         <button type="button" class="hm-wb-link-btn hm-wb-media-btn" data-wb-media-pause="${which}" data-wb-slot="${slot}">${esc(t.pause)}</button>
@@ -499,6 +570,18 @@ export function mountExercises(root, { t, kind, settings, onSettings, onSave, pl
   function bindMediaCard(which, slot) {
     const card = rootEl?.querySelector(`[data-wb-media-card="${which}-${slot}"]`);
     if (!card) return;
+    const media = mediaEl(which, slot);
+    if (media) {
+      const save = () => savePlayback(which, slot, media);
+      media.addEventListener("timeupdate", () => savePlaybackThrottled(which, slot, media));
+      media.addEventListener("play", save);
+      media.addEventListener("pause", save);
+      media.addEventListener("seeked", save);
+      media.addEventListener("ended", save);
+    }
+    card.querySelectorAll("[data-wb-media-seek]").forEach((btn) => {
+      btn.addEventListener("click", () => seekMedia(which, slot, Number(btn.dataset.delta)));
+    });
     card.querySelector("[data-wb-ex-upload]")?.addEventListener("change", (e) => {
       const file = e.target.files?.[0];
       if (file) handleUpload(which, slot, file);
@@ -516,6 +599,7 @@ export function mountExercises(root, { t, kind, settings, onSettings, onSave, pl
       if (!el) return;
       el.pause();
       try { el.currentTime = 0; } catch { /* noop */ }
+      savePlayback(which, slot, el);
     });
     card.querySelector("[data-wb-media-mute]")?.addEventListener("click", () => {
       const st = mediaState(which, slot);
@@ -538,6 +622,7 @@ export function mountExercises(root, { t, kind, settings, onSettings, onSave, pl
     card.innerHTML = mediaCardHtml(which, slot);
     bindMediaCard(which, slot);
     applyMediaState(which, slot);
+    restorePlayback(which, slot);
   }
   function renderMedia() {
     const host = rootEl?.querySelector("[data-wb-ex-media]");
@@ -620,6 +705,8 @@ export function mountExercises(root, { t, kind, settings, onSettings, onSave, pl
       const oldEl = mediaEl(which, slot);
       if (oldEl) { oldEl.pause(); oldEl.loop = false; }
       if (target[slot]?.url) URL.revokeObjectURL(target[slot].url);
+      delete playback[playbackKey(which, slot)];
+      writePlayback(playback);
       target[slot] = { record, url: URL.createObjectURL(record.blob) };
       const changed = ensureSelection(which);
       renderMediaCard(which, slot);
@@ -651,6 +738,8 @@ export function mountExercises(root, { t, kind, settings, onSettings, onSave, pl
     if (destroyed) return;
     if (target[slot]?.url) URL.revokeObjectURL(target[slot].url);
     target[slot] = null;
+    delete playback[playbackKey(which, slot)];
+    writePlayback(playback);
     if (which === "audio") audioState[slot] = { volume: 1, muted: false };
     else videoState[slot] = { volume: 1, muted: false };
     const changed = ensureSelection(which);
@@ -765,6 +854,11 @@ export function mountExercises(root, { t, kind, settings, onSettings, onSave, pl
     }
   }
 
+  const onPageHide = () => persistAllPlayers();
+  const onVisibilityHidden = () => { if (document.visibilityState === "hidden") persistAllPlayers(); };
+  window.addEventListener("pagehide", onPageHide);
+  document.addEventListener("visibilitychange", onVisibilityHidden);
+
   const shell = () => `
     <div class="hm-wb-exercise" data-wb-exercise="${kind}">
       <h3 class="hm-wb-title">${esc(t[def.titleKey])}</h3>
@@ -808,9 +902,12 @@ export function mountExercises(root, { t, kind, settings, onSettings, onSave, pl
         const spent = Math.round(spentMs(false));
         try { onSave?.({ kind, seconds: spent, completed: false }); } catch { /* noop */ }
       }
+      persistAllPlayers();
       destroyed = true;
       clearTimer();
       stopEyeAnimation();
+      window.removeEventListener("pagehide", onPageHide);
+      document.removeEventListener("visibilitychange", onVisibilityHidden);
       if (player) player.stop();
       for (let i = 0; i < MEDIA_SLOTS; i += 1) {
         const a = audioEl(i);

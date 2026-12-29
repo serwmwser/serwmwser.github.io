@@ -1,6 +1,6 @@
 // HiMeet сервис-воркер: офлайн-оболочка приложения (дневник, заметки, календарь, чаты, шахматы), установка и push-уведомления.
 // Страницы и статика кэшируются на устройстве; данные чатов и дневника хранит само приложение.
-const CACHE = "himeet-static-v5";
+const CACHE = "himeet-static-v6";
 const OLD_CACHE_PREFIXES = ["hm-offline-", "himeet-static-"];
 const BASE = new URL(self.registration.scope).pathname.replace(/\/$/, ""); // "" на himeet.online
 const CORE_PAGES = ["/", "/diary/", "/messages/", "/communities/", "/ads/", "/services/", "/dating/", "/play/", "/offline-games/", "/chess/", "/online-diary/", "/settings/"];
@@ -193,6 +193,8 @@ self.addEventListener("fetch", (event) => {
   const url = new URL(req.url);
   if (url.origin !== self.location.origin) return; // API и чужие домены не трогаем
   if (url.pathname.startsWith(BASE + "/api/") || url.pathname === BASE + "/session") return;
+  // APK и другие файлы для скачивания отдаём напрямую из сети: перехват service worker ломает загрузку в Chrome.
+  if (url.pathname.startsWith(BASE + "/downloads/") || /\.(?:apk|aab|zip|pdf)$/i.test(url.pathname)) return;
 
   if (req.mode === "navigate") {
     event.respondWith(networkFirstPage(event, req));

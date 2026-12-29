@@ -57,7 +57,22 @@ export default function DiaryFrame({ children }: { children: React.ReactNode }) 
     }),
   }));
   const pickedGroup = useRef<string | null>(null);
+  const firstPath = useRef(true);
   const [openGroup, setOpenGroup] = useState<string | null>(null);
+
+  useEffect(() => {
+    // Next прокручивает страницу к началу нового содержимого. На телефоне это уводит разделы
+    // Ежедневника (они над содержимым) за верх экрана — возвращаем взгляд к рамке Ежедневника.
+    if (firstPath.current) { firstPath.current = false; return; }
+    if (typeof window === "undefined" || !window.matchMedia("(max-width: 1023px)").matches) return;
+    window.scrollTo(0, 0);
+    const raf = window.requestAnimationFrame(() => window.scrollTo(0, 0));
+    const timer = window.setTimeout(() => window.scrollTo(0, 0), 120);
+    return () => {
+      window.cancelAnimationFrame(raf);
+      window.clearTimeout(timer);
+    };
+  }, [path]);
 
   useEffect(() => {
     // Подразделы открываются только кликом по разделу; при прямом заходе на страницу они закрыты.

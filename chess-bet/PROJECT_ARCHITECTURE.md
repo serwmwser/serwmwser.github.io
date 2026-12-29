@@ -3443,11 +3443,13 @@ VK_CLIENT_SECRET=...
 **Запрос пользователя:** после входа через Telegram звонок в приложении выдаёт «Нет доступа к микрофону / В браузере подключите микрофон»; нажатие на кошелёк (токены) больше не даёт выйти из профиля, поэтому нельзя выйти из Telegram-аккаунта и проверить вход через криптокошелёк. Нужно вернуть звонок, выход из профиля и вход через криптокошелёк.
 
 **Причины:**
+
 - В `mobile/native/android/AndroidManifest.xml` были только `INTERNET` и разрешения alarm-плагина. Capacitor `BridgeWebChromeClient.onPermissionRequest` не мог выдать WebView `getUserMedia`, потому что `RECORD_AUDIO`/`MODIFY_AUDIO_SETTINGS`/`CAMERA` не были объявлены, и запрос микрофона отклонялся до показа системного диалога.
 - В `Header.tsx` кастомная `detailsButton` заменила штатную кнопку thirdweb без `onClick`, поэтому нажатие на кошелёк ничего не открывало. `signOut()` в `lib/social.ts` не отключал кошелёк thirdweb, а `AutoLogin` после `AUTO_OFF` не разрешал повторный вход до закрытия вкладки.
 - `HmAuth.open` в Android-плагине разрешал только `https://*.thirdweb.com`, поэтому deep-link/metamask universal links из thirdweb не открывались. Дополнительно thirdweb открывает кошельки кликом по скрытому `<a target="_blank">`, а не через `window.open`.
 
 **Исправление:**
+
 - `mobile/native/android/AndroidManifest.xml`: добавлены `RECORD_AUDIO`, `MODIFY_AUDIO_SETTINGS`, `CAMERA` и необязательные `uses-feature` для микрофона/камеры — системный диалог разрешения теперь показывается, WebView получает микрофон для `getUserMedia` (аудио/видеозвонки).
 - `chess-bet/web/components/Header.tsx`: кнопка кошелька открывает штатное `useWalletDetailsModal()` thirdweb (`ru_RU`/`en_US`, тема, текущая сеть, `onDisconnect: () => social.signOut()`) с кнопкой «Выйти из профиля»/«Sign out» в футере. Выход доступен по нажатию на кошелёк/токены.
 - `chess-bet/web/lib/social.ts`: `signOut()` также вызывает `disconnect(wallet)` thirdweb, чтобы `autoConnect` не восстанавливал сессию.

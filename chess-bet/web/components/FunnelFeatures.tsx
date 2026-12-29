@@ -22,7 +22,7 @@ const EXTRA_LINKS = [
   { id: "android", icon: "📱", ru: "Android", en: "Android", href: ROUTES.android },
 ];
 
-const diaryEnabled = process.env.NEXT_PUBLIC_FEATURE_DIARY === "true";
+const diaryEnabled = true;
 
 /** Блок «Все разделы HiMeet» на странице приглашения: те же разделы, что в приложении (общий реестр навигации),
  *  поэтому страница не отличается от самого HiMeet. Каждая кнопка ведёт на настоящую страницу и открывается

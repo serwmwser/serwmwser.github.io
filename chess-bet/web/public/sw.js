@@ -1,9 +1,9 @@
 // HiMeet сервис-воркер: офлайн-оболочка приложения (дневник, заметки, календарь, чаты, шахматы), установка и push-уведомления.
 // Страницы и статика кэшируются на устройстве; данные чатов и дневника хранит само приложение.
-const CACHE = "himeet-static-v2";
+const CACHE = "himeet-static-v3";
 const OLD_CACHE_PREFIXES = ["hm-offline-", "himeet-static-"];
 const BASE = new URL(self.registration.scope).pathname.replace(/\/$/, ""); // "" на himeet.online
-const CORE_PAGES = ["/", "/diary/", "/messages/", "/play/", "/chess/", "/online-diary/", "/settings/"];
+const CORE_PAGES = ["/", "/diary/", "/messages/", "/communities/", "/ads/", "/services/", "/dating/", "/play/", "/chess/", "/online-diary/", "/settings/"];
 const GAME_ASSETS = [
   "/games/core/registry.js", "/games/core/storage.js", "/games/core/i18n.js",
   "/games/core/player.js", "/games/core/player.css",

@@ -1,5 +1,4 @@
 import type { Metadata } from "next";
-import { notFound } from "next/navigation";
 import DiaryClient from "./DiaryClient";
 import SiteNav from "@/components/SiteNav";
 
@@ -11,6 +10,5 @@ export const metadata: Metadata = {
 };
 
 export default function DiaryPage() {
-  if (process.env.NEXT_PUBLIC_FEATURE_DIARY !== "true") notFound();
   return <><SiteNav /><DiaryClient /></>;
 }

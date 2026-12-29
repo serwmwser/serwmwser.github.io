@@ -7,7 +7,7 @@
 - `public/games/core/` — оболочка: `registry.js`, `player.js`, `player.css`, `storage.js`, `i18n.js`.
 - `public/games/locales/` — тексты `en.json` (исходный язык, по умолчанию) и `ru.json` (русский перевод).
 - `public/games/<id>/` — игра: `game.js`, `style.css` (у крестиков-ноликов ещё `ai.js`).
-- `public/sw.js` — сервис-воркер, кэш `himeet-static-v2`.
+- `public/sw.js` — сервис-воркер, кэш `himeet-static-v3`.
 - `public/offline.html` — офлайн-заглушка для навигации.
 - `components/OfflineGames.tsx` — подключение оболочки в разделе «Играть» (`app/play/page.tsx`).
 

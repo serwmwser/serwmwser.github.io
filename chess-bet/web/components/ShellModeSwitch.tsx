@@ -16,7 +16,7 @@ export default function ShellModeSwitch() {
   const pathname = usePathname() || "/";
   const path = normPath(pathname);
   const router = useRouter();
-  const diaryEnabled = process.env.NEXT_PUBLIC_FEATURE_DIARY === "true";
+  const diaryEnabled = true;
   // Рамка Ежедневника теперь постоянная, поэтому активная кнопка определяется текущей страницей, а не сохранённым когда-то режимом
   const activeMode: ShellMode = path === normPath(ROUTES.diary) ? "diary" : "himeet";
   const [startMode, setStartMode] = useState<ShellMode>("himeet");

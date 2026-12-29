@@ -3248,3 +3248,24 @@ VK_CLIENT_SECRET=...
 - Живой сайт после деплоя: `https://himeet.online/sw.js` sha256 совпадает с `public/sw.js` (`d7ab0c9d…`), содержит `hm-offline-v3` и `networkFirstRsc`; `/diary/` — 200, 8 ссылок разделов; живой CSS содержит `grid-template-columns:repeat(2,minmax(0,1fr))` для `.hm-diary-sections`; живой Chromium 390×844 после гидратации: 8 разделов, `snowOverlay:false`, `overflowX:false`, последняя кнопка заканчивается на y=513, баннер cookie начинается с y=626.
 
 **Границы:** backend, API, БД, маршруты, авторизация и звонки не менялись; сервер обновлять не нужно. §13.100 не менялся. Реальный звонок между двумя устройствами с переходом в Ежедневник в облачном workspace не проверен (нет второго устройства и микрофона) — проверить на устройстве пользователя. Android-приложению для этих правок нужна пересборка APK с обновлённым `chess-bet/web/out`.
+
+### 13.125. Рамка Ежедневника и 8 разделов HiMeet постоянны; звонок не обрывается обновлением сайта — 29.12.2026
+
+**Запрос пользователя:** разделы HiMeet должны быть написаны под подписью «Личное пространство для планов, заметок и управления 12 сферами жизни» всегда; при нажатии на раздел он не должен пропадать из Ежедневника, HiMeet должен быть внутри Ежедневника; при идущем звонке переход в Ежедневник не должен обрывать связь.
+
+**Причины:**
+- Рамка `DiaryFrame` и `diaryEnabled` зависели от переменной сборки `NEXT_PUBLIC_FEATURE_DIARY`. В сборке без неё рамка не рендерилась, и разделы пропадали. Теперь флаг не может отключить рамку.
+- Сервис-воркер при обновлении делал `skipWaiting` + `clients.claim`, но клиент не перезагружал старую страницу под новым воркером: до следующего запуска браузер держал старый HTML/JS, поэтому у пользователя оставалась старая разметка без разделов. Если бы перезагрузка происходила автоматически, она обрывала бы активный звонок.
+- При переходе на другую страницу `CallWindow` сворачивает полное окно в плашку (это поведение оставлено), но сам звонок, WebRTC-сессия, микрофон, аудио и WebSocket `/call` живут в корневом layout и в модуле `lib/calls.ts`, поэтому связь не прекращается.
+
+**Исправление:**
+- `web/components/DiaryFrame.tsx`, `web/app/diary/page.tsx`, `web/lib/shellMode.ts`, `web/components/ShellModeSwitch.tsx`, `web/components/SiteNav.tsx`, `web/components/FunnelFeatures.tsx`, `web/lib/routeRegistry.ts`: рамка и пункт «Ежедневник» включены постоянно, без зависимости от `NEXT_PUBLIC_FEATURE_DIARY`; `diary` исключён из проверки флага в `isRouteAvailableInShell`. `SiteNav` больше не дублирует список разделов (его показывает рамка).
+- `web/lib/calls.ts`: функция `set()` выставляет `window.__hmCallActive = true` для статусов `calling|incoming|connecting|active`, сбрасывает в остальных.
+- `web/app/layout.tsx`: регистрация сервис-воркера вызывает `reg.update()` и слушает `controllerchange`; если `window.__hmCallActive`, перезагрузка откладывается (`window.__hmReloadAfterCall = true`), иначе страница один раз перезагружается, чтобы применить новую версию.
+- `web/components/CallWindow.tsx`: эффект по `c.status` после окончания звонка выполняет отложенную перезагрузку (`__hmReloadAfterCall`).
+- `web/public/sw.js`: кэш `himeet-static-v3` (старые `himeet-static-*` удаляются при активации), в `CORE_PAGES` добавлены все разделы HiMeet: `/`, `/diary/`, `/messages/`, `/communities/`, `/ads/`, `/services/`, `/dating/`, `/play/`, `/chess/`, `/online-diary/`, `/settings/`.
+- `web/public/games/README-games.md`: версия кэша обновлена до `himeet-static-v3`.
+
+**Проверки:** `npx tsc --noEmit` — exit 0; `node --check public/sw.js` — OK; production-сборка `GITHUB_PAGES=1 SKIP_TYPECHECK=1 NEXT_PUBLIC_FEATURE_DIARY=true … next build` — exit 0; в `out/index.html`, `out/diary/index.html`, `out/play/index.html` есть `hm-diary-frame`, `__hmCallActive`, `__hmReloadAfterCall`, в `out/sw.js` — `himeet-static-v3`; локальный Chromium 390×844 по локальной сборке: 8 ссылок разделов, после клика «Ежедневник» URL `/diary/`, метка документа (`__loadId`) та же, рамка и 8 разделов на месте, мок-сокет `/call` остаётся в состоянии `OPEN` (1), входящий звонок показан плашкой «Incoming call». Живой сайт до деплоя: на `/diary/` 8 разделов, `scrollWidth=390`, ссылки в 2 колонки y=281…513.
+
+**Границы:** backend, API, БД, маршруты, тарифы и логика звонков (WebRTC/медиа) не менялись; сервер обновлять не нужно. Не проверено: реальный звонок с двух устройств и микрофоном; поведение после нажатия «Принять» с переходом в Ежедневник; автообновление service worker на устройстве с уже установленным старым воркером (проверить после деплоя). Android-приложению нужна пересборка APK.

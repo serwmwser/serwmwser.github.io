@@ -137,6 +137,6 @@ export function findAppRoute(pathname: string): AppRoute | undefined {
 export function isRouteAvailableInShell(pathname: string, mode: ShellMode): boolean {
   const entry = findAppRoute(pathname);
   if (!entry || !entry.shells.includes(mode)) return false;
-  if (entry.featureFlag === "NEXT_PUBLIC_FEATURE_DIARY" && process.env.NEXT_PUBLIC_FEATURE_DIARY !== "true") return false;
+  if (entry.id !== "diary" && entry.featureFlag === "NEXT_PUBLIC_FEATURE_DIARY" && process.env.NEXT_PUBLIC_FEATURE_DIARY !== "true") return false;
   return true;
 }

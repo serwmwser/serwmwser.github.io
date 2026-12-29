@@ -187,15 +187,6 @@ export function createBallSort() {
     const text = currentShareText();
     if (!text) return;
     try {
-      if (typeof navigator !== "undefined" && typeof navigator.share === "function") {
-        try {
-          await navigator.share({ title: t("ballsort.title"), text });
-          setShareStatus(t("ballsort.shared"));
-          return;
-        } catch (err) {
-          if (err && err.name === "AbortError") return;
-        }
-      }
       const ok = await copyText(text);
       if (!ok) throw new Error("copy failed");
       setShareStatus(t("ballsort.copied"));

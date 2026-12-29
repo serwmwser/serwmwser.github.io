@@ -390,7 +390,7 @@
   "ballsort.sharePuzzleDaily": "Daily puzzle: {url}",
   "ballsort.sharePuzzleLevel": "Ball Sort: {url}",
   "ballsort.shared": "Shared",
-  "ballsort.copied": "Copied to clipboard",
+  "ballsort.copied": "Link copied",
   "ballsort.copyFailed": "Couldn't copy. Copy the text manually.",
   "ballsort.winTitleDaily": "Daily puzzle solved!",
   "ballsort.winTitleLevel": "Level {level} solved!",

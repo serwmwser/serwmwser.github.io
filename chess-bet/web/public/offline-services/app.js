@@ -1,10 +1,11 @@
-// Точка входа «Офлайн-сервисов»: вкладки «Дыхание», «Медитация», «Звуки», история сессий.
+// Точка входа «Офлайн-сервисов»: дыхание, медитация, звуки, зарядка для глаз, упражнения для спины и история сессий.
 import { audioSupported, setMasterVolume, createSoundPlayer } from "./audio.js";
 import { stringsFor } from "./i18n.js";
 import { loadSettings, saveSettings, loadHistory, addHistory, clearHistory } from "./storage.js";
 import { mountBreathing } from "./breathing.js";
 import { mountMeditation } from "./meditation.js";
 import { mountSounds } from "./sounds.js";
+import { mountExercises } from "./exercises.js";
 
 export function mountOfflineServices(host, { lang = "ru", initialTab = "breathing" } = {}) {
   const t = stringsFor(lang === "ru" ? "ru" : "en");
@@ -16,7 +17,7 @@ export function mountOfflineServices(host, { lang = "ru", initialTab = "breathin
     styleLink.dataset.hmwbCss = "1";
     document.head.appendChild(styleLink);
   }
-  const tabs = ["breathing", "meditation", "sounds"];
+  const tabs = ["breathing", "meditation", "sounds", "eyes", "back"];
   let activeTab = tabs.includes(initialTab) ? initialTab : "breathing";
   let module = null;
   let settings = loadSettings();
@@ -69,13 +70,13 @@ export function mountOfflineServices(host, { lang = "ru", initialTab = "breathin
       const main = document.createElement("div");
       main.className = "hm-wb-history-main";
       const title = document.createElement("strong");
-      title.textContent = row.label || (row.kind === "meditation" ? t.meditationTitle : t.breathingTitle);
+      title.textContent = row.label || (row.kind === "meditation" ? t.meditationTitle : row.kind === "eyes" ? t.eyeTitle : row.kind === "back" ? t.backTitle : t.breathingTitle);
       const meta = document.createElement("small");
       let when = "";
       try {
         when = new Date(row.at).toLocaleString(locale, { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" });
       } catch { when = new Date(row.at).toLocaleDateString(); }
-      const kind = row.kind === "meditation" ? t.tabs.meditation : t.tabs.breathing;
+      const kind = t.tabs[row.kind] || t.tabs.breathing;
       meta.textContent = `${when} · ${kind} · ${fmtDuration(row.seconds)} · ${row.completed ? t.completed : t.stoppedEarly}`;
       main.append(title, meta);
       const badge = document.createElement("span");
@@ -114,6 +115,8 @@ export function mountOfflineServices(host, { lang = "ru", initialTab = "breathin
       module = mountBreathing(content, { t, settings, onSettings, onSave });
     } else if (id === "meditation") {
       module = mountMeditation(content, { t, settings, onSettings, onSave, player });
+    } else if (id === "eyes" || id === "back") {
+      module = mountExercises(content, { t, kind: id, settings, onSettings, onSave });
     } else {
       module = mountSounds(content, {
         t,

@@ -19,8 +19,8 @@ export default function OfflineServicesClient({ mode = "all" }: { mode?: "all" |
           ? "Дыхательные практики 4–7–8, квадратное дыхание, 5–5, удлинённый выдох и спокойное дыхание. Работают без интернета, история сессий хранится на телефоне."
           : "Breathing practices: 4–7–8, box breathing, 5–5, extended exhale and calm breathing. They work offline and session history stays on your phone.")
         : (ru
-          ? "Дыхательные практики, медитации и релаксация, белый шум и звуки природы. Всё работает без интернета: звук создаётся на устройстве, история сессий хранится на телефоне."
-          : "Breathing practices, meditation and relaxation, white noise and nature sounds. Everything works offline: sound is generated on your device and session history stays on your phone.")}
+          ? "Дыхательные практики, медитации и релаксация, белый шум и звуки природы, зарядка для глаз и упражнения для спины. Всё работает без интернета: звук создаётся на устройстве, история сессий хранится на телефоне."
+          : "Breathing practices, meditation and relaxation, white noise and nature sounds, an eye workout and back exercises. Everything works offline: sound is generated on your device and session history stays on your phone.")}
     >
       <nav aria-label="Breadcrumb" className="text-xs opacity-70">
         <Link href="/" className="underline">HiMeet</Link> ›{" "}

@@ -8,7 +8,7 @@ type WellbeingModule = {
   mountOfflineServices?: (el: HTMLElement, opts?: { lang?: string; initialTab?: string }) => WellbeingApi;
 };
 
-/** Офлайн-сервисы: дыхание, медитация, белый шум и звуки природы. Модули в /offline-services, звук синтезируется на устройстве. */
+/** Офлайн-сервисы: дыхание, медитация, шум и звуки природы, зарядка для глаз и упражнения для спины. Модули в /offline-services, звук синтезируется на устройстве. */
 export default function OfflineServices({ lang = "en", initialTab }: { lang?: string; initialTab?: string }) {
   const hostRef = useRef<HTMLDivElement>(null);
   const apiRef = useRef<WellbeingApi | null>(null);

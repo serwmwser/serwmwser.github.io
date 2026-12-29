@@ -1,4 +1,4 @@
-/* Офлайн-сервисы HiMeet: дыхание, медитация, шум и звуки природы. Стили самодостаточны и работают без сети. */
+/* Офлайн-сервисы HiMeet: дыхание, медитация, шум и звуки природы, зарядка для глаз и упражнения для спины. Стили самодостаточны и работают без сети. */
 .hm-wb-app {
   --wb-bg: #F7F5F0;
   --wb-surface: #FFFFFF;
@@ -278,4 +278,60 @@
   .hm-wb-panel, .hm-wb-history { padding: 14px; }
   .hm-wb-patterns, .hm-wb-sound-grid { grid-template-columns: 1fr; }
   .hm-wb-field input[type="range"] { width: 120px; }
+}
+
+/* Зарядка для глаз и упражнения для спины */
+.hm-wb-ex-total { display: inline-flex; align-items: baseline; gap: 6px; color: var(--wb-muted); font-size: 0.95rem; }
+.hm-wb-ex-total strong { color: var(--wb-text); font-variant-numeric: tabular-nums; }
+.hm-wb-ex-stage { gap: 12px; min-height: 360px; }
+.hm-wb-ex-meta { display: grid; gap: 4px; justify-items: center; }
+.hm-wb-ex-meta span { color: var(--wb-muted); font-size: 0.85rem; font-variant-numeric: tabular-nums; }
+.hm-wb-ex-meta strong { font-size: 1.15rem; line-height: 1.3; }
+.hm-wb-ex-track {
+  position: relative;
+  width: min(68vw, 240px);
+  height: min(54vw, 190px);
+  border: 1px dashed var(--wb-border);
+  border-radius: 18px;
+  background: var(--wb-surface);
+  overflow: hidden;
+}
+.hm-wb-ex-track[hidden] { display: none; }
+.hm-wb-ex-dot {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 30px;
+  height: 30px;
+  margin: -15px 0 0 -15px;
+  border-radius: 50%;
+  background: var(--wb-blue);
+  box-shadow: 0 0 0 7px rgba(59, 111, 216, 0.13);
+  transition: left 120ms linear, top 120ms linear, transform 150ms ease, opacity 180ms ease;
+  will-change: left, top, transform;
+}
+.hm-wb-ex-now { display: grid; gap: 2px; justify-items: center; }
+.hm-wb-ex-now span { color: var(--wb-muted); font-size: 0.82rem; }
+.hm-wb-ex-now strong { font-size: 1.6rem; line-height: 1.1; font-variant-numeric: tabular-nums; }
+.hm-wb-ex-cue { margin: 0; max-width: 42ch; line-height: 1.5; min-height: 3em; }
+.hm-wb-actions .hm-wb-secondary { background: var(--wb-bg); color: var(--wb-text); border: 1px solid var(--wb-border); }
+.hm-wb-actions .hm-wb-secondary:hover { background: var(--wb-soft); }
+.hm-wb-routine {
+  border: 1px solid var(--wb-border);
+  border-radius: 12px;
+  padding: 8px 14px;
+  background: var(--wb-bg);
+}
+.hm-wb-routine summary {
+  display: flex;
+  align-items: center;
+  min-height: 44px;
+  cursor: pointer;
+  font-weight: 600;
+}
+.hm-wb-routine ol { margin: 0 0 8px; padding-left: 22px; display: grid; gap: 6px; }
+.hm-wb-routine li { line-height: 1.35; }
+.hm-wb-routine li small { display: block; color: var(--wb-muted); font-size: 0.82rem; }
+@media (prefers-reduced-motion: reduce) {
+  .hm-wb-ex-dot { transition-duration: 0ms !important; }
 }

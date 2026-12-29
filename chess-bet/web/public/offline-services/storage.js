@@ -43,12 +43,14 @@ export function loadHistory() {
   return Array.isArray(rows) ? rows.filter((row) => row && typeof row === "object").slice(0, MAX_HISTORY) : [];
 }
 
+const HISTORY_KINDS = new Set(["breathing", "meditation", "eyes", "back"]);
+
 export function addHistory(entry) {
   const rows = loadHistory();
   const row = {
     id: `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 7)}`,
     at: Date.now(),
-    kind: entry.kind === "meditation" ? "meditation" : "breathing",
+    kind: HISTORY_KINDS.has(entry.kind) ? entry.kind : "breathing",
     label: String(entry.label || "").slice(0, 120),
     seconds: Math.max(0, Math.round(Number(entry.seconds) || 0)),
     completed: Boolean(entry.completed),

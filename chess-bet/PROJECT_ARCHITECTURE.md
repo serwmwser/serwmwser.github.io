@@ -3437,3 +3437,27 @@ VK_CLIENT_SECRET=...
 - Не проверено: реальный вход через Telegram, Google и криптокошелёк в установленном APK 1.0.1258 на телефоне (проверяет пользователь).
 
 **Границы:** БД, платежи, звонки (WebRTC) и публичный веб-вход не менялись; сайт для обычного браузера использует прежний popup-вход.
+
+### 13.134. Звонки (микрофон), выход из профиля и вход через криптокошелёк в Android-приложении — 29.12.2026
+
+**Запрос пользователя:** после входа через Telegram звонок в приложении выдаёт «Нет доступа к микрофону / В браузере подключите микрофон»; нажатие на кошелёк (токены) больше не даёт выйти из профиля, поэтому нельзя выйти из Telegram-аккаунта и проверить вход через криптокошелёк. Нужно вернуть звонок, выход из профиля и вход через криптокошелёк.
+
+**Причины:**
+- В `mobile/native/android/AndroidManifest.xml` были только `INTERNET` и разрешения alarm-плагина. Capacitor `BridgeWebChromeClient.onPermissionRequest` не мог выдать WebView `getUserMedia`, потому что `RECORD_AUDIO`/`MODIFY_AUDIO_SETTINGS`/`CAMERA` не были объявлены, и запрос микрофона отклонялся до показа системного диалога.
+- В `Header.tsx` кастомная `detailsButton` заменила штатную кнопку thirdweb без `onClick`, поэтому нажатие на кошелёк ничего не открывало. `signOut()` в `lib/social.ts` не отключал кошелёк thirdweb, а `AutoLogin` после `AUTO_OFF` не разрешал повторный вход до закрытия вкладки.
+- `HmAuth.open` в Android-плагине разрешал только `https://*.thirdweb.com`, поэтому deep-link/metamask universal links из thirdweb не открывались. Дополнительно thirdweb открывает кошельки кликом по скрытому `<a target="_blank">`, а не через `window.open`.
+
+**Исправление:**
+- `mobile/native/android/AndroidManifest.xml`: добавлены `RECORD_AUDIO`, `MODIFY_AUDIO_SETTINGS`, `CAMERA` и необязательные `uses-feature` для микрофона/камеры — системный диалог разрешения теперь показывается, WebView получает микрофон для `getUserMedia` (аудио/видеозвонки).
+- `chess-bet/web/components/Header.tsx`: кнопка кошелька открывает штатное `useWalletDetailsModal()` thirdweb (`ru_RU`/`en_US`, тема, текущая сеть, `onDisconnect: () => social.signOut()`) с кнопкой «Выйти из профиля»/«Sign out» в футере. Выход доступен по нажатию на кошелёк/токены.
+- `chess-bet/web/lib/social.ts`: `signOut()` также вызывает `disconnect(wallet)` thirdweb, чтобы `autoConnect` не восстанавливал сессию.
+- `chess-bet/web/components/AutoLogin.tsx`: после явного отключения и нового подключения кошелька флаг `AUTO_OFF` и попытка авто-входа сбрасываются — можно снова войти (Telegram/Google/криптокошелёк).
+- `chess-bet/web/lib/nativeAuth.ts`: добавлены `WALLET_HOST_RE`, `isWalletLaunchUrl`, `openInSystem` и capture-перехват кликов по `<a>`; ссылки входа thirdweb и известные кошельки (MetaMask, Coinbase, Trust, WalletConnect, OKX, Bitget, Phantom, Rainbow, Exodus и др.) открываются через нативный `HmAuth.open` в системном браузере/приложении кошелька.
+- `mobile/native/android/HmAuthPlugin.java`: `open` разрешает `https://thirdweb.com/*`, `https://*.thirdweb.com`, известные wallet universal-link домены и custom-схемы кошельков (`metamask:`, `wc:`, `trust:`, `coinbase:`, `okx:`, `phantom:` и др.).
+- Сервер: продовый `https://api.himeet.online/session` теперь отвечает 200 и на `Origin: https://localhost` (CORS `access-control-allow-origin: https://localhost`); VPS обновлён, дополнительных действий не требуется.
+
+**Проверки (коммит `1cadadd`, GitHub Pages run `52512986264` — success):**
+- `npx tsc --noEmit` — exit 0; в CI прошли typecheck, build, сборка/подпись APK, deploy.
+- Живой манифест `https://himeet.online/downloads/himeet.json`: `build: 1cadadd78d53…-1259`, `versionCode: 1259`, `versionName: 1.0.1259`, `size: 13733238`, `sha256: 65acbfdc824c276102778fa292100b8f404c9340ec8600672bf394d132d5925a`; скачанный APK совпал по sha256.
+- В APK: `aapt2 dump permissions` содержит `RECORD_AUDIO`, `MODIFY_AUDIO_SETTINGS`, `CAMERA`; подпись `CN=HiMeet`, SHA-256 `06a5d555…c7ab` (та же); в `classes.dex` есть `HmAuthPlugin` и wallet-домены; в веб-чанке `37254-…js` присутствует модальное окно с `onDisconnect` и кнопкой «Выйти из профиля»; `https://himeet.online/auth-callback/` — HTTP 200.
+- Не проверено: реальный звонок с микрофоном, выход из Telegram-профиля и вход через криптокошелёк в установленном APK 1.0.1259 на телефоне (проверяет пользователь). Для проверки установить 1.0.1259 поверх старой версии, не удаляя приложение.

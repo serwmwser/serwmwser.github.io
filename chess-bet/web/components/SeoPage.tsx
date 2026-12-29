@@ -1,6 +1,7 @@
 "use client";
 import Link from "next/link";
 import PageShell from "./PageShell";
+import ApkDownloadLink from "./ApkDownloadLink";
 import SectionDescription from "./SectionDescription";
 import { ROUTES } from "@/lib/urls";
 
@@ -39,7 +40,10 @@ const RU_READY = new Set(["/online-diary/", "/sell-digital-goods/"]);
 /** HiMeet SEO page: общий вид посадочных страниц (заголовок, блоки, возможности, вопросы-ответы, кнопка) */
 export default function SeoPage({ c, altHref, altLabel }: { c: SeoText; altHref?: string; altLabel?: string }) {
   const internalCta = c.ctaHref.startsWith("/") && !/\.[a-z0-9]+$/i.test(c.ctaHref.split(/[?#]/)[0]);
-  const cta = internalCta
+  const isApk = /\.apk(?:$|[?#])/i.test(c.ctaHref);
+  const cta = isApk
+    ? <ApkDownloadLink href={c.ctaHref} className="btn btn-primary w-full justify-center text-center">{c.cta}</ApkDownloadLink>
+    : internalCta
     ? <Link href={c.ctaHref} prefetch={false} className="btn btn-primary w-full justify-center text-center">{c.cta}</Link>
     : <a href={c.ctaHref} className="btn btn-primary w-full justify-center text-center">{c.cta}</a>;
   return (

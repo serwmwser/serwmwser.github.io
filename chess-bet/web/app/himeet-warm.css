@@ -1088,3 +1088,17 @@ body h1, body h2, body h3, body .hm-brand, body .diary-title {
   .hm-diary-frame .diary-subnav-link { min-height: 44px; gap: 6px; padding: 6px 8px; font-size: 12.5px; line-height: 1.15; border-radius: 10px; }
   .hm-diary-frame .diary-subnav-icon { width: 18px; font-size: 13px; }
 }
+
+/* On phones the header must not create a containing block for the fixed language menu. */
+@media (max-width: 760px) {
+  :root:not(.dark) .hm-header {
+    background: rgba(255, 255, 255, .97);
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+  }
+  .dark .hm-header {
+    background: rgba(18, 14, 31, .97);
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+  }
+}

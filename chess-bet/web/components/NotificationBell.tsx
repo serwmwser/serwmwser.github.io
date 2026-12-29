@@ -1,6 +1,7 @@
 "use client";
 import { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
+import ApkDownloadLink from "./ApkDownloadLink";
 import { useApp } from "@/lib/ctx";
 import { DM_SYNC_EVENT, dmList, type DmChat } from "@/lib/dm";
 import { callUser, callsInProgress, getMissedCalls, markMissedCallSeen, useCallState, type MissedCall } from "@/lib/calls";
@@ -17,7 +18,7 @@ type ApkManifest = { build?: string; versionName?: string; url?: string };
 type ApkUpdate = { build: string; versionName: string; url: string };
 
 const APK_MANIFEST_URL = "https://himeet.online/downloads/himeet.json";
-const APK_DOWNLOAD_URL = "https://himeet.online/downloads/himeet.apk";
+const APK_DOWNLOAD_PAGE = "https://himeet.online/download/";
 const APK_UPDATE_KEY = "hm-apk-update";
 const APP_BUILD = process.env.NEXT_PUBLIC_APP_BUILD || "";
 
@@ -125,7 +126,7 @@ export default function NotificationBell({ token }: { token: string }) {
         const next: ApkUpdate = {
           build: data.build,
           versionName: typeof data.versionName === "string" ? data.versionName : "",
-          url: typeof data.url === "string" && data.url.startsWith("https://himeet.online/") ? data.url : APK_DOWNLOAD_URL,
+          url: APK_DOWNLOAD_PAGE,
         };
         setApkUpdate(next);
         saveApkUpdate(next);
@@ -235,9 +236,9 @@ export default function NotificationBell({ token }: { token: string }) {
                 <span className="hm-notif-copy">
                   <b>{ru ? "Доступно обновление приложения" : "App update available"}</b>
                   <small>{apkUpdate.versionName ? (ru ? `Версия ${apkUpdate.versionName} — скачайте и установите поверх старой` : `Version ${apkUpdate.versionName} — download and install over the old version`) : (ru ? "Скачайте новую версию и установите поверх старой" : "Download the new version and install it over the old one")}</small>
-                  <a className="hm-notif-apk-link" href={apkUpdate.url} target="_system" rel="noopener noreferrer">{apkUpdate.url.replace(/^https?:\/\//, "")}</a>
+                  <ApkDownloadLink className="hm-notif-apk-link" href={APK_DOWNLOAD_PAGE} target="_system" rel="noopener noreferrer">{APK_DOWNLOAD_PAGE.replace(/^https?:\/\//, "")}</ApkDownloadLink>
                 </span>
-                <a className="hm-notif-action" href={apkUpdate.url} target="_system" rel="noopener noreferrer">{ru ? "Скачать" : "Download"}</a>
+                <ApkDownloadLink className="hm-notif-action" href={APK_DOWNLOAD_PAGE} target="_system" rel="noopener noreferrer">{ru ? "Скачать" : "Download"}</ApkDownloadLink>
               </div>
             )}
 

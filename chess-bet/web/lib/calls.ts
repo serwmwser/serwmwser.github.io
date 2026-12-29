@@ -3,6 +3,7 @@
 // Сервер: server/src/calls.ts. Окно звонка: components/CallWindow.tsx, кнопка: components/CallButton.tsx.
 import { useSyncExternalStore } from "react";
 import { API_URL, WS_URL } from "./config";
+import { nativeCallAudio } from "./nativeAuth";
 
 export const CALL_URL = WS_URL.replace(/\/ws$/, "/call");
 
@@ -206,6 +207,10 @@ function startQuality() {
 }
 
 function cleanup() {
+  if (state.status === "calling" || state.status === "incoming" || state.status === "connecting" || state.status === "active") {
+    const native = nativeCallAudio({ reset: true });
+    if (native) void native.catch(() => {});
+  }
   stopQuality();
   stopRing();
   clearResumePending();
@@ -359,6 +364,11 @@ async function trySink(target: SinkTarget, on: boolean): Promise<boolean> {
   }
   return false;
 }
+/** Apply the current speaker/volume through the Android plugin when it is available. */
+function syncNativeAudio(options: { speaker?: boolean; volume?: number }) {
+  const native = nativeCallAudio(options);
+  if (native) void native.catch(() => {});
+}
 function applyVolume() {
   const v = Math.max(0.05, Math.min(1, state.volume));
   if (remoteGain) {
@@ -443,6 +453,9 @@ function makePc(id: string) {
       if (connTimer) { clearTimeout(connTimer); connTimer = null; }
       if (iceRestartTimer) { clearTimeout(iceRestartTimer); iceRestartTimer = null; }
       set({ status: "active" });
+      syncNativeAudio({ speaker: speakerOn, volume: state.volume });
+      // The WebRTC audio route can settle slightly after the connection becomes active.
+      setTimeout(() => { if (state.status === "active") syncNativeAudio({ speaker: speakerOn, volume: state.volume }); }, 350);
       iceRestartAttempts = 0;
       resuming = false;
       if (discTimer) { clearTimeout(discTimer); discTimer = null; }
@@ -806,6 +819,7 @@ export function setCallVolume(value: number) {
   const volume = Math.max(0.05, Math.min(1, Number(value) || 0.05));
   set({ volume });
   applyVolume();
+  if (state.status === "active" || state.status === "connecting") syncNativeAudio({ volume });
 }
 
 /** Идёт ли сейчас звонок или входящий вызов: перезагрузка страницы оборвёт связь */
@@ -826,6 +840,15 @@ export function canSwitchCallSpeaker(): boolean {
 /** Громкая связь (on = true) или разговорный динамик. false — браузер не умеет переключать вывод или переключение не удалось */
 export async function setCallSpeaker(on: boolean): Promise<boolean> {
   if (on === speakerOn) return true;
+  const native = nativeCallAudio({ speaker: on });
+  if (native) {
+    try {
+      await native;
+      speakerOn = on;
+      set({ speaker: on });
+      return true;
+    } catch { /* old APK without the plugin method: try the browser route below */ }
+  }
   const target = sinkTarget();
   if (target && typeof target.setSinkId === "function") {
     if (!(await trySink(target, on))) return false;

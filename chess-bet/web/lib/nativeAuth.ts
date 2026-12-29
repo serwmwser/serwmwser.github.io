@@ -8,6 +8,7 @@ export const NATIVE_AUTH_SCHEME = "online.himeet.app://auth";
 
 interface HmAuthPlugin {
   open(options: { url: string }): Promise<void>;
+  setCallAudio(options: { speaker?: boolean; volume?: number; reset?: boolean }): Promise<void>;
 }
 const HmAuth = registerPlugin<HmAuthPlugin>("HmAuth");
 
@@ -16,6 +17,16 @@ export function isNativeApp(): boolean {
     return typeof window !== "undefined" && Capacitor.isNativePlatform();
   } catch {
     return false;
+  }
+}
+
+/** Native call audio route and stream volume; null outside the Android app. */
+export function nativeCallAudio(options: { speaker?: boolean; volume?: number; reset?: boolean }): Promise<void> | null {
+  if (!isNativeApp()) return null;
+  try {
+    return HmAuth.setCallAudio(options);
+  } catch {
+    return null;
   }
 }
 

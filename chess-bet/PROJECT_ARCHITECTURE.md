@@ -3402,4 +3402,8 @@ VK_CLIENT_SECRET=...
 - `autoConnect` timeout 5000 мс может быть мал при холодном старте на медленном телефоне.
 - Кастомная `detailsButton` в `Header.tsx` не имеет `onClick`, поэтому нажатие на адрес кошелька может ничего не делать.
 
-**Проверки:** откат проверен через `git diff cc0f089`; `node --check mobile/scripts/apply-native-overrides.mjs` — OK; CI-сборка и живой APK проверяются после push.
+**Проверки (коммит `b214451`, GitHub Pages run `52502816621` — success):**
+- `git diff cc0f089 -- mobile/capacitor.config.ts chess-bet/web/components/Header.tsx chess-bet/web/lib/ctx.tsx` — пусто (файлы совпадают с прежним рабочим состоянием); `node --check mobile/scripts/apply-native-overrides.mjs` — OK; `npx tsc --noEmit` — exit 0.
+- Живой манифест `https://himeet.online/downloads/himeet.json`: `build: b214451e7cfc…-1257`, `versionCode: 1257`, `versionName: 1.0.1257`, `size: 13708476`, `sha256: b8d14a5a4719447209336c4a431778271e85e39ab60490aa0e61b3de030c234f`; скачанный APK совпал по sha256.
+- В APK: `versionCode 1257`, подпись v2+v3 verified; `assets/capacitor.config.json` без `server.hostname/androidScheme`; в `AndroidManifest.xml` нет deep-link `online.himeet.app://auth`; в веб-чанках нет `nativeAuth`/`HmAuth`/`installNativeAuthBridge`; `inAppWallet` снова с `options:["email","google","apple","telegram","passkey"]`; `mipmap/ic_launcher*` на месте (`res/BW.xml`).
+- Не проверено: вход в установленном APK на реальном телефоне (нужна установка 1.0.1257 поверх 1.0.1256); фактический `ALLOWED_ORIGINS` на VPS (SSH недоступен).

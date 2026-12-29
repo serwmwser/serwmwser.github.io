@@ -5,7 +5,7 @@ import { usePathname } from "next/navigation";
 import { useApp } from "@/lib/ctx";
 import { AUTO_OFF, SESSION_EVENT, useSocial } from "@/lib/social";
 import {
-  acceptCall, callError, callsInProgress, callUser, canSwitchCallSpeaker, clearCallError, declineCall, fmtSecs,
+  acceptCall, callError, callsInProgress, callUser, clearCallError, declineCall, fmtSecs,
   getMissedCalls, markMissedCallSeen, hangup, setCallVolume, setCallSpeaker, startCalls,
   stopCalls, toggleCam, toggleMute, useCallState, getCallState, type MissedCall
 } from "@/lib/calls";
@@ -49,8 +49,23 @@ function Svg({ d }: { d: string }) {
 }
 const ICON_FULL = "M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5";       // четыре уголка наружу: на весь экран
 const ICON_SHRINK = "M9 4v5H4M15 4v5h5M9 20v-5H4M15 20v-5h5";     // уголки внутрь: уменьшить
-const ICON_MINIMIZE = "M5 12h14";                                  // чёрточка: свернуть в маленькую плашку
+const ICON_MINIMIZE = "m6 9 6 6 6-6";                              // стрелка вниз: свернуть в маленькую плашку
 const ICON_RESTORE = "M14 4h6v6M10 20H4v-6M20 4l-7 7M4 20l7-7";   // стрелки по диагонали: развернуть
+
+type CallIconName = "speaker" | "speakerOff" | "mic" | "micOff" | "video" | "videoOff" | "message" | "phone" | "phoneOff";
+
+function CallIcon({ name, size = 26 }: { name: CallIconName; size?: number }) {
+  const p = { width: size, height: size, viewBox: "0 0 24 24", fill: "none", stroke: "currentColor", strokeWidth: 2, strokeLinecap: "round" as const, strokeLinejoin: "round" as const, "aria-hidden": true };
+  if (name === "speaker") return <svg {...p}><path d="M11 5 6 9H2v6h4l5 4V5Z" /><path d="M15.5 8.5a5 5 0 0 1 0 7" /><path d="M18.5 5.5a9 9 0 0 1 0 13" /></svg>;
+  if (name === "speakerOff") return <svg {...p}><path d="M11 5 6 9H2v6h4l5 4V5Z" /><path d="m16 9 5 5" /><path d="m21 9-5 5" /></svg>;
+  if (name === "mic") return <svg {...p}><path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z" /><path d="M19 10v2a7 7 0 0 1-14 0v-2" /><path d="M12 19v3" /></svg>;
+  if (name === "micOff") return <svg {...p}><path d="M9 9v3a3 3 0 0 0 5.12 2.12" /><path d="M15 9.34V5a3 3 0 0 0-5.94-.6" /><path d="M17 16.95A7 7 0 0 1 5 12v-2" /><path d="M12 19v3" /><path d="m3 3 18 18" /></svg>;
+  if (name === "video") return <svg {...p}><rect x="2" y="6" width="14" height="12" rx="2" /><path d="m16 10 6-3v10l-6-3" /></svg>;
+  if (name === "videoOff") return <svg {...p}><rect x="2" y="6" width="14" height="12" rx="2" /><path d="m16 10 6-3v10l-6-3" /><path d="m3 3 18 18" /></svg>;
+  if (name === "message") return <svg {...p}><path d="M21 15a2 2 0 0 1-2 2H8l-5 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z" /></svg>;
+  if (name === "phone") return <svg {...p}><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.8 19.8 0 0 1-8.63-3.07 19.8 19.8 0 0 1-6-6A19.8 19.8 0 0 1 2.12 4.18 2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72c.12.96.36 1.9.7 2.81a2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45c.91.34 1.85.58 2.81.7A2 2 0 0 1 22 16.92z" /></svg>;
+  return <svg {...p}><path d="M10.68 13.31a16 16 0 0 0 3.41 2.6l1.27-1.27a1 1 0 0 1 1-.24 12.8 12.8 0 0 0 3.12.5 1 1 0 0 1 1 1V19a1 1 0 0 1-1 1A17 17 0 0 1 2 5a1 1 0 0 1 1-1h3.1a1 1 0 0 1 1 1 12.8 12.8 0 0 0 .5 3.12 1 1 0 0 1-.24 1l-1.27 1.27z" /><path d="m2 2 20 20" /></svg>;
+}
 
 function BarBtn({ onClick, label, dark = false, showText = false, children }: {
   onClick: () => void; label: string; dark?: boolean; showText?: boolean; children: React.ReactNode;
@@ -61,8 +76,9 @@ function BarBtn({ onClick, label, dark = false, showText = false, children }: {
       onClick={onClick}
       title={label}
       aria-label={label}
-      className={"flex h-11 shrink-0 items-center justify-center gap-2 rounded-2xl border border-white/10 px-3 text-sm font-semibold shadow-sm transition duration-200 active:scale-95 " +
-        (dark ? "bg-white/20 text-white hover:bg-white/30" : "bg-gray-100 text-gray-800 hover:bg-gray-200 dark:bg-gray-800 dark:text-white dark:hover:bg-gray-700")}
+      className={"flex h-11 shrink-0 items-center justify-center gap-2 rounded-full border text-sm font-semibold shadow-sm transition duration-200 active:scale-95 " +
+        (showText ? "px-4 " : "w-11 px-0 ") +
+        (dark ? "border-white/15 bg-white/15 text-white hover:bg-white/25" : "border-gray-200 bg-gray-100 text-gray-800 hover:bg-gray-200 dark:border-white/10 dark:bg-white/10 dark:text-white dark:hover:bg-white/20")}
     >
       {children}
       {showText && <span>{label}</span>}
@@ -73,15 +89,15 @@ function BarBtn({ onClick, label, dark = false, showText = false, children }: {
 function CtrlButton({ onClick, label, icon, tone = "dark", pressed }: {
   onClick: () => void;
   label: string;
-  icon: string;
+  icon: React.ReactNode;
   tone?: "dark" | "blue" | "red" | "green";
   pressed?: boolean;
 }) {
   const tones = {
-    dark: "border-white/10 bg-white/10 text-white hover:bg-white/15",
-    blue: "border-sky-300/40 bg-sky-600 text-white shadow-lg shadow-sky-950/30",
-    red: "border-red-300/40 bg-gradient-to-br from-red-500 to-rose-700 text-white shadow-lg shadow-red-950/40",
-    green: "border-emerald-300/40 bg-gradient-to-br from-emerald-500 to-green-700 text-white shadow-lg shadow-emerald-950/40",
+    dark: "border-white/15 bg-white/15 text-white hover:bg-white/25",
+    blue: "border-sky-300/40 bg-sky-600 text-white shadow-lg shadow-sky-950/30 hover:bg-sky-500",
+    red: "border-red-300/40 bg-gradient-to-br from-red-500 to-rose-700 text-white shadow-lg shadow-red-950/40 hover:from-red-500 hover:to-rose-600",
+    green: "border-emerald-300/40 bg-gradient-to-br from-emerald-500 to-green-700 text-white shadow-lg shadow-emerald-950/40 hover:from-emerald-500 hover:to-green-600",
   } as const;
   return (
     <button
@@ -90,10 +106,12 @@ function CtrlButton({ onClick, label, icon, tone = "dark", pressed }: {
       aria-label={label}
       aria-pressed={pressed}
       title={label}
-      className={"hm-call-btn flex min-h-[68px] min-w-0 flex-col items-center justify-center gap-1 rounded-2xl border px-2 py-2 text-xs font-semibold transition active:scale-95 " + tones[tone]}
+      className="hm-call-round flex min-w-0 flex-col items-center gap-1.5 text-center transition active:scale-95"
     >
-      <span className="hm-call-ico text-2xl leading-none" aria-hidden="true">{icon}</span>
-      <span className="max-w-full truncate">{label}</span>
+      <span className={"hm-call-round-circle grid h-14 w-14 place-items-center rounded-full border shadow-lg transition sm:h-16 sm:w-16 " + tones[tone]} aria-hidden="true">
+        {icon}
+      </span>
+      <span className="hm-call-round-label max-w-full text-xs font-semibold leading-tight text-white/90">{label}</span>
     </button>
   );
 }
@@ -363,9 +381,7 @@ export default function CallWindow() {
     goTo(`${BASE}/messages/?with=${encodeURIComponent(c.peer.name)}`);
   };
 
-  // кнопку «Громкая связь» показываем только там, где браузер действительно умеет переключать вывод
-  const canSpeaker = active && canSwitchCallSpeaker();
-
+  // Кнопка «Громкая связь» видна всегда; если браузер не умеет переключать вывод, onSpeaker покажет подсказку.
   const onSpeaker = async () => {
     const ok = await setCallSpeaker(!c.speaker);
     if (!ok) toast(ru ? "Этот браузер не умеет переключать на разговорный динамик — звук остаётся в громкой связи" : "This browser cannot switch to the earpiece — sound stays on the loudspeaker", "info");
@@ -383,10 +399,12 @@ export default function CallWindow() {
             <div className="max-w-28 truncate text-sm font-semibold">@{c.peer.name}</div>
             <div className="text-xs text-emerald-600">{statusText}</div>
           </div>
-          <BarBtn onClick={() => setCallCollapsed(false)} label={ru ? "Развернуть" : "Expand"}>
+          <BarBtn onClick={() => setCallCollapsed(false)} label={ru ? "Развернуть окно" : "Expand window"}>
             <Svg d={ICON_RESTORE} />
           </BarBtn>
-          <button type="button" className="rounded-xl bg-red-600 px-3 py-2 text-white" onClick={hangup} aria-label={ru ? "Завершить звонок" : "End call"}>✕</button>
+          <button type="button" className="grid h-11 w-11 shrink-0 place-items-center rounded-full bg-red-600 text-white shadow-lg shadow-red-950/30 transition hover:bg-red-500 active:scale-95" onClick={hangup} aria-label={ru ? "Завершить звонок" : "End call"} title={ru ? "Завершить звонок" : "End call"}>
+            <CallIcon name="phoneOff" size={22} />
+          </button>
         </div>
       </div>
     );
@@ -435,8 +453,8 @@ export default function CallWindow() {
         <button
           type="button"
           onClick={() => setCallCollapsed(true)}
-          aria-label={ru ? "Свернуть в плашку" : "Minimize to a chip"}
-          title={ru ? "Свернуть в плашку" : "Minimize to a chip"}
+          aria-label={ru ? "Свернуть окно" : "Minimize window"}
+          title={ru ? "Свернуть окно" : "Minimize window"}
           className="grid h-11 w-11 shrink-0 place-items-center rounded-full border border-white/15 bg-white/10 text-white backdrop-blur transition hover:bg-white/20 active:scale-95"
         >
           <Svg d={ICON_MINIMIZE} />
@@ -459,7 +477,7 @@ export default function CallWindow() {
       </div>
 
       <div
-        className="hm-call-actions relative z-10 shrink-0 px-3 pt-1"
+        className="hm-call-actions relative z-10 shrink-0 px-2 pt-1 sm:px-3"
         style={{ paddingBottom: "calc(env(safe-area-inset-bottom, 0px) + 14px)" }}
       >
         {active && (
@@ -481,54 +499,45 @@ export default function CallWindow() {
 
         <div className="mx-auto w-full max-w-md">
           {incoming ? (
-            <div className="grid grid-cols-2 gap-3">
-              <CtrlButton tone="red" icon="✕" label={ru ? "Отклонить" : "Decline"} onClick={declineCall} />
-              <CtrlButton tone="green" icon="📞" label={ru ? "Принять" : "Accept"} onClick={() => void acceptCall()} />
+            <div className="flex items-start justify-center gap-14">
+              <CtrlButton tone="red" icon={<CallIcon name="phoneOff" />} label={ru ? "Отклонить" : "Decline"} onClick={declineCall} />
+              <CtrlButton tone="green" icon={<CallIcon name="phone" />} label={ru ? "Принять" : "Accept"} onClick={() => void acceptCall()} />
             </div>
           ) : active ? (
             <>
-              <div className={"grid gap-2 sm:gap-3 " + (canSpeaker ? "grid-cols-3" : "grid-cols-2")}>
+              <div className="hm-call-round-grid mx-auto grid w-full grid-cols-5 items-start gap-x-1 gap-y-2 sm:gap-x-3">
                 <CtrlButton
-                  icon={c.muted ? "🔇" : "🎙️"}
+                  icon={<CallIcon name={c.speaker ? "speaker" : "speakerOff"} />}
+                  pressed={!c.speaker}
+                  tone={c.speaker ? "dark" : "blue"}
+                  label={c.speaker ? (ru ? "Громкая связь" : "Speaker") : (ru ? "Динамик телефона" : "Earpiece")}
+                  onClick={() => void onSpeaker()}
+                />
+                <CtrlButton
+                  icon={<CallIcon name={c.muted ? "micOff" : "mic"} />}
                   pressed={c.muted}
                   tone={c.muted ? "blue" : "dark"}
-                  label={c.muted ? (ru ? "Без микрофона" : "Muted") : (ru ? "Микрофон" : "Mute")}
+                  label={c.muted ? (ru ? "Без микрофона" : "Muted") : (ru ? "Микрофон" : "Mic")}
                   onClick={toggleMute}
                 />
-                {canSpeaker && (
-                  <CtrlButton
-                    icon={c.speaker ? "🔊" : "📱"}
-                    pressed={!c.speaker}
-                    tone={c.speaker ? "dark" : "blue"}
-                    label={c.speaker ? (ru ? "Громкая связь" : "Speaker") : (ru ? "Динамик телефона" : "Earpiece")}
-                    onClick={() => void onSpeaker()}
-                  />
-                )}
                 <CtrlButton
-                  icon={c.cam ? "📷" : "🚫"}
+                  icon={<CallIcon name={c.cam ? "videoOff" : "video"} />}
                   pressed={c.cam}
                   tone={c.cam ? "blue" : "dark"}
-                  label={c.cam ? (ru ? "Камера вкл." : "Camera on") : (ru ? "Камера выкл." : "Camera off")}
+                  label={c.cam ? (ru ? "Отключить видео" : "Turn off video") : (ru ? "Видео" : "Video")}
                   onClick={() => void toggleCam()}
                 />
+                <CtrlButton icon={<CallIcon name="message" />} tone="dark" label={ru ? "Написать" : "Message"} onClick={openChat} />
+                <CtrlButton icon={<CallIcon name="phoneOff" />} tone="red" label={ru ? "Завершить" : "End call"} onClick={hangup} />
               </div>
-              <div className="mt-2 grid grid-cols-2 gap-2 sm:gap-3">
-                <CtrlButton icon="💬" tone="dark" label={ru ? "Написать" : "Message"} onClick={openChat} />
-                <CtrlButton icon="📵" tone="red" label={ru ? "Завершить" : "End call"} onClick={hangup} />
-              </div>
-              <p className="mt-2 text-center text-[11px] leading-tight text-white/50">
+              <p className="mt-3 text-center text-xs leading-tight text-white/60">
                 {ru ? "Звонок не прервётся, если открыть другой раздел или свернуть окно" : "The call keeps going if you open another section or minimize this window"}
               </p>
             </>
           ) : (
-            <button
-              type="button"
-              onClick={hangup}
-              className="flex min-h-[60px] w-full items-center justify-center gap-2 rounded-2xl bg-gradient-to-r from-red-500 to-rose-700 px-4 py-4 font-semibold text-white shadow-lg shadow-red-900/30 transition hover:brightness-110 active:scale-[0.98]"
-            >
-              <span className="text-xl" aria-hidden="true">✕</span>
-              {ru ? "Отменить вызов" : "Cancel call"}
-            </button>
+            <div className="flex justify-center">
+              <CtrlButton tone="red" icon={<CallIcon name="phoneOff" />} label={ru ? "Отменить вызов" : "Cancel call"} onClick={hangup} />
+            </div>
           )}
         </div>
       </div>

@@ -14,9 +14,15 @@ import NotificationBell from "./NotificationBell";
 import HeaderToken from "./HeaderToken";
 import HeaderMobileMenu from "./HeaderMobileMenu";
 import Avatar from "./Avatar";
+import { isNativeApp, NATIVE_AUTH_CALLBACK } from "@/lib/nativeAuth";
+
+const inAppOptions: ("email" | "google" | "apple" | "telegram" | "passkey")[] = ["email", "google", "apple", "telegram", "passkey"];
+const inAppAuth = isNativeApp()
+  ? { options: inAppOptions, mode: "window" as const, redirectUrl: NATIVE_AUTH_CALLBACK }
+  : { options: inAppOptions };
 
 const allWallets = [
-  inAppWallet({ auth: { options: ["email", "google", "apple", "telegram", "passkey"] } }),
+  inAppWallet({ auth: inAppAuth }),
   createWallet("io.metamask"),
   createWallet("com.coinbase.wallet"),
   createWallet("com.trustwallet.app"),
@@ -83,7 +89,7 @@ export default function Header() {
               client={client}
               chain={chain}
               wallets={wallets}
-              autoConnect={{ timeout: 5000 }}
+              autoConnect={{ timeout: 15000 }}
               theme={dark ? "dark" : "light"}
               connectButton={{
                 label: ru ? "Войти" : "Connect",

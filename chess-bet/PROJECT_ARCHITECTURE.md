@@ -3407,3 +3407,28 @@ VK_CLIENT_SECRET=...
 - Живой манифест `https://himeet.online/downloads/himeet.json`: `build: b214451e7cfc…-1257`, `versionCode: 1257`, `versionName: 1.0.1257`, `size: 13708476`, `sha256: b8d14a5a4719447209336c4a431778271e85e39ab60490aa0e61b3de030c234f`; скачанный APK совпал по sha256.
 - В APK: `versionCode 1257`, подпись v2+v3 verified; `assets/capacitor.config.json` без `server.hostname/androidScheme`; в `AndroidManifest.xml` нет deep-link `online.himeet.app://auth`; в веб-чанках нет `nativeAuth`/`HmAuth`/`installNativeAuthBridge`; `inAppWallet` снова с `options:["email","google","apple","telegram","passkey"]`; `mipmap/ic_launcher*` на месте (`res/BW.xml`).
 - Не проверено: вход в установленном APK на реальном телефоне (нужна установка 1.0.1257 поверх 1.0.1256); фактический `ALLOWED_ORIGINS` на VPS (SSH недоступен).
+
+
+### 13.133. Рабочий вход в Android-приложении при WebView-origin `https://localhost` — 29.12.2026
+
+**Запрос пользователя:** вернуть вход в приложение и устранить все баги, чтобы вход работал при WebView-origin `https://localhost` (Telegram, Google, криптокошелёк, email).
+
+**Причины отказа (подтверждены запросами из workspace):**
+- Сервер `api.himeet.online` отклонял `Origin: https://localhost` (HTTP 403) и WebSocket того же origin; `ALLOWED_ORIGINS` разрешал только `https://himeet.online`.
+- thirdweb `embedded-wallet.thirdweb.com/api/2024-05-05/login/*` отвечал `401 ORIGIN_UNAUTHORIZED - Unauthorized domain: localhost` на origin `https://localhost`, `http://localhost`, `capacitor://localhost`, но возвращал 302 на Google для `Origin: https://himeet.online`.
+- В Android WebView `inAppWallet` в режиме popup не может открыть OAuth-окно Google/Telegram; `window.open` не открывает системный браузер.
+- Предыдущая попытка §13.131 передавала thirdweb `redirectUrl = online.himeet.app://auth`, что thirdweb отклонил как `Invalid redirect URL`.
+
+**Исправление:**
+- `web/lib/nativeAuth.ts` (новый): в нативном Capacitor-приложении до первого рендера React устанавливает мост:
+  - для `fetch` к `*.thirdweb.com` и `api.himeet.online` запрос отправляется через `CapacitorHttp.request` (нативный HTTP, без CORS WebView) с заголовками `Origin: https://himeet.online` и `Referer: https://himeet.online/`; ответ преобразуется в стандартный `Response`;
+  - для `window.open` с login-URL thirdweb открывает системный браузер через нативный плагин `HmAuth` и возвращает stub-окно; повторное открытие (thirdweb redirect-режим через 5 с запускает popup-вход) блокируется, чтобы браузер не открывался дважды.
+- `web/components/Header.tsx`: в нативном приложении `inAppWallet` получает `auth.mode = "window"` и `redirectUrl = "https://himeet.online/auth-callback/"` (этот https-адрес thirdweb принимает и возвращает 302 на Google); на сайте поведение прежнее. `autoConnect` timeout 15000 мс для холодного старта.
+- `web/lib/ctx.tsx`: вызывает `installNativeAuthBridge()` на верхнем уровне клиентского модуля до рендера `ConnectButton`.
+- `web/app/auth-callback/page.tsx` (новый): принимает `search` + `hash` от thirdweb и перенаправляет в приложение через `online.himeet.app://auth?...`; показывает запасную кнопку «Открыть HiMeet».
+- `mobile/native/android/HmAuthPlugin.java`, `MainActivity.java`, `AndroidManifest.xml`: возвращены нативные файлы; `HmAuth.open` разрешает только `https://*.thirdweb.com`; `MainActivity` по deep-link `online.himeet.app://auth` загружает `https://localhost/?...` (прежний origin WebView, без смены origin на сайт), чтобы thirdweb в том же WebView прочитал `authResult`/`authCookie`/`walletId` и завершил вход. `apply-native-overrides.mjs` снова копирует Java и манифест (иконки сохранены).
+- `chess-bet/server/src/index.ts`: `NATIVE_ORIGINS = ["https://localhost", "capacitor://localhost"]` всегда разрешены в `originOk` для HTTP CORS и WebSocket; `server/deploy/setup.sh` — `ALLOWED_ORIGINS` с этими origin по умолчанию. VPS обновить `git pull --ff-only` + `systemctl restart chessbet` (SSH из workspace недоступен); до обновления VPS HTTP-вход работает за счёт `Origin: https://himeet.online` в нативном fetch, но WebSocket/звонки из приложения требуют обновлённого сервера.
+
+**Проверки:** `npx tsc --noEmit` — exit 0; `node --check mobile/scripts/apply-native-overrides.mjs` — OK; CI Pages (typecheck, build, APK, подпись) — результат указан после push; реальный вход в новом APK на телефоне — проверяет пользователь.
+
+**Границы:** БД, платежи, звонки (WebRTC) и публичный веб-вход не менялись; сайт для обычного браузера использует прежний popup-вход.

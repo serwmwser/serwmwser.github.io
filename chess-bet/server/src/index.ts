@@ -680,7 +680,9 @@ function readAds(): unknown[] {
 // ---------- HTTP ----------
 const origins = ALLOWED_ORIGINS.split(",").map((s) => s.trim()).filter(Boolean);
 const blocked = BLOCKED_COUNTRIES.split(",").map((s) => s.trim().toUpperCase()).filter(Boolean);
-const originOk = (o?: string) => origins.length === 0 || (!!o && origins.includes(o));
+// Capacitor WebView runs the exported app from https://localhost; allow it for the native client.
+const NATIVE_ORIGINS = ["https://localhost", "capacitor://localhost"];
+const originOk = (o?: string) => origins.length === 0 || (!!o && (origins.includes(o) || NATIVE_ORIGINS.includes(o)));
 const geoBlocked = (req: http.IncomingMessage) => {
   const c = String(req.headers["cf-ipcountry"] ?? "").toUpperCase();
   return !!c && blocked.includes(c);

@@ -3,6 +3,10 @@ import { createContext, ReactNode, useCallback, useContext, useEffect, useState 
 import { ThirdwebProvider } from "thirdweb/react";
 import { DICT, detectLang, isRtl, Key, Lang } from "./i18n";
 import { captureRef } from "./ref";
+import { installNativeAuthBridge } from "./nativeAuth";
+
+// Must run before thirdweb/ConnectButton starts its first native request.
+installNativeAuthBridge();
 
 export const BOARDS = {
   emerald: ["#e6efe3", "#4f8a6b"],

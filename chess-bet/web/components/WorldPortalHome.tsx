@@ -8,6 +8,7 @@ import { getSavedHiMeetLocation, HIMEET_LOCATION_EVENT } from "@/components/Loca
 import HomeAdSlot from "@/components/HomeAdSlot";
 import WorldNewsBlock from "@/components/WorldNewsBlock";
 import SectionDescription from "@/components/SectionDescription";
+import BallSortDaily from "@/components/BallSortDaily";
 
 
 type PortalLocation = { latitude: number; longitude: number; city?: string; region?: string; country?: string; countryCode?: string; source?: "gps" | "ip" };
@@ -324,6 +325,7 @@ export default function WorldPortalHome() {
         </div>
 
         <aside className="min-w-0 space-y-4" aria-label={ru ? "Погода и курсы валют" : "Weather and exchange rates"}>
+          <BallSortDaily />
           <section className="overflow-hidden rounded-2xl border border-sky-200/70 bg-gradient-to-br from-sky-500 to-indigo-600 p-4 text-white shadow-lg">
             <div className="flex items-center justify-between gap-2">
               <h2 className="text-sm font-extrabold">{ru ? "Погода рядом" : "Local weather"}</h2>

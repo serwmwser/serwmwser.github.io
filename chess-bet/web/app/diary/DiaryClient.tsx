@@ -10,6 +10,7 @@ import { useSocial } from "@/lib/social";
 import { callsInProgress } from "@/lib/calls";
 import { hrefForAppRoute } from "@/lib/routeRegistry";
 import StickerPicker from "@/components/diary/StickerPicker";
+import BallSortDaily from "@/components/BallSortDaily";
 import TranslatableText from "@/components/TranslatableText";
 import { ENTRY_STICKERS_KEY, SPHERE_STICKERS_KEY, loadStickerMap, normalizeSphereStickers, saveStickerMap, stickersForSphere } from "@/lib/diary/stickers";
 import ru from "@/lib/diary/i18n/ru.json";
@@ -1848,6 +1849,7 @@ export default function DiaryClient({ embedded = false }: { embedded?: boolean }
         </div>
 
         <aside className={"min-w-0 space-y-4 " + (activeTab === "notes" || activeTab === "calendar" || activeTab === "today" ? "" : "hidden")}>
+          <BallSortDaily />
           <section className="diary-panel rounded-2xl border p-4"><div className="mb-3 flex items-center justify-between gap-2"><h2 className="font-semibold">{t.lifeSpheres}</h2>
             <button type="button" onClick={() => setShowSphereSettings(value => !value)} aria-expanded={showSphereSettings} className="text-xs underline opacity-70">{t.manageSpheres}</button></div>
             <div className="grid grid-cols-2 gap-2">{enabledCategories.map(c =>

@@ -70,6 +70,10 @@ export async function mountGames(container, options = {}) {
   root.dataset.gamesRoot = "1";
   container.appendChild(root);
   const telegram = createTelegram(root);
+  const embedded = !!options.embedded;
+  const initialGame = typeof options.initialGame === "string" ? options.initialGame : "";
+  const initialMode = typeof options.initialMode === "string" ? options.initialMode : "";
+  if (embedded) root.classList.add("hmg-embedded");
 
   let active = null;
   let modal = null;
@@ -175,7 +179,7 @@ export async function mountGames(container, options = {}) {
     const title = el("span", "hmg-card-title", t(spec.titleKey));
     const desc = el("span", "hmg-card-desc", t(spec.descKey));
     const badge = el("span", "hmg-badge", t("player.offlineBadge"));
-    const action = el("span", "hmg-card-action", saved ? t("player.continue") : t("player.play"));
+    const action = el("span", "hmg-card-action", saved ? t("player.continue") : t("player.guestPlay"));
     body.append(title, desc, badge, action);
     card.append(icon, body);
     card.addEventListener("click", () => openGame(spec));
@@ -298,7 +302,7 @@ export async function mountGames(container, options = {}) {
       const fresh = btn("hmg-btn", t("player.newGame"), "start");
       actions.append(cont, fresh);
     } else {
-      actions.append(btn("hmg-btn hmg-btn-primary", t("player.start"), "start"));
+      actions.append(btn("hmg-btn hmg-btn-primary", t("player.guestPlay"), "start"));
     }
     intro.appendChild(actions);
     body.appendChild(intro);
@@ -329,6 +333,7 @@ export async function mountGames(container, options = {}) {
       clearSave: () => storage.clearState(spec.id),
       sync: syncHeader,
       setBusy: () => {},
+      initialMode,
       finish,
     };
     body.textContent = "";
@@ -347,6 +352,9 @@ export async function mountGames(container, options = {}) {
           }
         }
       }
+      if (initialMode && active.game && typeof active.game.setMode === "function") {
+        try { active.game.setMode(initialMode); } catch { /* игра без режимов */ }
+      }
       persist();
     } catch (err) {
       active.game = null;
@@ -355,7 +363,7 @@ export async function mountGames(container, options = {}) {
       body.appendChild(el("p", "hmg-error", (err && err.message) || "error"));
       return;
     }
-    telegram.showBack(goBack);
+    if (!embedded) telegram.showBack(goBack);
     syncHeader();
   }
 
@@ -419,6 +427,7 @@ export async function mountGames(container, options = {}) {
     const trBtn = translateButton();
     if (trBtn) actions.appendChild(trBtn);
     header.append(back, title, actions);
+    if (embedded) back.hidden = true;
     const body = el("div", "hmg-body");
     screen.append(header, body);
     root.appendChild(screen);
@@ -442,7 +451,7 @@ export async function mountGames(container, options = {}) {
         if (keep) keep.click();
       }
     });
-    telegram.showBack(goBack);
+    if (!embedded) telegram.showBack(goBack);
     if (mode === "resume" || mode === "new") startGame({ resume: mode === "resume" });
     else renderIntro();
   }
@@ -475,7 +484,13 @@ export async function mountGames(container, options = {}) {
     void switchLanguage();
   });
 
-  renderList();
+  if (initialGame) {
+    const initialSpec = GAMES.find((g) => g.id === initialGame);
+    if (initialSpec) openGame(initialSpec, "resume");
+    else renderList();
+  } else {
+    renderList();
+  }
 
   return {
     open(id) {

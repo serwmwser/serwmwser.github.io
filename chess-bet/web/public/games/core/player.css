@@ -308,3 +308,22 @@
   .hm-games .hmg-end-card,
   .hm-games .hmg-end-emblem { animation: none; }
 }
+
+/* Embedded «Головоломка дня» widget on the home page and in the diary. */
+.hm-daily-puzzle .hm-games .hmg-screen {
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+}
+.hm-daily-puzzle .hm-games .hmg-header { margin-bottom: 8px; }
+.hm-daily-puzzle .hm-games .hmg-title { font-size: .95rem; }
+.hm-daily-puzzle .hm-games .hmg-chip { padding: 6px 9px; font-size: 12px; }
+.hm-daily-puzzle .hm-games .hmg-bs-tabs { display: none; }
+.hm-daily-puzzle .hm-games .hmg-bs-tubes {
+  --bs-tw: 44px;
+  gap: 10px 6px;
+  padding-inline: 2px;
+}
+.hm-games.hmg-embedded .hmg-back { display: none !important; }

@@ -491,6 +491,7 @@ export function createBallSort() {
     shareStatus = "";
     loadProgress();
     state = freshState();
+    if (context && context.initialMode === "daily") state.activeMode = "daily";
     buildDom(container);
     renderAll();
     startTimer();
@@ -653,6 +654,6 @@ export function createBallSort() {
   }
 
   return {
-    init, loadState, saveState, pause, resume, restart, undo, canUndo, recordRows, destroy,
+    init, loadState, saveState, pause, resume, restart, undo, canUndo, setMode: switchMode, recordRows, destroy,
   };
 }

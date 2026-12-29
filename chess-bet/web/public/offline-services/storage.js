@@ -11,6 +11,9 @@ const DEFAULT_SETTINGS = {
   meditationDuration: 300,
   ambient: "ocean",
   sleepTimer: 0,
+  eyeMode: "full",
+  eyeSpeed: "normal",
+  backBackground: "chimes",
 };
 
 function read(key, fallback) {

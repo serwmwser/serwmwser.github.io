@@ -90,6 +90,57 @@ const PRESETS = {
   fireplace: { buffer: "brown", filters: [{ type: "lowpass", freq: 900, q: 0.5 }], gain: 0.48, crackle: true },
 };
 
+/** Спокойная синтезированная музыка: мягкие аккорды и редкие ноты без файлов и сети. */
+function startSynthMusic(audio, destination) {
+  const out = audio.createGain();
+  out.gain.value = 0.16;
+  out.connect(destination);
+  const chord = [];
+  [164.81, 196.0, 246.94].forEach((freq) => {
+    const osc = audio.createOscillator();
+    const gain = audio.createGain();
+    osc.type = "sine";
+    osc.frequency.value = freq;
+    gain.gain.value = 0.055;
+    osc.connect(gain);
+    gain.connect(out);
+    osc.start();
+    chord.push(osc, gain);
+  });
+  const melody = [329.63, 392.0, 440.0, 493.88, 587.33, 440.0, 392.0, 329.63];
+  const activeNotes = new Set();
+  let step = 0;
+  const playNote = () => {
+    const now = audio.currentTime;
+    const osc = audio.createOscillator();
+    const gain = audio.createGain();
+    osc.type = "triangle";
+    osc.frequency.value = melody[step % melody.length];
+    step += 1;
+    gain.gain.setValueAtTime(0.0001, now);
+    gain.gain.exponentialRampToValueAtTime(0.07, now + 0.12);
+    gain.gain.exponentialRampToValueAtTime(0.0001, now + 2.2);
+    osc.connect(gain);
+    gain.connect(out);
+    activeNotes.add(osc);
+    osc.onended = () => { activeNotes.delete(osc); try { gain.disconnect(); } catch { /* уже отключено */ } };
+    osc.start(now);
+    osc.stop(now + 2.25);
+  };
+  const timer = setInterval(playNote, 1900);
+  playNote();
+  return () => {
+    clearInterval(timer);
+    activeNotes.forEach((osc) => { try { osc.stop(); } catch { /* уже остановлен */ } });
+    activeNotes.clear();
+    chord.forEach((node) => {
+      try { node.stop?.(); } catch { /* уже остановлен */ }
+      try { node.disconnect(); } catch { /* уже отключено */ }
+    });
+    try { out.disconnect(); } catch { /* уже отключено */ }
+  };
+}
+
 /** Один проигрыватель фонового звука. Повторный play заменяет предыдущий звук. */
 export function createSoundPlayer(onTimerEnd) {
   let currentId = null;
@@ -168,14 +219,25 @@ export function createSoundPlayer(onTimerEnd) {
     };
   }
 
+  function startTimer(timerSeconds) {
+    if (!(timerSeconds > 0)) return;
+    deadline = Date.now() + timerSeconds * 1000;
+    timerTick = setInterval(() => { if (deadline && Date.now() >= deadline) { clearTimer(); stop(); if (onTimerEnd) onTimerEnd(); } }, 500);
+  }
+
   async function play(id, timerSeconds = 0) {
-    const preset = PRESETS[id];
-    if (!preset) return false;
+    if (id !== "music" && !PRESETS[id]) return false;
     const audio = await ensureAudio();
     if (!audio) return false;
     clearGraph();
     clearTimer();
     currentId = id;
+    if (id === "music") {
+      stopCurrent = startSynthMusic(audio, master);
+      startTimer(timerSeconds);
+      return true;
+    }
+    const preset = PRESETS[id];
     const source = audio.createBufferSource();
     source.buffer = makeNoiseBuffer(audio, preset.buffer);
     source.loop = true;
@@ -221,10 +283,7 @@ export function createSoundPlayer(onTimerEnd) {
       try { lfo?.stop(); } catch { /* уже остановлен */ }
       try { source.disconnect(); gain.disconnect(); filters.forEach((f) => f.disconnect()); lfo?.disconnect(); lfoGain?.disconnect(); filterLfoGain?.disconnect(); } catch { /* граф уже разобран */ }
     };
-    if (timerSeconds > 0) {
-      deadline = Date.now() + timerSeconds * 1000;
-      timerTick = setInterval(() => { if (deadline && Date.now() >= deadline) { clearTimer(); stop(); if (onTimerEnd) onTimerEnd(); } }, 500);
-    }
+    startTimer(timerSeconds);
     return true;
   }
 

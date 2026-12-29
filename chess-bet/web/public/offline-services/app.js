@@ -116,7 +116,7 @@ export function mountOfflineServices(host, { lang = "ru", initialTab = "breathin
     } else if (id === "meditation") {
       module = mountMeditation(content, { t, settings, onSettings, onSave, player });
     } else if (id === "eyes" || id === "back") {
-      module = mountExercises(content, { t, kind: id, settings, onSettings, onSave });
+      module = mountExercises(content, { t, kind: id, settings, onSettings, onSave, player });
     } else {
       module = mountSounds(content, {
         t,

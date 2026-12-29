@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useEffect, useState } from "react";
 import { useApp } from "@/lib/ctx";
 import { useSocial } from "@/lib/social";
+import { SITE_URL } from "@/lib/urls";
 import { adminMark, fmtMoney, getAdmin, getPartner, partnerError, requestPayout, type AdminData, type Cur, type PartnerData } from "@/lib/bookpartner";
 
 const T = {
@@ -53,7 +54,6 @@ export default function PartnerPage() {
   const [busy, setBusy] = useState(false);
   const [copied, setCopied] = useState(false);
   const wallet = token ? token.split("|")[0] : "";
-  const origin = typeof window !== "undefined" ? window.location.origin : "https://himeet.online";
   const date = (n: number) => new Date(n).toLocaleDateString(ru ? "ru-RU" : "en-GB");
 
   const load = () => {
@@ -77,7 +77,7 @@ export default function PartnerPage() {
   if (!token) return <main className="mx-auto max-w-3xl px-4 py-8"><p className="card">{t.signin}</p></main>;
   if (!d) return <main className="mx-auto max-w-3xl px-4 py-8"><p className="opacity-60">…</p></main>;
 
-  const link = d.partner ? `${origin}/book/?ref=${d.partner.code}` : "";
+  const link = d.partner ? `${SITE_URL}/book/?ref=${d.partner.code}` : "";
   const cur: Cur[] = ["USDC", "RUB"];
 
   return (

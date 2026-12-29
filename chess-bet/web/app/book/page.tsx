@@ -6,6 +6,7 @@ import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { useApp } from "@/lib/ctx";
 import { useSocial } from "@/lib/social";
+import { SITE_URL } from "@/lib/urls";
 import { ConnectButton } from "thirdweb/react";
 import { chain, client } from "@/lib/config";
 import { wallets } from "@/components/Header";
@@ -109,10 +110,9 @@ export default function BookPage() {
   const ref = useRef("");
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
-  const origin = typeof window !== "undefined" ? window.location.origin : "https://himeet.online";
   const wallet = token ? token.split("|")[0] : "";
-  const getUrl = (tk: string) => `${origin}/book/get/?t=${tk}`;
-  const partnerUrl = (code: string) => `${origin}/book/?ref=${code}`;
+  const getUrl = (tk: string) => `${SITE_URL}/book/get/?t=${tk}`;
+  const partnerUrl = (code: string) => `${SITE_URL}/book/?ref=${code}`;
 
   // реферальный код из ссылки ?ref=… запоминаем на 30 дней
   useEffect(() => {

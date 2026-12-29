@@ -13,6 +13,7 @@ import { createBulls } from "../bulls/game.js";
 import { createHangman } from "../hangman/game.js";
 import { createSolitaire } from "../solitaire/game.js";
 import { createArkanoid } from "../arkanoid/game.js";
+import { createBallSort } from "../ballsort/game.js";
 
 export const GAMES = [
   { id: "ttt", titleKey: "ttt.title", descKey: "ttt.desc", icon: "✕○", style: "../ttt/style.css", factory: createTtt },
@@ -29,6 +30,7 @@ export const GAMES = [
   { id: "hangman", titleKey: "hangman.title", descKey: "hangman.desc", icon: "A_", style: "../hangman/style.css", factory: createHangman },
   { id: "solitaire", titleKey: "solitaire.title", descKey: "solitaire.desc", icon: "♠", style: "../solitaire/style.css", factory: createSolitaire },
   { id: "arkanoid", titleKey: "arkanoid.title", descKey: "arkanoid.desc", icon: "▬", style: "../arkanoid/style.css", factory: createArkanoid },
+  { id: "ballsort", titleKey: "ballsort.title", descKey: "ballsort.desc", icon: "●●", style: "../ballsort/style.css", factory: createBallSort },
 ];
 
 export function findGame(id) {

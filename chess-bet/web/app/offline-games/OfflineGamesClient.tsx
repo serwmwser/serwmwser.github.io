@@ -11,8 +11,8 @@ export default function OfflineGamesClient() {
     <PageShell
       title={ru ? "Офлайн-игры" : "Offline games"}
       intro={ru
-        ? "14 игр без интернета и ставок: от крестиков-ноликов и судоку до шашек, морского боя и косынки. Играйте с телефона или компьютера."
-        : "14 games with no internet and no stakes: from tic-tac-toe and sudoku to checkers, battleship and solitaire. Play on a phone or desktop."}
+        ? "15 игр без интернета и ставок: от крестиков-ноликов и судоку до шашек, морского боя и косынки. Играйте с телефона или компьютера."
+        : "15 games with no internet and no stakes: from tic-tac-toe and sudoku to checkers, battleship and solitaire. Play on a phone or desktop."}
     >
       <nav aria-label="Breadcrumb" className="text-xs opacity-70">
         <a href="/play/" className="underline">HiMeet · {ru ? "Игры" : "Games"}</a> › <span>{ru ? "Офлайн-игры" : "Offline games"}</span>

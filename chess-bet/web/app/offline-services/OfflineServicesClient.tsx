@@ -31,8 +31,8 @@ export default function OfflineServicesClient({ mode = "all" }: { mode?: "all" |
         <section className="card space-y-2" aria-label={ru ? "Офлайн-игры" : "Offline games"}>
           <h2 className="text-lg font-bold">{ru ? "Офлайн-игры" : "Offline games"}</h2>
           <p className="text-sm opacity-80">{ru
-            ? "14 бесплатных игр без интернета и ставок: от крестиков-ноликов и судоку до шашек, морского боя и косынки. Они также остаются в разделе «Играть»."
-            : "14 free games with no internet and no stakes: from tic-tac-toe and sudoku to checkers, battleship and solitaire. They also remain in the Play section."}</p>
+            ? "15 бесплатных игр без интернета и ставок: от крестиков-ноликов и судоку до шашек, морского боя и косынки. Они также остаются в разделе «Играть»."
+            : "15 free games with no internet and no stakes: from tic-tac-toe and sudoku to checkers, battleship and solitaire. They also remain in the Play section."}</p>
           <Link href="/offline-games/" prefetch={false} className="inline-flex min-h-11 items-center justify-center rounded-xl bg-violet-700 px-4 py-2 text-sm font-semibold text-white">
             {ru ? "Открыть офлайн-игры" : "Open offline games"}
           </Link>

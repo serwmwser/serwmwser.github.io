@@ -134,6 +134,11 @@ export function createBallSort() {
     if (shareStatusEl) shareStatusEl.textContent = shareStatus;
   }
 
+  function shareUrl() {
+    const mode = state.activeMode === "daily" ? "daily" : "level";
+    return `https://himeet.online/offline-games/?game=ballsort&mode=${mode}`;
+  }
+
   function shareLines(g) {
     const isDaily = state.activeMode === "daily";
     const day = isDaily ? g.date : todayKey();
@@ -144,6 +149,8 @@ export function createBallSort() {
       t("ballsort.shareMoves", { moves: g.history.length }),
       t("ballsort.shareTime", { time: formatTime(g.elapsedMs) }),
       t("ballsort.shareStreak", { streak }),
+      t("ballsort.shareAppLink", { url: "https://himeet.online" }),
+      t(isDaily ? "ballsort.sharePuzzleDaily" : "ballsort.sharePuzzleLevel", { url: shareUrl() }),
     ];
     return lines;
   }

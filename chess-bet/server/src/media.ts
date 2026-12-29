@@ -15,6 +15,9 @@ const NAME_RE = /^[a-f0-9]{20}\.(jpg|png|webp|webm|webmv|ogg|m4a|mp3|wav|pdf|zip
 const MIME: Record<string, string> = { jpg: "image/jpeg", png: "image/png", webp: "image/webp", webm: "audio/webm", webmv: "video/webm", ogg: "audio/ogg", m4a: "audio/mp4", mp3: "audio/mpeg", wav: "audio/wav", pdf: "application/pdf", zip: "application/zip", mp4: "video/mp4" };
 
 /** Тип по первым байтам файла (расширению и заголовку от клиента не верим) */
+export function imageKind(b: Buffer): "jpg" | "png" | "webp" | "" {
+  return kind(b);
+}
 function kind(b: Buffer): "jpg" | "png" | "webp" | "" {
   if (b.length > 3 && b[0] === 0xff && b[1] === 0xd8 && b[2] === 0xff) return "jpg";
   if (b.length > 8 && b.subarray(0, 8).equals(Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]))) return "png";
@@ -31,14 +34,14 @@ function voiceKind(b: Buffer): "webm" | "ogg" | "m4a" | "" {
 }
 
 /** Ролик по первым байтам: mp4 (Chrome, Safari) или webm (Firefox). Голый m4a из диктофона не принимаем. */
-function videoKind(b: Buffer): "mp4" | "webmv" | "" {
+export function videoKind(b: Buffer): "mp4" | "webmv" | "" {
   if (b.length > 64 && b.toString("ascii", 4, 8) === "ftyp" && b.toString("ascii", 8, 12) !== "M4A ") return "mp4";
   if (b.length > 64 && b[0] === 0x1a && b[1] === 0x45 && b[2] === 0xdf && b[3] === 0xa3) return "webmv";
   return "";
 }
 
 /** Аудио из «Блогер-студии» по первым байтам: webm, ogg, m4a, mp3, wav */
-function audioKind(b: Buffer): "webm" | "ogg" | "m4a" | "mp3" | "wav" | "" {
+export function audioKind(b: Buffer): "webm" | "ogg" | "m4a" | "mp3" | "wav" | "" {
   const v = voiceKind(b);
   if (v) return v;
   if (b.length > 64 && (b.toString("ascii", 0, 3) === "ID3" || (b[0] === 0xff && (b[1] & 0xe0) === 0xe0))) return "mp3";
@@ -53,6 +56,14 @@ function fileKind(b: Buffer): "jpg" | "png" | "webp" | "pdf" | "zip" | "" {
   if (b.length > 8 && b.toString("ascii", 0, 5) === "%PDF-") return "pdf";
   if (b.length > 4 && b[0] === 0x50 && b[1] === 0x4b && [0x03,0x05,0x07].includes(b[2]) && [0x04,0x06,0x08].includes(b[3])) return "zip";
   return "";
+}
+
+/** Сохраняет готовый буфер в MEDIA_DIR и возвращает путь /media/<sha>.<ext> */
+export function saveMediaBuffer(buf: Buffer, ext: string): string {
+  const name = crypto.createHash("sha256").update(buf).digest("hex").slice(0, 20) + "." + ext;
+  const file = path.join(DIR, name);
+  if (!fs.existsSync(file)) { fs.writeFileSync(file + ".tmp", buf); fs.renameSync(file + ".tmp", file); }
+  return "/media/" + name;
 }
 
 const hits = new Map<string, number[]>();

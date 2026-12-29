@@ -1,11 +1,16 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
+import { API_URL } from "@/lib/config";
+import { useSocial } from "@/lib/social";
 
 const BASE = process.env.NEXT_PUBLIC_BASE_PATH || "";
 
 type WellbeingApi = { destroy: () => void };
 type WellbeingModule = {
-  mountOfflineServices?: (el: HTMLElement, opts?: { lang?: string; initialTab?: string }) => WellbeingApi;
+  mountOfflineServices?: (el: HTMLElement, opts?: {
+    lang?: string; initialTab?: string; token?: string; profile?: string; profileKey?: string; apiBase?: string; basePath?: string;
+    onSignIn?: () => unknown;
+  }) => WellbeingApi;
 };
 
 /** Офлайн-сервисы: дыхание, медитация, шум и звуки природы, зарядка для глаз и упражнения для спины. Модули в /offline-services, звук синтезируется на устройстве. */
@@ -13,7 +18,12 @@ export default function OfflineServices({ lang = "en", initialTab }: { lang?: st
   const hostRef = useRef<HTMLDivElement>(null);
   const apiRef = useRef<WellbeingApi | null>(null);
   const [state, setState] = useState<"loading" | "ready" | "error">("loading");
+  const { token, me, signIn } = useSocial();
+  const signInRef = useRef(signIn);
+  signInRef.current = signIn;
   const ru = lang === "ru";
+  const profileKey = token ? token.split("|")[0] : "";
+  const profile = me?.name || me?.addr || "";
 
   useEffect(() => {
     let cancelled = false;
@@ -25,7 +35,10 @@ export default function OfflineServices({ lang = "en", initialTab }: { lang?: st
         const mount = mod.mountOfflineServices || (window as unknown as { HimeetOfflineServices?: WellbeingModule }).HimeetOfflineServices?.mountOfflineServices;
         if (typeof mount !== "function") throw new Error("mountOfflineServices is missing");
         if (cancelled || !hostRef.current) return;
-        const api = mount(hostRef.current, { lang: ru ? "ru" : "en", initialTab });
+        const api = mount(hostRef.current, {
+          lang: ru ? "ru" : "en", initialTab, token, profile, profileKey, apiBase: API_URL, basePath: BASE,
+          onSignIn: () => signInRef.current(),
+        });
         apiRef.current = api;
         setState("ready");
       } catch {
@@ -37,7 +50,7 @@ export default function OfflineServices({ lang = "en", initialTab }: { lang?: st
       try { apiRef.current?.destroy(); } catch { /* already destroyed */ }
       apiRef.current = null;
     };
-  }, [lang, ru, initialTab]);
+  }, [lang, ru, initialTab, token, profile, profileKey]);
 
   return (
     <section className="hm-offline-services" id="offline-services" aria-label={ru ? "Офлайн-сервисы" : "Offline services"}>

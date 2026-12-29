@@ -46,6 +46,12 @@ export const NAVIGATION_GROUPS: readonly NavigationGroup[] = [
   // но остаются и в «Играть»; одна и та же страница доступна из обоих разделов.
   { id: "offline-services", href: hrefForAppRoute("offline-services"), ru: "Офлайн-сервисы", en: "Offline services", icon: "🧘", items: [
     { id: "offline-games", ru: "Офлайн-игры", en: "Offline games" },
+    { id: "offline-breathing", ru: "Дыхание", en: "Breathing" },
+    { id: "offline-meditation", ru: "Медитация", en: "Meditation" },
+    { id: "offline-sounds", ru: "Звуки", en: "Sounds" },
+    { id: "offline-eyes", ru: "Глаза", en: "Eyes" },
+    { id: "offline-back", ru: "Спина", en: "Back" },
+    { id: "offline-media", ru: "Свои аудио, видео и фото", en: "My audio, video and photos" },
   ] },
   { id: "play", href: hrefForAppRoute("play") + "#games", aliases: [hrefForAppRoute("cartoon"), hrefForAppRoute("cartoon-3d")], ru: "Играть", en: "Play", icon: "🎮", items: [
     { id: "chess" }, { id: "offline-games", ru: "Офлайн-игры", en: "Offline games" }, { id: "correspondence" }, { id: "puzzles" }, { id: "tournaments" },
@@ -75,6 +81,12 @@ export const NAVIGATION_REGISTRY: readonly NavigationSection[] = [
   { id: "chess", href: hrefForAppRoute("chess"), ru: "Шахматы", en: "Chess", icon: "♟️", group: "games", access: "public", surfaces: BOTH },
   { id: "offline-games", href: hrefForAppRoute("offline-games"), ru: "Офлайн-игры", en: "Offline games", icon: "🎲", group: "games", access: "public", surfaces: BOTH },
   { id: "offline-services", href: hrefForAppRoute("offline-services"), ru: "Офлайн-сервисы", en: "Offline services", icon: "🧘", group: "tools", access: "public", surfaces: BOTH },
+  { id: "offline-breathing", href: hrefForAppRoute("breathing"), ru: "Дыхание", en: "Breathing", icon: "🌬️", group: "tools", access: "public", surfaces: BOTH },
+  { id: "offline-meditation", href: hrefForAppRoute("offline-services-meditation"), ru: "Медитация", en: "Meditation", icon: "🧘", group: "tools", access: "public", surfaces: BOTH },
+  { id: "offline-sounds", href: hrefForAppRoute("offline-services-sounds"), ru: "Звуки", en: "Sounds", icon: "🎵", group: "tools", access: "public", surfaces: BOTH },
+  { id: "offline-eyes", href: hrefForAppRoute("offline-services-eyes"), ru: "Глаза", en: "Eyes", icon: "👁️", group: "tools", access: "public", surfaces: BOTH },
+  { id: "offline-back", href: hrefForAppRoute("offline-services-back"), ru: "Спина", en: "Back", icon: "🧍", group: "tools", access: "public", surfaces: BOTH },
+  { id: "offline-media", href: hrefForAppRoute("offline-services-media"), ru: "Свои аудио, видео и фото", en: "My audio, video and photos", icon: "📁", group: "tools", access: "public", surfaces: BOTH },
   { id: "correspondence", href: hrefForAppRoute("correspondence-chess"), ru: "Заочные шахматы", en: "Correspondence", icon: "✉️", group: "games", access: "public", surfaces: BOTH },
   { id: "puzzles", href: hrefForAppRoute("puzzles"), ru: "Задачи", en: "Puzzles", icon: "🧩", group: "games", access: "public", surfaces: BOTH },
   { id: "tournaments", href: hrefForAppRoute("tournaments"), ru: "Турниры", en: "Tournaments", icon: "🏆", group: "games", access: "public", surfaces: BOTH },

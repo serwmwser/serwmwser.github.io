@@ -6,8 +6,9 @@ import { mountBreathing } from "./breathing.js";
 import { mountMeditation } from "./meditation.js";
 import { mountSounds } from "./sounds.js";
 import { mountExercises } from "./exercises.js";
+import { mountMediaLibrary } from "./mediashare.js";
 
-export function mountOfflineServices(host, { lang = "ru", initialTab = "breathing" } = {}) {
+export function mountOfflineServices(host, { lang = "ru", initialTab = "breathing", token = "", profile = "", profileKey = "", apiBase = "", basePath = "", onSignIn = null } = {}) {
   const t = stringsFor(lang === "ru" ? "ru" : "en");
   let styleLink = null;
   if (typeof document !== "undefined" && !document.querySelector('link[data-hmwb-css="1"]')) {
@@ -17,7 +18,7 @@ export function mountOfflineServices(host, { lang = "ru", initialTab = "breathin
     styleLink.dataset.hmwbCss = "1";
     document.head.appendChild(styleLink);
   }
-  const tabs = ["breathing", "meditation", "sounds", "eyes", "back"];
+  const tabs = ["breathing", "meditation", "sounds", "eyes", "back", "media"];
   let activeTab = tabs.includes(initialTab) ? initialTab : "breathing";
   let module = null;
   let settings = loadSettings();
@@ -117,6 +118,8 @@ export function mountOfflineServices(host, { lang = "ru", initialTab = "breathin
       module = mountMeditation(content, { t, settings, onSettings, onSave, player });
     } else if (id === "eyes" || id === "back") {
       module = mountExercises(content, { t, kind: id, settings, onSettings, onSave, player });
+    } else if (id === "media") {
+      module = mountMediaLibrary(content, { t, token, profile, profileKey, apiBase, basePath, onSignIn });
     } else {
       module = mountSounds(content, {
         t,
@@ -126,8 +129,9 @@ export function mountOfflineServices(host, { lang = "ru", initialTab = "breathin
         onTimerEnd: (fn) => { timerHandler = fn; },
       });
     }
-    historySection.hidden = id === "sounds";
-    if (id !== "sounds") renderHistory();
+    const showHistory = id !== "sounds" && id !== "media";
+    historySection.hidden = !showHistory;
+    if (showHistory) renderHistory();
   }
 
   function onTabClick(e) {

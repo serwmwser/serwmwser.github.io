@@ -860,6 +860,18 @@ export async function setCallSpeaker(on: boolean): Promise<boolean> {
   return true;
 }
 
+/** Повторно применяет звук и связь после перехода между разделами: звонок не должен замирать и терять громкость. */
+export function keepCallAlive() {
+  if (!callsInProgress()) return;
+  if (!ws && wantOn && token) connect();
+  if (actx && actx.state === "suspended") void actx.resume().catch(() => {});
+  if (state.status === "active") {
+    applyVolume();
+    syncNativeAudio({ speaker: speakerOn, volume: state.volume });
+    if (audio && audio.srcObject && audio.paused) void audio.play().catch(() => {});
+  }
+}
+
 export function clearCallError() { set({ error: "" }); }
 
 /** Можно ли сейчас позвонить пользователю (в сети, не занят) */

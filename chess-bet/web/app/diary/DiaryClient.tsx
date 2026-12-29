@@ -7,12 +7,18 @@ import { API_URL, chain, client } from "@/lib/config";
 import { emailWallets } from "@/components/Header";
 import { useApp } from "@/lib/ctx";
 import { useSocial } from "@/lib/social";
+import { callsInProgress } from "@/lib/calls";
 import { hrefForAppRoute } from "@/lib/routeRegistry";
 import StickerPicker from "@/components/diary/StickerPicker";
 import TranslatableText from "@/components/TranslatableText";
 import { ENTRY_STICKERS_KEY, SPHERE_STICKERS_KEY, loadStickerMap, normalizeSphereStickers, saveStickerMap, stickersForSphere } from "@/lib/diary/stickers";
 import ru from "@/lib/diary/i18n/ru.json";
 import en from "@/lib/diary/i18n/en.json";
+import {
+  MELODY_OPTIONS, MELODY_STORAGE_KEY, SOUND_STORAGE_KEY, TOOL_MELODY_STORAGE_KEY,
+  isMelodyId, isAlarmRinging, melodyForAlertTag as resolveMelodyForAlertTag, melodyLabel, playPreviewMelody,
+  startAlarmRing, stopAlarmRing, type MelodyId,
+} from "@/lib/alarmSound";
 import {
   DIARY_SYNC_EVENT, applyDiaryPending, diaryPendingOps, flushDiaryQueue, isNetworkError, isOfflineNow,
   queueCategories, queueEntryDelete, queueEntryPatch, queueEntrySave, queueSettings, readDiaryCache,
@@ -67,58 +73,6 @@ const defaultDiaryCategories: Category[] = [
   { key: "holidays", title: "Holidays", icon: "confetti", color: "#FF4D5E", privacy: "normal", enabled: 1 },
   { key: "misc", title: "Miscellaneous", icon: "inbox", color: "#94A3C9", privacy: "normal", enabled: 1 },
 ];
-
-const MELODY_STORAGE_KEY = "himeet-diary-melody";
-const TOOL_MELODY_STORAGE_KEY = "himeet-diary-tool-melodies";
-const SOUND_STORAGE_KEY = "himeet-diary-sound-enabled";
-const ALARM_RING_DURATION_MS = 90_000;
-const MELODY_OPTIONS = [
-  { id: "classic", ru: "Классика", en: "Classic" },
-  { id: "dawn", ru: "Рассвет", en: "Dawn" },
-  { id: "soft", ru: "Мягкая", en: "Soft" },
-  { id: "bell", ru: "Колокольчик", en: "Bell" },
-  { id: "pulse", ru: "Импульс", en: "Pulse" },
-  { id: "signal", ru: "Громкий сигнал", en: "Loud signal" },
-] as const;
-type MelodyId = (typeof MELODY_OPTIONS)[number]["id"];
-const MELODY_PATTERNS: Record<MelodyId, { wave: OscillatorType; gain: number; notes: [number, number, number][] }> = {
-  classic: { wave: "sine", gain: 0.55, notes: [[880, 0, 0.14], [660, 0.19, 0.14], [880, 0.38, 0.14], [660, 0.57, 0.26]] },
-  dawn: { wave: "sine", gain: 0.5, notes: [[523.25, 0, 0.18], [659.25, 0.2, 0.18], [783.99, 0.4, 0.18], [1046.5, 0.6, 0.36], [1318.51, 0.85, 0.4]] },
-  soft: { wave: "triangle", gain: 0.5, notes: [[392, 0, 0.28], [493.88, 0.26, 0.28], [587.33, 0.52, 0.28], [783.99, 0.78, 0.42]] },
-  bell: { wave: "sine", gain: 0.5, notes: [[1046.5, 0, 0.45], [1318.51, 0.22, 0.45], [1567.98, 0.44, 0.55], [1046.5, 0.82, 0.9]] },
-  pulse: { wave: "square", gain: 0.35, notes: [[740, 0, 0.09], [740, 0.16, 0.09], [880, 0.32, 0.09], [988, 0.48, 0.09], [1175, 0.64, 0.24]] },
-  signal: { wave: "sawtooth", gain: 0.32, notes: [[660, 0, 0.16], [880, 0.18, 0.16], [660, 0.36, 0.16], [880, 0.54, 0.3]] },
-};
-function isMelodyId(value: unknown): value is MelodyId {
-  return typeof value === "string" && MELODY_OPTIONS.some(option => option.id === value);
-}
-function melodyLabel(id: MelodyId, isRu: boolean) {
-  const option = MELODY_OPTIONS.find(item => item.id === id) || MELODY_OPTIONS[0];
-  return isRu ? option.ru : option.en;
-}
-function melodyCycleMs(id: MelodyId) {
-  const pattern = MELODY_PATTERNS[id] || MELODY_PATTERNS.classic;
-  const length = Math.max(...pattern.notes.map(([, offset, duration]) => offset + duration));
-  return Math.max(900, Math.round((length + 0.35) * 1000));
-}
-function playMelody(context: AudioContext, melodyId: MelodyId, destination: AudioNode = context.destination) {
-  const pattern = MELODY_PATTERNS[melodyId] || MELODY_PATTERNS.classic;
-  const base = context.currentTime + 0.02;
-  for (const [frequency, offset, duration] of pattern.notes) {
-    const start = base + offset;
-    const oscillator = context.createOscillator();
-    const gain = context.createGain();
-    oscillator.type = pattern.wave;
-    oscillator.frequency.setValueAtTime(frequency, start);
-    gain.gain.setValueAtTime(0.0001, start);
-    gain.gain.exponentialRampToValueAtTime(pattern.gain, start + 0.02);
-    gain.gain.exponentialRampToValueAtTime(0.0001, start + duration);
-    oscillator.connect(gain);
-    gain.connect(destination);
-    oscillator.start(start);
-    oscillator.stop(start + duration + 0.03);
-  }
-}
 
 function dateKey(date: Date) {
   return [date.getFullYear(), String(date.getMonth() + 1).padStart(2, "0"), String(date.getDate()).padStart(2, "0")].join("-");
@@ -214,8 +168,6 @@ export default function DiaryClient({ embedded = false }: { embedded?: boolean }
   const [toolAlert, setToolAlert] = useState("");
   const firedToolsRef = useRef<Record<string, number>>({});
   const alarmNextRef = useRef<Record<string, number>>({});
-  const audioContextRef = useRef<AudioContext | null>(null);
-  const ringSessionRef = useRef<{ timerId: number; autoStopId: number; bus: GainNode } | null>(null);
   const [ringing, setRinging] = useState(false);
   const alertedTagsRef = useRef<Record<string, true>>({});
   const nativeAlarmSyncSignatureRef = useRef("");
@@ -298,7 +250,8 @@ export default function DiaryClient({ embedded = false }: { embedded?: boolean }
   }, []);
 
   useEffect(() => {
-    const hasUnsavedWork = () => Boolean(
+    // Во время звонка не показываем блокирующий confirm: он останавливает JS и обрывает связь.
+    const hasUnsavedWork = () => !callsInProgress() && Boolean(
       title.trim() || body.trim() || pendingFiles.length || editing ||
       dayComposerOpen || recording || voiceListening || saving
     );
@@ -480,7 +433,8 @@ export default function DiaryClient({ embedded = false }: { embedded?: boolean }
       nextFireAt: Number(tool.next_fire_at || tool.fire_at || 0),
       timeOfDay: String(tool.time_of_day || "00:00"),
       repeatDaily: Number(tool.repeat_daily || 0) === 1,
-      timeZone: tool.tz || settings.tz || "UTC"
+      timeZone: tool.tz || settings.tz || "UTC",
+      melody: toolMelodiesRef.current[tool.id] || selectedMelodyRef.current
     }));
     const eventReminders = entries.filter(entry => !pushEnabled && entry.type === "event" && entry.status !== "cancelled" && entry.status !== "done" &&
       !entry.archived && entry.start_at && Number(entry.start_at) - 5 * 60_000 > now).map(entry => ({
@@ -490,9 +444,10 @@ export default function DiaryClient({ embedded = false }: { embedded?: boolean }
       nextFireAt: Number(entry.start_at) - 5 * 60_000,
       timeOfDay: "00:00",
       repeatDaily: false,
-      timeZone: settings.tz || "UTC"
+      timeZone: settings.tz || "UTC",
+      melody: selectedMelodyRef.current
     }));
-    let pomodoroReminders: { id: string; label: string; enabled: boolean; nextFireAt: number; timeOfDay: string; repeatDaily: boolean; timeZone: string }[] = [];
+    let pomodoroReminders: { id: string; label: string; enabled: boolean; nextFireAt: number; timeOfDay: string; repeatDaily: boolean; timeZone: string; melody: MelodyId }[] = [];
     if (!pushEnabled && pomodoroActive?.status === "running" && Number(pomodoroActive.remaining_seconds || 0) > 0) {
       const remaining = Number(pomodoroActive.remaining_seconds || 0);
       const elapsed = Number(pomodoroActive.elapsed_seconds || 0);
@@ -514,13 +469,14 @@ export default function DiaryClient({ embedded = false }: { embedded?: boolean }
         nextFireAt: dueAt,
         timeOfDay: "00:00",
         repeatDaily: false,
-        timeZone: settings.tz || "UTC"
+        timeZone: settings.tz || "UTC",
+        melody: selectedMelodyRef.current
       }];
     } else {
       nativePomodoroDueAtRef.current = null;
     }
     return [...alarmSchedules, ...eventReminders, ...pomodoroReminders].filter(alarm => alarm.nextFireAt > now);
-  }, [tools, entries, settings.tz, isRu, pushEnabled, pomodoroActive]);
+  }, [tools, entries, settings.tz, isRu, pushEnabled, pomodoroActive, toolMelodies, selectedMelody]);
 
   useEffect(() => {
     if (!isNativeDiaryApp()) return;
@@ -536,7 +492,7 @@ export default function DiaryClient({ embedded = false }: { embedded?: boolean }
       return;
     }
     const alarms = getNativeDiaryAlarmSchedules();
-    const signature = JSON.stringify(alarms.map(alarm => [alarm.id, alarm.label, alarm.nextFireAt, alarm.repeatDaily, alarm.timeOfDay, alarm.timeZone]));
+    const signature = JSON.stringify(alarms.map(alarm => [alarm.id, alarm.label, alarm.nextFireAt, alarm.repeatDaily, alarm.timeOfDay, alarm.timeZone, alarm.melody]));
     if (signature === nativeAlarmSyncSignatureRef.current) return;
     nativeAlarmSyncSignatureRef.current = signature;
     void syncNativeDiaryAlarms(alarms).then(result => {
@@ -640,16 +596,8 @@ export default function DiaryClient({ embedded = false }: { embedded?: boolean }
   }, [activeTab, voiceListening, voiceSpeaking, recording]);
 
   useEffect(() => () => {
-    const session = ringSessionRef.current;
-    if (session) {
-      window.clearInterval(session.timerId);
-      window.clearTimeout(session.autoStopId);
-      try { session.bus.disconnect(); } catch { /* already disconnected */ }
-      ringSessionRef.current = null;
-    }
     recognitionRef.current?.stop();
     streamRef.current?.getTracks().forEach(track => track.stop());
-    void audioContextRef.current?.close();
   }, []);
 
   useEffect(() => {
@@ -1036,6 +984,10 @@ export default function DiaryClient({ embedded = false }: { embedded?: boolean }
         setToolAlert(isRu ? "Разрешите уведомления HiMeet в Android." : "Allow HiMeet notifications in Android.");
         return;
       }
+      if (status?.platform === "android" && status.fullScreenIntentAllowed === false) {
+        setToolAlert(isRu ? "Разрешите полноэкранные уведомления HiMeet в Android, чтобы будильник открывался сам." : "Allow HiMeet full-screen notifications in Android so the alarm can open by itself.");
+        return;
+      }
       if (status?.platform === "ios" && status.alarmKitAvailable && status.alarmKitAuthorized === false) {
         setToolAlert(isRu ? "Разрешите будильники HiMeet в системном запросе iOS." : "Allow HiMeet alarms in the iOS system prompt.");
         return;
@@ -1048,7 +1000,7 @@ export default function DiaryClient({ embedded = false }: { embedded?: boolean }
       const syncResult = await syncNativeDiaryAlarms(schedules);
       nativeAlarmSyncSignatureRef.current = syncResult?.authorizationRequired
         ? ""
-        : JSON.stringify(schedules.map(alarm => [alarm.id, alarm.label, alarm.nextFireAt, alarm.repeatDaily, alarm.timeOfDay, alarm.timeZone]));
+        : JSON.stringify(schedules.map(alarm => [alarm.id, alarm.label, alarm.nextFireAt, alarm.repeatDaily, alarm.timeOfDay, alarm.timeZone, alarm.melody]));
       setToolAlert(syncResult?.authorizationRequired
         ? (isRu ? "Для части будильников нужно разрешить уведомления в настройках устройства." : "Some alarms need notification permission in device settings.")
         : (isRu ? "Системные разрешения проверены, расписание будильников синхронизировано." : "System permissions checked and alarms synchronized."));
@@ -1088,58 +1040,31 @@ export default function DiaryClient({ embedded = false }: { embedded?: boolean }
     } finally { setPushBusy(false); }
   }
 
-  function clearRingSession() {
-    const session = ringSessionRef.current;
-    if (!session) return;
-    window.clearInterval(session.timerId);
-    window.clearTimeout(session.autoStopId);
-    try {
-      const now = session.bus.context.currentTime;
-      session.bus.gain.cancelScheduledValues(now);
-      session.bus.gain.setValueAtTime(0, now);
-      session.bus.disconnect();
-    } catch { /* audio context may already be closed */ }
-    ringSessionRef.current = null;
-  }
-
   function stopRinging() {
-    clearRingSession();
+    stopAlarmRing();
     setRinging(false);
   }
 
-  function startRinging(melodyId: MelodyId) {
-    if (isNativeDiaryApp()) return;
-    const context = audioContextRef.current;
-    if (!context || context.state !== "running") return;
-    clearRingSession();
-    const bus = context.createGain();
-    bus.gain.value = 1;
-    bus.connect(context.destination);
-    const play = () => {
-      if (context.state === "running") playMelody(context, melodyId, bus);
+  useEffect(() => {
+    const onAlarmState = (event: Event) => {
+      const detail = (event as CustomEvent<{ ringing?: boolean }>).detail;
+      setRinging(Boolean(detail?.ringing));
+      if (!detail?.ringing) {
+        // global overlay hides itself; keep diary message visible until user closes it
+      }
     };
-    play();
-    const timerId = window.setInterval(play, melodyCycleMs(melodyId));
-    const autoStopId = window.setTimeout(() => {
-      if (ringSessionRef.current?.bus === bus) stopRinging();
-    }, ALARM_RING_DURATION_MS);
-    ringSessionRef.current = { timerId, autoStopId, bus };
-    setRinging(true);
-  }
+    window.addEventListener("himeet-alarm-state", onAlarmState);
+    setRinging(isAlarmRinging());
+    return () => window.removeEventListener("himeet-alarm-state", onAlarmState);
+  }, []);
 
   async function previewDiaryMelody(melodyId: MelodyId = selectedMelody) {
     try {
-      if (!("AudioContext" in window)) {
+      const played = await playPreviewMelody(melodyId);
+      if (!played) {
         setSoundStatus(t.soundUnavailable);
         return;
       }
-      clearRingSession();
-      setRinging(false);
-      const context = audioContextRef.current || new AudioContext();
-      audioContextRef.current = context;
-      if (context.state === "suspended") await context.resume();
-      if (context.state !== "running") throw new Error("audio_blocked");
-      playMelody(context, melodyId);
       try { window.localStorage.setItem(SOUND_STORAGE_KEY, "1"); } catch { /* storage may be disabled */ }
       setSoundEnabled(true);
       setSoundStatus(t.soundEnabled);
@@ -1177,36 +1102,25 @@ export default function DiaryClient({ embedded = false }: { embedded?: boolean }
   }
 
   function melodyForAlertTag(tag: string) {
-    const match = /^diary-(?:alarm|timer)-(.+)-\d+$/.exec(tag);
-    if (match) {
-      const own = toolMelodiesRef.current[match[1]];
-      if (isMelodyId(own)) return own;
-      if (tag.startsWith("diary-alarm-") || tag.startsWith("diary-timer-")) return selectedMelodyRef.current;
-    }
-    return undefined;
+    return resolveMelodyForAlertTag(tag);
   }
 
-  async function playDiaryAlertSound(melodyId: MelodyId = selectedMelodyRef.current) {
-    if (isNativeDiaryApp() || !soundEnabled || !("AudioContext" in window)) return;
-    try {
-      const context = audioContextRef.current || new AudioContext();
-      audioContextRef.current = context;
-      if (context.state !== "running") await context.resume();
-      if (context.state !== "running") return;
-      startRinging(melodyId);
-    } catch { /* audio remains blocked until the next user gesture */ }
+  async function playDiaryAlertSound(melodyId: MelodyId = selectedMelodyRef.current, tag?: string, title?: string, body?: string) {
+    if (isNativeDiaryApp()) return;
+    const played = await startAlarmRing(melodyId, { tag, title, body });
+    if (played) setRinging(true);
   }
 
   function announceDiaryAlert(tag: string, title: string, body: string, showSystem = true, systemBody = body, melodyId?: MelodyId) {
     if (alertedTagsRef.current[tag]) return;
     alertedTagsRef.current[tag] = true;
     setToolAlert(title + ": " + body);
-    void playDiaryAlertSound(melodyId);
+    void playDiaryAlertSound(melodyId, tag, title, body);
     if (!pushEnabled && !isNativeDiaryApp() && "vibrate" in navigator) {
       try { navigator.vibrate([500, 250, 500]); } catch { /* vibration is device-dependent */ }
     }
     if (showSystem && !pushEnabled && "Notification" in window && Notification.permission === "granted" && !isNativeDiaryApp()) {
-      try { new Notification(title, { body: systemBody, tag }); } catch { /* browser notification unavailable */ }
+      try { new Notification(title, { body: systemBody, tag, requireInteraction: true }); } catch { /* browser notification unavailable */ }
     }
   }
 

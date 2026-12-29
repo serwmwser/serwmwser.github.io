@@ -7,7 +7,7 @@ import { AUTO_OFF, SESSION_EVENT, useSocial } from "@/lib/social";
 import {
   acceptCall, callError, callsInProgress, callUser, clearCallError, declineCall, fmtSecs,
   getMissedCalls, markMissedCallSeen, hangup, setCallVolume, setCallSpeaker, startCalls,
-  stopCalls, toggleCam, toggleMute, useCallState, getCallState, type MissedCall
+  stopCalls, toggleCam, toggleMute, useCallState, getCallState, keepCallAlive, type MissedCall
 } from "@/lib/calls";
 import Avatar from "./Avatar";
 import { enablePush, pushState, type PushState } from "@/lib/push";
@@ -134,8 +134,22 @@ export default function CallWindow() {
   useEffect(() => {
     if (lastPath.current === pathname) return;
     lastPath.current = pathname;
-    if (getCallState().status !== "idle" && getCallState().status !== "off") setCallCollapsed(true);
+    if (getCallState().status !== "idle" && getCallState().status !== "off") {
+      setCallCollapsed(true);
+      keepCallAlive();
+    }
   }, [pathname]);
+  useEffect(() => {
+    const resume = () => { if (document.visibilityState === "visible") keepCallAlive(); };
+    document.addEventListener("visibilitychange", resume);
+    window.addEventListener("pageshow", resume);
+    window.addEventListener("focus", resume);
+    return () => {
+      document.removeEventListener("visibilitychange", resume);
+      window.removeEventListener("pageshow", resume);
+      window.removeEventListener("focus", resume);
+    };
+  }, []);
   // новый входящий или исходящий звонок открывается целиком; сохранённое «свёрнуто» от прошлого звонка не действует
   useEffect(() => {
     if (c.status === "incoming" || c.status === "calling" || c.status === "idle") { setCallCollapsed(false); }

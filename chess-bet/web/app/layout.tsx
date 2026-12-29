@@ -16,6 +16,7 @@ import GlobalPageTranslate from "@/components/GlobalPageTranslate";
 import { LocationSync } from "@/components/LocationManager";
 import ShellModeSwitch from "@/components/ShellModeSwitch";
 import DiaryFrame from "@/components/DiaryFrame";
+import DiaryAlarmRuntime from "@/components/DiaryAlarmRuntime";
 import Header from "@/components/Header";
 
 const inter = Inter({ subsets: ["latin", "cyrillic"], variable: "--font-inter" });
@@ -97,7 +98,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
               <ShellModeSwitch />
               <DiaryFrame>{children}</DiaryFrame>
             </div>
-            <AutoLogin /><WelcomeInvite /><CallWindow /><SoftNav /><Analytics /><YandexAds />
+            <AutoLogin /><WelcomeInvite /><CallWindow /><DiaryAlarmRuntime /><SoftNav /><Analytics /><YandexAds />
           </GlobalPageTranslate>
         </Providers>
         <YandexMetrika />

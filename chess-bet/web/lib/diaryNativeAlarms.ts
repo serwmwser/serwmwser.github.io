@@ -8,6 +8,7 @@ export type NativeDiaryAlarm = {
   timeOfDay: string;
   repeatDaily: boolean;
   timeZone: string;
+  melody?: string;
 };
 
 type DiaryAlarmsBridge = {
@@ -15,11 +16,13 @@ type DiaryAlarmsBridge = {
     platform: "android" | "ios";
     exactAlarmAllowed?: boolean;
     notificationsAllowed?: boolean;
+    fullScreenIntentAllowed?: boolean;
     alarmKitAvailable?: boolean;
     alarmKitAuthorized?: boolean;
   }>;
   requestExactAlarmPermission?(): Promise<void>;
   requestNotificationPermission?(): Promise<{ granted: boolean }>;
+  requestFullScreenIntentPermission?(): Promise<void>;
   requestAuthorization?(): Promise<{ alarmKitAuthorized?: boolean; notificationsAllowed?: boolean }>;
   sync(options: { alarms: NativeDiaryAlarm[] }): Promise<{
     scheduled: number;
@@ -47,8 +50,15 @@ export async function requestNativeDiaryAlarmAuthorization(): Promise<Awaited<Re
       await bridge.requestExactAlarmPermission?.();
       return bridge.status();
     }
-    await bridge.requestNotificationPermission?.();
-    return bridge.status();
+    if (status.notificationsAllowed === false) {
+      await bridge.requestNotificationPermission?.();
+      return bridge.status();
+    }
+    if (status.fullScreenIntentAllowed === false) {
+      await bridge.requestFullScreenIntentPermission?.();
+      return bridge.status();
+    }
+    return status;
   }
   if (bridge.requestAuthorization) await bridge.requestAuthorization();
   return bridge.status();

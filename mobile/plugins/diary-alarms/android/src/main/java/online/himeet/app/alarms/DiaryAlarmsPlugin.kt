@@ -2,6 +2,7 @@ package online.himeet.app.alarms
 
 import android.Manifest
 import android.app.AlarmManager
+import android.app.NotificationManager
 import android.content.Context
 import android.content.Intent
 import android.net.Uri
@@ -25,8 +26,12 @@ class DiaryAlarmsPlugin : Plugin() {
         val notifications = if (Build.VERSION.SDK_INT >= 33) {
             context.checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) == android.content.pm.PackageManager.PERMISSION_GRANTED
         } else true
+        val fullScreen = if (Build.VERSION.SDK_INT >= 34) {
+            (context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager).canUseFullScreenIntent()
+        } else true
         call.resolve(JSObject().put("platform", "android").put("exactAlarmAllowed", exact)
-            .put("notificationsAllowed", notifications).put("apiLevel", Build.VERSION.SDK_INT))
+            .put("notificationsAllowed", notifications).put("fullScreenIntentAllowed", fullScreen)
+            .put("apiLevel", Build.VERSION.SDK_INT))
     }
 
     @PluginMethod
@@ -55,6 +60,25 @@ class DiaryAlarmsPlugin : Plugin() {
     private fun notificationPermissionCallback(call: PluginCall) {
         val granted = context.checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) == android.content.pm.PackageManager.PERMISSION_GRANTED
         call.resolve(JSObject().put("granted", granted))
+    }
+
+    @PluginMethod
+    fun requestFullScreenIntentPermission(call: PluginCall) {
+        if (Build.VERSION.SDK_INT >= 34) {
+            val manager = context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
+            if (!manager.canUseFullScreenIntent()) {
+                try {
+                    val intent = Intent(Settings.ACTION_MANAGE_APP_USE_FULL_SCREEN_INTENT,
+                        Uri.parse("package:" + context.packageName)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                    context.startActivity(intent)
+                } catch (_: Exception) {
+                    val fallback = Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
+                        Uri.parse("package:" + context.packageName)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                    context.startActivity(fallback)
+                }
+            }
+        }
+        call.resolve()
     }
 
     @PluginMethod
@@ -102,7 +126,8 @@ internal object DiaryAlarmStore {
                     .put("nextFireAt", item.getLong("nextFireAt"))
                     .put("timeOfDay", item.optString("timeOfDay", ""))
                     .put("repeatDaily", item.optBoolean("repeatDaily", false))
-                    .put("timeZone", item.optString("timeZone", "UTC")))
+                    .put("timeZone", item.optString("timeZone", "UTC"))
+                    .put("melody", item.optString("melody", "classic")))
             }
         }
         context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().putString(KEY, normalized.toString()).apply()
@@ -186,5 +211,14 @@ internal object DiaryAlarmStore {
             if (item.optString("id") == id) return item.optString("label", "HiMeet")
         }
         return "HiMeet"
+    }
+
+    fun melody(context: Context, id: String): String {
+        val alarms = read(context)
+        for (i in 0 until alarms.length()) {
+            val item = alarms.optJSONObject(i) ?: continue
+            if (item.optString("id") == id) return item.optString("melody", "classic")
+        }
+        return "classic"
     }
 }

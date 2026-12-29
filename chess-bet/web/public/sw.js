@@ -220,11 +220,12 @@ self.addEventListener("push", (e) => {
   e.waitUntil((async () => {
     await self.registration.showNotification(d.title || "HiMeet", {
       body: d.body || "", tag: d.tag || "hm", renotify: true, icon: "/icon-192.png", badge: "/icon-192.png",
-      data: { url: d.url || "/", alarm: isAlarm },
+      data: { url: d.url || "/", alarm: isAlarm, tag: d.tag || "hm", title: d.title || "HiMeet", body: d.body || "" },
       // Let the operating system use its normal notification sound; never force a silent alarm.
       silent: false,
       requireInteraction: isAlarm || !!d.call,
       vibrate: isAlarm ? [500, 250, 500, 250, 700] : d.call ? [300, 200, 300, 200, 300] : [100],
+      actions: isAlarm ? [{ action: "stop", title: "Стоп" }] : [],
       timestamp: Date.now(),
     });
     if (isAlarm) {
@@ -241,11 +242,39 @@ self.addEventListener("push", (e) => {
 });
 self.addEventListener("notificationclick", (e) => {
   e.notification.close();
-  const url = (e.notification.data && e.notification.data.url) || "/";
+  const data = e.notification.data || {};
+  if (e.action === "stop") {
+    e.waitUntil((async () => {
+      const cs = await self.clients.matchAll({ type: "window", includeUncontrolled: true });
+      cs.forEach(client => { try { client.postMessage({ type: "himeet-alarm-stop", tag: data.tag || "" }); } catch (_) { /* окно закрыто */ } });
+    })());
+    return;
+  }
+  let url = data.url || "/";
+  if (data.alarm) {
+    try {
+      const target = new URL(url, self.location.origin);
+      target.searchParams.set("alarm", "1");
+      if (data.tag) target.searchParams.set("tag", data.tag);
+      if (data.title) target.searchParams.set("title", data.title);
+      if (data.body) target.searchParams.set("body", data.body);
+      url = target.pathname + target.search + target.hash;
+    } catch (_) { /* оставляем исходный адрес */ }
+  }
   e.waitUntil((async () => {
     const cs = await self.clients.matchAll({ type: "window", includeUncontrolled: true });
+    const alarmTag = data.tag || "";
     for (const c of cs) {
-      try { await c.focus(); if ("navigate" in c) await c.navigate(url); return; } catch (_) { /* пробуем следующее окно */ }
+      try {
+        await c.focus();
+        // Будильник не перезагружает открытую вкладку: иначе пропадает активный звонок.
+        if (data.alarm) {
+          try { c.postMessage({ type: "himeet-diary-alert", tag: alarmTag, title: data.title || "HiMeet", body: data.body || "" }); } catch (_) { /* сообщение не доставлено */ }
+          return;
+        }
+        if ("navigate" in c) await c.navigate(url);
+        return;
+      } catch (_) { /* пробуем следующее окно */ }
     }
     await self.clients.openWindow(url);
   })());

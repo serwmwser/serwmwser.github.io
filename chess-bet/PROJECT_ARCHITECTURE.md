@@ -3521,5 +3521,7 @@ VK_CLIENT_SECRET=...
 **Проверки:**
 - `node --check` для `public/sw.js` и всех JS-модулей `public/offline-services/` — exit 0; `npx tsc --noEmit -p tsconfig.json` — exit 0.
 - Локальный стенд `python3 -m http.server` + Chromium: модуль монтируется, вкладки переключаются, дыхание запускается/останавливается, сессия сохраняется в историю, звук включается и останавливается (кнопка меняется на «Остановить»).
-- Локальная сборка Next.js в облачном workspace не выполняется из-за лимита 4 ГБ — проверка через GitHub Actions.
+- GitHub Pages run `52560189093` (коммит `35248dc`) — success: прошли typecheck, build, сборка и подпись APK, deploy.
+- Живые страницы `https://himeet.online/offline-services/` и `https://himeet.online/breathing/` — HTTP 200; модули и `style.css` отдаются, вкладки «Дыхание», «Медитация», «Звуки» отрисованы, дыхательная сессия запускается и останавливается; `/breathing/` открывается сразу на вкладке «Дыхание». `sw.js` отдаёт `himeet-static-v7` и `WELLBEING_ASSETS`, в `sitemap.xml` есть оба адреса.
+- Живой манифест: `build: 35248dceef5f…-1263`, `versionCode: 1263`, `versionName: 1.0.1263`, `sha256: be7a5a14d18a7c95a2dff85cc3e1cd4bbdcdc1ac42f779fb369d727075bb05b4`; скачанный APK совпал по sha256 и цел.
 - Не проверено на реальном телефоне: звук и вибрация дыхательных практик, синтез звуков через Web Audio в Android WebView, сохранение истории между запусками APK — проверяет пользователь после обновления.

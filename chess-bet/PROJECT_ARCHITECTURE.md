@@ -3382,3 +3382,24 @@ VK_CLIENT_SECRET=...
 **Проверки:** `npx tsc --noEmit` — exit 0; production-сборка — exit 0; `npx cap sync android` — OK; Gradle `assembleRelease` — BUILD SUCCESSFUL; в собранном APK `aapt2 dump resources` показывает `mipmap/ic_launcher` для mdpi…xxxhdpi, извлечённый `res/o-.png` (xxxhdpi) побайтово совпадает с исходной иконкой (`magick compare` RMSE 0); `grep` подтверждает `online.himeet.app://auth` в веб-чанке.
 
 **Границы:** backend, API, БД и сервер не менялись; сервер обновлять не нужно. Не проверено: реальный вход через Telegram, Google и кошелёк в установленном APK на телефоне (нужна установка новой сборки поверх старой и проверка пользователем); обновление иконки лончером на конкретном устройстве (при кэше лончера — перезапуск лончера/телефона). §13.100 не менялся.
+
+
+### 13.132. Возврат прежнего сценария входа в Android-приложении — 29.12.2026
+
+**Запрос пользователя:** авторизация через Telegram перестала работать после предыдущего изменения; вернуть прежний рабочий сценарий входа через Telegram, Google и криптокошелёк, не исправлять найденные замечания самостоятельно, прислать отчёт и доставить новый APK.
+
+**Причина:** в §13.131 вход был переведён на OAuth в системном браузере с возвратом по deep-link `online.himeet.app://auth` и origin WebView `https://himeet.online`. Thirdweb отклонил этот redirect URL: «Invalid redirect URL online.himeet.app://auth?walletId=inApp». Изменение входа было внесено без просьбы пользователя и без проверки на реальном телефоне.
+
+**Изменение (откат входа из §13.131, иконки сохранены):**
+- `mobile/capacitor.config.ts`, `web/components/Header.tsx`, `web/lib/ctx.tsx` возвращены к состоянию `cc0f089`: прежний origin WebView, прежний `inAppWallet` без `mode/redirectUrl`, `autoConnect` 5 с, без моста `installNativeAuthBridge`.
+- Удалены `web/lib/nativeAuth.ts`, `mobile/native/android/HmAuthPlugin.java`, `MainActivity.java`, `AndroidManifest.xml` (deep-link и плагин входа).
+- `mobile/scripts/apply-native-overrides.mjs` теперь копирует только `native/android/res` (иконки HiMeet); Java/манифест больше не перезаписываются, поэтому CI использует штатный Capacitor-манифест без deep-link.
+- `mobile/native/android/res/**` (иконки) и вызов скрипта в `.github/workflows/pages.yml` оставлены, чтобы новый APK сохранил правильный значок.
+
+**Замечания по прежнему сценарию (не исправлялись):**
+- В репозитории origin WebView — `https://localhost`, а сервер по `server/deploy/setup.sh:50` разрешает `ALLOWED_ORIGINS=https://himeet.online`; при таком окружении `/session` и WebSocket вернут 403. Фактическое окружение VPS не проверено (SSH недоступен).
+- `inAppWallet` без `mode` использует popup; в Android WebView всплывающие окна и OAuth Google/Telegram могут блокироваться.
+- `autoConnect` timeout 5000 мс может быть мал при холодном старте на медленном телефоне.
+- Кастомная `detailsButton` в `Header.tsx` не имеет `onClick`, поэтому нажатие на адрес кошелька может ничего не делать.
+
+**Проверки:** откат проверен через `git diff cc0f089`; `node --check mobile/scripts/apply-native-overrides.mjs` — OK; CI-сборка и живой APK проверяются после push.

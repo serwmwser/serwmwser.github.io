@@ -102,10 +102,12 @@ function publicItem(r: Row) {
   return { id: r.id, owner: r.owner, kind: r.kind, slot: r.slot, path: r.path, name: r.name, mime: r.mime, bytes: r.bytes, updated: r.updated };
 }
 
-function ownerInfo(owner: string): { addr: string; name: string; avatar: string } | null {
+function ownerInfo(owner: string): { addr: string; name: string; avatar: string; known: boolean } | null {
   const u = db.prepare("SELECT addr, name, avatar, banned FROM users WHERE addr=?").get(owner) as { addr: string; name: string; avatar: string; banned: number } | undefined;
-  if (!u || u.banned) return null;
-  return { addr: u.addr, name: u.name || "", avatar: u.avatar || "" };
+  if (u?.banned) return null;
+  if (u) return { addr: u.addr, name: u.name || "", avatar: u.avatar || "", known: true };
+  // Запись о профиле могла не сохраниться у старого входа — файл всё равно должен открываться по ссылке.
+  return { addr: owner, name: "", avatar: "", known: false };
 }
 
 export async function handleOfflineMedia(req: http.IncomingMessage, res: http.ServerResponse, url: URL, viewer: string): Promise<void> {
@@ -119,14 +121,16 @@ export async function handleOfflineMedia(req: http.IncomingMessage, res: http.Se
     if (!ADDR_RE.test(owner)) return json(400, { ok: false, error: "bad_owner" });
     const info = ownerInfo(owner);
     if (!info) return json(404, { ok: false, error: "not_found" });
+    const publicOwner = { addr: info.addr, name: info.name, avatar: info.avatar };
     const id = String(url.searchParams.get("id") || "");
     if (id) {
       if (!ID_RE.test(id)) return json(400, { ok: false, error: "bad_id" });
       const row = db.prepare("SELECT * FROM offline_media WHERE id=? AND owner=?").get(id, owner) as Row | undefined;
-      return row ? json(200, { ok: true, owner: info, item: publicItem(row) }) : json(404, { ok: false, error: "not_found" });
+      return row ? json(200, { ok: true, owner: publicOwner, item: publicItem(row) }) : json(404, { ok: false, error: "not_found" });
     }
     const rows = db.prepare("SELECT * FROM offline_media WHERE owner=? ORDER BY kind, slot").all(owner) as Row[];
-    return json(200, { ok: true, owner: info, items: rows.map(publicItem) });
+    if (!info.known && !rows.length) return json(404, { ok: false, error: "not_found" });
+    return json(200, { ok: true, owner: publicOwner, items: rows.map(publicItem) });
   }
 
   if (url.pathname !== "/api/offline-media") return json(404, { ok: false, error: "not_found" });

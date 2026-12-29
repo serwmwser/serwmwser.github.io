@@ -582,6 +582,10 @@
 .hm-wb-library-card video.hm-wb-media-el { background: #071A3A; }
 .hm-wb-library-actions { display: flex; flex-wrap: wrap; gap: 6px; }
 .hm-wb-library-actions .hm-wb-media-btn { flex: 1 1 96px; min-height: 44px; padding: 8px 10px; font-size: 0.9rem; }
+.hm-wb-library-seek { justify-content: center; gap: 8px; }
+.hm-wb-library-actions .hm-wb-seek-btn { flex: 0 0 auto; width: 52px; height: 52px; min-height: 52px; padding: 0; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center; }
+.hm-wb-seek-btn:hover { background: var(--wb-soft); }
+.hm-wb-seek-icon { display: block; width: 36px; height: 36px; }
 .hm-wb-library-pick { position: relative; display: inline-flex; align-items: center; justify-content: center; text-align: center; cursor: pointer; }
 .hm-wb-library-pick input[type="file"] {
   position: absolute;

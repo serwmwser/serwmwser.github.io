@@ -101,6 +101,11 @@ export function createTtt() {
     ctx.save();
     render();
     ctx.sync();
+    if (st.winner) {
+      const outcome = st.winner === "draw" ? "draw" : (st.mode === "ai" && st.winner !== st.humanMark ? "lose" : "win");
+      const series = `${t("ttt.series")}: X ${st.series.X} : ${st.series.O} O · ${t("ttt.draws")} ${st.series.draws}`;
+      if (ctx.finish) ctx.finish({ outcome, title: statusText(), text: series });
+    }
     if (!st.winner) scheduleAi();
   }
 

@@ -83,6 +83,7 @@ export const APP_ROUTE_REGISTRY: readonly AppRoute[] = [
   route("news", "/news/", "world", "primary"),
   route("nft", "/nft/", "web3", "primary"),
   route("offer", "/offer/", "market", "supporting"),
+  route("offline-games", "/offline-games/", "games", "primary"),
   route("paid-communities", "/paid-communities/", "community", "primary"),
   route("partner", "/partner/", "information", "utility"),
   route("play", "/play/", "games", "primary"),

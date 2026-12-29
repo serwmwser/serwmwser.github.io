@@ -11,6 +11,7 @@ export const ROUTES = {
   messages: `${BASE}/messages/`,
   nft: `${BASE}/nft/`,
   chess: `${BASE}/chess/`,
+  offlineGames: `${BASE}/offline-games/`,
   crypto: `${BASE}/crypto/`,
   leaderboard: `${BASE}/leaderboard/`,
   faq: `${BASE}/faq/`,

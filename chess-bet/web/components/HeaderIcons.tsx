@@ -20,3 +20,13 @@ export function MusicIcon(props: SVGProps<SVGSVGElement>) {
 export function WalletIcon(props: SVGProps<SVGSVGElement>) {
   return <svg {...base} {...props}><path d="M4 7V6a2 2 0 0 1 2-2h12" /><rect x="3" y="7" width="18" height="13" rx="2.5" /><path d="M16 13.5h2" /></svg>;
 }
+
+export function BellIcon(props: SVGProps<SVGSVGElement>) {
+  return <svg {...base} {...props}><path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9" /><path d="M10 21h4" /></svg>;
+}
+export function SearchIcon(props: SVGProps<SVGSVGElement>) {
+  return <svg {...base} {...props}><circle cx="11" cy="11" r="7" /><path d="m20 20-3.5-3.5" /></svg>;
+}
+export function DotsIcon(props: SVGProps<SVGSVGElement>) {
+  return <svg {...base} {...props}><circle cx="5" cy="12" r="1" /><circle cx="12" cy="12" r="1" /><circle cx="19" cy="12" r="1" /></svg>;
+}

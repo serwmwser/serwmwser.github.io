@@ -43,7 +43,7 @@ export const NAVIGATION_GROUPS: readonly NavigationGroup[] = [
   { id: "services", href: hrefForAppRoute("services"), ru: "Биржа услуг", en: "Services", icon: "💼", items: [{ id: "digital-goods" }] },
   { id: "dating", href: hrefForAppRoute("dating"), ru: "Знакомства", en: "Dating", icon: "💞", items: [{ id: "friends" }] },
   { id: "play", href: hrefForAppRoute("play") + "#games", aliases: [hrefForAppRoute("cartoon"), hrefForAppRoute("cartoon-3d")], ru: "Играть", en: "Play", icon: "🎮", items: [
-    { id: "chess" }, { id: "correspondence" }, { id: "puzzles" }, { id: "tournaments" },
+    { id: "chess" }, { id: "offline-games", ru: "Офлайн-игры", en: "Offline games" }, { id: "correspondence" }, { id: "puzzles" }, { id: "tournaments" },
     { id: "crypto", ru: "Крипто-шахматы", en: "Crypto chess" },
   ] },
   { id: "diary", href: hrefForAppRoute("diary"), ru: "Ежедневник", en: "Diary", icon: "📔", items: [], featureFlag: "NEXT_PUBLIC_FEATURE_DIARY" },
@@ -69,6 +69,7 @@ export const NAVIGATION_REGISTRY: readonly NavigationSection[] = [
   { id: "friends", href: hrefForAppRoute("find-friends"), ru: "Друзья", en: "Find friends", icon: "🤝", group: "social", access: "public", surfaces: BOTH },
   { id: "language-exchange", href: hrefForAppRoute("language-exchange"), ru: "Языковой обмен", en: "Language exchange", icon: "🌐", group: "communication", access: "public", surfaces: BOTH },
   { id: "chess", href: hrefForAppRoute("chess"), ru: "Шахматы", en: "Chess", icon: "♟️", group: "games", access: "public", surfaces: BOTH },
+  { id: "offline-games", href: hrefForAppRoute("offline-games"), ru: "Офлайн-игры", en: "Offline games", icon: "🎲", group: "games", access: "public", surfaces: BOTH },
   { id: "correspondence", href: hrefForAppRoute("correspondence-chess"), ru: "Заочные шахматы", en: "Correspondence", icon: "✉️", group: "games", access: "public", surfaces: BOTH },
   { id: "puzzles", href: hrefForAppRoute("puzzles"), ru: "Задачи", en: "Puzzles", icon: "🧩", group: "games", access: "public", surfaces: BOTH },
   { id: "tournaments", href: hrefForAppRoute("tournaments"), ru: "Турниры", en: "Tournaments", icon: "🏆", group: "games", access: "public", surfaces: BOTH },

@@ -1,9 +1,9 @@
 // HiMeet сервис-воркер: офлайн-оболочка приложения (дневник, заметки, календарь, чаты, шахматы), установка и push-уведомления.
 // Страницы и статика кэшируются на устройстве; данные чатов и дневника хранит само приложение.
-const CACHE = "himeet-static-v6";
+const CACHE = "himeet-static-v7";
 const OLD_CACHE_PREFIXES = ["hm-offline-", "himeet-static-"];
 const BASE = new URL(self.registration.scope).pathname.replace(/\/$/, ""); // "" на himeet.online
-const CORE_PAGES = ["/", "/diary/", "/messages/", "/communities/", "/ads/", "/services/", "/dating/", "/play/", "/offline-games/", "/chess/", "/online-diary/", "/settings/"];
+const CORE_PAGES = ["/", "/diary/", "/messages/", "/communities/", "/ads/", "/services/", "/dating/", "/play/", "/offline-games/", "/offline-services/", "/breathing/", "/chess/", "/online-diary/", "/settings/"];
 const GAME_ASSETS = [
   "/games/core/registry.js", "/games/core/storage.js", "/games/core/i18n.js",
   "/games/core/player.js", "/games/core/helpers.js", "/games/core/player.css",
@@ -23,8 +23,13 @@ const GAME_ASSETS = [
   "/games/solitaire/game.js", "/games/solitaire/style.css",
   "/games/arkanoid/game.js", "/games/arkanoid/style.css",
 ];
+const WELLBEING_ASSETS = [
+  "/offline-services/app.js", "/offline-services/audio.js", "/offline-services/breathing.js",
+  "/offline-services/meditation.js", "/offline-services/sounds.js", "/offline-services/storage.js",
+  "/offline-services/i18n.js", "/offline-services/style.css",
+];
 const CORE_ASSETS = [
-  "/manifest.json", "/offline.html", "/stockfish.js", ...GAME_ASSETS,
+  "/manifest.json", "/offline.html", "/stockfish.js", ...GAME_ASSETS, ...WELLBEING_ASSETS,
   "/favicon.ico", "/favicon-32.png", "/icon-192.png", "/icon-512.png", "/apple-touch-icon.png", "/himeet-logo.svg",
 ];
 

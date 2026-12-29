@@ -3463,3 +3463,17 @@ VK_CLIENT_SECRET=...
 - Живой манифест `https://himeet.online/downloads/himeet.json`: `build: 1cadadd78d53…-1259`, `versionCode: 1259`, `versionName: 1.0.1259`, `size: 13733238`, `sha256: 65acbfdc824c276102778fa292100b8f404c9340ec8600672bf394d132d5925a`; скачанный APK совпал по sha256.
 - В APK: `aapt2 dump permissions` содержит `RECORD_AUDIO`, `MODIFY_AUDIO_SETTINGS`, `CAMERA`; подпись `CN=HiMeet`, SHA-256 `06a5d555…c7ab` (та же); в `classes.dex` есть `HmAuthPlugin` и wallet-домены; в веб-чанке `37254-…js` присутствует модальное окно с `onDisconnect` и кнопкой «Выйти из профиля»; `https://himeet.online/auth-callback/` — HTTP 200.
 - Не проверено: реальный звонок с микрофоном, выход из Telegram-профиля и вход через криптокошелёк в установленном APK 1.0.1259 на телефоне (проверяет пользователь). Для проверки установить 1.0.1259 поверх старой версии, не удаляя приложение.
+
+### 13.135. Скачивание APK в Chrome Android — 29.12.2026
+
+**Запрос пользователя:** ссылка `https://himeet.online/downloads/himeet.apk` не скачивается в браузере Google.
+
+**Причина:** service worker (`chess-bet/web/public/sw.js`) перехватывал запросы к `/downloads/himeet.apk` через `staleWhileRevalidate()` и возвращал ответ через `event.respondWith(...)`. Chrome на Android не сохраняет APK, отданный перехваченным ответом service worker (плюс файл пытался кэшироваться целиком).
+
+**Исправление:** в `sw.js` (кэш `himeet-static-v6`) запросы к `/downloads/*` и файлам `.apk/.aab/.zip/.pdf` не перехватываются — браузер скачивает их напрямую с сервера. Версия кэша увеличена, чтобы обновлённый service worker установился у пользователей.
+
+**Проверки (коммит `e481164`, GitHub Pages run `52514861513` — success):**
+- `node --check chess-bet/web/public/sw.js` — OK; живой `https://himeet.online/sw.js` содержит `himeet-static-v6` и исключение для `/downloads/` и `.apk`.
+- `HEAD https://himeet.online/downloads/himeet.apk` — 200, `content-type: application/vnd.android.package-archive`, `content-length: 13733238`; скачанный APK целый (`unzip -t` — no errors).
+- Живой манифест: `build: e48116463b4f…-1260`, `versionCode: 1260`, `versionName: 1.0.1260`, `sha256: 7e8ef62326dd3188375a352151b172d9306679f4f7a835f51e1834cc4da4b2ad` — совпал со скачанным файлом.
+- Не проверено: скачивание в Chrome на реальном Android-телефоне (проверяет пользователь; при предупреждении Chrome нажать «Всё равно скачать»).

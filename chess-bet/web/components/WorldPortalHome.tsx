@@ -32,6 +32,7 @@ const SERVICES: PortalCard[] = [
   { icon: "🌐", title: ["Crypto Community", "Crypto Community"], description: ["Общайтесь о блокчейне и цифровых активах.", "Connect around blockchain and digital assets."], href: "/crypto/", label: ["Открыть", "Open"] },
   { icon: "🎨", title: ["NFT Studio", "NFT Studio"], description: ["Создавайте цифровые коллекционные работы.", "Create digital collectibles."], href: "/nft/", label: ["Создать", "Create"] },
   { icon: "♟️", title: ["Шахматы и турниры", "Chess & tournaments"], description: ["Играйте, тренируйтесь и участвуйте в турнирах.", "Play, practise and join tournaments."], href: "/chess/", label: ["Играть", "Play"] },
+  { icon: "🎮", title: ["Игры HiMeet", "HiMeet Games"], description: ["Мультяшные шахматы, партии с друзьями и другие игры — бесплатно, без ставок.", "Cartoon chess, games with friends and other games — free, no stakes."], href: "/play/#games", label: ["Играть", "Play"] },
   { icon: "🪙", title: ["TCH и возможности", "TCH & opportunities"], description: ["Узнайте о токене и действующих способах участия в экосистеме.", "Learn about the token and current ways to participate in the ecosystem."], href: "/token/", label: ["Подробнее", "Learn more"] },
 ];
 

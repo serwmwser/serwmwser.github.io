@@ -19,7 +19,15 @@ export type CallState = {
 const INIT: CallState = { status: "off", peer: null, id: "", secs: 0, muted: false, cam: false, peerCam: false, videoCall: false, reach: "", localVideo: null, remoteVideo: null, volume: 1, speaker: true, error: "", ended: null };
 let state: CallState = INIT;
 const listeners = new Set<() => void>();
-function set(p: Partial<CallState>) { state = { ...state, ...p }; listeners.forEach((l) => l()); }
+function set(p: Partial<CallState>) {
+  state = { ...state, ...p };
+  if (typeof window !== "undefined") {
+    // Обновление service worker и переходы страниц проверяют этот флаг, чтобы не оборвать звонок перезагрузкой.
+    (window as unknown as { __hmCallActive?: boolean }).__hmCallActive =
+      state.status === "calling" || state.status === "incoming" || state.status === "connecting" || state.status === "active";
+  }
+  listeners.forEach((l) => l());
+}
 const subscribe = (l: () => void) => { listeners.add(l); return () => { listeners.delete(l); }; };
 
 /** Текущее состояние без подписки (для обработчиков событий) */

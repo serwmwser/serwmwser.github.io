@@ -9,8 +9,6 @@ import { normPath } from "@/lib/shellMode";
 import ru from "@/lib/diary/i18n/ru.json";
 import en from "@/lib/diary/i18n/en.json";
 
-const diaryEnabled = process.env.NEXT_PUBLIC_FEATURE_DIARY === "true";
-
 type DiarySubsection = {
   key: string;
   href: string;
@@ -43,15 +41,15 @@ export default function DiaryFrame({ children }: { children: React.ReactNode }) 
   const { lang } = useApp();
   const isRu = lang === "ru";
   const t = isRu ? ru : en;
-  const sections = MAIN_SECTIONS.filter((group) => !group.featureFlag || diaryEnabled);
+  // Рамка и все разделы HiMeet постоянны: они не зависят от переменной сборки и не исчезают при переходах.
+  const sections = MAIN_SECTIONS;
   const activeGroupId = sections.find((group) => isGroupActive(path, group))?.id ?? null;
   const [openGroup, setOpenGroup] = useState<string | null>(activeGroupId);
 
   useEffect(() => {
-    setOpenGroup(activeGroupId);
+    // На служебных страницах без своего раздела оставляем открытую плашку подразделов, чтобы меню не «прыгало».
+    if (activeGroupId) setOpenGroup(activeGroupId);
   }, [activeGroupId]);
-
-  if (!diaryEnabled) return <>{children}</>;
 
   const openGroupEntry = openGroup ? sections.find((group) => group.id === openGroup) : undefined;
   const openSubsections: DiarySubsection[] = openGroupEntry

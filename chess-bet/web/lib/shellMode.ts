@@ -14,7 +14,8 @@ export type ShellMode = "himeet" | "diary";
 const MODE_KEY = "hm-shell-mode";
 const START_KEY = "hm-shell-start-mode";
 const EVENT = "hm-shell-mode";
-const diaryEnabled = process.env.NEXT_PUBLIC_FEATURE_DIARY === "true";
+// Рамка Ежедневника — постоянная оболочка сайта, а не экспериментальная функция сборки.
+const diaryEnabled = true;
 let memory: ShellMode | null = null;
 
 export const normPath = (value: string) => {

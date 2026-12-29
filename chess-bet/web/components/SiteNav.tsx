@@ -23,7 +23,7 @@ export default function SiteNav() {
   const path = norm(usePathname() || "/");
   const account = useActiveAccount();
   const [token, setToken] = useState("");
-  const diaryOn = process.env.NEXT_PUBLIC_FEATURE_DIARY === "true";
+  const diaryOn = true;
   // Разделы всегда показывает постоянная рамка DiaryFrame (под заголовком Ежедневника), поэтому отдельное верхнее меню не нужно
 
   useEffect(() => {

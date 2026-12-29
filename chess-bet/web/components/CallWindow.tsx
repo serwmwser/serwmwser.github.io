@@ -153,6 +153,16 @@ export default function CallWindow() {
     if (token) startCalls(token);
   }, [token]);
 
+  // Новая версия сайта применилась во время звонка — перезагружаем страницу только после его окончания.
+  useEffect(() => {
+    if (callsInProgress()) return;
+    const w = window as unknown as { __hmReloadAfterCall?: boolean };
+    if (w.__hmReloadAfterCall) {
+      w.__hmReloadAfterCall = false;
+      window.location.reload();
+    }
+  }, [c.status]);
+
   // Идущий звонок не должен оборваться из-за случайной полной перезагрузки страницы при переходе в раздел.
   useEffect(() => {
     const guard = (event: BeforeUnloadEvent) => {

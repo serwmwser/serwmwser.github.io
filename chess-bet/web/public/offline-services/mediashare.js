@@ -74,7 +74,14 @@ export function mountMediaLibrary(host, opts = {}) {
 
   const ownerOf = (item) => item?.owner || profileKey;
   const mediaSrc = (item) => joinApi(apiBase, item.path);
-  const shareUrl = (item) => `${SITE}/offline-services/media/?u=${encodeURIComponent(ownerOf(item))}&id=${encodeURIComponent(item.id)}`;
+  // p/k/n — запасной путь для публичной страницы: старый сервер отдаёт 404, если профиль не найден в users.
+  const shareUrl = (item) => {
+    const parts = [`u=${encodeURIComponent(ownerOf(item))}`, `id=${encodeURIComponent(item.id)}`];
+    if (item.path) parts.push(`p=${encodeURIComponent(item.path)}`);
+    if (item.kind) parts.push(`k=${encodeURIComponent(item.kind)}`);
+    if (item.name) parts.push(`n=${encodeURIComponent(item.name)}`);
+    return `${SITE}/offline-services/media/?${parts.join("&")}`;
+  };
   const playbackKey = (item) => `${ownerOf(item)}:${item.id}`;
   function savePlayback(item, el) {
     if (!item || !el) return;

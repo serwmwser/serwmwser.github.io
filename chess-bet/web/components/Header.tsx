@@ -3,6 +3,7 @@ import Link from "next/link";
 import { ConnectButton, useActiveAccount } from "thirdweb/react";
 import { createWallet, inAppWallet } from "thirdweb/wallets";
 import { chain, client } from "@/lib/config";
+import { isNativeApp, NATIVE_AUTH_REDIRECT } from "@/lib/nativeAuth";
 import { useApp } from "@/lib/ctx";
 import { useSocial } from "@/lib/social";
 import { profileUrl } from "@/lib/urls";
@@ -15,8 +16,10 @@ import HeaderToken from "./HeaderToken";
 import HeaderMobileMenu from "./HeaderMobileMenu";
 import Avatar from "./Avatar";
 
+// В Android-приложении OAuth идёт через системный браузер: mode "window" + deep-link возврат.
+const nativeAuth = isNativeApp() ? { mode: "window" as const, redirectUrl: NATIVE_AUTH_REDIRECT } : {};
 const allWallets = [
-  inAppWallet({ auth: { options: ["email", "google", "apple", "telegram", "passkey"] } }),
+  inAppWallet({ auth: { options: ["email", "google", "apple", "telegram", "passkey"], ...nativeAuth } }),
   createWallet("io.metamask"),
   createWallet("com.coinbase.wallet"),
   createWallet("com.trustwallet.app"),
@@ -83,7 +86,7 @@ export default function Header() {
               client={client}
               chain={chain}
               wallets={wallets}
-              autoConnect={{ timeout: 5000 }}
+              autoConnect={{ timeout: 15000 }}
               theme={dark ? "dark" : "light"}
               connectButton={{
                 label: ru ? "Войти" : "Connect",

@@ -3345,3 +3345,40 @@ VK_CLIENT_SECRET=...
 
 **Границы:** backend, API, БД, звонки и авторизация не менялись; сервер обновлять не нужно. Для доставки на телефон нужен новый APK из этого же GitHub Pages запуска: старый APK ещё не содержит код проверки обновлений, поэтому первое уведомление появится у пользователей, установивших эту сборку, а дальше — на каждую следующую.
 
+
+### 13.130. Девять новых офлайн-игр (всего 14) — 27.12.2026
+
+**Запрос пользователя:** сделать офлайн-игры по согласованному списку в том же стиле и в том же разделе «Офлайн-игры»: шашки, судоку, реверси, морской бой, тетрис, «Быки и коровы», виселица, пасьянс «Косынка», арканоид.
+
+**Изменение (коммит `ea4f2ee`):**
+- `web/public/games/core/helpers.js`: общие помощники игр (доска, таймер, статистика, кнопки); `core/player.js` не менялся.
+- `web/public/games/{checkers,sudoku,reversi,battleship,tetris,bulls,hangman,solitaire,arkanoid}/{game.js,style.css}`: девять игр на чистом ES-модулях, без сети, фреймворков и внешних ресурсов. Шашки и реверси — бот, судоку — генератор 4×4/9×9 с заметками и подсказками, морской бой — ИИ, тетрис, «Быки и коровы», виселица (RU/EN), косынка, арканоид. Каждая игра сохраняет рекорды/состояние через `ctx.storage`, завершает партию через `ctx.finish`, корректно убирает слушатели в `destroy()`.
+- `web/public/games/core/registry.js`, `locales/en.json`, `locales/ru.json`, `core/player.css`: регистрация 9 игр, 202 новые строки на язык, стиль статистики.
+- `web/public/sw.js`: кэш `hm-offline-v5`, предзагрузка всех новых ассетов (37 файлов).
+- `web/app/offline-games/*`, `components/OfflineGames.tsx`, `public/games/README-games.md`: страница показывает 14 игр, описание и подпись «Работает офлайн».
+
+**Проверки:** `node --check` — OK; аудит i18n `used 174 missing []`; аудит SW 37/37; каждая игра 8–22,8 КБ, весь этап 310,6 КБ; Chromium-прогон 14 карточек, старт/игровой процесс/офлайн/RU/перевод — `ERRORS []`; генератор судоку `cells:81, given:72, conflicts:0`; production-сборка — exit 0.
+
+**Границы:** backend, API, БД, платежи и звонки не менялись; сервер обновлять не нужно. Не проверено: реальное касание на телефоне для всех 9 игр; живой сайт после деплоя.
+
+### 13.131. Вход в Android-приложении через системный браузер и иконка приложения из нативных ресурсов — 29.12.2026
+
+**Запрос пользователя:** в установленном APK не работает подключение профиля через Telegram, Google и криптокошелёк; установить иконку приложения с тёмно-синим фоном и оранжевой буквой H (как на присланном изображении) и объяснить, почему установился другой значок.
+
+**Причины:**
+- WebView в приложении имел origin `https://localhost`, а сервер API принимает только `https://himeet.online`; запросы входа и профиля получали CORS-отказ.
+- Google и Telegram запрещают OAuth во встроенном WebView, а всплывающие окна в Android WebView не работают.
+- Папка `mobile/android/` генерируется в CI заново (`npx cap add android`) и не хранится в git; скрипт `apply-native-overrides.mjs` копировал только манифест, `MainActivity` и плагин, поэтому иконки, сгенерированные Capacitor по умолчанию, попадали в CI-APK вместо иконок HiMeet. Лончер Android также может показывать закэшированную старую иконку после установки поверх.
+
+**Изменение:**
+- `mobile/capacitor.config.ts`: origin WebView совпадает с сайтом — `server.hostname = "himeet.online"`, `androidScheme = "https"`. CORS, cookies и thirdweb OAuth работают без изменения сервера.
+- `web/lib/nativeAuth.ts` (новый), `web/components/Header.tsx`, `web/lib/ctx.tsx`: в нативном приложении `inAppWallet` работает в режиме `window` с `redirectUrl = "online.himeet.app://auth"`; `window.open` для входа thirdweb передаёт URL в нативный плагин `HmAuth`, который открывает системный браузер. Обычный сайт не затронут.
+- `mobile/native/android/HmAuthPlugin.java`: плагин открывает только `https://embedded-wallet.thirdweb.com/...`.
+- `mobile/native/android/MainActivity.java`, `AndroidManifest.xml`: deep-link `online.himeet.app://auth`; возврат из браузера (в том числе после холодного старта) загружает параметры на `https://himeet.online/` в WebView, где thirdweb завершает вход. Плагин зарегистрирован в `onCreate`.
+- `mobile/native/android/res/mipmap-*/ic_launcher*.png`, `res/values/ic_launcher_background.xml`: иконки HiMeet (тёмно-синий `#041430`/`#071A3A`, оранжевая H `#FFA05C`) — точная копия `himeet-logo/himeet-logo-512.png` (сравнение `magick compare` — RMSE 0) в размерах mdpi…xxxhdpi, включая adaptive foreground, legacy и round.
+- `mobile/scripts/apply-native-overrides.mjs`: после копирования Java/манифеста рекурсивно копирует `native/android/res` в `mobile/android/app/src/main/res`; `.github/workflows/pages.yml` вызывает скрипт после `npx cap add android` до `cap sync`.
+- `web/components/Header.tsx`: `autoConnect` timeout увеличен с 5 до 15 секунд для холодного старта.
+
+**Проверки:** `npx tsc --noEmit` — exit 0; production-сборка — exit 0; `npx cap sync android` — OK; Gradle `assembleRelease` — BUILD SUCCESSFUL; в собранном APK `aapt2 dump resources` показывает `mipmap/ic_launcher` для mdpi…xxxhdpi, извлечённый `res/o-.png` (xxxhdpi) побайтово совпадает с исходной иконкой (`magick compare` RMSE 0); `grep` подтверждает `online.himeet.app://auth` в веб-чанке.
+
+**Границы:** backend, API, БД и сервер не менялись; сервер обновлять не нужно. Не проверено: реальный вход через Telegram, Google и кошелёк в установленном APK на телефоне (нужна установка новой сборки поверх старой и проверка пользователем); обновление иконки лончером на конкретном устройстве (при кэше лончера — перезапуск лончера/телефона). §13.100 не менялся.

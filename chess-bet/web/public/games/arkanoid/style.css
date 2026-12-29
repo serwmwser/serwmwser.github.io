@@ -1,0 +1,15 @@
+.hmg-ark { width: 100%; max-width: 420px; margin: 0 auto; display: flex; flex-direction: column; gap: 8px; }
+.hmg-ark .hmg-stats { grid-template-columns: repeat(3, minmax(0, 1fr)); margin: 0; }
+.hmg-ark-wrap { display: flex; justify-content: center; }
+.hmg-ark-canvas {
+  display: block; width: 100%; max-width: 360px; height: auto; border-radius: 12px;
+  background: #071a3a; touch-action: none; cursor: pointer;
+  box-shadow: 0 8px 20px rgba(7, 26, 58, .18);
+}
+.hmg-ark-hint {
+  margin: 0; padding: 8px 12px; border-radius: 10px; text-align: center;
+  background: rgba(255, 160, 92, .18); color: var(--hmg-text, #071a3a);
+  font-size: 13px; font-weight: 700; line-height: 1.35;
+}
+.hmg-ark-hint[hidden] { display: none; }
+.hmg-ark .hmg-hint { margin: 0; text-align: center; }

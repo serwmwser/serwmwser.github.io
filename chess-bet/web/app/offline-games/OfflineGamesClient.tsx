@@ -3,7 +3,7 @@ import PageShell from "@/components/PageShell";
 import OfflineGames from "@/components/OfflineGames";
 import { useApp } from "@/lib/ctx";
 
-/** Отдельная страница пяти офлайн-игр: открывается из раздела «Игры» и не смешивается с шахматами. */
+/** Отдельная страница бесплатных офлайн-игр: открывается из раздела «Игры» и не смешивается с шахматами. */
 export default function OfflineGamesClient() {
   const { lang } = useApp();
   const ru = lang === "ru";
@@ -11,8 +11,8 @@ export default function OfflineGamesClient() {
     <PageShell
       title={ru ? "Офлайн-игры" : "Offline games"}
       intro={ru
-        ? "Пять игр без интернета и ставок: крестики-нолики, 2048, змейка, сапёр и пятнашки. Играйте с телефона или компьютера."
-        : "Five games with no internet and no stakes: tic-tac-toe, 2048, snake, minesweeper and the 15-puzzle. Play on a phone or desktop."}
+        ? "14 игр без интернета и ставок: от крестиков-ноликов и судоку до шашек, морского боя и косынки. Играйте с телефона или компьютера."
+        : "14 games with no internet and no stakes: from tic-tac-toe and sudoku to checkers, battleship and solitaire. Play on a phone or desktop."}
     >
       <nav aria-label="Breadcrumb" className="text-xs opacity-70">
         <a href="/play/" className="underline">HiMeet · {ru ? "Игры" : "Games"}</a> › <span>{ru ? "Офлайн-игры" : "Offline games"}</span>

@@ -6,7 +6,7 @@ const BASE = process.env.NEXT_PUBLIC_BASE_PATH || "";
 type GamesApi = { destroy: () => void };
 type GamesModule = { mountGames?: (el: HTMLElement, opts?: { lang?: string; translateTo?: string | null }) => Promise<GamesApi> };
 
-/** Пять бесплатных офлайн-игр без ставок: модули лежат в /games и не требуют сети после загрузки. */
+/** Бесплатные офлайн-игры без ставок: модули лежат в /games и не требуют сети после загрузки. */
 export default function OfflineGames({ lang = "en" }: { lang?: string }) {
   const hostRef = useRef<HTMLDivElement>(null);
   const apiRef = useRef<GamesApi | null>(null);

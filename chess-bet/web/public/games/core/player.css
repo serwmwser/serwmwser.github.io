@@ -172,6 +172,7 @@
   font-size: 13px;
 }
 .hm-games .hmg-stat span { color: var(--hmg-muted); font-size: 12px; }
+.hm-games .hmg-stat .hmg-stat-value { color: var(--hmg-text); font-size: 15px; font-weight: 800; }
 .hm-games .hmg-stat strong { font-weight: 800; }
 .hm-games .hmg-stage { position: relative; width: 100%; max-width: 440px; margin: 0 auto; }
 .hm-games .hmg-overlay {

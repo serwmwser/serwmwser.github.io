@@ -1,0 +1,31 @@
+.hmg-hm { display: flex; flex-direction: column; gap: 10px; width: 100%; max-width: 460px; margin: 0 auto; align-items: stretch; }
+.hmg-hm-langs { align-self: center; }
+.hmg-hm-langs button { min-height: 44px; padding: 8px 16px; font-size: 14px; }
+.hmg-hm-hint { margin: 0; text-align: center; font-size: 15px; font-weight: 700; color: var(--hmg-text, #071a3a); }
+.hmg-hm-stage { display: flex; justify-content: center; }
+.hmg-hm-svg { width: 100%; max-width: 210px; height: auto; display: block; }
+.hmg-hm-frame { stroke: var(--hmg-text, #071a3a); stroke-width: 5; fill: none; }
+.hmg-hm-part { stroke: #ffa05c; stroke-width: 5; fill: none; visibility: hidden; }
+.hmg-hm-part.is-shown { visibility: visible; }
+.hmg-hm-word { display: flex; flex-wrap: wrap; justify-content: center; gap: 4px; min-height: 44px; }
+.hmg-hm-tile {
+  display: inline-flex; align-items: center; justify-content: center;
+  width: clamp(22px, 7.4vw, 34px); height: 44px; border-bottom: 3px solid var(--hmg-line, #e2ddd6);
+  font-size: clamp(18px, 5vw, 24px); font-weight: 800; color: var(--hmg-text, #071a3a);
+}
+.hmg-hm-tile.is-open { border-bottom-color: #ffa05c; }
+.hmg-hm-status { margin: 0; text-align: center; font-size: 14px; color: var(--hmg-muted, #5a6478); }
+.hmg-hm .hmg-stats { justify-content: center; }
+.hmg-hm-keys { display: grid; grid-template-columns: repeat(auto-fill, minmax(44px, 1fr)); gap: 5px; width: 100%; }
+.hmg-hm-key {
+  min-height: 44px; min-width: 44px; padding: 0; border-radius: 10px; border: 1px solid var(--hmg-line, #e2ddd6);
+  background: var(--hmg-surface, #fff); color: var(--hmg-text, #071a3a); font-size: 17px; font-weight: 800;
+  cursor: pointer; touch-action: manipulation; -webkit-tap-highlight-color: transparent;
+}
+.hmg-hm-key:not(:disabled):hover { border-color: #ffa05c; }
+.hmg-hm-key:disabled { cursor: default; }
+.hmg-hm-key.is-correct { background: #dff3e7; border-color: #9ed3b5; color: #1f7a4d; }
+.hmg-hm-key.is-wrong { background: #fbe3e1; border-color: #e0a39e; color: #b3261e; opacity: .85; }
+.hmg-hm .hmg-hint { margin: 0; }
+html[data-theme="dark"] .hmg-hm-key.is-correct, html.dark .hmg-hm-key.is-correct { background: #133a2b; border-color: #2c6f52; color: #9fe0bd; }
+html[data-theme="dark"] .hmg-hm-key.is-wrong, html.dark .hmg-hm-key.is-wrong { background: #4a2020; border-color: #7e3a36; color: #f2b1ab; }

@@ -1,18 +1,27 @@
 // HiMeet сервис-воркер: офлайн-оболочка приложения (дневник, заметки, календарь, чаты, шахматы), установка и push-уведомления.
 // Страницы и статика кэшируются на устройстве; данные чатов и дневника хранит само приложение.
-const CACHE = "himeet-static-v4";
+const CACHE = "himeet-static-v5";
 const OLD_CACHE_PREFIXES = ["hm-offline-", "himeet-static-"];
 const BASE = new URL(self.registration.scope).pathname.replace(/\/$/, ""); // "" на himeet.online
 const CORE_PAGES = ["/", "/diary/", "/messages/", "/communities/", "/ads/", "/services/", "/dating/", "/play/", "/offline-games/", "/chess/", "/online-diary/", "/settings/"];
 const GAME_ASSETS = [
   "/games/core/registry.js", "/games/core/storage.js", "/games/core/i18n.js",
-  "/games/core/player.js", "/games/core/player.css",
+  "/games/core/player.js", "/games/core/helpers.js", "/games/core/player.css",
   "/games/locales/ru.json", "/games/locales/en.json",
   "/games/ttt/ai.js", "/games/ttt/game.js", "/games/ttt/style.css",
   "/games/g2048/game.js", "/games/g2048/style.css",
   "/games/snake/game.js", "/games/snake/style.css",
   "/games/minesweeper/game.js", "/games/minesweeper/style.css",
   "/games/puzzle15/game.js", "/games/puzzle15/style.css",
+  "/games/checkers/game.js", "/games/checkers/style.css",
+  "/games/sudoku/game.js", "/games/sudoku/style.css",
+  "/games/reversi/game.js", "/games/reversi/style.css",
+  "/games/battleship/game.js", "/games/battleship/style.css",
+  "/games/tetris/game.js", "/games/tetris/style.css",
+  "/games/bulls/game.js", "/games/bulls/style.css",
+  "/games/hangman/game.js", "/games/hangman/style.css",
+  "/games/solitaire/game.js", "/games/solitaire/style.css",
+  "/games/arkanoid/game.js", "/games/arkanoid/style.css",
 ];
 const CORE_ASSETS = [
   "/manifest.json", "/offline.html", "/stockfish.js", ...GAME_ASSETS,

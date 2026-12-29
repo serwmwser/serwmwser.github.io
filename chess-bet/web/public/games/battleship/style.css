@@ -1,0 +1,35 @@
+.hmg-bs { display: flex; flex-direction: column; gap: 12px; width: 100%; max-width: 500px; margin: 0 auto; }
+.hmg-bs-status { text-align: center; font-weight: 700; min-height: 1.5em; color: var(--hmg-text, #071a3a); }
+.hmg-bs-event { text-align: center; font-size: 14px; color: #5a6478; min-height: 1.2em; }
+.hmg-bs-title { text-align: center; font-size: 14px; font-weight: 700; color: #5a6478; margin-top: 4px; }
+.hmg-bs-tools { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; }
+.hmg-bs-tools .hmg-btn { min-height: 44px; }
+.hmg-bs-grid {
+  display: grid; grid-template-columns: repeat(10, minmax(0, 1fr)); width: 100%; max-width: 440px; margin: 0 auto;
+  border: 2px solid #174a3a; border-radius: 8px; overflow: hidden; background: #cfe4dc;
+}
+.hmg-bs-cell {
+  position: relative; display: flex; align-items: center; justify-content: center; padding: 0; margin: 0; min-width: 0;
+  aspect-ratio: 1 / 1; border: 0; border-right: 1px solid rgba(23, 74, 58, .28); border-bottom: 1px solid rgba(23, 74, 58, .28);
+  background: #e8f2ee; cursor: pointer; -webkit-tap-highlight-color: transparent; box-sizing: border-box;
+}
+.hmg-bs-cell:disabled { opacity: 1; cursor: default; }
+.hmg-bs-grid.is-own .hmg-bs-cell { cursor: default; }
+.hmg-bs-cell.is-ship { background: #8fa9c9; }
+.hmg-bs-cell.is-miss::after {
+  content: ""; width: 16%; height: 16%; border-radius: 50%; background: #5a6478;
+}
+.hmg-bs-cell.is-hit::before, .hmg-bs-cell.is-hit::after {
+  content: ""; position: absolute; width: 52%; height: 14%; background: #c0392b; border-radius: 2px; transform: rotate(45deg);
+}
+.hmg-bs-cell.is-hit::after { transform: rotate(-45deg); }
+.hmg-bs-cell.is-sunk { background: #ffa05c; }
+.hmg-bs-cell.is-sunk::before, .hmg-bs-cell.is-sunk::after {
+  content: ""; position: absolute; width: 52%; height: 14%; background: #071a3a; border-radius: 2px; transform: rotate(45deg);
+}
+.hmg-bs-cell.is-sunk::after { transform: rotate(-45deg); }
+.hmg-bs-grid.is-enemy .hmg-bs-cell:not(.is-miss):not(.is-hit):not(.is-sunk):active { background: #ffd9b8; }
+.hmg-bs .hmg-hint { margin: 0; }
+@media (max-width: 380px) {
+  .hmg-bs-tools .hmg-btn { padding: 8px 10px; font-size: 14px; }
+}

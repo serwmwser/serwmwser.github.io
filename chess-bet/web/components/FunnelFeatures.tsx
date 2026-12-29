@@ -11,6 +11,7 @@ const GROUP_ABOUT: Record<string, { ru: string; en: string }> = {
   ads: { ru: "Доска объявлений для всех стран.", en: "A classifieds board for every country." },
   services: { ru: "Биржа услуг: фрилансеры, исполнители и цифровые товары.", en: "Services exchange: freelancers, gigs and digital goods." },
   dating: { ru: "Знакомства с автопереводом общения и поиск друзей.", en: "Dating with auto-translated chat and finding friends." },
+  "offline-services": { ru: "Дыхательные практики, медитации, белый шум, звуки природы и офлайн-игры — всё без интернета.", en: "Breathing practices, meditation, white noise, nature sounds and offline games — all without internet." },
   play: { ru: "Шахматы с мультяшными фигурами и 3D-доской, заочные партии, задачи, турниры.", en: "Chess with cartoon pieces and a 3D board, correspondence games, puzzles and tournaments." },
   diary: { ru: "Личный ежедневник: заметки, планы и 12 сфер жизни.", en: "Personal diary: notes, plans and 12 areas of life." },
 };

@@ -42,21 +42,24 @@ export const NAVIGATION_GROUPS: readonly NavigationGroup[] = [
   { id: "ads", href: hrefForAppRoute("ads"), aliases: [hrefForAppRoute("free-classifieds")], ru: "Объявления", en: "Classifieds", icon: "🛍", items: [] },
   { id: "services", href: hrefForAppRoute("services"), ru: "Биржа услуг", en: "Services", icon: "💼", items: [{ id: "digital-goods" }] },
   { id: "dating", href: hrefForAppRoute("dating"), ru: "Знакомства", en: "Dating", icon: "💞", items: [{ id: "friends" }] },
+  // «Офлайн-сервисы» — отдельный раздел после «Знакомств» и перед «Играть». Офлайн-игры входят в него,
+  // но остаются и в «Играть»; одна и та же страница доступна из обоих разделов.
+  { id: "offline-services", href: hrefForAppRoute("offline-services"), ru: "Офлайн-сервисы", en: "Offline services", icon: "🧘", items: [
+    { id: "offline-games", ru: "Офлайн-игры", en: "Offline games" },
+  ] },
   { id: "play", href: hrefForAppRoute("play") + "#games", aliases: [hrefForAppRoute("cartoon"), hrefForAppRoute("cartoon-3d")], ru: "Играть", en: "Play", icon: "🎮", items: [
-    { id: "chess" }, { id: "offline-games", ru: "Офлайн-игры", en: "Offline games" }, { id: "offline-services", ru: "Офлайн-сервисы", en: "Offline services" }, { id: "correspondence" }, { id: "puzzles" }, { id: "tournaments" },
+    { id: "chess" }, { id: "offline-games", ru: "Офлайн-игры", en: "Offline games" }, { id: "correspondence" }, { id: "puzzles" }, { id: "tournaments" },
     { id: "crypto", ru: "Крипто-шахматы", en: "Crypto chess" },
   ] },
   { id: "diary", href: hrefForAppRoute("diary"), ru: "Ежедневник", en: "Diary", icon: "📔", items: [], featureFlag: "NEXT_PUBLIC_FEATURE_DIARY" },
 ] as const;
 
 /**
- * Все разделы HiMeet в рамке Ежедневника (27.12.2026): список постоянный, поэтому при переходе
- * в любой раздел он не исчезает. «HiMeet Мир» идёт первым, «Ежедневник» — последним.
+ * Все разделы HiMeet в рамке Ежедневника: список строится из того же NAVIGATION_GROUPS,
+ * поэтому новый раздел, добавленный в HiMeet, автоматически появляется и в Ежедневнике.
+ * Порядок сохраняется: «HiMeet Мир» первым, «Ежедневник» последним.
  */
-const DIARY_SECTION_IDS = ["world", "messenger", "communities", "ads", "services", "dating", "play", "diary"] as const;
-export const MAIN_SECTIONS: readonly NavigationGroup[] = DIARY_SECTION_IDS.map(
-  (id) => NAVIGATION_GROUPS.find((group) => group.id === id),
-).filter((group): group is NavigationGroup => Boolean(group));
+export const MAIN_SECTIONS: readonly NavigationGroup[] = NAVIGATION_GROUPS;
 
 export const NAVIGATION_REGISTRY: readonly NavigationSection[] = [
   { id: "feed", href: hrefForAppRoute("feed"), ru: "Лента", en: "Feed", icon: "📰", group: "social", access: "public", surfaces: BOTH },

@@ -28,7 +28,7 @@
 - `public/games/<id>/` — игра: `game.js`, `style.css` (у крестиков-ноликов ещё `ai.js`).
 - `public/sw.js` — сервис-воркер, кэш `himeet-static-v5`.
 - `public/offline.html` — офлайн-заглушка для навигации.
-- `components/OfflineGames.tsx` — подключение оболочки на странице `/offline-games/` (`app/offline-games/`), открывается из подраздела «Офлайн-игры» в «Игры».
+- `components/OfflineGames.tsx` — подключение оболочки на странице `/offline-games/` (`app/offline-games/`), открывается из подраздела «Офлайн-игры» в «Играть» и в «Офлайн-сервисы».
 
 ## Интерфейс модуля игры
 

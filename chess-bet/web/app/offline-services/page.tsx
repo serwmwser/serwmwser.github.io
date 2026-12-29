@@ -3,7 +3,7 @@ import OfflineServicesClient from "./OfflineServicesClient";
 
 export const metadata: Metadata = {
   title: "Офлайн-сервисы — HiMeet",
-  description: "Дыхательные практики, медитации, белый шум и звуки природы без интернета. Звук создаётся на устройстве, история сессий хранится на телефоне.",
+  description: "Дыхательные практики, медитации, белый шум, звуки природы и офлайн-игры без интернета. Звук создаётся на устройстве, история сессий хранится на телефоне.",
   alternates: { canonical: "https://himeet.online/offline-services/" },
 };
 

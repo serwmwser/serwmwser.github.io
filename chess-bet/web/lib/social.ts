@@ -1,7 +1,7 @@
 "use client";
 // Запросы сайта к соцсети на сервере. Вход общий с сайтом: одна подпись кошелька даёт токен на 14 дней (lib/session.ts).
 import { useCallback, useEffect, useRef, useState } from "react";
-import { useActiveAccount, useActiveWallet } from "thirdweb/react";
+import { useActiveAccount, useActiveWallet, useDisconnect } from "thirdweb/react";
 import { API_URL } from "./config";
 import { dropToken, ensureToken, getToken, lastAddr } from "./session";
 import { needsTap } from "./signmode";
@@ -105,6 +105,7 @@ export function errText(e: unknown, ru: boolean): string {
 export function useSocial() {
   const account = useActiveAccount();
   const wallet = useActiveWallet();
+  const { disconnect } = useDisconnect();
   const addr = account?.address;
   const [token, setToken] = useState("");
   const [me, setMe] = useState<SUser | null>(null);
@@ -176,8 +177,10 @@ export function useSocial() {
     if (a) dropToken(a);
     try { sessionStorage.setItem(AUTO_OFF, "1"); } catch { /* без хранилища */ }
     setToken(""); setMe(null); setMeFor("");
+    // Выход из профиля должен отключать и кошелёк, иначе после перезапуска приложения autoConnect снова войдёт в тот же аккаунт.
+    if (wallet) { try { disconnect(wallet); } catch { /* уже отключён */ } }
     window.dispatchEvent(new Event(SESSION_EVENT));
-  }, [addr]);
+  }, [addr, wallet, disconnect]);
 
   // Пока эффект не обновил состояние после смены кошелька, не показываем токен и профиль другого адреса
   const currentToken = addr && token && token.split("|")[0] !== addr.toLowerCase() ? "" : token;

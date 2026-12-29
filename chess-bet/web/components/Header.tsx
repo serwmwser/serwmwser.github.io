@@ -1,6 +1,6 @@
 "use client";
 import Link from "next/link";
-import { ConnectButton, useActiveAccount } from "thirdweb/react";
+import { ConnectButton, useActiveAccount, useWalletDetailsModal } from "thirdweb/react";
 import { createWallet, inAppWallet } from "thirdweb/wallets";
 import { chain, client } from "@/lib/config";
 import { useApp } from "@/lib/ctx";
@@ -37,10 +37,39 @@ export default function Header() {
   const { lang, dark, toggleDark } = useApp();
   const ru = lang === "ru";
   const account = useActiveAccount();
+  const detailsModal = useWalletDetailsModal();
   const social = useSocial();
   const me = social.me;
   const address = account?.address || "";
   const shortWallet = address ? `${address.slice(0, 4)}…${address.slice(-3)}` : "…";
+
+  // Своя кнопка кошелька в шапке заменяет стандартную кнопку thirdweb, поэтому окно с балансом и выходом открываем сами.
+  const openWalletDetails = () => {
+    try {
+      detailsModal.open({
+        client,
+        chains: [chain],
+        theme: dark ? "dark" : "light",
+        locale: ru ? "ru_RU" : "en_US",
+        onDisconnect: () => social.signOut(),
+        footer: ({ close }) => (
+          <div style={{ padding: "0 16px 16px" }}>
+            <button
+              type="button"
+              onClick={() => { social.signOut(); close(); }}
+              style={{
+                width: "100%", minHeight: 44, borderRadius: 12, cursor: "pointer", fontSize: 14, fontWeight: 700,
+                background: dark ? "#0B2757" : "#FFFFFF", color: dark ? "#FFFFFF" : "#071A3A",
+                border: dark ? "1px solid rgba(255,255,255,.22)" : "1px solid #E2DDD6",
+              }}
+            >
+              {ru ? "Выйти из профиля" : "Sign out"}
+            </button>
+          </div>
+        ),
+      });
+    } catch { /* кошелёк ещё не подключён */ }
+  };
 
   return (
     <header className="hm-header sticky top-0 z-40" data-pt>
@@ -98,7 +127,7 @@ export default function Header() {
               }}
               detailsButton={{
                 render: () => (
-                  <button type="button" className="hm-icon-button hm-wallet-button" aria-label={address ? `Wallet ${address}` : "Wallet"} title={address || undefined}>
+                  <button type="button" onClick={openWalletDetails} className="hm-icon-button hm-wallet-button" aria-label={address ? `Wallet ${address}` : "Wallet"} title={address || undefined}>
                     <WalletIcon width={16} height={16} />
                     <span className="hm-wallet-address">{shortWallet}</span>
                   </button>

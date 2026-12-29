@@ -14,6 +14,8 @@ export default function AutoLogin() {
   const wallet = useActiveWallet();
   const { lang, toast } = useApp();
   const tried = useRef("");
+  const prevAddr = useRef("");
+  const mounted = useRef(false);
   const { disconnect } = useDisconnect();
   useEffect(() => {
     // Кошелёк не ответил на запрос подписи: старое подключение мертво. Отключаем, чтобы подключиться заново
@@ -26,8 +28,16 @@ export default function AutoLogin() {
     return () => window.removeEventListener(STALE_EVENT, onStale);
   }, [wallet, disconnect]);
   useEffect(() => {
-    if (!account) return;
+    if (!account) { prevAddr.current = ""; mounted.current = true; return; }
     const addr = account.address.toLowerCase();
+    // После «Выйти» кошелёк отключён; его следующее подключение — осознанный новый вход.
+    const reconnected = mounted.current && !prevAddr.current;
+    prevAddr.current = addr;
+    mounted.current = true;
+    if (reconnected) {
+      tried.current = "";
+      try { sessionStorage.removeItem(AUTO_OFF); } catch { /* без хранилища */ }
+    }
     if (tried.current === addr || getToken(addr)) return;
     if (needsTap(wallet?.id)) return; // на телефоне подпись просим по нажатию кнопки в блоке входа
     try { if (sessionStorage.getItem(AUTO_OFF)) return; } catch { /* без хранилища */ }

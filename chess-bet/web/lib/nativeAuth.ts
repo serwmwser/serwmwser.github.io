@@ -87,6 +87,46 @@ function isThirdwebLogin(url: string): boolean {
   }
 }
 
+// External crypto wallets open through their universal links or custom schemes. HmAuth.open
+// accepts only thirdweb and these wallet hosts/schemes (see mobile/native/android/HmAuthPlugin.java).
+const WALLET_SCHEME_RE = /^(metamask|wc|trust|coinbase|cbwallet|bitkeep|okx|tp|tokenpocket|phantom|rainbow|imtoken|zerion|safe|gnosis|zilpay|alphawallet|bitget|onekey|exodus):/i;
+const WALLET_HOST_RE = /(^|\.)(metamask\.app\.link|metamask\.io|coinbase\.com|trustwallet\.com|walletconnect\.com|walletconnect\.org|go\.cb-w\.com|okx\.com|bitget\.com|phantom\.app|rainbow\.me|exodus\.com)$/i;
+
+function isWalletLaunchUrl(href: string): boolean {
+  if (WALLET_SCHEME_RE.test(href)) return true;
+  try {
+    const u = new URL(href, window.location.href);
+    return (u.protocol === "https:" || u.protocol === "http:") && WALLET_HOST_RE.test(u.hostname);
+  } catch {
+    return false;
+  }
+}
+
+function openInSystem(url: string): Promise<void> {
+  try {
+    return HmAuth.open({ url }).catch(() => {
+      try { window.location.href = url; } catch { /* ignore */ }
+    });
+  } catch {
+    try { window.location.href = url; } catch { /* ignore */ }
+    return Promise.resolve();
+  }
+}
+
+function popupStub(href: string): Window {
+  // thirdweb polls a popup Window and waits for a postMessage; real login/wallet opening
+  // happens outside the WebView.
+  const stub = {
+    closed: false,
+    close() { this.closed = true; },
+    focus() {},
+    blur() {},
+    postMessage() {},
+    location: { href },
+  };
+  return stub as unknown as Window;
+}
+
 let bridgePatched = false;
 let loginPending = false;
 function patchWindowOpen(): void {
@@ -95,34 +135,50 @@ function patchWindowOpen(): void {
   const originalOpen = window.open.bind(window);
   window.open = ((url?: string | URL, target?: string, features?: string): Window | null => {
     const href = typeof url === "string" ? url : url?.toString() || "";
-    if (!href || !isThirdwebLogin(href)) return originalOpen(url as string, target, features);
-    // thirdweb's redirect mode opens the browser, waits 5 s and then starts popup auth.
-    // Open the system browser only once per page load, and keep the popup as a stub.
-    if (!loginPending) {
-      loginPending = true;
-      HmAuth.open({ url: href }).catch(() => {
-        loginPending = false;
-        try { window.location.href = href; } catch { /* ignore */ }
-      });
+    const login = Boolean(href) && isThirdwebLogin(href);
+    const wallet = Boolean(href) && !login && isWalletLaunchUrl(href);
+    if (!login && !wallet) return originalOpen(url as string, target, features);
+    if (login) {
+      // thirdweb's redirect mode opens the browser, waits 5 s and then starts popup auth.
+      // Open the system browser only once per page load, and keep the popup as a stub.
+      if (!loginPending) {
+        loginPending = true;
+        HmAuth.open({ url: href }).catch(() => {
+          loginPending = false;
+          try { window.location.href = href; } catch { /* ignore */ }
+        });
+      }
+    } else {
+      void openInSystem(href);
     }
-    // thirdweb polls a popup Window and waits for a postMessage; the real login completes
-    // in the system browser and returns through online.himeet.app://auth.
-    const stub = {
-      closed: false,
-      close() { this.closed = true; },
-      focus() {},
-      blur() {},
-      postMessage() {},
-      location: { href },
-    };
-    return stub as unknown as Window;
+    return popupStub(href);
   }) as typeof window.open;
+}
+
+let anchorsPatched = false;
+function patchWalletAnchors(): void {
+  if (anchorsPatched || typeof document === "undefined") return;
+  anchorsPatched = true;
+  // thirdweb's openWindow() creates a detached <a target="_blank"> and clicks it instead of
+  // calling window.open; catch those clicks before the WebView navigates away from the app.
+  document.addEventListener("click", (event) => {
+    if (event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+    const target = event.target as Element | null;
+    const anchor = target && typeof target.closest === "function" ? target.closest("a[href]") as HTMLAnchorElement | null : null;
+    if (!anchor) return;
+    const href = anchor.getAttribute("href") || "";
+    if (!href || (!isThirdwebLogin(href) && !isWalletLaunchUrl(href))) return;
+    event.preventDefault();
+    event.stopPropagation();
+    void openInSystem(href);
+  }, true);
 }
 
 export function installNativeAuthBridge(): void {
   if (!isNativeApp()) return;
   patchFetch();
   patchWindowOpen();
+  patchWalletAnchors();
 }
 
 export function buildAuthReturnUrl(search: string, hash: string): string {

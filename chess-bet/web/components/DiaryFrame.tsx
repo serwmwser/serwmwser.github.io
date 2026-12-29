@@ -41,7 +41,8 @@ export default function DiaryFrame({ children }: { children: React.ReactNode }) 
   const { lang } = useApp();
   const isRu = lang === "ru";
   const t = isRu ? ru : en;
-  const groups = MAIN_SECTIONS.map((group) => ({
+  // Ежедневник уже открыт этой рамкой: его собственная группа не должна повторяться внутри HiMeet.
+  const groups = MAIN_SECTIONS.filter((group) => group.id !== "diary").map((group) => ({
     group,
     subsections: group.items.flatMap<DiarySubsection>((item) => {
       const section = NAVIGATION_REGISTRY.find((entry) => entry.id === item.id);

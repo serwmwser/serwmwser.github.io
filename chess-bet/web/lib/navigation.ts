@@ -57,7 +57,8 @@ export const NAVIGATION_GROUPS: readonly NavigationGroup[] = [
 /**
  * Все разделы HiMeet в рамке Ежедневника: список строится из того же NAVIGATION_GROUPS,
  * поэтому новый раздел, добавленный в HiMeet, автоматически появляется и в Ежедневнике.
- * Порядок сохраняется: «HiMeet Мир» первым, «Ежедневник» последним.
+ * Порядок сохраняется: «HiMeet Мир» первым. Сама группа «Ежедневник» в рамке не выводится:
+ * рамка уже является открытым Ежедневником (см. DiaryFrame.tsx).
  */
 export const MAIN_SECTIONS: readonly NavigationGroup[] = NAVIGATION_GROUPS;
 

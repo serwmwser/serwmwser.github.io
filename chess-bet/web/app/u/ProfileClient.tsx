@@ -410,7 +410,7 @@ function Profile() {
 export default function ProfilePage() {
   const { lang } = useApp();
   return (
-    <PageShell showProfileDock={false} title={lang === "ru" ? "Профиль" : "Profile"} intro={lang === "ru" ? "Профиль HiMeet: посты, фото, подписчики и интересы в международной Web3 social super app — знакомства, мессенджер с переводом, сообщества, криптоэкосистема и TCH, игры, NFT Studio, объявления, услуги и ежедневник." : "HiMeet profile: posts, photos, followers and interests on an international Web3 social super app — dating, translated messenger, communities, crypto ecosystem and TCH, games, NFT Studio, classifieds, services and diary."}>
+    <PageShell narrow title={lang === "ru" ? "Профиль" : "Profile"} intro={lang === "ru" ? "Профиль HiMeet: посты, фото, подписчики и интересы в международной Web3 social super app — знакомства, мессенджер с переводом, сообщества, криптоэкосистема и TCH, игры, NFT Studio, объявления, услуги и ежедневник." : "HiMeet profile: posts, photos, followers and interests on an international Web3 social super app — dating, translated messenger, communities, crypto ecosystem and TCH, games, NFT Studio, classifieds, services and diary."}>
       <Suspense fallback={<section className="card text-center opacity-70">…</section>}>
         <Profile />
       </Suspense>

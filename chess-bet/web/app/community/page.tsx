@@ -6,7 +6,6 @@ import { useSearchParams } from "next/navigation";
 import Link from "next/link";
 import SiteNav from "@/components/SiteNav";
 import SiteFooter from "@/components/SiteFooter";
-import UnifiedProfileDock from "@/components/UnifiedProfileDock";
 import SectionsGrid from "@/components/SectionsGrid";
 import CommunityAbout from "@/components/CommunityAbout";
 import CommunityManage from "@/components/CommunityManage";
@@ -52,9 +51,8 @@ const [tab, setTab] = useState("");
   return (
     <>
       <SiteNav />
-      <main className="mx-auto max-w-7xl px-3 pt-4 pb-12 space-y-6">
-        <div className="hm-global-section-grid">
-          <div className="hm-global-section-content min-w-0 space-y-6">
+      <main className="mx-auto max-w-5xl px-3 pt-4 pb-12 space-y-6">
+        <div className="min-w-0 space-y-6">
         <Link href={`${BASE}/communities/`} className="text-sm underline opacity-80">← {ru ? "Все сообщества" : "All communities"}</Link>
 
         {failed && (
@@ -128,8 +126,6 @@ const [tab, setTab] = useState("");
             })()}
           </>
         )}
-          </div>
-          <UnifiedProfileDock />
         </div>
         <SiteFooter />
       </main>

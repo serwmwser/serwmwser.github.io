@@ -781,7 +781,7 @@ main:has(.hm-messenger-layout) .hm-messenger-active { min-height: 0; }
 /* Unified profile dock in messenger */
 .hm-messenger-page-grid {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) 270px;
+  grid-template-columns: minmax(0, 1fr);
   align-items: start;
   gap: 18px;
 }

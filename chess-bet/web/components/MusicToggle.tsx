@@ -130,11 +130,12 @@ export default function MusicToggle({ row = false }: { row?: boolean }) {
   }, []);
 
   const label = ru ? (on ? "Выключить музыку" : "Включить тихую музыку") : (on ? "Turn music off" : "Turn on calm music");
+  const rowLabel = ru ? "Тихая музыка" : "Calm music";
   if (row) {
     return (
       <button type="button" onClick={toggle} aria-pressed={on} className={"hm-mobile-menu-row" + (on ? " is-on" : "")}>
         <MusicIcon />
-        <span>{label}</span>
+        <span>{rowLabel}</span>
         <small>{on ? "ON" : "OFF"}</small>
       </button>
     );

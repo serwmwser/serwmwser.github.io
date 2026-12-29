@@ -4,7 +4,6 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import SiteFooter from "./SiteFooter";
 import SiteNav from "./SiteNav";
-import UnifiedProfileDock from "./UnifiedProfileDock";
 import SectionDescription from "./SectionDescription";
 import { useApp } from "@/lib/ctx";
 
@@ -96,23 +95,22 @@ function SectionSeoLinks({ pathname }: { pathname: string }) {
   );
 }
 
-/** Общая оболочка разделов HiMeet с единым профилем */
-export default function PageShell({ title, intro, children, wide = false, showProfileDock = true }: { title: string; intro?: string; children: ReactNode; wide?: boolean; showProfileDock?: boolean }) {
+/** Общая оболочка разделов HiMeet. Профиль — только значок в шапке. */
+export default function PageShell({ title, intro, children, narrow = false }: { title: string; intro?: string; children: ReactNode; narrow?: boolean }) {
   const pathname = usePathname();
   return (
     <>
       <SiteNav />
-      <main className={`mx-auto ${wide || showProfileDock ? "max-w-7xl" : "max-w-3xl"} px-3 pt-4 pb-12 space-y-4`}>
+      <main className={`mx-auto ${narrow ? "max-w-3xl" : "max-w-5xl"} px-3 pt-4 pb-12 space-y-4`}>
         <header className="space-y-2">
           <h1 className="text-2xl sm:text-3xl font-extrabold text-violet-900 dark:text-violet-200">{title}</h1>
           {intro && <SectionDescription text={intro} textClassName="text-sm sm:text-base opacity-85" />}
         </header>
-        <div className={showProfileDock ? "hm-global-section-grid" : "min-w-0"}>
+        <div className="min-w-0">
           <div className="hm-global-section-content min-w-0 space-y-4">
             {children}
             <SectionSeoLinks pathname={pathname} />
           </div>
-          {showProfileDock && <UnifiedProfileDock />}
         </div>
         <SiteFooter />
       </main>

@@ -1027,11 +1027,18 @@ body h1, body h2, body h3, body .hm-brand, body .diary-title {
 .hm-mobile-menu-panel { width: 270px; padding: 10px; display: grid; gap: 4px; }
 .hm-mobile-menu-label { padding: 4px 8px 0; color: var(--hm-muted); font-size: 11px; font-weight: 800; letter-spacing: .06em; text-transform: uppercase; }
 .hm-mobile-menu-select { width: 100%; min-height: 44px; margin-bottom: 4px; padding: 0 10px; border: 1px solid var(--hm-line); border-radius: 11px; background: var(--hm-surface-2); color: var(--hm-ink); font: inherit; font-size: 14px; }
-.hm-mobile-menu-row { display: flex; align-items: center; gap: 10px; width: 100%; min-height: 44px; padding: 8px 10px; border: 0; border-radius: 11px; background: transparent; color: inherit; font: inherit; font-size: 14px; font-weight: 650; text-align: left; text-decoration: none; cursor: pointer; }
+.hm-mobile-menu-row { display: flex; align-items: center; gap: 10px; width: 100%; min-height: 44px; padding: 8px 10px; border: 0; border-radius: 11px; background: transparent; color: inherit; font: inherit; font-size: 13px; line-height: 1.25; font-weight: 650; text-align: left; text-decoration: none; cursor: pointer; }
 .hm-mobile-menu-row:hover, .hm-mobile-menu-row.is-on { background: var(--hm-soft); }
 .hm-mobile-menu-row svg { width: 18px; height: 18px; flex: 0 0 18px; }
-.hm-mobile-menu-row > span { flex: 1 1 auto; min-width: 0; }
-.hm-mobile-menu-row > small { color: var(--hm-muted); font-size: 11px; font-weight: 800; }
+.hm-mobile-menu-row > span { flex: 1 1 auto; min-width: 0; overflow-wrap: break-word; }
+.hm-mobile-menu-row > small { flex: 0 0 auto; color: var(--hm-muted); font-size: 11px; font-weight: 800; }
+/* Старые ограничения шапки для кнопок max-width:82px не должны резать строки меню */
+.hm-header .hm-header-inner .hm-mobile-menu-panel button.hm-mobile-menu-row,
+.hm-header .hm-header-inner .hm-mobile-menu-panel a.hm-mobile-menu-row {
+  width: 100% !important; max-width: none !important; min-height: 44px !important;
+  padding: 8px 10px !important; border: 0 !important; border-radius: 11px !important;
+  font-size: 13px !important; line-height: 1.25 !important;
+}
 
 /* patch141-mobile-fit: компактные кнопки разделов и подразделов, профиль без обрезки на телефоне */
 @media (max-width: 760px) {

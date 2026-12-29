@@ -3,7 +3,7 @@ import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { LANGS, type Lang } from "@/lib/i18n";
 import { useApp } from "@/lib/ctx";
-import { DotsIcon, GearIcon, MoonIcon, SunIcon } from "./HeaderIcons";
+import { GearIcon, GlobeIcon, MoonIcon, SunIcon } from "./HeaderIcons";
 import MusicToggle from "./MusicToggle";
 
 /** Компактное меню шапки на телефоне: язык, настройки, тема и музыка, чтобы строка поиска и уведомления помещались. */
@@ -30,15 +30,15 @@ export default function HeaderMobileMenu() {
         type="button"
         className="hm-icon-button hm-mobile-menu-button"
         onClick={() => setOpen((v) => !v)}
-        aria-label={ru ? "Меню и настройки" : "Menu and settings"}
-        title={ru ? "Меню и настройки" : "Menu and settings"}
+        aria-label={ru ? "Язык и настройки" : "Language and settings"}
+        title={ru ? "Язык и настройки" : "Language and settings"}
         aria-haspopup="dialog"
         aria-expanded={open}
       >
-        <DotsIcon />
+        <GlobeIcon width={20} height={20} />
       </button>
       {open && (
-        <div className="hm-mobile-menu-panel" role="dialog" aria-label={ru ? "Меню и настройки" : "Menu and settings"}>
+        <div className="hm-mobile-menu-panel" role="dialog" aria-label={ru ? "Язык и настройки" : "Language and settings"}>
           <label className="hm-mobile-menu-label" htmlFor="hm-mobile-lang">{ru ? "Язык сайта" : "Website language"}</label>
           <select
             id="hm-mobile-lang"

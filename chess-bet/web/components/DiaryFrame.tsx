@@ -1,5 +1,6 @@
 "use client";
 
+import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useApp } from "@/lib/ctx";
@@ -32,17 +33,14 @@ function isGroupActive(path: string, group: NavigationGroup) {
 
 /**
  * Вложенная рамка Ежедневника: шапка HiMeet находится снаружи (корневой layout), а внутри рамки —
- * навигация и содержимое текущей страницы. В режиме «HiMeet» в меню под «Мессенджером» есть вход
- * в Ежедневник, а у каждого раздела с подразделами открывается плашка подразделов.
+ * навигация и содержимое текущей страницы. Подразделы открываются по нажатию на раздел;
+ * на /diary/ они закрыты, пока раздел не выбран.
  */
 export default function DiaryFrame({ children }: { children: React.ReactNode }) {
   const path = normPath(usePathname() || "/");
   const { lang } = useApp();
   const isRu = lang === "ru";
   const t = isRu ? ru : en;
-  // Рамка и все разделы HiMeet постоянны: они не зависят от переменной сборки и не исчезают при переходах.
-  // Дерево разделов строится один раз и рисуется целиком: ни один раздел и ни один подраздел
-  // не скрывается при переходе, поэтому меню Ежедневника никогда не «худеет».
   const groups = MAIN_SECTIONS.map((group) => ({
     group,
     subsections: group.items.flatMap<DiarySubsection>((item) => {
@@ -57,6 +55,31 @@ export default function DiaryFrame({ children }: { children: React.ReactNode }) 
       }];
     }),
   }));
+  const activeGroupId = groups.find(({ group }) => isGroupActive(path, group))?.group.id ?? null;
+  const activeHasSubs = groups.some(({ group, subsections }) => group.id === activeGroupId && subsections.length > 0);
+  const pickedGroup = useRef<string | null>(null);
+  const [openGroup, setOpenGroup] = useState<string | null>(() => activeHasSubs ? activeGroupId : null);
+
+  useEffect(() => {
+    // Если раздел выбран кликом, его подразделы не должны закрываться при переходе на дочернюю страницу.
+    const picked = pickedGroup.current;
+    if (picked) {
+      const pickedEntry = groups.find(({ group }) => group.id === picked);
+      if (pickedEntry && pickedEntry.subsections.length > 0 && isGroupActive(path, pickedEntry.group)) return;
+      pickedGroup.current = null;
+    }
+    const active = groups.find(({ group }) => group.id === activeGroupId);
+    setOpenGroup(active && active.subsections.length > 0 ? active.group.id : null);
+  }, [path, activeGroupId]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  const openEntry = openGroup ? groups.find(({ group }) => group.id === openGroup) : undefined;
+  const openSubsections = openEntry?.subsections ?? [];
+  const openLabel = openEntry ? (isRu ? openEntry.group.ru : openEntry.group.en) : "";
+
+  const chooseGroup = (group: NavigationGroup) => {
+    pickedGroup.current = group.items.length > 0 ? group.id : null;
+    setOpenGroup(group.items.length > 0 ? group.id : null);
+  };
 
   return (
     // Вся оболочка — одна панель: слева навигация, справа содержимое текущей страницы.
@@ -70,49 +93,52 @@ export default function DiaryFrame({ children }: { children: React.ReactNode }) 
           </div>
           <nav aria-label={isRu ? "Разделы HiMeet" : "HiMeet sections"} className="diary-nav">
             <ul className="hm-diary-sections grid grid-cols-1 gap-1.5">
-              {groups.map(({ group, subsections }) => {
+              {groups.map(({ group }) => {
                 const on = isGroupActive(path, group);
+                const expanded = openGroup === group.id && group.items.length > 0;
                 return (
                   <li key={group.id} className="diary-section-block min-w-0">
                     <Link
                       href={group.href}
                       prefetch={false}
+                      onClick={() => chooseGroup(group)}
                       aria-current={on ? "page" : undefined}
+                      aria-expanded={group.items.length > 0 ? expanded : undefined}
                       className={`hm-nav-item diary-section-link w-full !justify-start !text-left ${on ? "hm-nav-item-active" : ""}`}
                     >
                       <span className="hm-nav-icon !h-8 !w-8 !rounded-xl !text-base" aria-hidden="true">{group.icon}</span>
                       <span className="min-w-0 break-words leading-tight">{isRu ? group.ru : group.en}</span>
                     </Link>
-                    {subsections.length > 0 && (
-                      <div
-                        className="diary-subnav"
-                        role="region"
-                        aria-label={isRu ? `Подразделы: ${group.ru}` : `Subsections: ${group.en}`}
-                      >
-                        <ul className="diary-subnav-list">
-                          {subsections.map((item) => {
-                            const subOn = [item.href, ...(item.aliases ?? [])].some((href) => matchesPath(path, href));
-                            return (
-                              <li key={item.key} className="min-w-0">
-                                <Link
-                                  href={item.href}
-                                  prefetch={false}
-                                  aria-current={subOn ? "page" : undefined}
-                                  className={`diary-subnav-link ${subOn ? "is-active" : ""}`}
-                                >
-                                  <span className="diary-subnav-icon" aria-hidden="true">{item.icon}</span>
-                                  <span className="min-w-0 break-words">{item.label}</span>
-                                </Link>
-                              </li>
-                            );
-                          })}
-                        </ul>
-                      </div>
-                    )}
                   </li>
                 );
               })}
             </ul>
+            {openEntry && openSubsections.length > 0 && (
+              <div
+                className="diary-subnav"
+                role="region"
+                aria-label={isRu ? `Подразделы: ${openLabel}` : `Subsections: ${openLabel}`}
+              >
+                <ul className="diary-subnav-list">
+                  {openSubsections.map((item) => {
+                    const subOn = [item.href, ...(item.aliases ?? [])].some((href) => matchesPath(path, href));
+                    return (
+                      <li key={item.key} className="min-w-0">
+                        <Link
+                          href={item.href}
+                          prefetch={false}
+                          aria-current={subOn ? "page" : undefined}
+                          className={`diary-subnav-link ${subOn ? "is-active" : ""}`}
+                        >
+                          <span className="diary-subnav-icon" aria-hidden="true">{item.icon}</span>
+                          <span className="min-w-0 break-words">{item.label}</span>
+                        </Link>
+                      </li>
+                    );
+                  })}
+                </ul>
+              </div>
+            )}
           </nav>
         </aside>
         <div className="diary-content min-w-0">{children}</div>

@@ -33,8 +33,8 @@ function isGroupActive(path: string, group: NavigationGroup) {
 
 /**
  * Вложенная рамка Ежедневника: шапка HiMeet находится снаружи (корневой layout), а внутри рамки —
- * навигация и содержимое текущей страницы. Подразделы открываются по нажатию на раздел;
- * на /diary/ они закрыты, пока раздел не выбран.
+ * навигация и содержимое текущей страницы. Подразделы закрыты по умолчанию и открываются
+ * только по нажатию на раздел.
  */
 export default function DiaryFrame({ children }: { children: React.ReactNode }) {
   const path = normPath(usePathname() || "/");
@@ -55,22 +55,20 @@ export default function DiaryFrame({ children }: { children: React.ReactNode }) 
       }];
     }),
   }));
-  const activeGroupId = groups.find(({ group }) => isGroupActive(path, group))?.group.id ?? null;
-  const activeHasSubs = groups.some(({ group, subsections }) => group.id === activeGroupId && subsections.length > 0);
   const pickedGroup = useRef<string | null>(null);
-  const [openGroup, setOpenGroup] = useState<string | null>(() => activeHasSubs ? activeGroupId : null);
+  const [openGroup, setOpenGroup] = useState<string | null>(null);
 
   useEffect(() => {
-    // Если раздел выбран кликом, его подразделы не должны закрываться при переходе на дочернюю страницу.
+    // Подразделы открываются только кликом по разделу; при прямом заходе на страницу они закрыты.
+    // Если раздел выбран кликом, его подразделы не закрываются при переходе на дочернюю страницу.
     const picked = pickedGroup.current;
     if (picked) {
       const pickedEntry = groups.find(({ group }) => group.id === picked);
       if (pickedEntry && pickedEntry.subsections.length > 0 && isGroupActive(path, pickedEntry.group)) return;
-      pickedGroup.current = null;
     }
-    const active = groups.find(({ group }) => group.id === activeGroupId);
-    setOpenGroup(active && active.subsections.length > 0 ? active.group.id : null);
-  }, [path, activeGroupId]); // eslint-disable-line react-hooks/exhaustive-deps
+    pickedGroup.current = null;
+    setOpenGroup(null);
+  }, [path]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const openEntry = openGroup ? groups.find(({ group }) => group.id === openGroup) : undefined;
   const openSubsections = openEntry?.subsections ?? [];

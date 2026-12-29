@@ -158,6 +158,7 @@ export function createMinesweeper() {
       ctx.clearSave();
       render();
       showOverlay("lost");
+      if (ctx.finish) ctx.finish({ outcome: "lose", title: t("minesweeper.lost"), text: t("minesweeper.lostText") });
       return;
     }
     if (countRevealed() === state.w * state.h - LEVELS[state.level].mines) {
@@ -169,6 +170,12 @@ export function createMinesweeper() {
       ctx.clearSave();
       render();
       showOverlay("win");
+      const best = bestFor(state.level);
+      if (ctx.finish) ctx.finish({
+        outcome: "win",
+        title: t("minesweeper.win"),
+        text: `${t("minesweeper.time")}: ${formatTime(state.elapsed)} · ${t("minesweeper.best")}: ${best === null ? "—" : formatTime(best)}`,
+      });
       return;
     }
     render();

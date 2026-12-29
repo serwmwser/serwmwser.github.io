@@ -87,7 +87,7 @@ function stopEngine(e: Engine) {
 }
 
 /** Кнопка тихой фоновой музыки: по умолчанию выключена, включается нажатием; в фоновой вкладке музыка замолкает. */
-export default function MusicToggle() {
+export default function MusicToggle({ row = false }: { row?: boolean }) {
   const { lang } = useApp();
   const ru = lang === "ru";
   const [on, setOn] = useState(false);
@@ -130,6 +130,15 @@ export default function MusicToggle() {
   }, []);
 
   const label = ru ? (on ? "Выключить музыку" : "Включить тихую музыку") : (on ? "Turn music off" : "Turn on calm music");
+  if (row) {
+    return (
+      <button type="button" onClick={toggle} aria-pressed={on} className={"hm-mobile-menu-row" + (on ? " is-on" : "")}>
+        <MusicIcon />
+        <span>{label}</span>
+        <small>{on ? "ON" : "OFF"}</small>
+      </button>
+    );
+  }
   return (
     <button onClick={toggle} aria-pressed={on} aria-label={label} title={label}
       className={"hm-icon-button hm-music-toggle" + (on ? " is-on" : "")}>

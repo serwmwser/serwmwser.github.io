@@ -218,6 +218,12 @@ export function createPuzzle15() {
       ctx.clearSave();
       render();
       showOverlay("win");
+      const best = bestFor(state.size);
+      if (ctx.finish) ctx.finish({
+        outcome: "win",
+        title: t("puzzle15.win"),
+        text: `${t("puzzle15.time")}: ${formatTime(state.elapsed)} · ${t("puzzle15.moves")}: ${state.moves} · ${t("puzzle15.best")}: ${best === null ? "—" : formatTime(best)}`,
+      });
       return;
     }
     render();

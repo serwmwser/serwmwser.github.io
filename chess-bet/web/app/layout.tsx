@@ -105,7 +105,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         <TelegramInit />
         <script
           dangerouslySetInnerHTML={{
-            __html: `if("serviceWorker"in navigator){var hadController=!!navigator.serviceWorker.controller,reloading=false;function reloadWhenSafe(){if(reloading)return;if(window.__hmCallActive){window.__hmReloadAfterCall=true;return}reloading=true;window.location.reload()}navigator.serviceWorker.addEventListener("controllerchange",function(){if(hadController)reloadWhenSafe()});window.addEventListener("load",function(){navigator.serviceWorker.register("${BASE}/sw.js",{scope:"${BASE}/"}).then(function(reg){if(reg&&reg.update)reg.update().catch(function(){})}).catch(function(){})})}`,
+            __html: `if("serviceWorker"in navigator){var hadController=!!navigator.serviceWorker.controller,reloading=false;function reloadWhenSafe(){if(reloading)return;if(window.__hmCallActive){window.__hmReloadAfterCall=true;window.dispatchEvent(new Event("hm-update-waiting"));return}reloading=true;window.location.reload()}navigator.serviceWorker.addEventListener("controllerchange",function(){if(hadController)reloadWhenSafe()});window.addEventListener("load",function(){navigator.serviceWorker.register("${BASE}/sw.js",{scope:"${BASE}/"}).then(function(reg){if(reg&&reg.update)reg.update().catch(function(){})}).catch(function(){})})}`,
           }}
         />
         <a href="https://www.launchpact.io/startups?utm_source=badge&utm_medium=embed&utm_campaign=directory-badge" target="_blank" rel="noopener noreferrer">

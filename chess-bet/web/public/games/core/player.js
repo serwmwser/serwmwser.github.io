@@ -74,9 +74,24 @@ export async function mountGames(container, options = {}) {
   let active = null;
   let modal = null;
   let modalKeyHandler = null;
+  let endOverlay = null;
+  let endKeyHandler = null;
   const styleLinks = [];
 
+  // The shell stylesheet must be present for the list and the start screen, before any game factory loads its own CSS.
+  function ensureBaseStyle() {
+    if (document.querySelector('link[data-hmg-base-css="1"]')) return;
+    const baseLink = document.createElement("link");
+    baseLink.rel = "stylesheet";
+    baseLink.href = new URL("./player.css", import.meta.url).href;
+    baseLink.dataset.hmgBaseCss = "1";
+    document.head.appendChild(baseLink);
+    styleLinks.push(baseLink);
+  }
+  ensureBaseStyle();
+
   function ensureStyle(spec) {
+
     if (!spec.style) return;
     const href = new URL(spec.style, import.meta.url).href;
     if (styleLinks.some((l) => l.href === href) || document.querySelector(`link[data-hmg-css="${spec.id}"]`)) return;
@@ -104,8 +119,9 @@ export async function mountGames(container, options = {}) {
     const next = i18n.lang === translateTo ? "en" : translateTo;
     if (next === i18n.lang) return;
     const activeId = active ? active.spec.id : null;
+    const mode = active && active.game ? "resume" : "intro";
     closeModal();
-    if (active) {
+    if (active && active.game) {
       try { active.game.pause && active.game.pause("nav"); } catch { /* нет паузы */ }
       persist();
     }
@@ -113,7 +129,7 @@ export async function mountGames(container, options = {}) {
     i18n = await createI18n(next, "en");
     t = i18n.t;
     const spec = activeId ? GAMES.find((g) => g.id === activeId) : null;
-    if (spec) openGame(spec);
+    if (spec) openGame(spec, mode);
     else renderList();
   }
 
@@ -125,7 +141,7 @@ export async function mountGames(container, options = {}) {
   }
 
   function persist() {
-    if (!active) return;
+    if (!active || !active.game) return;
     let raw = null;
     try { raw = active.game.saveState ? active.game.saveState() : null; } catch { raw = null; }
     if (raw === null || raw === undefined || raw === "") {
@@ -142,7 +158,7 @@ export async function mountGames(container, options = {}) {
   }
 
   function syncHeader() {
-    if (!active) return;
+    if (!active || !active.game) return;
     let canUndo = false;
     try { canUndo = !!(active.game.canUndo && active.game.canUndo()); } catch { canUndo = false; }
     active.undoBtn.hidden = !canUndo;
@@ -183,35 +199,54 @@ export async function mountGames(container, options = {}) {
     root.appendChild(list);
   }
 
+  function closeEnd() {
+    if (endKeyHandler) document.removeEventListener("keydown", endKeyHandler);
+    endKeyHandler = null;
+    if (endOverlay) endOverlay.remove();
+    endOverlay = null;
+  }
+
   function destroyActive() {
+    closeEnd();
     if (!active) return;
-    try { active.game.destroy && active.game.destroy(); } catch { /* игра уже остановлена */ }
+    if (active.game) {
+      try { active.game.destroy && active.game.destroy(); } catch { /* игра уже остановлена */ }
+    }
     active = null;
     telegram.hideBack();
   }
 
   function goBack() {
     if (!active) return;
-    try { active.game.pause && active.game.pause("nav"); } catch { /* нет паузы */ }
-    persist();
+    if (active.game) {
+      try { active.game.pause && active.game.pause("nav"); } catch { /* нет паузы */ }
+      persist();
+    }
     destroyActive();
     renderList();
   }
 
   function restartGame() {
     if (!active) return;
+    closeEnd();
+    if (!active.game) {
+      startGame({ resume: false });
+      return;
+    }
+    active.ended = false;
     try { active.game.restart && active.game.restart(); } catch { /* рестарт не поддерживается */ }
+    persist();
     syncHeader();
   }
 
   function undoMove() {
-    if (!active) return;
+    if (!active || !active.game) return;
     try { active.game.undo && active.game.undo(); } catch { /* отмена недоступна */ }
     syncHeader();
   }
 
   function openRecords() {
-    if (!active) return;
+    if (!active || !active.game) return;
     closeModal();
     let rows = [];
     try { rows = active.game.recordRows ? active.game.recordRows() : []; } catch { rows = []; }
@@ -242,9 +277,126 @@ export async function mountGames(container, options = {}) {
     closeBtn.focus({ preventScroll: true });
   }
 
-  function openGame(spec) {
+  function renderIntro() {
+    if (!active) return;
+    const { spec, body } = active;
+    body.textContent = "";
+    const saved = storage.loadState(spec.id);
+    const intro = el("div", "hmg-intro");
+    const icon = el("div", "hmg-intro-icon", spec.icon);
+    icon.setAttribute("aria-hidden", "true");
+    intro.append(
+      icon,
+      el("h4", "hmg-intro-title", t(spec.titleKey)),
+      el("p", "hmg-intro-desc", t(spec.descKey)),
+      el("span", "hmg-badge", t("player.offlineBadge")),
+      el("p", "hmg-intro-hint", t(saved ? "player.continueHint" : "player.startHint")),
+    );
+    const actions = el("div", "hmg-intro-actions");
+    if (saved) {
+      const cont = btn("hmg-btn hmg-btn-primary", t("player.continue"), "continue");
+      const fresh = btn("hmg-btn", t("player.newGame"), "start");
+      actions.append(cont, fresh);
+    } else {
+      actions.append(btn("hmg-btn hmg-btn-primary", t("player.start"), "start"));
+    }
+    intro.appendChild(actions);
+    body.appendChild(intro);
+  }
+
+  function startGame({ resume = false } = {}) {
+    if (!active) return;
+    const { spec, body } = active;
+    closeEnd();
+    if (active.game) {
+      try { active.game.pause && active.game.pause("nav"); } catch { /* нет паузы */ }
+      try { active.game.destroy && active.game.destroy(); } catch { /* уже остановлена */ }
+      active.game = null;
+    }
+    if (!resume) storage.clearState(spec.id);
+    let game;
+    try {
+      game = spec.factory();
+      ensureStyle(spec);
+    } catch (err) {
+      body.textContent = "";
+      body.appendChild(el("p", "hmg-error", (err && err.message) || "error"));
+      return;
+    }
+    const ctx = {
+      i18n, storage, telegram,
+      save: persist,
+      clearSave: () => storage.clearState(spec.id),
+      sync: syncHeader,
+      setBusy: () => {},
+      finish,
+    };
+    body.textContent = "";
+    active.game = game;
+    active.phase = "playing";
+    active.ended = false;
+    if (active.gameActions) active.gameActions.hidden = false;
+    try {
+      game.init(body, ctx);
+      if (resume) {
+        const saved = storage.loadState(spec.id);
+        if (saved) {
+          try { game.loadState(JSON.stringify(saved)); } catch {
+            storage.clearState(spec.id);
+            try { game.restart && game.restart(); } catch { /* новая игра */ }
+          }
+        }
+      }
+      persist();
+    } catch (err) {
+      active.game = null;
+      try { game.destroy && game.destroy(); } catch { /* уже остановлена */ }
+      body.textContent = "";
+      body.appendChild(el("p", "hmg-error", (err && err.message) || "error"));
+      return;
+    }
+    telegram.showBack(goBack);
+    syncHeader();
+  }
+
+  function showEnd(result = {}) {
+    if (!active) return;
+    closeEnd();
+    const outcome = result.outcome === "lose" || result.outcome === "draw" ? result.outcome : "win";
+    const backdrop = el("div", `hmg-end-backdrop is-${outcome}`);
+    backdrop.setAttribute("role", "dialog");
+    backdrop.setAttribute("aria-modal", "true");
+    const card = el("div", "hmg-end-card");
+    const emblem = el("div", "hmg-end-emblem", outcome === "win" ? "★" : outcome === "lose" ? "✕" : "=");
+    emblem.setAttribute("aria-hidden", "true");
+    card.append(
+      emblem,
+      el("h4", "hmg-end-title", result.title || t(outcome === "lose" ? "player.lose" : outcome === "draw" ? "player.draw" : "player.win")),
+    );
+    if (result.text) card.appendChild(el("p", "hmg-end-text", result.text));
+    const actions = el("div", "hmg-end-actions");
+    const again = btn("hmg-btn hmg-btn-primary", t("player.newGame"), "new-game");
+    actions.appendChild(again);
+    if (result.keepPlaying) actions.appendChild(btn("hmg-btn", result.keepLabel || t("player.continue"), "keep-playing"));
+    actions.appendChild(btn("hmg-btn hmg-btn-ghost", t("player.toGames"), "to-games"));
+    card.appendChild(actions);
+    backdrop.appendChild(card);
+    active.screen.appendChild(backdrop);
+    endOverlay = backdrop;
+    endKeyHandler = (e) => { if (e.key === "Escape") closeEnd(); };
+    document.addEventListener("keydown", endKeyHandler);
+    again.focus({ preventScroll: true });
+  }
+
+  function finish(result = {}) {
+    if (!active || !active.game || active.ended) return;
+    active.ended = true;
+    showEnd(result);
+  }
+
+  function openGame(spec, mode = "intro") {
     closeModal();
-    if (active) {
+    if (active && active.game) {
       try { active.game.pause && active.game.pause("nav"); } catch { /* нет паузы */ }
       persist();
     }
@@ -256,58 +408,47 @@ export async function mountGames(container, options = {}) {
     const back = btn("hmg-icon-btn hmg-back", "←", "back", t("player.back"));
     const title = el("h3", "hmg-title", t(spec.titleKey));
     const actions = el("div", "hmg-actions");
+    const gameActions = el("div", "hmg-game-actions");
+    gameActions.hidden = true;
     const undoBtn = btn("hmg-chip", t("player.undo"), "undo");
     undoBtn.hidden = true;
     const restartBtn = btn("hmg-chip", t("player.restart"), "restart");
     const recordsBtn = btn("hmg-chip", t("player.records"), "records");
-    actions.append(undoBtn, restartBtn, recordsBtn);
+    gameActions.append(undoBtn, restartBtn, recordsBtn);
+    actions.appendChild(gameActions);
     const trBtn = translateButton();
     if (trBtn) actions.appendChild(trBtn);
     header.append(back, title, actions);
     const body = el("div", "hmg-body");
     screen.append(header, body);
     root.appendChild(screen);
+    active = { spec, game: null, undoBtn, persist, body, screen, gameActions, phase: "intro", ended: false };
     screen.addEventListener("click", (e) => {
       const target = e.target.closest("[data-action]");
       if (!target || !screen.contains(target)) return;
-      if (target.dataset.action === "back") goBack();
-      else if (target.dataset.action === "restart") restartGame();
-      else if (target.dataset.action === "undo") undoMove();
-      else if (target.dataset.action === "records") openRecords();
-      else if (target.dataset.action === "translate") void switchLanguage();
-    });
-
-    const game = spec.factory();
-    ensureStyle(spec);
-    const ctx = {
-      i18n, storage, telegram,
-      save: persist,
-      clearSave: () => storage.clearState(spec.id),
-      sync: syncHeader,
-      setBusy: () => {},
-    };
-    active = { spec, game, undoBtn, persist };
-    try {
-      game.init(body, ctx);
-      const saved = storage.loadState(spec.id);
-      if (saved) {
-        try { game.loadState(JSON.stringify(saved)); } catch {
-          storage.clearState(spec.id);
-          try { game.restart && game.restart(); } catch { /* новая игра */ }
-        }
+      const action = target.dataset.action;
+      if (action === "back") goBack();
+      else if (action === "restart") restartGame();
+      else if (action === "undo") undoMove();
+      else if (action === "records") openRecords();
+      else if (action === "translate") void switchLanguage();
+      else if (action === "start") startGame({ resume: false });
+      else if (action === "continue") startGame({ resume: true });
+      else if (action === "new-game") restartGame();
+      else if (action === "to-games") goBack();
+      else if (action === "keep-playing") {
+        closeEnd();
+        const keep = body.querySelector("[data-action='keep-going']");
+        if (keep) keep.click();
       }
-    } catch (err) {
-      active = null;
-      try { game.destroy && game.destroy(); } catch { /* уже остановлена */ }
-      body.textContent = "";
-      body.appendChild(el("p", "hmg-error", t("player.noRecords") + ": " + (err && err.message ? err.message : "error")));
-    }
+    });
     telegram.showBack(goBack);
-    syncHeader();
+    if (mode === "resume" || mode === "new") startGame({ resume: mode === "resume" });
+    else renderIntro();
   }
 
   const onVisibility = () => {
-    if (!active) return;
+    if (!active || !active.game) return;
     if (document.hidden) {
       try { active.game.pause && active.game.pause("auto"); } catch { /* нет паузы */ }
       persist();
@@ -316,7 +457,7 @@ export async function mountGames(container, options = {}) {
     }
   };
   const onBlur = () => {
-    if (!active) return;
+    if (!active || !active.game) return;
     try { active.game.pause && active.game.pause("auto"); } catch { /* нет паузы */ }
     persist();
   };
@@ -346,7 +487,7 @@ export async function mountGames(container, options = {}) {
     get i18n() { return i18n; },
     destroy() {
       closeModal();
-      if (active) {
+      if (active && active.game) {
         try { active.game.pause && active.game.pause("nav"); } catch { /* нет паузы */ }
         persist();
       }

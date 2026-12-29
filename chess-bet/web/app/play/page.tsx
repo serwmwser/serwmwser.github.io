@@ -1,5 +1,6 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
+import Link from "next/link";
 import { useActiveAccount } from "thirdweb/react";
 import BotGame from "@/components/BotGame";
 import BottomNav, { Tab } from "@/components/BottomNav";
@@ -23,7 +24,6 @@ import Earn from "@/components/Earn";
 import FaucetBar from "@/components/FaucetBar";
 import Hero from "@/components/Hero";
 import HomeTiles from "@/components/HomeTiles";
-import OfflineGames from "@/components/OfflineGames";
 import Invite from "@/components/Invite";
 import Lobby from "@/components/Lobby";
 import CorrLobby from "@/components/CorrLobby";
@@ -34,6 +34,7 @@ import Landing from "@/components/Landing";
 import PromoStrip from "@/components/PromoStrip";
 import { fetchMine } from "@/lib/api";
 import { TERMS_URL } from "@/lib/config";
+import { ROUTES } from "@/lib/urls";
 import { useApp } from "@/lib/ctx";
 import { captureRef, registerRef } from "@/lib/ref";
 import { cartoonBot, useBotActive } from "@/lib/botStore";
@@ -163,7 +164,19 @@ function AppHome() {
           <div className="space-y-4">
             <PromoStrip />
             <HomeTiles onCartoon={() => { setCartMode("bot"); setTab("cartoon"); }} />
-            <OfflineGames lang={lang} />
+            <Link
+              href={ROUTES.offlineGames}
+              prefetch={false}
+              className="hm-offline-entry flex items-center gap-3 rounded-2xl border-2 border-[#FFA05C] bg-white px-4 py-3 text-left text-[#071A3A] shadow-sm transition hover:bg-[#FFF4EC] dark:bg-[#0f2144] dark:text-white"
+              aria-label={ru ? "Открыть подраздел Офлайн-игры" : "Open the Offline games subsection"}
+            >
+              <span aria-hidden="true" className="text-3xl leading-none">🎲</span>
+              <span className="min-w-0 flex-1">
+                <span className="block text-base font-extrabold">{ru ? "Офлайн-игры" : "Offline games"}</span>
+                <span className="block text-xs opacity-80">{ru ? "Крестики-нолики, 2048, змейка, сапёр, пятнашки — без интернета и ставок" : "Tic-tac-toe, 2048, snake, minesweeper, 15-puzzle — offline, no stakes"}</span>
+              </span>
+              <span aria-hidden="true" className="text-lg font-bold">→</span>
+            </Link>
             {/* HiMeet install */}
             <AppDownload />
 

@@ -153,6 +153,15 @@ export function createG2048() {
     overlayBtn.hidden = kind !== "win";
     overlayBtn.textContent = t("g2048.keepGoing");
     overlayRestart.textContent = t("g2048.restart");
+    if (ctx && ctx.finish) {
+      ctx.finish({
+        outcome: kind === "win" ? "win" : "lose",
+        title: overlayTitle.textContent,
+        text: overlayStats.textContent,
+        keepPlaying: kind === "win",
+        keepLabel: t("g2048.keepGoing"),
+      });
+    }
   }
 
   function render(pops = null) {

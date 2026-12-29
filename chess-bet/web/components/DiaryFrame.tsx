@@ -87,7 +87,7 @@ export default function DiaryFrame({ children }: { children: React.ReactNode }) 
                       prefetch={false}
                       onClick={() => { if (group.items.length) setOpenGroup(group.id); }}
                       aria-current={on ? "page" : undefined}
-                      className={`hm-nav-item diary-section-link !min-h-[52px] !w-full !justify-start !gap-3 !px-3 !py-2 !text-left !text-sm ${on ? "hm-nav-item-active" : ""}`}
+                      className={`hm-nav-item diary-section-link w-full !justify-start !text-left ${on ? "hm-nav-item-active" : ""}`}
                     >
                       <span className="hm-nav-icon !h-8 !w-8 !rounded-xl !text-base" aria-hidden="true">{group.icon}</span>
                       <span className="min-w-0 break-words leading-tight">{isRu ? group.ru : group.en}</span>

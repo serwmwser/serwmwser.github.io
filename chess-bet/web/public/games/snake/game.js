@@ -147,6 +147,7 @@ export function createSnake() {
         renderStats();
         showOverlay("win");
         ctx.clearSave();
+        if (ctx.finish) ctx.finish({ outcome: "win", title: t("snake.win"), text: `${t("snake.score")}: ${state.score}` });
         return;
       }
     } else {
@@ -171,6 +172,11 @@ export function createSnake() {
     ctx.clearSave();
     renderStats();
     showOverlay("over");
+    if (ctx.finish) ctx.finish({
+      outcome: "lose",
+      title: t("snake.over"),
+      text: `${t("snake.score")}: ${state.score} · ${t("snake.best")}: ${bestFor(state.speed)}`,
+    });
   }
 
   function showOverlay(kind) {

@@ -7,7 +7,43 @@ import { callUser, callsInProgress, getMissedCalls, markMissedCallSeen, useCallS
 import { BellIcon } from "./HeaderIcons";
 import Avatar from "./Avatar";
 
-type Win = Window & { __hmReloadAfterCall?: boolean; __hmCallActive?: boolean };
+type Win = Window & {
+  __hmReloadAfterCall?: boolean;
+  __hmCallActive?: boolean;
+  Capacitor?: { getPlatform?: () => string; isNativePlatform?: () => boolean };
+  androidBridge?: unknown;
+};
+type ApkManifest = { build?: string; versionName?: string; url?: string };
+type ApkUpdate = { build: string; versionName: string; url: string };
+
+const APK_MANIFEST_URL = "https://himeet.online/downloads/himeet.json";
+const APK_DOWNLOAD_URL = "https://himeet.online/downloads/himeet.apk";
+const APK_UPDATE_KEY = "hm-apk-update";
+const APP_BUILD = process.env.NEXT_PUBLIC_APP_BUILD || "";
+
+function isNativeAndroid() {
+  const w = window as Win;
+  return w.Capacitor?.getPlatform?.() === "android" || (!!w.androidBridge && w.Capacitor?.isNativePlatform?.() !== false);
+}
+
+function cachedApkUpdate(): ApkUpdate | null {
+  try {
+    const raw = window.localStorage.getItem(APK_UPDATE_KEY);
+    if (!raw) return null;
+    const parsed = JSON.parse(raw) as Partial<ApkUpdate>;
+    if (typeof parsed.build !== "string" || typeof parsed.url !== "string" || !parsed.url.startsWith("https://himeet.online/")) return null;
+    return { build: parsed.build, versionName: typeof parsed.versionName === "string" ? parsed.versionName : "", url: parsed.url };
+  } catch {
+    return null;
+  }
+}
+
+function saveApkUpdate(update: ApkUpdate | null) {
+  try {
+    if (update) window.localStorage.setItem(APK_UPDATE_KEY, JSON.stringify(update));
+    else window.localStorage.removeItem(APK_UPDATE_KEY);
+  } catch { /* хранилище недоступно */ }
+}
 
 /** Колокольчик в шапке: сообщения, звонки и служебные уведомления (например, обновление приложения). */
 export default function NotificationBell({ token }: { token: string }) {
@@ -19,6 +55,7 @@ export default function NotificationBell({ token }: { token: string }) {
   const [chats, setChats] = useState<DmChat[]>([]);
   const [missed, setMissed] = useState<MissedCall[]>([]);
   const [updateReady, setUpdateReady] = useState(false);
+  const [apkUpdate, setApkUpdate] = useState<ApkUpdate | null>(null);
   const [loaded, setLoaded] = useState(false);
   const rootRef = useRef<HTMLDivElement | null>(null);
 
@@ -70,6 +107,44 @@ export default function NotificationBell({ token }: { token: string }) {
   }, []);
 
   useEffect(() => {
+    if (!isNativeAndroid()) return;
+    let alive = true;
+    const cached = cachedApkUpdate();
+    if (cached && cached.build !== APP_BUILD) setApkUpdate(cached);
+    const check = async () => {
+      try {
+        const res = await fetch(APK_MANIFEST_URL, { cache: "no-store" });
+        if (!res.ok) return;
+        const data = (await res.json()) as ApkManifest;
+        if (!alive || !data || typeof data.build !== "string" || !data.build) return;
+        if (data.build === APP_BUILD) {
+          setApkUpdate(null);
+          saveApkUpdate(null);
+          return;
+        }
+        const next: ApkUpdate = {
+          build: data.build,
+          versionName: typeof data.versionName === "string" ? data.versionName : "",
+          url: typeof data.url === "string" && data.url.startsWith("https://himeet.online/") ? data.url : APK_DOWNLOAD_URL,
+        };
+        setApkUpdate(next);
+        saveApkUpdate(next);
+      } catch { /* нет сети — показываем последнее известное обновление */ }
+    };
+    void check();
+    const timer = window.setInterval(() => { if (!document.hidden) void check(); }, 60_000);
+    const onVisible = () => { if (document.visibilityState === "visible") void check(); };
+    document.addEventListener("visibilitychange", onVisible);
+    window.addEventListener("online", check);
+    return () => {
+      alive = false;
+      window.clearInterval(timer);
+      document.removeEventListener("visibilitychange", onVisible);
+      window.removeEventListener("online", check);
+    };
+  }, []);
+
+  useEffect(() => {
     if (!open) return;
     const onPointer = (e: PointerEvent) => {
       if (rootRef.current && !rootRef.current.contains(e.target as Node)) setOpen(false);
@@ -83,7 +158,8 @@ export default function NotificationBell({ token }: { token: string }) {
   const unreadChats = chats.filter((c) => c.unread > 0);
   const unreadMessages = unreadChats.reduce((n, c) => n + c.unread, 0);
   const callLive = call.status === "calling" || call.status === "incoming" || call.status === "connecting" || call.status === "active";
-  const badge = unreadMessages + missed.length + (updateReady ? 1 : 0) + (call.status === "incoming" ? 1 : 0);
+  const hasUpdate = updateReady || !!apkUpdate;
+  const badge = unreadMessages + missed.length + (hasUpdate ? 1 : 0) + (call.status === "incoming" ? 1 : 0);
 
   const openBell = () => {
     setOpen((v) => !v);
@@ -153,6 +229,18 @@ export default function NotificationBell({ token }: { token: string }) {
               </div>
             )}
 
+            {apkUpdate && (
+              <div className="hm-notif-row hm-notif-update hm-notif-apk">
+                <span className="hm-notif-ico" aria-hidden="true">⤓</span>
+                <span className="hm-notif-copy">
+                  <b>{ru ? "Доступно обновление приложения" : "App update available"}</b>
+                  <small>{apkUpdate.versionName ? (ru ? `Версия ${apkUpdate.versionName} — скачайте и установите поверх старой` : `Version ${apkUpdate.versionName} — download and install over the old version`) : (ru ? "Скачайте новую версию и установите поверх старой" : "Download the new version and install it over the old one")}</small>
+                  <a className="hm-notif-apk-link" href={apkUpdate.url} target="_system" rel="noopener noreferrer">{apkUpdate.url.replace(/^https?:\/\//, "")}</a>
+                </span>
+                <a className="hm-notif-action" href={apkUpdate.url} target="_system" rel="noopener noreferrer">{ru ? "Скачать" : "Download"}</a>
+              </div>
+            )}
+
             {updateReady && (
               <div className="hm-notif-row hm-notif-update">
                 <span className="hm-notif-ico" aria-hidden="true">↻</span>
@@ -208,7 +296,7 @@ export default function NotificationBell({ token }: { token: string }) {
               </div>
             )}
 
-            {token && loaded && unreadChats.length === 0 && missed.length === 0 && !updateReady && !callLive && (
+            {token && loaded && unreadChats.length === 0 && missed.length === 0 && !hasUpdate && !callLive && (
               <p className="hm-notif-empty">{ru ? "Новых уведомлений нет." : "No new notifications."}</p>
             )}
           </div>

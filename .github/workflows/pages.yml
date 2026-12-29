@@ -13,6 +13,10 @@ concurrency:
 jobs:
   build:
     runs-on: ubuntu-latest
+    env:
+      APP_BUILD: ${{ github.sha }}-${{ github.run_number }}
+      APP_VERSION_CODE: ${{ github.run_number }}
+      APP_VERSION_NAME: 1.0.${{ github.run_number }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -38,6 +42,7 @@ jobs:
           NEXT_PUBLIC_WS_URL: "wss://api.himeet.online/ws"
           NEXT_PUBLIC_BET_MAX_USDC: "500"
           NEXT_PUBLIC_REFERRAL: "1"
+          NEXT_PUBLIC_APP_BUILD: ${{ github.sha }}-${{ github.run_number }}
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
@@ -60,6 +65,7 @@ jobs:
           rm -f ../chess-bet/web/out/downloads/himeet.apk
           npm install
           npx cap add android
+          sed -i -E "s/versionCode [0-9]+/versionCode ${APP_VERSION_CODE}/; s/versionName \"[^\"]+\"/versionName \"${APP_VERSION_NAME}\"/" android/app/build.gradle
           npx cap sync android
           cd android
           ./gradlew assembleRelease --no-daemon --max-workers=2
@@ -78,12 +84,19 @@ jobs:
           KS="$RUNNER_TEMP/himeet-release.jks"
           printf '%s' "$ANDROID_KEYSTORE_BASE64" | base64 -d > "$KS"
           APKSIGNER="$(find "$ANDROID_HOME/build-tools" -type f -name apksigner | sort -V | tail -n 1)"
+          APK="chess-bet/web/out/downloads/himeet.apk"
           "$APKSIGNER" sign --ks "$KS" --ks-key-alias "$ANDROID_KEYSTORE_ALIAS" \
             --ks-pass env:ANDROID_KEYSTORE_PASSWORD --v4-signing-enabled false \
-            --out chess-bet/web/out/downloads/himeet.apk \
+            --out "$APK" \
             mobile/android/app/build/outputs/apk/release/app-release-unsigned.apk
-          "$APKSIGNER" verify --verbose chess-bet/web/out/downloads/himeet.apk
-          sha256sum chess-bet/web/out/downloads/himeet.apk
+          "$APKSIGNER" verify --verbose "$APK"
+          HASH="$(sha256sum "$APK" | cut -d' ' -f1)"
+          SIZE="$(stat -c %s "$APK")"
+          echo "$HASH  $APK ($SIZE bytes)"
+          printf '{"build":"%s","versionCode":%s,"versionName":"%s","url":"https://himeet.online/downloads/himeet.apk","sha256":"%s","size":%s,"updatedAt":"%s"}\n' \
+            "$APP_BUILD" "$APP_VERSION_CODE" "$APP_VERSION_NAME" "$HASH" "$SIZE" "$(date -u +%Y-%m-%dT%H:%M:%SZ)" \
+            > chess-bet/web/out/downloads/himeet.json
+          cat chess-bet/web/out/downloads/himeet.json
           rm -f "$KS" chess-bet/web/out/downloads/himeet.apk.idsig
       - uses: actions/upload-pages-artifact@v3
         with:

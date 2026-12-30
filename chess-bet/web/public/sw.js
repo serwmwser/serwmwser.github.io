@@ -218,12 +218,38 @@ self.addEventListener("fetch", (event) => {
   event.respondWith(staleWhileRevalidate(req));
 });
 
+// Кнопка «Отключить звук» у звонка: если приложение закрыто, вкладки нет и отклонить вызов на сервере некому.
+// Тогда service worker сам не показывает повторные push этого звонка три минуты; в конце придёт «Пропущенный звонок».
+const CALL_MUTE_CACHE = "himeet-call-mute";
+const CALL_MUTE_MS = 180_000;
+async function mutedCalls() {
+  try {
+    const cache = await caches.open(CALL_MUTE_CACHE);
+    const res = await cache.match("/__call-mute__");
+    const o = res ? await res.json() : {};
+    const now = Date.now(), out = {};
+    for (const k of Object.keys(o || {})) if (Number(o[k]) > now) out[k] = Number(o[k]);
+    return out;
+  } catch (_) { return {}; }
+}
+async function setCallMuted(tag, muted) {
+  if (!tag) return;
+  try {
+    const o = await mutedCalls();
+    if (muted) o[tag] = Date.now() + CALL_MUTE_MS; else delete o[tag];
+    const cache = await caches.open(CALL_MUTE_CACHE);
+    await cache.put("/__call-mute__", new Response(JSON.stringify(o), { headers: { "Content-Type": "application/json" } }));
+  } catch (_) { /* без сохранения */ }
+}
+
 // HiMeet push: показ уведомлений о звонках и сообщениях
 self.addEventListener("push", (e) => {
   let d = {};
   try { d = e.data ? e.data.json() : {}; } catch (_) { /* пустое уведомление */ }
   const isAlarm = !!d.alarm;
   e.waitUntil((async () => {
+    // Звук звонка уже выключили кнопкой (приложение закрыто, вкладки нет) — повторный push не показываем.
+    if (d.call && d.tag && Object.prototype.hasOwnProperty.call(await mutedCalls(), d.tag)) return;
     await self.registration.showNotification(d.title || "HiMeet", {
       body: d.body || "", tag: d.tag || "hm", renotify: true, icon: "/icon-192.png", badge: "/icon-192.png",
       data: { url: d.url || "/", alarm: isAlarm, call: !!d.call, tag: d.tag || "hm", title: d.title || "HiMeet", body: d.body || "" },
@@ -255,6 +281,8 @@ self.addEventListener("notificationclick", (e) => {
       const cs = await self.clients.matchAll({ type: "window", includeUncontrolled: true });
       // У звонка своя кнопка: вкладка отклоняет вызов и выключает сигнал; у будильника — только звук.
       const msg = { type: data.call ? "himeet-call-stop" : "himeet-alarm-stop", tag: data.tag || "" };
+      // Если вкладка открыта, она отклонит вызов; если нет — хотя бы не показываем повторы этого звонка.
+      if (data.call && data.tag) await setCallMuted(data.tag, true);
       cs.forEach(client => { try { client.postMessage(msg); } catch (_) { /* окно закрыто */ } });
     })());
     return;
@@ -350,6 +378,7 @@ self.addEventListener("message", (e) => {
         if (!data.call) return;
         if (!d.tag || data.tag === d.tag) n.close();
       });
+      if (d.tag) await setCallMuted(d.tag, false);
     })());
     return;
   }

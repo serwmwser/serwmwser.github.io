@@ -122,8 +122,52 @@ function tone(freqs: number[], sec: number, vol: number, type: OscillatorType = 
     for (const f of freqs) { const o = ctx.createOscillator(); o.type = type; o.frequency.value = f; o.connect(g); o.start(t0); o.stop(t0 + sec + 0.02); }
   } catch { /* звук необязателен */ }
 }
-/** Сигнал принимающему: громкий двойной звонок (аккорд из двух нот, треугольная волна слышнее синуса) */
-function beep() { tone([880, 1109], 0.3, 1, "triangle"); setTimeout(() => tone([1109, 1319], 0.3, 1, "triangle"), 350); }
+// Входящий звонок: громкий сигнал на всё время вызова, как у будильника. Весь рисунок заранее
+// раскладывается по часам AudioContext, поэтому свёрнутая вкладка с замороженными таймерами его не глушит.
+const CALL_RING_CYCLE_SEC = 2;     // «два гудка» раз в две секунды
+const CALL_RING_MAX_MS = 120_000;  // столько звонит вызов на сервере
+let ringBus: GainNode | null = null;
+let ringTag = "";
+let ringTitle = "";
+let ringOnHide: (() => void) | null = null;
+function ringTone(ctx: AudioContext, bus: GainNode, freqs: number[], at: number, sec: number) {
+  const g = ctx.createGain();
+  const v = 0.75 / freqs.length; // ноты аккорда складываются: делим, чтобы не было искажений
+  g.gain.setValueAtTime(0.0001, at);
+  g.gain.exponentialRampToValueAtTime(v, at + 0.02);
+  g.gain.setValueAtTime(v, at + sec - 0.05);
+  g.gain.exponentialRampToValueAtTime(0.0001, at + sec);
+  g.connect(bus);
+  for (const f of freqs) { const o = ctx.createOscillator(); o.type = "triangle"; o.frequency.setValueAtTime(f, at); o.connect(g); o.start(at); o.stop(at + sec + 0.02); }
+}
+function scheduleIncomingRing(ctx: AudioContext, bus: GainNode) {
+  const base = ctx.currentTime + 0.03;
+  for (let at = 0; at * 1000 < CALL_RING_MAX_MS; at += CALL_RING_CYCLE_SEC) {
+    ringTone(ctx, bus, [880, 1109], base + at, 0.3);
+    ringTone(ctx, bus, [1109, 1319], base + at + 0.4, 0.3);
+    ringTone(ctx, bus, [880, 1109], base + at + 0.85, 0.3);
+    ringTone(ctx, bus, [1109, 1319], base + at + 1.25, 0.3);
+  }
+}
+async function activeSW(): Promise<ServiceWorker | null> {
+  if (typeof navigator === "undefined" || !("serviceWorker" in navigator)) return null;
+  try {
+    const reg = await navigator.serviceWorker.ready;
+    return reg.active || reg.waiting;
+  } catch { return null; }
+}
+/** Системное уведомление входящего звонка с кнопкой «Отключить звук»: tag совпадает с push сервера, поэтому не дублируется. */
+async function showCallNotification() {
+  const worker = await activeSW();
+  if (!worker || !ringTag) return;
+  try {
+    worker.postMessage({ type: "himeet-call-ring-show", tag: ringTag, title: ringTitle || "📞 HiMeet", body: "Входящий звонок / Incoming call" });
+  } catch { /* SW недоступен */ }
+}
+function hideCallNotification(tag: string) {
+  if (!tag || typeof navigator === "undefined" || !("serviceWorker" in navigator)) return;
+  void activeSW().then(worker => { try { worker?.postMessage({ type: "himeet-call-hide", tag }); } catch { /* SW недоступен */ } });
+}
 /** Гудок звонящему: 425 Гц, секунда звучит и три секунды пауза */
 function startRingback() {
   stopRing(); tone([425], 1.0, 0.5);
@@ -131,21 +175,52 @@ function startRingback() {
 }
 let titleTimer: ReturnType<typeof setInterval> | null = null;
 let baseTitle = "";
-function startRing() {
-  stopRing(); beep();
+function startRing(info: { tag?: string; title?: string } = {}) {
+  stopRing();
+  ringTag = info.tag || "";
+  ringTitle = info.title || "";
+  try {
+    unlockAudio();
+    actx = actx ?? new AudioContext();
+    const ctx = actx;
+    if (ctx) {
+      const bus = ctx.createGain();
+      bus.gain.value = 1;
+      bus.connect(ctx.destination);
+      ringBus = bus;
+      if (ctx.state === "running") scheduleIncomingRing(ctx, bus);
+      // Звук ещё не разблокирован касанием: раскладываем рисунок сразу после resume, чтобы звонок не пропал.
+      else void ctx.resume().then(() => { if (ringBus === bus && ctx.state === "running") scheduleIncomingRing(ctx, bus); }).catch(() => {});
+    }
+  } catch { /* звук необязателен */ }
   try {
     if (typeof document !== "undefined") {
       baseTitle = document.title;
       titleTimer = setInterval(() => { document.title = document.title === baseTitle ? "📞 Входящий звонок / Incoming call" : baseTitle; }, 800);
-      if (document.hidden && typeof Notification !== "undefined" && Notification.permission === "granted") new Notification("HiMeet", { body: "📞 Входящий звонок / Incoming call" });
+      ringOnHide = () => { if (document.hidden && ringTag) void showCallNotification(); };
+      document.addEventListener("visibilitychange", ringOnHide);
+      if (document.hidden) void showCallNotification();
     }
   } catch { /* необязательно */ }
-  try { navigator.vibrate?.([300, 200, 300]); } catch { /* необязательно */ }
-  ringTimer = setInterval(() => { beep(); try { navigator.vibrate?.([300, 200, 300]); } catch { /* необязательно */ } }, 2000);
+  const buzz = () => { try { navigator.vibrate?.([500, 250, 500, 250, 500]); } catch { /* необязательно */ } };
+  buzz();
+  ringTimer = setInterval(buzz, 2000);
 }
 function stopRing() {
   if (ringTimer) { clearInterval(ringTimer); ringTimer = null; }
   if (titleTimer) { clearInterval(titleTimer); titleTimer = null; try { if (baseTitle) document.title = baseTitle; } catch { /* необязательно */ } }
+  if (ringBus) {
+    try {
+      const bus = ringBus; ringBus = null;
+      const now = bus.context.currentTime;
+      bus.gain.cancelScheduledValues(now);
+      bus.gain.setValueAtTime(0, now);
+      bus.disconnect();
+    } catch { /* уже отключено */ }
+  }
+  if (ringOnHide) { document.removeEventListener("visibilitychange", ringOnHide); ringOnHide = null; }
+  if (ringTag) { hideCallNotification(ringTag); ringTag = ""; }
+  ringTitle = "";
 }
 
 // ---------- очистка ----------
@@ -573,7 +648,12 @@ function connect() {
         break;
       }
       case "ringing": clearInvitePending(); set({ status: "calling", id: String(m.id), peer: m.peer as Peer, videoCall: !!m.video, reach: String(m.reach || ""), error: "" }); startRingback(); break;
-      case "incoming": set({ status: "incoming", id: String(m.id), peer: m.from as Peer, videoCall: !!m.video, error: "" }); startRing(); break;
+      case "incoming": {
+        const from = m.from as Peer;
+        set({ status: "incoming", id: String(m.id), peer: from, videoCall: !!m.video, error: "" });
+        startRing({ tag: "call-" + String(m.id), title: "📞 @" + (from?.name || "") });
+        break;
+      }
       case "accepted":
         stopRing();
         set({ status: "connecting" });
@@ -697,6 +777,15 @@ function armWake() {
   document.addEventListener("visibilitychange", wake);
   window.addEventListener("online", wake);
   window.addEventListener("pageshow", wake);
+  // Кнопка «Отключить звук» в системном уведомлении звонка (когда вкладка свёрнута): отключаем звонок.
+  if ("serviceWorker" in navigator) {
+    navigator.serviceWorker.addEventListener("message", (ev: MessageEvent) => {
+      const d = ev.data as { type?: string } | null;
+      if (d?.type !== "himeet-call-stop") return;
+      if (state.status === "incoming") declineCall();
+      else stopRing();
+    });
+  }
 }
 export async function callUser(name: string, video = false) {
   // "off" допустим: на мобильном WebSocket может ещё подключаться.

@@ -19,7 +19,10 @@ type DiaryAlarmsBridge = {
     fullScreenIntentAllowed?: boolean;
     alarmKitAvailable?: boolean;
     alarmKitAuthorized?: boolean;
+    stopRingingSupported?: boolean;
   }>;
+  ringing?(): Promise<{ ringing: boolean; id?: string; label?: string }>;
+  stopRinging?(): Promise<{ ringing: boolean }>;
   requestExactAlarmPermission?(): Promise<void>;
   requestNotificationPermission?(): Promise<{ granted: boolean }>;
   requestFullScreenIntentPermission?(): Promise<void>;
@@ -72,4 +75,25 @@ export async function syncNativeDiaryAlarms(alarms: NativeDiaryAlarm[]) {
 export async function clearNativeDiaryAlarms() {
   if (!isNativeDiaryApp()) return;
   await bridge.clear();
+}
+
+/** Звонящий сейчас будильник нативного приложения (только Android 1.0.x+ с поддержкой stopRingingSupported). */
+export async function getNativeDiaryAlarmRing(): Promise<{ id: string; label: string } | null> {
+  if (!isNativeDiaryApp()) return null;
+  try {
+    const result = await bridge.ringing?.();
+    if (!result?.ringing) return null;
+    return { id: result.id || "diary", label: result.label || "" };
+  } catch {
+    return null;
+  }
+}
+
+export async function stopNativeDiaryAlarmRing(): Promise<void> {
+  if (!isNativeDiaryApp()) return;
+  try {
+    await bridge.stopRinging?.();
+  } catch {
+    // старая сборка приложения без stopRinging
+  }
 }

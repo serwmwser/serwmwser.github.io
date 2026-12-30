@@ -1,6 +1,6 @@
 // HiMeet сервис-воркер: офлайн-оболочка приложения (дневник, заметки, календарь, чаты, шахматы), установка и push-уведомления.
 // Страницы и статика кэшируются на устройстве; данные чатов и дневника хранит само приложение.
-const CACHE = "himeet-static-v21";
+const CACHE = "himeet-static-v22";
 const OLD_CACHE_PREFIXES = ["hm-offline-", "himeet-static-"];
 const BASE = new URL(self.registration.scope).pathname.replace(/\/$/, ""); // "" на himeet.online
 const CORE_PAGES = ["/", "/diary/", "/messages/", "/communities/", "/ads/", "/services/", "/dating/", "/play/", "/offline-games/", "/offline-services/", "/offline-services/media/", "/breathing/", "/chess/", "/online-diary/", "/settings/"];
@@ -226,12 +226,13 @@ self.addEventListener("push", (e) => {
   e.waitUntil((async () => {
     await self.registration.showNotification(d.title || "HiMeet", {
       body: d.body || "", tag: d.tag || "hm", renotify: true, icon: "/icon-192.png", badge: "/icon-192.png",
-      data: { url: d.url || "/", alarm: isAlarm, tag: d.tag || "hm", title: d.title || "HiMeet", body: d.body || "" },
+      data: { url: d.url || "/", alarm: isAlarm, call: !!d.call, tag: d.tag || "hm", title: d.title || "HiMeet", body: d.body || "" },
       // Let the operating system use its normal notification sound; never force a silent alarm.
       silent: false,
       requireInteraction: isAlarm || !!d.call,
-      vibrate: isAlarm ? [500, 250, 500, 250, 700] : d.call ? [300, 200, 300, 200, 300] : [100],
-      actions: isAlarm ? [{ action: "stop", title: "Стоп" }] : [],
+      vibrate: isAlarm ? [500, 250, 500, 250, 700] : d.call ? [500, 250, 500, 250, 500] : [100],
+      // Входящий звонок, как и будильник, приходит с кнопкой «Отключить звук»; повторные push с тем же tag снова звонят.
+      actions: isAlarm || d.call ? [{ action: "stop", title: "Отключить звук" }] : [],
       timestamp: Date.now(),
     });
     if (isAlarm) {
@@ -252,7 +253,9 @@ self.addEventListener("notificationclick", (e) => {
   if (e.action === "stop") {
     e.waitUntil((async () => {
       const cs = await self.clients.matchAll({ type: "window", includeUncontrolled: true });
-      cs.forEach(client => { try { client.postMessage({ type: "himeet-alarm-stop", tag: data.tag || "" }); } catch (_) { /* окно закрыто */ } });
+      // У звонка своя кнопка: вкладка отклоняет вызов и выключает сигнал; у будильника — только звук.
+      const msg = { type: data.call ? "himeet-call-stop" : "himeet-alarm-stop", tag: data.tag || "" };
+      cs.forEach(client => { try { client.postMessage(msg); } catch (_) { /* окно закрыто */ } });
     })());
     return;
   }
@@ -284,4 +287,81 @@ self.addEventListener("notificationclick", (e) => {
     }
     await self.clients.openWindow(url);
   })());
+});
+// Уведомление будильника для вкладки, которая звучит, пока открыта: его показывает сама вкладка,
+// когда её свернули или переключились на другое приложение, — с кнопкой «Отключить звук».
+self.addEventListener("message", (e) => {
+  const d = e.data || {};
+  if (d.type === "himeet-local-alarm-show") {
+    e.waitUntil((async () => {
+      // Если этот будильник уже висит в уведомлениях (push или локальное), второе не показываем.
+      const key = d.alarmTag || d.tag || "";
+      const existing = await self.registration.getNotifications();
+      if (key && existing.some((n) => {
+        const notifTag = (n.data && n.data.tag) || n.tag || "";
+        return notifTag === key || notifTag === "himeet-local-" + key;
+      })) return;
+      await self.registration.showNotification(d.title || "HiMeet", {
+        body: d.body || "", tag: d.tag || "himeet-local-alarm", renotify: true,
+        icon: "/icon-192.png", badge: "/icon-192.png",
+        data: { url: "/diary/", alarm: true, local: true, tag: d.alarmTag || "", title: d.title || "HiMeet", body: d.body || "" },
+        // Звук издаёт сама вкладка, поэтому системный звук уведомления выключен.
+        silent: true,
+        requireInteraction: true,
+        vibrate: [500, 250, 500, 250, 700],
+        actions: [{ action: "stop", title: "Отключить звук" }],
+        timestamp: Date.now(),
+      });
+    })());
+    return;
+  }
+  if (d.type === "himeet-local-alarm-hide") {
+    e.waitUntil((async () => {
+      const list = await self.registration.getNotifications({ tag: d.tag || "himeet-local-alarm" });
+      list.forEach((n) => n.close());
+    })());
+    return;
+  }
+  if (d.type === "himeet-call-ring-show") {
+    // Вкладка звонит сама, а это уведомление входящего звонка (с кнопкой «Отключить звук») для свёрнутого приложения.
+    // tag тот же, что у push сервера (call-<id>), поэтому два уведомления не появляются.
+    e.waitUntil((async () => {
+      const tag = d.tag || "himeet-call";
+      await self.registration.showNotification(d.title || "📞 HiMeet", {
+        body: d.body || "Входящий звонок / Incoming call", tag, renotify: false,
+        icon: "/icon-192.png", badge: "/icon-192.png",
+        data: { url: "/messages/", call: true, local: true, tag, title: d.title || "📞 HiMeet", body: d.body || "" },
+        // Звук издаёт сама вкладка, поэтому системный звук уведомления выключен.
+        silent: true,
+        requireInteraction: true,
+        vibrate: [500, 250, 500, 250, 500],
+        actions: [{ action: "stop", title: "Отключить звук" }],
+        timestamp: Date.now(),
+      });
+    })());
+    return;
+  }
+  if (d.type === "himeet-call-hide") {
+    // Звонок принят, отклонён или завершён — убираем его уведомление (в том числе пришедшее через push).
+    e.waitUntil((async () => {
+      const list = await self.registration.getNotifications();
+      list.forEach((n) => {
+        const data = n.data || {};
+        if (!data.call) return;
+        if (!d.tag || data.tag === d.tag) n.close();
+      });
+    })());
+    return;
+  }
+  if (d.type === "himeet-alarm-stop") {
+    // Звук выключили в открытом приложении — убираем системное уведомление этого будильника.
+    e.waitUntil((async () => {
+      const list = await self.registration.getNotifications();
+      list.forEach((n) => {
+        const data = n.data || {};
+        if (!data.alarm) return;
+        if (!d.tag || data.tag === d.tag || data.tag === "himeet-local-" + d.tag) n.close();
+      });
+    })());
+  }
 });

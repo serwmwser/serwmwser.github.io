@@ -1106,22 +1106,21 @@ export default function DiaryClient({ embedded = false }: { embedded?: boolean }
     return resolveMelodyForAlertTag(tag);
   }
 
-  async function playDiaryAlertSound(melodyId: MelodyId = selectedMelodyRef.current, tag?: string, title?: string, body?: string) {
+  async function playDiaryAlertSound(melodyId: MelodyId = selectedMelodyRef.current, tag?: string, title?: string, body?: string, note?: string) {
     if (isNativeDiaryApp()) return;
-    const played = await startAlarmRing(melodyId, { tag, title, body });
+    const played = await startAlarmRing(melodyId, { tag, title, body, note });
     if (played) setRinging(true);
   }
 
+  // showSystem оставлен для существующих вызовов: системное уведомление с кнопкой «Отключить звук»
+  // показывает общий слой будильника (DiaryAlarmRuntime), когда вкладка свёрнута; systemBody — его текст.
   function announceDiaryAlert(tag: string, title: string, body: string, showSystem = true, systemBody = body, melodyId?: MelodyId) {
     if (alertedTagsRef.current[tag]) return;
     alertedTagsRef.current[tag] = true;
     setToolAlert(title + ": " + body);
-    void playDiaryAlertSound(melodyId, tag, title, body);
+    void playDiaryAlertSound(melodyId, tag, title, body, showSystem ? systemBody : body);
     if (!pushEnabled && !isNativeDiaryApp() && "vibrate" in navigator) {
       try { navigator.vibrate([500, 250, 500]); } catch { /* vibration is device-dependent */ }
-    }
-    if (showSystem && !pushEnabled && "Notification" in window && Notification.permission === "granted" && !isNativeDiaryApp()) {
-      try { new Notification(title, { body: systemBody, tag, requireInteraction: true }); } catch { /* browser notification unavailable */ }
     }
   }
 

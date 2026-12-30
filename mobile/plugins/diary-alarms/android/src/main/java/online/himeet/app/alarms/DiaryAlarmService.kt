@@ -24,6 +24,8 @@ class DiaryAlarmService : Service() {
     companion object {
         const val ACTION_START = "online.himeet.app.alarms.action.START"
         const val ACTION_STOP = "online.himeet.app.alarms.action.STOP"
+        /** Рассылается после остановки звука, чтобы открытый экран будильника закрылся. */
+        const val ACTION_STOPPED = "online.himeet.app.alarms.action.STOPPED"
         const val EXTRA_ID = "alarmId"
         const val EXTRA_LABEL = "alarmLabel"
         const val EXTRA_MELODY = "alarmMelody"
@@ -31,6 +33,8 @@ class DiaryAlarmService : Service() {
         private const val CHANNEL_ID = "himeet_diary_alarm_active"
 
         @Volatile var isActive = false
+        @Volatile var activeId = ""
+        @Volatile var activeLabel = ""
     }
 
     private var track: AudioTrack? = null
@@ -73,6 +77,8 @@ class DiaryAlarmService : Service() {
         } else {
             startForeground(NOTIFICATION_ID, notification)
         }
+        activeId = id
+        activeLabel = label
         isActive = true
         startSound(melody)
         return START_NOT_STICKY
@@ -81,6 +87,9 @@ class DiaryAlarmService : Service() {
     override fun onDestroy() {
         stopSoundOnly()
         isActive = false
+        activeId = ""
+        activeLabel = ""
+        sendBroadcast(Intent(ACTION_STOPPED).setPackage(packageName))
         super.onDestroy()
     }
 
@@ -120,7 +129,7 @@ class DiaryAlarmService : Service() {
             .setAutoCancel(false)
             .setContentIntent(fullPending)
             .setFullScreenIntent(fullPending, true)
-            .addAction(android.R.drawable.ic_lock_idle_alarm, "Выключить", stopPending)
+            .addAction(android.R.drawable.ic_lock_idle_alarm, "Отключить звук", stopPending)
             .build()
     }
 
@@ -213,6 +222,8 @@ class DiaryAlarmService : Service() {
     private fun stopAlarm() {
         stopSoundOnly()
         isActive = false
+        activeId = ""
+        activeLabel = ""
         if (Build.VERSION.SDK_INT >= 24) {
             stopForeground(STOP_FOREGROUND_REMOVE)
         } else {
@@ -220,5 +231,6 @@ class DiaryAlarmService : Service() {
             stopForeground(true)
         }
         (getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager).cancel(NOTIFICATION_ID)
+        sendBroadcast(Intent(ACTION_STOPPED).setPackage(packageName))
     }
 }

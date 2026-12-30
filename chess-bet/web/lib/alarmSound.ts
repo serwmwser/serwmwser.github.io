@@ -58,7 +58,7 @@ function playMelody(context: AudioContext, melodyId: MelodyId, destination: Audi
 }
 
 let context: AudioContext | null = null;
-let session: { timerId: number; autoStopId: number; bus: GainNode; tag: string; title: string; body: string; melody: MelodyId } | null = null;
+let session: { timerId: number; autoStopId: number; bus: GainNode; tag: string; title: string; body: string; note: string; melody: MelodyId } | null = null;
 let unlockInstalled = false;
 
 function audioContext(): AudioContext | null {
@@ -74,8 +74,8 @@ function audioContext(): AudioContext | null {
 function emitState() {
   if (typeof window === "undefined") return;
   const detail = session
-    ? { ringing: true, tag: session.tag, title: session.title, body: session.body, melody: session.melody }
-    : { ringing: false, tag: "", title: "", body: "", melody: "" };
+    ? { ringing: true, tag: session.tag, title: session.title, body: session.body, note: session.note, melody: session.melody }
+    : { ringing: false, tag: "", title: "", body: "", note: "", melody: "" };
   window.dispatchEvent(new CustomEvent("himeet-alarm-state", { detail }));
 }
 
@@ -151,7 +151,7 @@ export function stopAlarmRing(silent = false): void {
   }
 }
 
-export async function startAlarmRing(melodyId: MelodyId = "classic", info: { tag?: string; title?: string; body?: string } = {}): Promise<boolean> {
+export async function startAlarmRing(melodyId: MelodyId = "classic", info: { tag?: string; title?: string; body?: string; note?: string } = {}): Promise<boolean> {
   const tag = info.tag || "diary-alert";
   if (session?.tag === tag && session.melody === melodyId) return true;
   const ctx = audioContext();
@@ -177,10 +177,51 @@ export async function startAlarmRing(melodyId: MelodyId = "classic", info: { tag
     timerId, autoStopId, bus, tag,
     title: info.title || (navigator.language?.startsWith("ru") ? "Будильник HiMeet" : "HiMeet alarm"),
     body: info.body || "",
+    note: info.note || "",
     melody: melodyId,
   };
   emitState();
   return true;
+}
+
+const LOCAL_ALARM_TAG_PREFIX = "himeet-local-";
+
+async function activeServiceWorker(): Promise<ServiceWorker | null> {
+  if (typeof navigator === "undefined" || !("serviceWorker" in navigator)) return null;
+  try {
+    const registration = await navigator.serviceWorker.ready;
+    return registration.active || registration.waiting;
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * Системное уведомление будильника с кнопкой «Отключить звук» для случая, когда вкладка свёрнута.
+ * Звук при этом издаёт сама вкладка, поэтому уведомление показывается без системного звука.
+ */
+export async function showLocalAlarmNotification(tag: string, title: string, body: string): Promise<void> {
+  if (typeof window === "undefined") return;
+  const worker = await activeServiceWorker();
+  if (worker) {
+    try {
+      worker.postMessage({ type: "himeet-local-alarm-show", tag: LOCAL_ALARM_TAG_PREFIX + tag, alarmTag: tag, title, body });
+      return;
+    } catch { /* fall through to a plain notification */ }
+  }
+  if ("Notification" in window && Notification.permission === "granted") {
+    try {
+      new Notification(title, { body, tag: LOCAL_ALARM_TAG_PREFIX + tag, requireInteraction: true });
+    } catch { /* browser notification unavailable */ }
+  }
+}
+
+export function hideLocalAlarmNotification(tag: string): void {
+  const message = { type: "himeet-local-alarm-hide", tag: LOCAL_ALARM_TAG_PREFIX + tag };
+  if (typeof navigator === "undefined" || !("serviceWorker" in navigator)) return;
+  void activeServiceWorker().then(worker => {
+    try { worker?.postMessage(message); } catch { /* SW unavailable */ }
+  });
 }
 
 export async function playPreviewMelody(melodyId: MelodyId = "classic"): Promise<boolean> {

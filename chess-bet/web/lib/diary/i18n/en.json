@@ -260,5 +260,5 @@
   "pushPermissionHint": "For background alerts, allow browser notifications using the button above.",
   "melody": "Melody",
   "playMelody": "Play melody",
-  "melodyHint": "While the app is open, the melody plays loudly and repeats until you tap “Mute sound” (up to 90 seconds). In the background, the device system sound is used."
+  "melodyHint": "While the app is open, the melody plays loudly and repeats until you tap “Mute sound” (up to 3 minutes). In the background, the device system sound is used."
 }

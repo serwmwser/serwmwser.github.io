@@ -217,13 +217,18 @@ callsWss.on("connection", (ws: WebSocket) => {
       if (online.has(peer.addr)) send(peer.addr, { t: "incoming", id: c.id, from: pub(userByAddr(me)), video: c.video });
       else {
         const who = userByAddr(me)?.name ?? "";
-        const ring = () => {
+        // Повторяем сигнал, пока звонок не принят и собеседник не вошёл на сайт: в закрытом приложении
+        // каждое уведомление с тем же tag снова звучит и вибрирует (Android/десктоп), как будильник.
+        const ringPush = () => {
+          const x = calls.get(c.id);
+          if (!x || x.state !== "ringing") { clearInterval(ringTimer); return; }
+          if (online.has(peer.addr)) return;
           pushTo(peer.addr, { title: "📞 @" + who, body: "Входящий звонок / Incoming call", url: "/messages/", tag: "call-" + c.id, call: true });
-          void tgNotify(peer.addr, "📞 @" + who + " звонит вам в HiMeet. Откройте приложение, чтобы ответить.", "📞 @" + who + " is calling you on HiMeet. Open the app to answer.", "call-" + c.id, "https://himeet.online/messages/", ["Ответить", "Answer"]);
         };
-        ring();
-        // повторяем сигнал, пока звонок не принят и собеседник не вошёл на сайт
-        setTimeout(() => { const x = calls.get(c.id); if (x && x.state === "ringing" && !online.has(peer.addr)) pushTo(peer.addr, { title: "📞 @" + who, body: "Входящий звонок / Incoming call", url: "/messages/", tag: "call-" + c.id, call: true }); }, 25000);
+        const ringTimer = setInterval(ringPush, 15000);
+        ringTimer.unref?.();
+        ringPush();
+        void tgNotify(peer.addr, "📞 @" + who + " звонит вам в HiMeet. Откройте приложение, чтобы ответить.", "📞 @" + who + " is calling you on HiMeet. Open the app to answer.", "call-" + c.id, "https://himeet.online/messages/", ["Ответить", "Answer"]);
       }
       return;
     }

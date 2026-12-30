@@ -31,7 +31,29 @@ class DiaryAlarmsPlugin : Plugin() {
         } else true
         call.resolve(JSObject().put("platform", "android").put("exactAlarmAllowed", exact)
             .put("notificationsAllowed", notifications).put("fullScreenIntentAllowed", fullScreen)
-            .put("apiLevel", Build.VERSION.SDK_INT))
+            .put("apiLevel", Build.VERSION.SDK_INT).put("stopRingingSupported", true))
+    }
+
+    /** Состояние звонящего будильника, чтобы открытое приложение показало свою кнопку «Отключить звук». */
+    @PluginMethod
+    fun ringing(call: PluginCall) {
+        call.resolve(JSObject()
+            .put("ringing", DiaryAlarmService.isActive)
+            .put("id", DiaryAlarmService.activeId)
+            .put("label", DiaryAlarmService.activeLabel))
+    }
+
+    @PluginMethod
+    fun stopRinging(call: PluginCall) {
+        if (DiaryAlarmService.isActive) {
+            val stopIntent = Intent(context, DiaryAlarmService::class.java).setAction(DiaryAlarmService.ACTION_STOP)
+            try {
+                context.startService(stopIntent)
+            } catch (_: Exception) {
+                try { context.stopService(Intent(context, DiaryAlarmService::class.java)) } catch (_: Exception) {}
+            }
+        }
+        call.resolve(JSObject().put("ringing", DiaryAlarmService.isActive))
     }
 
     @PluginMethod

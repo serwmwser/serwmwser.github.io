@@ -2,8 +2,10 @@ package online.himeet.app.alarms
 
 import android.app.Activity
 import android.app.NotificationManager
+import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
+import android.content.IntentFilter
 import android.content.res.ColorStateList
 import android.graphics.Color
 import android.graphics.Typeface
@@ -15,11 +17,20 @@ import android.view.WindowManager
 import android.widget.Button
 import android.widget.LinearLayout
 import android.widget.TextView
+import androidx.core.content.ContextCompat
 
-/** Полноэкранный экран звонящего будильника с большой кнопкой выключения. */
+/** Полноэкранный экран звонящего будильника с большой кнопкой «Отключить звук». */
 class DiaryAlarmActivity : Activity() {
     private var alarmId = "diary"
     private var label = "HiMeet"
+    private var closed = false
+
+    /** Закрывает экран, когда звук уже выключили в приложении или из уведомления. */
+    private val stoppedReceiver = object : BroadcastReceiver() {
+        override fun onReceive(context: Context, intent: Intent) {
+            if (intent.action == DiaryAlarmService.ACTION_STOPPED) closeScreen()
+        }
+    }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -31,8 +42,7 @@ class DiaryAlarmActivity : Activity() {
             window.addFlags(WindowManager.LayoutParams.FLAG_SHOW_WHEN_LOCKED or WindowManager.LayoutParams.FLAG_TURN_SCREEN_ON)
         }
         window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
-        alarmId = intent.getStringExtra(DiaryAlarmService.EXTRA_ID) ?: "diary"
-        label = intent.getStringExtra(DiaryAlarmService.EXTRA_LABEL) ?: "HiMeet"
+        readAlarm(intent)
         val melody = intent.getStringExtra(DiaryAlarmService.EXTRA_MELODY) ?: "classic"
         if (!DiaryAlarmService.isActive) {
             val serviceIntent = Intent(this, DiaryAlarmService::class.java)
@@ -44,7 +54,25 @@ class DiaryAlarmActivity : Activity() {
                 if (Build.VERSION.SDK_INT >= 26) startForegroundService(serviceIntent) else startService(serviceIntent)
             } catch (_: Exception) { /* the alarm screen still works without a service restart */ }
         }
+        ContextCompat.registerReceiver(this, stoppedReceiver, IntentFilter(DiaryAlarmService.ACTION_STOPPED), ContextCompat.RECEIVER_NOT_EXPORTED)
         setContentView(buildView())
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        setIntent(intent)
+        readAlarm(intent)
+        setContentView(buildView())
+    }
+
+    override fun onDestroy() {
+        try { unregisterReceiver(stoppedReceiver) } catch (_: Exception) {}
+        super.onDestroy()
+    }
+
+    private fun readAlarm(source: Intent?) {
+        alarmId = source?.getStringExtra(DiaryAlarmService.EXTRA_ID) ?: "diary"
+        label = source?.getStringExtra(DiaryAlarmService.EXTRA_LABEL) ?: "HiMeet"
     }
 
     private fun buildView(): LinearLayout {
@@ -77,9 +105,9 @@ class DiaryAlarmActivity : Activity() {
             setPadding(0, 0, 0, 40)
         }
         val stop = Button(this).apply {
-            text = "ВЫКЛЮЧИТЬ"
+            text = "Отключить звук"
             textSize = 20f
-            isAllCaps = true
+            isAllCaps = false
             typeface = Typeface.DEFAULT_BOLD
             setTextColor(Color.parseColor("#071A3A"))
             backgroundTintList = ColorStateList.valueOf(Color.parseColor("#FFA05C"))
@@ -94,12 +122,22 @@ class DiaryAlarmActivity : Activity() {
         return root
     }
 
+    private fun closeScreen() {
+        if (closed) return
+        closed = true
+        if (Build.VERSION.SDK_INT >= 21) finishAndRemoveTask() else finish()
+    }
+
     private fun stopAlarmAndFinish() {
-        try { stopService(Intent(this, DiaryAlarmService::class.java)) } catch (_: Exception) {}
+        try {
+            startService(Intent(this, DiaryAlarmService::class.java).setAction(DiaryAlarmService.ACTION_STOP))
+        } catch (_: Exception) {
+            try { stopService(Intent(this, DiaryAlarmService::class.java)) } catch (_: Exception) {}
+        }
         try {
             (getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager).cancel(alarmId.hashCode())
         } catch (_: Exception) {}
-        if (Build.VERSION.SDK_INT >= 21) finishAndRemoveTask() else finish()
+        closeScreen()
     }
 
     @Suppress("DEPRECATION")

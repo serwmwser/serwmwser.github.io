@@ -13,8 +13,20 @@ import androidx.core.app.NotificationCompat
 import androidx.core.content.ContextCompat
 
 class DiaryAlarmReceiver : BroadcastReceiver() {
+    companion object {
+        /** Кнопка «Отключить звук» у запасного уведомления, когда службу звона запустить не удалось. */
+        const val ACTION_STOP_FALLBACK = "online.himeet.app.alarms.action.STOP_FALLBACK"
+    }
+
     override fun onReceive(context: Context, intent: Intent) {
         val id = intent.getStringExtra("alarmId") ?: return
+        if (intent.action == ACTION_STOP_FALLBACK) {
+            try {
+                val manager = context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
+                manager.cancel(id.hashCode())
+            } catch (_: Exception) {}
+            return
+        }
         val label = DiaryAlarmStore.label(context, id)
         val melody = DiaryAlarmStore.melody(context, id)
         val serviceIntent = Intent(context, DiaryAlarmService::class.java)
@@ -51,6 +63,11 @@ class DiaryAlarmReceiver : BroadcastReceiver() {
         }
         val contentIntent = PendingIntent.getActivity(context, id.hashCode(), activityIntent,
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
+        val stopIntent = Intent(context, DiaryAlarmReceiver::class.java)
+            .setAction(ACTION_STOP_FALLBACK)
+            .putExtra("alarmId", id)
+        val stopPending = PendingIntent.getBroadcast(context, id.hashCode(), stopIntent,
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
         val notification = NotificationCompat.Builder(context, channelId)
             .setSmallIcon(context.applicationInfo.icon)
             .setContentTitle("HiMeet · Будильник")
@@ -62,6 +79,7 @@ class DiaryAlarmReceiver : BroadcastReceiver() {
             .setAutoCancel(true)
             .setContentIntent(contentIntent)
             .setFullScreenIntent(contentIntent, true)
+            .addAction(android.R.drawable.ic_lock_idle_alarm, "Отключить звук", stopPending)
             .build()
         manager.notify(id.hashCode(), notification)
     }

@@ -32,6 +32,7 @@ CREATE INDEX IF NOT EXISTS missed_calls_callee ON missed_calls(callee, created);
 
 const DAY = 86400000;
 import { hasPush, pushTo } from "./push.js"; // HiMeet push
+import { fcmTo, hasFcm } from "./fcm.js"; // звонок в закрытое APK-приложение Android
 import { tgNotify, tgStatus } from "./tg.js"; // звонок офлайн-пользователю: уведомление в Telegram
 const RING_MS = 120_000;      // сколько звонит вызов
 const IDLE_MS = 120_000;      // нет пингов дольше — связь потеряна
@@ -96,6 +97,7 @@ function end(c: Call, reason: string) {
   if (byUser.get(c.a) === c.id) byUser.delete(c.a);
   if (byUser.get(c.b) === c.id) byUser.delete(c.b);
   const secs = Math.floor(c.secs);
+  if (c.state === "ringing") fcmTo(c.b, { type: "call-stop", id: c.id }, 60); // погасить сигнал на телефоне, даже если звонок отменён или пропущен
   if (c.state === "ringing" && reason === "no_answer") {
     try {
       db.prepare("INSERT OR IGNORE INTO missed_calls(id,caller,callee,created) VALUES(?,?,?,?)")
@@ -212,24 +214,25 @@ callsWss.on("connection", (ws: WebSocket) => {
       const c: Call = { id: crypto.randomBytes(8).toString("hex"), a: me, b: peer.addr, video: m.video === true, state: "ringing", created: now, started: 0, secs: 0, last: now, ping: { a: now, b: now } };
       calls.set(c.id, c); byUser.set(me, c.id); byUser.set(peer.addr, c.id);
       // как дозвониться: app = открыт сайт, push = уведомление на устройство, tg = сообщение в Telegram, none = никак
-      const reach = online.has(peer.addr) ? "app" : hasPush(peer.addr) ? "push" : tgStatus(peer.addr).linked ? "tg" : "none";
+      const reach = online.has(peer.addr) ? "app" : hasPush(peer.addr) || hasFcm(peer.addr) ? "push" : tgStatus(peer.addr).linked ? "tg" : "none";
       ws.send(JSON.stringify({ t: "ringing", id: c.id, peer: pub(peer), video: c.video, reach }));
+      const who = userByAddr(me)?.name ?? "";
       if (online.has(peer.addr)) send(peer.addr, { t: "incoming", id: c.id, from: pub(userByAddr(me)), video: c.video });
       else {
-        const who = userByAddr(me)?.name ?? "";
-        // Повторяем сигнал, пока звонок не принят и собеседник не вошёл на сайт: в закрытом приложении
-        // каждое уведомление с тем же tag снова звучит и вибрирует (Android/десктоп), как будильник.
-        const ringPush = () => {
-          const x = calls.get(c.id);
-          if (!x || x.state !== "ringing") { clearInterval(ringTimer); return; }
-          if (online.has(peer.addr)) return;
-          pushTo(peer.addr, { title: "📞 @" + who, body: "Входящий звонок / Incoming call", url: "/messages/", tag: "call-" + c.id, call: true });
-        };
-        const ringTimer = setInterval(ringPush, 15000);
-        ringTimer.unref?.();
-        ringPush();
         void tgNotify(peer.addr, "📞 @" + who + " звонит вам в HiMeet. Откройте приложение, чтобы ответить.", "📞 @" + who + " is calling you on HiMeet. Open the app to answer.", "call-" + c.id, "https://himeet.online/messages/", ["Ответить", "Answer"]);
       }
+      // Повторяем сигнал, пока звонок не принят: на сайте — уведомление с тем же tag (снова звучит и вибрирует, как будильник),
+      // в APK — FCM: сервис приложения звонит сам, даже когда приложение закрыто (в открытом приложении FCM игнорируется).
+      const ringPush = () => {
+        const x = calls.get(c.id);
+        if (!x || x.state !== "ringing") { clearInterval(ringTimer); return; }
+        fcmTo(peer.addr, { type: "call", id: c.id, from: who, video: c.video ? "1" : "0" }, 30);
+        if (online.has(peer.addr)) return;
+        pushTo(peer.addr, { title: "📞 @" + who, body: "Входящий звонок / Incoming call", url: "/messages/", tag: "call-" + c.id, call: true });
+      };
+      const ringTimer = setInterval(ringPush, 15000);
+      ringTimer.unref?.();
+      ringPush();
       return;
     }
 
@@ -241,6 +244,7 @@ callsWss.on("connection", (ws: WebSocket) => {
       const now = Date.now();
       c.state = "active"; c.started = now; c.last = now; c.ping = { a: now, b: now };
       send(c.a, { t: "accepted", id: c.id }); send(c.b, { t: "accepted", id: c.id });
+      fcmTo(c.b, { type: "call-stop", id: c.id }, 60); // ответили — сигнал на телефоне больше не нужен
       return;
     }
     if (m.t === "decline" || m.t === "hangup") {

@@ -4,6 +4,7 @@
 import { useSyncExternalStore } from "react";
 import { API_URL, WS_URL } from "./config";
 import { nativeCallAudio } from "./nativeAuth";
+import { registerNativeCallPush, unregisterNativeCallPush } from "./nativeCallPush";
 
 export const CALL_URL = WS_URL.replace(/\/ws$/, "/call");
 
@@ -711,6 +712,7 @@ export function startCalls(t: string) {
   if (!t) { stopCalls(); return; }
   armAudioUnlock();
   armWake();
+  void registerNativeCallPush(t); // звонок при закрытом APK: FCM-токен этого устройства
   if (t === token && wantOn) return;
   token = t; wantOn = true; retry = 0;
   if (ws) { try { ws.close(); } catch { /* закрыто */ } ws = null; }
@@ -718,6 +720,7 @@ export function startCalls(t: string) {
 }
 export function stopCalls() {
   clearInvitePending();
+  void unregisterNativeCallPush(token);
   wantOn = false; token = "";
   if (retryTimer) { clearTimeout(retryTimer); retryTimer = null; }
   cleanup();

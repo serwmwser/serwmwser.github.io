@@ -23,6 +23,7 @@ import { handleDating } from "./dating.js";
 import { handlePuzzles } from "./puzzles.js";
 import { callsWss, handleCalls, isOnline as isCallOnline, setCallHook } from "./calls.js";
 import { handlePush, pushTo } from "./push.js"; // HiMeet push
+import { handleFcm } from "./fcm.js"; // токены FCM нативных приложений
 import { handleTch, tchOnCall, tchOnGame } from "./tch.js";
 
 // после каждого разговора начисляем баллы TCH (правила и лимиты в tch.ts)
@@ -799,6 +800,7 @@ const server = http.createServer((req, res) => {
   }
   if (url.pathname.startsWith("/api/puzzles/")) { handlePuzzles(req, res, url, viewerOf(req)).catch(() => { if (!res.headersSent) res.writeHead(500); res.end(); }); return; }
   if (url.pathname.startsWith("/api/dating/")) { handleDating(req, res, url, viewerOf(req)).catch(() => { if (!res.headersSent) res.writeHead(500); res.end(); }); return; }
+  if (url.pathname.startsWith("/api/push/fcm")) { handleFcm(req, res, url, viewerOf(req)).catch(() => { if (!res.headersSent) res.writeHead(500); res.end(); }); return; }
   if (url.pathname.startsWith("/api/push/")) { handlePush(req, res, url, viewerOf(req)).catch(() => { if (!res.headersSent) res.writeHead(500); res.end(); }); return; }
   if (url.pathname.startsWith("/api/dm/")) { handleDm(req, res, url, viewerOf(req)).catch(() => { if (!res.headersSent) res.writeHead(500); res.end(); }); return; }
   if (url.pathname.startsWith("/api/mail/")) { handleMail(req, res, url, viewerOf(req)).catch(() => { if (!res.headersSent) res.writeHead(500); res.end(); }); return; }

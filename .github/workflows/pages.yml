@@ -61,12 +61,23 @@ jobs:
           node-version: 22
       - name: Build Android APK from the same web build
         working-directory: mobile
+        env:
+          GOOGLE_SERVICES_JSON: ${{ secrets.GOOGLE_SERVICES_JSON }}
         run: |
           rm -f ../chess-bet/web/out/downloads/himeet.apk
           npm install
           npx cap add android
           node scripts/apply-native-overrides.mjs
           sed -i -E "s/versionCode [0-9]+/versionCode ${APP_VERSION_CODE}/; s/versionName \"[^\"]+\"/versionName \"${APP_VERSION_NAME}\"/" android/app/build.gradle
+          # Звонок в закрытом APK: FCM включается, только когда в секретах есть google-services.json проекта Firebase.
+          if [ -n "$GOOGLE_SERVICES_JSON" ]; then
+            printf '%s' "$GOOGLE_SERVICES_JSON" > android/app/google-services.json
+            sed -i "s#^dependencies {#dependencies {\n        classpath 'com.google.gms:google-services:4.4.2'#" android/build.gradle
+            printf '\napply plugin: "com.google.gms.google-services"\n' >> android/app/build.gradle
+            echo "FCM enabled for closed-APK calls"
+          else
+            echo "::warning::GOOGLE_SERVICES_JSON secret is not set: FCM call ringing in closed APK is disabled"
+          fi
           npx cap sync android
           cd android
           ./gradlew assembleRelease --no-daemon --max-workers=2

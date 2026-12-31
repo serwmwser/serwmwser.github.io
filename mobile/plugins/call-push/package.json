@@ -1,0 +1,11 @@
+{
+  "name": "@himeet/call-push",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Native Android FCM bridge: loud incoming-call ringing in HiMeet when the app is closed",
+  "capacitor": {
+    "android": {
+      "src": "android"
+    }
+  }
+}

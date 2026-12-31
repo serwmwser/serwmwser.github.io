@@ -4,6 +4,7 @@ import android.content.Intent;
 import android.net.Uri;
 import android.webkit.WebView;
 import com.getcapacitor.BridgeActivity;
+import online.himeet.app.calls.HmAppState;
 
 public class MainActivity extends BridgeActivity {
     @Override
@@ -11,6 +12,19 @@ public class MainActivity extends BridgeActivity {
         registerPlugin(HmAuthPlugin.class);
         super.onCreate(savedInstanceState);
         handleAuthIntent(getIntent());
+    }
+
+    @Override
+    public void onResume() {
+        super.onResume();
+        // В открытом приложении звонок звучит из WebView; FCM-сервис в это время молчит.
+        HmAppState.foreground = true;
+    }
+
+    @Override
+    public void onPause() {
+        HmAppState.foreground = false;
+        super.onPause();
     }
 
     @Override

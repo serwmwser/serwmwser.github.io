@@ -8,6 +8,15 @@ import Avatar, { mediaUrl } from "./Avatar";
 import ReportButton from "./ReportButton";
 import TranslatableText from "./TranslatableText";
 
+/** Возраст для карточки: пустая строка, если сервер не прислал корректное значение. */
+function ageLabel(age: number, ru: boolean): string {
+  if (!Number.isFinite(age) || age < 18 || age > 120) return "";
+  if (!ru) return `${age} y.o.`;
+  const d = age % 10, dd = age % 100;
+  const word = d === 1 && dd !== 11 ? "год" : d >= 2 && d <= 4 && (dd < 12 || dd > 14) ? "года" : "лет";
+  return `${age} ${word}`;
+}
+
 /** Карточка анкеты: галерея из 3 фото, возраст, страна, уровень, «О себе», лайк, сообщение, жалоба */
 export default function DatingCard({ card, token, onChange }: { card: DCard; token: string; onChange?: (c: DCard) => void }) {
   const { lang, toast } = useApp();
@@ -17,6 +26,7 @@ export default function DatingCard({ card, token, onChange }: { card: DCard; tok
   const [busy, setBusy] = useState(false);
   const photos = c.photos.filter((p) => mediaUrl(p));
   const cur = photos[Math.min(i, photos.length - 1)];
+  const ageText = ageLabel(c.age, ru);
 
   const like = async () => {
     if (busy) return;
@@ -49,13 +59,14 @@ export default function DatingCard({ card, token, onChange }: { card: DCard; tok
         )}
         {c.likesMe && !c.match && <span className="chip absolute top-2 left-2">{ru ? "💛 Вы ей/ему нравитесь" : "💛 Likes you"}</span>}
         {c.match && <span className="chip absolute top-2 left-2">💞 {ru ? "Совпадение" : "Match"}</span>}
+        {ageText && <span className="chip absolute top-2 right-2">{ageText}</span>}
       </div>
       <div className="hm-dating-card-body p-3 flex flex-col gap-2 grow">
-        <div className="flex items-center gap-2">
+        <div className="flex items-center gap-2 min-w-0">
           <Avatar name={c.name} src={c.avatar} size={28} />
-          <Link href={profileUrl(c.name)} className="font-bold hover:underline">@{c.name}</Link>
-          <span className="opacity-80">· {c.age}</span>
-          <span className="chip ml-auto">{ru ? "Ур." : "Lvl"} {c.level}</span>
+          <Link href={profileUrl(c.name)} className="font-bold hover:underline min-w-0 truncate">@{c.name}</Link>
+          {ageText && <span className="shrink-0 whitespace-nowrap font-semibold">{ageText}</span>}
+          <span className="chip ml-auto shrink-0 whitespace-nowrap">{ru ? "Ур." : "Lvl"} {c.level}</span>
         </div>
         {c.country && <div className="text-sm opacity-70">📍 {c.country}</div>}
         {c.about && <TranslatableText text={c.about} token={token} textClassName="text-sm" />}

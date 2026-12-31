@@ -1619,7 +1619,9 @@ input:not([type=checkbox]):not([type=radio]),select,textarea{max-width:100%;min-
   .hm-nav-icon{width:20px;height:20px}
   .hm-bottom-item{font-size:8px}
   .hm-bottom-item>span:first-child{font-size:18px}
+  /* Одна колонка: у полей есть col-span-2, и без явного grid-column они создают неявную вторую колонку — поля сжимаются. */
   .hm-ads-filters,.hm-dating-filters{grid-template-columns:minmax(0,1fr)}
+  .hm-ads-filters>*,.hm-dating-filters>*{grid-column:1/-1;min-width:0}
 }
 @media(hover:none){
   .hm-premium-card:hover,.hm-dating-card:hover,.hm-section-link:hover{transform:none}

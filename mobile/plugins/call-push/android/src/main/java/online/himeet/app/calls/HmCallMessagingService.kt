@@ -20,6 +20,7 @@ class HmCallMessagingService : FirebaseMessagingService() {
             if (HmCallRingService.isActive && HmCallRingService.activeId == id) HmCallRingService.stop(this)
             return
         }
-        HmCallRingService.start(this, id, d["from"] ?: "HiMeet", d["video"] == "1")
+        // Ключ "from" в data-сообщении FCM зарезервирован, поэтому сервер шлёт "caller"; "from" — для старых серверов.
+        HmCallRingService.start(this, id, d["caller"] ?: d["from"] ?: "HiMeet", d["video"] == "1")
     }
 }

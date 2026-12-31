@@ -9,9 +9,9 @@ import android.content.Context
 import android.content.Intent
 import android.content.pm.ServiceInfo
 import android.media.AudioAttributes
+import android.media.AudioFormat
 import android.media.AudioManager
-import android.media.MediaPlayer
-import android.media.RingtoneManager
+import android.media.AudioTrack
 import android.os.Build
 import android.os.Handler
 import android.os.IBinder
@@ -57,7 +57,9 @@ class HmCallRingService : Service() {
         }
     }
 
-    private var player: MediaPlayer? = null
+    private var track: AudioTrack? = null
+    private var playerThread: Thread? = null
+    @Volatile private var playing = false
     private var savedAlarmVolume = -1
     private var vibrator: Vibrator? = null
     private lateinit var audioManager: AudioManager
@@ -154,27 +156,48 @@ class HmCallRingService : Service() {
         try {
             audioManager.setStreamVolume(AudioManager.STREAM_ALARM, audioManager.getStreamMaxVolume(AudioManager.STREAM_ALARM), 0)
         } catch (_: Exception) { /* громкость может быть зафиксирована политикой устройства */ }
-        val uri = RingtoneManager.getDefaultUri(RingtoneManager.TYPE_RINGTONE)
-            ?: RingtoneManager.getDefaultUri(RingtoneManager.TYPE_ALARM)
+        // Своя синтезированная мелодия, как у будильника ежедневника: звучит даже если рингтон выбран «без звука».
+        val pcm = CallMelody.render("bell")
         try {
-            val mp = MediaPlayer()
-            mp.setAudioAttributes(AudioAttributes.Builder()
-                .setUsage(AudioAttributes.USAGE_ALARM)
-                .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION)
-                .build())
-            mp.setDataSource(this, uri)
-            mp.isLooping = true
-            mp.prepare()
-            mp.start()
-            player = mp
-        } catch (_: Exception) {
-            try {
-                val fallback = MediaPlayer.create(this, RingtoneManager.getDefaultUri(RingtoneManager.TYPE_ALARM))
-                fallback?.isLooping = true
-                fallback?.start()
-                player = fallback
-            } catch (_: Exception) { /* без звука останутся вибрация и уведомление */ }
-        }
+            val minBuffer = AudioTrack.getMinBufferSize(CallMelody.SAMPLE_RATE, AudioFormat.CHANNEL_OUT_MONO, AudioFormat.ENCODING_PCM_16BIT)
+            val audioTrack = AudioTrack.Builder()
+                .setAudioAttributes(AudioAttributes.Builder()
+                    .setUsage(AudioAttributes.USAGE_ALARM)
+                    .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION)
+                    .build())
+                .setAudioFormat(AudioFormat.Builder()
+                    .setEncoding(AudioFormat.ENCODING_PCM_16BIT)
+                    .setSampleRate(CallMelody.SAMPLE_RATE)
+                    .setChannelMask(AudioFormat.CHANNEL_OUT_MONO)
+                    .build())
+                .setBufferSizeInBytes(maxOf(minBuffer, 8192) * 2)
+                .setTransferMode(AudioTrack.MODE_STREAM)
+                .build()
+            track = audioTrack
+            playing = true
+            val worker = Thread {
+                try {
+                    audioTrack.play()
+                    while (playing) {
+                        var offset = 0
+                        while (offset < pcm.size && playing) {
+                            val chunk = minOf(4096, pcm.size - offset)
+                            val written = audioTrack.write(pcm, offset, chunk)
+                            if (written <= 0) break
+                            offset += written
+                        }
+                    }
+                } catch (_: Exception) {
+                    // остановка сигнала или смена аудиоустройства
+                } finally {
+                    try { audioTrack.stop() } catch (_: Exception) {}
+                    try { audioTrack.release() } catch (_: Exception) {}
+                }
+            }
+            worker.isDaemon = true
+            playerThread = worker
+            worker.start()
+        } catch (_: Exception) { /* без звука останутся вибрация и уведомление */ }
         startVibration()
     }
 
@@ -197,11 +220,17 @@ class HmCallRingService : Service() {
     }
 
     private fun stopSound() {
-        val current = player
-        player = null
+        playing = false
+        val current = track
+        track = null
         if (current != null) {
+            try { current.pause() } catch (_: Exception) {}
             try { current.stop() } catch (_: Exception) {}
-            try { current.release() } catch (_: Exception) {}
+        }
+        val worker = playerThread
+        playerThread = null
+        if (worker != null && worker !== Thread.currentThread()) {
+            try { worker.join(250) } catch (_: Exception) {}
         }
         try { vibrator?.cancel() } catch (_: Exception) {}
         vibrator = null

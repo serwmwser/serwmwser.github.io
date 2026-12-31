@@ -96,6 +96,7 @@ export async function handleFcm(req: http.IncomingMessage, res: http.ServerRespo
   const out = (code: number, o: unknown) => { res.writeHead(code, { "Content-Type": "application/json; charset=utf-8", "Cache-Control": "no-store" }); res.end(JSON.stringify(o)); return true; };
   const p = url.pathname;
   if (!p.startsWith("/api/push/fcm")) return false;
+  if (req.method === "GET" && p === "/api/push/fcm") return out(200, { ok: true, enabled: ready }); // проверка снаружи, загружен ли ключ FCM
   if (!viewer) return out(401, { ok: false, error: "auth" });
   if (req.method !== "POST") return out(405, { ok: false, error: "method" });
   let m: Record<string, unknown>;

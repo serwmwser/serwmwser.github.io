@@ -2,6 +2,7 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import PageShell from "@/components/PageShell";
+import OfflineServicesClient from "@/app/offline-services/OfflineServicesClient";
 import { API_URL } from "@/lib/config";
 import { useApp } from "@/lib/ctx";
 
@@ -102,6 +103,8 @@ export default function MediaViewerClient() {
   };
 
   const ownerName = view.owner?.name || "";
+  // Открыли раздел из меню (без ?u= и ?p=) — это личная медиатека, а не просмотр чужой ссылки.
+  if (query && !query.owner && !query.fallback) return <OfflineServicesClient mode="media" />;
 
   return (
     <PageShell

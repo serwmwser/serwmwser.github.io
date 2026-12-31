@@ -226,7 +226,7 @@ callsWss.on("connection", (ws: WebSocket) => {
       const ringPush = () => {
         const x = calls.get(c.id);
         if (!x || x.state !== "ringing") { clearInterval(ringTimer); return; }
-        fcmTo(peer.addr, { type: "call", id: c.id, from: who, video: c.video ? "1" : "0" }, 30);
+        fcmTo(peer.addr, { type: "call", id: c.id, caller: who, video: c.video ? "1" : "0" }, 30); // ключ "from" в FCM зарезервирован
         if (online.has(peer.addr)) return;
         pushTo(peer.addr, { title: "📞 @" + who, body: "Входящий звонок / Incoming call", url: "/messages/", tag: "call-" + c.id, call: true });
       };
